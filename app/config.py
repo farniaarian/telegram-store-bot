@@ -37,6 +37,15 @@ class Settings(BaseSettings):
     DAILY_UPDATE_HOUR: int = 9
     DAILY_UPDATE_MINUTE: int = 30
 
+    # WooCommerce Integration
+    WOOCOMMERCE_ENABLED: bool = False
+    WOOCOMMERCE_URL: str = ""
+    WOOCOMMERCE_CONSUMER_KEY: str = ""
+    WOOCOMMERCE_CONSUMER_SECRET: str = ""
+    WOOCOMMERCE_SYNC_PRICES_TO_WC: bool = True
+    WOOCOMMERCE_USD_META_KEY: str = "_usd_price"
+    WOOCOMMERCE_WEBHOOK_SECRET: str = ""
+
     # Paths
     UPLOAD_DIR: Path = BASE_DIR / "uploads"
     DATA_DIR: Path = BASE_DIR / "data"
@@ -54,6 +63,8 @@ class Settings(BaseSettings):
             x = x.strip()
             if x.isdigit():
                 ids.append(int(x))
+        return ids
+
     @property
     def clean_webapp_url(self) -> str:
         url = self.WEBAPP_URL.strip().rstrip("/")

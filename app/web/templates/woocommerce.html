@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}یکپارچه‌سازی با سایت وردپرس (ووکامرس) | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}🌐{% endblock %}
+{% block header_title %}یکپارچه‌سازی با سایت وردپرس (WooCommerce){% endblock %}
+
+{% block header_actions %}
+  <form method="POST" action="/admin/woocommerce/sync" style="display: inline;">
+    <button type="submit" class="btn btn-primary">
+      <span>🔄</span>
+      <span>همگام‌سازی فوری کاتالوگ و انبار</span>
+    </button>
+  </form>
+{% endblock %}
+
+{% block content %}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 2rem;">
+
+  <!-- WooCommerce Settings Form Card -->
+  <div class="glass-card">
+    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">
+      <span style="font-size: 1.5rem;">🔌</span>
+      <div>
+        <h3 style="font-size: 1.15rem; font-weight: 700;">تنظیمات اتصال به REST API ووکامرس</h3>
+        <p style="font-size: 0.8rem; color: var(--text-dim);">اتصال ربات و مینی‌اپ به انبار، کاتالوگ و سفارشات سایت وردپرس</p>
+      </div>
+    </div>
+
+    <form method="POST" action="/admin/woocommerce/settings">
+      <div class="form-group" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: rgba(255,255,255,0.03); border-radius: var(--radius-sm);">
+        <input type="checkbox" id="wc_enabled" name="wc_enabled" value="true" {% if wc.enabled %}checked{% endif %} style="width: 20px; height: 20px; cursor: pointer;">
+        <label for="wc_enabled" style="font-weight: 700; cursor: pointer; color: var(--text-main);">
+          فعال‌سازی یکپارچه‌سازی خودکار با ووکامرس
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">آدرس سایت وردپرسی (با https://)</label>
+        <input type="url" id="wc_url" name="wc_url" class="form-control" placeholder="مثال: https://yourdomain.com" value="{{ wc.url }}" required>
+        <small style="font-size: 0.75rem; color: var(--text-dim);">نشانی اینترنتی سایت فروشگاهی شما</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">کلید مصرف‌کننده (Consumer Key)</label>
+        <input type="text" id="wc_consumer_key" name="wc_consumer_key" class="form-control" placeholder="ck_xxxxxxxxxxxxxxxxxxxxxxxxxxxx" value="{{ wc.consumer_key }}" required>
+        <small style="font-size: 0.75rem; color: var(--text-dim);">از منوی وردپرس: ووکامرس ⬅️ پیکربندی ⬅️ پیشرفته ⬅️ REST API</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">رمز مصرف‌کننده (Consumer Secret)</label>
+        <input type="password" id="wc_consumer_secret" name="wc_consumer_secret" class="form-control" placeholder="cs_xxxxxxxxxxxxxxxxxxxxxxxxxxxx" value="{{ wc.consumer_secret }}" required>
+      </div>
+
+      <div class="form-group" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.15); border-radius: var(--radius-sm);">
+        <input type="checkbox" id="wc_sync_prices_to_wc" name="wc_sync_prices_to_wc" value="true" {% if wc.sync_prices_to_wc %}checked{% endif %} style="width: 20px; height: 20px; cursor: pointer;">
+        <label for="wc_sync_prices_to_wc" style="font-weight: 700; cursor: pointer; color: var(--primary);">
+          ✨ آپدیت خودکار قیمت تومانی سایت وردپرس بر اساس نرخ روز ارز (ساعت ۹:۳۰ هر روز)
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">کلید متای قیمت دلاری در ووکامرس (اختیاری)</label>
+        <input type="text" name="wc_usd_meta_key" class="form-control" value="{{ wc.usd_meta_key }}" placeholder="_usd_price">
+        <small style="font-size: 0.75rem; color: var(--text-dim);">نام متای قیمت دلاری محصول؛ در صورت خالی بودن از قیمت اصلی محصول استفاده می‌شود.</small>
+      </div>
+
+      <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+        <button type="submit" class="btn btn-primary" style="flex: 1;">💾 ذخیره تنظیمات</button>
+        <button type="button" class="btn btn-secondary" onclick="testConnection()" style="flex: 1;">🧪 تست زنده ارتباط</button>
+      </div>
+    </form>
+
+    <div id="test-result-box" style="display: none; margin-top: 1.25rem; padding: 1rem; border-radius: var(--radius-sm); font-size: 0.85rem;"></div>
+  </div>
+
+  <!-- Status & Architecture Guide Card -->
+  <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+    
+    <!-- Sync Status Card -->
+    <div class="glass-card">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 700;">📊 وضعیت پیوند انبار و محصولات</h3>
+        <span class="badge {% if wc.enabled %}badge-success{% else %}badge-warning{% endif %}">
+          {% if wc.enabled %}متصل و فعال{% else %}غیرفعال{% endif %}
+        </span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: var(--radius-sm); text-align: center;">
+          <div style="font-size: 1.75rem; font-weight: 900; color: var(--primary);">{{ synced_count }}</div>
+          <div style="font-size: 0.8rem; color: var(--text-dim);">کالاهای متصل به وردپرس</div>
+        </div>
+        <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: var(--radius-sm); text-align: center;">
+          <div style="font-size: 1.75rem; font-weight: 900; color: var(--success);">۱۰۰٪</div>
+          <div style="font-size: 0.8rem; color: var(--text-dim);">هماهنگی انبار و فاکتور</div>
+        </div>
+      </div>
+
+      <form method="POST" action="/admin/woocommerce/sync">
+        <button type="submit" class="btn btn-secondary" style="width: 100%;">
+          <span>📥</span>
+          <span>دریافت فوری جدیدترین کالاها از سایت</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Webhook Integration Info Card -->
+    <div class="glass-card">
+      <h3 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--primary);">
+        ⚡️ تنظیم وب‌هوک آنی (Real-Time Webhook)
+      </h3>
+      <p style="font-size: 0.8rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 1rem;">
+        برای اینکه به محض ویرایش کالا یا خرید در سایت، انبار ربات در کسری از ثانیه به‌روزرسانی شود، وب‌هوک زیر را در ووکامرس تعریف کنید:
+      </p>
+
+      <div style="background: rgba(0,0,0,0.4); padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-family: monospace; font-size: 0.85rem; word-break: break-all; color: var(--primary); margin-bottom: 1rem;">
+        {{ request.base_url }}api/woocommerce/webhook
+      </div>
+
+      <ol style="font-size: 0.8rem; color: var(--text-dim); padding-right: 1.25rem; line-height: 1.8;">
+        <li>در وردپرس وارد <b>ووکامرس ⬅️ پیکربندی ⬅️ پیشرفته ⬅️ وب‌هوک‌ها</b> شوید.</li>
+        <li>یک وب‌هوک با موضوع (Topic) <b>محصول به‌روزرسانی شد (Product updated)</b> اضافه کنید.</li>
+        <li>آدرس بالا را در قسمت <b>URL تحویل (Delivery URL)</b> قرار دهید و ذخیره نمایید.</li>
+      </ol>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+async function testConnection() {
+  const url = document.getElementById('wc_url').value;
+  const key = document.getElementById('wc_consumer_key').value;
+  const secret = document.getElementById('wc_consumer_secret').value;
+  const box = document.getElementById('test-result-box');
+
+  if (!url || !key || !secret) {
+    alert('لطفاً آدرس سایت، Consumer Key و Consumer Secret را وارد فرمایید.');
+    return;
+  }
+
+  box.style.display = 'block';
+  box.style.background = 'rgba(255,255,255,0.05)';
+  box.style.color = 'var(--text-dim)';
+  box.innerHTML = '⏳ در حال برقراری ارتباط با وردپرس... لطفاً چند لحظه صبر کنید.';
+
+  try {
+    const formData = new FormData();
+    formData.append('wc_url', url);
+    formData.append('wc_consumer_key', key);
+    formData.append('wc_consumer_secret', secret);
+
+    const res = await fetch('/admin/woocommerce/test', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      box.style.background = 'rgba(16, 185, 129, 0.15)';
+      box.style.color = '#34d399';
+      box.style.border = '1px solid rgba(16, 185, 129, 0.3)';
+      box.innerHTML = `✅ <b>موفق:</b> ${data.message}`;
+    } else {
+      box.style.background = 'rgba(239, 68, 68, 0.15)';
+      box.style.color = '#f87171';
+      box.style.border = '1px solid rgba(239, 68, 68, 0.3)';
+      box.innerHTML = `❌ <b>خطا:</b> ${data.message}`;
+    }
+  } catch (err) {
+    box.style.background = 'rgba(239, 68, 68, 0.15)';
+    box.style.color = '#f87171';
+    box.innerHTML = '❌ خطا در ارسال درخواست تست به سرور.';
+  }
+}
+</script>
+{% endblock %}

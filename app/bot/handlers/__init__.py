@@ -7,8 +7,14 @@ from app.bot.handlers.my_orders import router as my_orders_router
 from app.bot.handlers.admin import router as admin_router
 from app.bot.handlers.group_approval import router as group_approval_router
 
+_handlers_registered = False
+
 def register_all_handlers(dp: Dispatcher):
-    """Registers all bot routers in optimal order"""
+    """Registers all bot routers in optimal order (idempotent)"""
+    global _handlers_registered
+    if _handlers_registered:
+        return
+
     dp.include_router(start_router)
     dp.include_router(admin_router)
     dp.include_router(group_approval_router)
@@ -16,3 +22,4 @@ def register_all_handlers(dp: Dispatcher):
     dp.include_router(cart_router)
     dp.include_router(checkout_router)
     dp.include_router(my_orders_router)
+    _handlers_registered = True

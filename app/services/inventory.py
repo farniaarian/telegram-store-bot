@@ -51,6 +51,16 @@ async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[P
                 low_stock_products.append(product)
 
     await session.commit()
+
+    # Sync with WooCommerce if enabled
+    try:
+        from app.services.woocommerce import get_wc_config, push_order_to_wc
+        wc_conf = await get_wc_config(session)
+        if wc_conf.get("enabled"):
+            await push_order_to_wc(session, order_id)
+    except Exception as e:
+        logger.warning(f"Could not push order #{order_id} to WooCommerce: {e}")
+
     return low_stock_products
 
 async def restore_order_inventory(session: AsyncSession, order_id: int):

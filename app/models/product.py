@@ -39,6 +39,11 @@ class Product(Base):
     image_url = Column(String(500), nullable=True)
     is_active = Column(Boolean, default=True)
 
+    # WooCommerce Integration
+    wc_product_id = Column(Integer, nullable=True, unique=True, index=True)
+    wc_sku = Column(String(64), nullable=True, index=True)
+    wc_sync_at = Column(DateTime, nullable=True)
+
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

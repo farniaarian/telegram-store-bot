@@ -14,6 +14,7 @@ from app.services.scheduler import setup_scheduler
 from app.services.reporting import ensure_supergroup_topics
 from app.web.routes import admin_router
 from app.web.routes.webapp import router as webapp_router
+from app.web.routes.woocommerce import router as woocommerce_router
 
 # Configure logging
 logging.basicConfig(
@@ -120,6 +121,9 @@ app.include_router(admin_router)
 
 # Include Telegram Mini App Routes
 app.include_router(webapp_router)
+
+# Include WooCommerce Integration Routes
+app.include_router(woocommerce_router)
 
 @app.get("/")
 async def root():
