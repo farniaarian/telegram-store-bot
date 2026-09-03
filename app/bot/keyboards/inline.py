@@ -5,13 +5,20 @@ from app.models.product import Category, Product
 
 def get_categories_keyboard(categories: List[Category]) -> InlineKeyboardMarkup:
     """List of shop categories and filter buttons"""
+    url = settings.clean_webapp_url
+    if settings.WEBAPP_URL.strip().startswith("https://"):
+        tma_btn = InlineKeyboardButton(
+            text="📱 باز کردن فروشگاه هوشمند (Mini App)",
+            web_app=WebAppInfo(url=url)
+        )
+    else:
+        tma_btn = InlineKeyboardButton(
+            text="📱 ورود به فروشگاه تحت وب (مرورگر)",
+            url=url
+        )
+
     buttons = [
-        [
-            InlineKeyboardButton(
-                text="📱 باز کردن فروشگاه هوشمند (Mini App)",
-                web_app=WebAppInfo(url=f"{settings.WEBAPP_URL}/webapp")
-            )
-        ]
+        [tma_btn]
     ]
     for cat in categories:
         buttons.append([InlineKeyboardButton(text=f"📂 {cat.name}", callback_data=f"cat:{cat.id}:1")])
@@ -179,18 +186,27 @@ def get_cart_keyboard(cart_items: list) -> InlineKeyboardMarkup:
 
 def get_admin_main_keyboard() -> InlineKeyboardMarkup:
     """Admin dashboard keyboard inside Telegram"""
+    admin_login_url = settings.clean_webapp_url.replace('/webapp', '/admin/login')
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(text="📊 آمار فروش و سفارشات", callback_data="admin_stats"),
             InlineKeyboardButton(text="🧾 فیش‌های در انتظار تایید", callback_data="admin_pending_receipts")
         ],
         [
-            InlineKeyboardButton(text="⚠️ بررسی کسری انبار", callback_data="admin_stock_alerts"),
-            InlineKeyboardButton(text="💵 به‌روزرسانی نرخ دلار", callback_data="admin_update_dollar")
+            InlineKeyboardButton(text="💾 دریافت فایل بکاپ دیتابیس", callback_data="admin_get_backup"),
+            InlineKeyboardButton(text="💵 استعلام و تغییر نرخ دلار", callback_data="admin_update_dollar")
         ],
         [
-            InlineKeyboardButton(text="💳 کارت‌های بانکی فعال", callback_data="admin_cards_info"),
-            InlineKeyboardButton(text="🔄 گزارش دستی به سوپرگروه", callback_data="admin_send_report")
+            InlineKeyboardButton(text="⚠️ بررسی کسری انبار", callback_data="admin_stock_alerts"),
+            InlineKeyboardButton(text="💳 وضعیت کارت‌های بانکی", callback_data="admin_cards_info")
+        ],
+        [
+            InlineKeyboardButton(text="📢 ارسال گزارش دستی به گروه", callback_data="admin_send_report"),
+            InlineKeyboardButton(text="⚙️ تنظیم تاپیک‌های سوپرگروه", callback_data="admin_setup_topics")
+        ],
+        [
+            InlineKeyboardButton(text="🛍 مشاهده نمای مشتری", callback_data="admin_view_as_customer"),
+            InlineKeyboardButton(text="🌐 ورود به وب‌پنل مدیریت", url=admin_login_url)
         ]
     ])
 

@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     TOPIC_RECEIPTS_ID: int = 0
     TOPIC_INVENTORY_ID: int = 0
     TOPIC_ACTIVE_ORDERS_ID: int = 0
+    TOPIC_BACKUPS_ID: int = 0
 
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/store.db"
@@ -53,7 +54,12 @@ class Settings(BaseSettings):
             x = x.strip()
             if x.isdigit():
                 ids.append(int(x))
-        return ids
+    @property
+    def clean_webapp_url(self) -> str:
+        url = self.WEBAPP_URL.strip().rstrip("/")
+        if not url.endswith("/webapp"):
+            url = f"{url}/webapp"
+        return url
 
 settings = Settings()
 

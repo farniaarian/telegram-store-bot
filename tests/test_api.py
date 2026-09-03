@@ -1,6 +1,7 @@
 import unittest
 from fastapi.testclient import TestClient
 from main import app
+from app.config import settings
 
 class TestWebAdminAPI(unittest.TestCase):
 
@@ -22,7 +23,7 @@ class TestWebAdminAPI(unittest.TestCase):
             self.assertIn("اشتباه است", wrong_res.text)
 
             # 4. Test valid login and dashboard access
-            auth_res = client.post("/admin/login", data={"username": "admin", "password": "adminpassword123"}, follow_redirects=False)
+            auth_res = client.post("/admin/login", data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD}, follow_redirects=False)
             self.assertEqual(auth_res.status_code, 302)
             self.assertIn("store_admin_session", auth_res.cookies)
 

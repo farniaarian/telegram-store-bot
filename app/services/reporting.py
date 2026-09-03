@@ -32,6 +32,7 @@ async def get_supergroup_config(session: AsyncSession) -> Dict[str, int]:
         "topic_receipts_id": await _get("topic_receipts_id", settings.TOPIC_RECEIPTS_ID),
         "topic_inventory_id": await _get("topic_inventory_id", settings.TOPIC_INVENTORY_ID),
         "topic_active_orders_id": await _get("topic_active_orders_id", settings.TOPIC_ACTIVE_ORDERS_ID),
+        "topic_backups_id": await _get("topic_backups_id", settings.TOPIC_BACKUPS_ID),
     }
 
 async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str, int]:
@@ -51,6 +52,7 @@ async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str,
         ("topic_receipts_id", "💳 فیش‌های واریزی و حسابداری", conf["topic_receipts_id"]),
         ("topic_inventory_id", "⚠️ هشدار موجودی و انبار", conf["topic_inventory_id"]),
         ("topic_active_orders_id", "🚚 سفارش‌های فعال و ارسال", conf["topic_active_orders_id"]),
+        ("topic_backups_id", "💾 بکاپ‌های پایگاه داده", conf.get("topic_backups_id")),
     ]
 
     for key, topic_name, current_val in topics_to_create:

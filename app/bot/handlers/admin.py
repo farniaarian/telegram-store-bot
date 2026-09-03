@@ -13,21 +13,72 @@ from app.database import get_session_context
 from app.models.order import Order, OrderStatus
 from app.models.product import Product
 from app.models.card import BankCard
+from app.models.setting import AppSetting
 from app.bot.keyboards.inline import get_admin_main_keyboard
-from app.services.currency import fetch_live_usd_rate, update_all_product_prices, get_pricing_config
-from app.services.reporting import send_daily_sales_report
+from app.bot.keyboards.reply import get_admin_reply_keyboard, get_main_reply_keyboard
+from app.services.currency import fetch_live_usd_rate, update_all_product_prices, get_pricing_config, get_eur_rate
+from app.services.reporting import send_daily_sales_report, ensure_supergroup_topics, get_supergroup_config
+from app.services.backup import send_backup_to_chat
 
 logger = logging.getLogger("store_bot.admin")
 router = Router(name="admin_router")
 
+async def check_is_admin(telegram_id: int) -> bool:
+    """Check if a Telegram ID has admin privileges (via .env or DB settings)"""
+    if telegram_id in settings.admin_ids:
+        return True
+    try:
+        async with get_session_context() as session:
+            res = await session.execute(select(AppSetting).where(AppSetting.key == "admin_ids"))
+            setting = res.scalar_one_or_none()
+            if setting and setting.value:
+                for x in setting.value.split(","):
+                    x = x.strip()
+                    if x.isdigit() and int(x) == telegram_id:
+                        return True
+    except Exception as e:
+        logger.warning(f"Error checking admin status in DB: {e}")
+    return False
+
 def is_admin(telegram_id: int) -> bool:
     return telegram_id in settings.admin_ids
 
+@router.message(Command("myid"))
+@router.message(Command("id"))
+@router.message(F.text == "🆔 شناسه اکانت من (/myid)")
+async def cmd_my_id(message: Message):
+    """Returns the user's Telegram ID and admin status for easy onboarding"""
+    user_id = message.from_user.id
+    username = f"@{message.from_user.username}" if message.from_user.username else "ندارد"
+    is_adm = await check_is_admin(user_id)
+    status_badge = "👑 <b>مدیر فروشگاه (Admin)</b>" if is_adm else "👤 <b>مشتری عادی (Customer)</b>"
+
+    text = (
+        f"🆔 <b>شناسه تلگرام شما:</b> <code>{user_id}</code>\n"
+        f"👤 <b>نام شما:</b> {message.from_user.full_name}\n"
+        f"🏷 <b>نام کاربری:</b> {username}\n"
+        f"🚦 <b>وضعیت دسترسی:</b> {status_badge}\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+    )
+    if not is_adm:
+        text += (
+            f"ℹ️ برای دسترسی به پنل مدیریت، کافیست شناسه <code>{user_id}</code> را در فایل <code>.env</code> سرور در متغیر <code>ADMIN_IDS</code> قرار دهید یا در وب‌پنل ذخیره کنید."
+        )
+    else:
+        text += (
+            "✅ شما به عنوان ادمین ربات دسترسی کامل به پنل مدیریت دارید.\n"
+            "برای مشاهده پنل دستور /admin را ارسال کنید."
+        )
+
+    await message.answer(text, parse_mode="HTML")
+
 @router.message(Command("admin"))
 @router.message(F.text == "👑 پنل مدیریت (ادمین)")
+@router.message(F.text == "👑 پنل مدیریت فروشگاه")
+@router.message(F.text == "👑 ورود به پنل مدیریت فروشگاه")
 async def show_admin_panel(message: Message):
     """Show in-bot admin menu"""
-    if not is_admin(message.from_user.id):
+    if not (await check_is_admin(message.from_user.id)):
         await message.answer("⛔️ شما دسترسی به بخش مدیریت ندارید.")
         return
 
@@ -40,15 +91,19 @@ async def show_admin_panel(message: Message):
         pending_count = pending_res.scalar() or 0
 
         rate, margin, fee = await get_pricing_config(session)
+        eur_rate = await get_eur_rate(session)
 
     text = (
-        "👑 <b>پنل مدیریت فروشگاه (تلگرام)</b>\n"
+        "👑 <b>پنل اختصاصی مدیریت فروشگاه (تلگرام)</b>\n"
         "━━━━━━━━━━━━━━━━━━━\n"
         f"⏳ <b>فیش‌های منتظر بررسی:</b> <b>{pending_count} عدد</b>\n"
-        f"💵 <b>نرخ جاری دلار:</b> {rate:,.0f} تومان (حاشیه سود: {margin}%)\n"
+        f"💵 <b>نرخ دلار:</b> {rate:,.0f} ت | <b>نرخ یورو:</b> {eur_rate:,.0f} ت\n"
+        f"📈 <b>درصد سود فروشگاه:</b> {margin}٪ | <b>کارمزد ثابت:</b> {fee:,.0f} ت\n"
         "━━━━━━━━━━━━━━━━━━━\n"
-        "یکی از گزینه‌های زیر را انتخاب نمایید:"
+        "از گزینه‌های زیر اقدام نمایید:"
     )
+    reply_kb = get_admin_reply_keyboard()
+    await message.answer("منوی دکمه‌های ادمین برای شما فعال شد 🛠", reply_markup=reply_kb)
     await message.answer(text, reply_markup=get_admin_main_keyboard())
 
 @router.callback_query(F.data == "admin_stats")
@@ -215,7 +270,7 @@ async def cb_admin_cards_info(query: CallbackQuery):
 
 @router.callback_query(F.data == "admin_send_report")
 async def cb_admin_send_report(query: CallbackQuery):
-    if not is_admin(query.from_user.id):
+    if not (await check_is_admin(query.from_user.id)):
         await query.answer("عدم دسترسی!", show_alert=True)
         return
 
@@ -224,9 +279,207 @@ async def cb_admin_send_report(query: CallbackQuery):
 
     await query.answer("گزارش فروش با موفقیت به تاپیک سوپرگروه ارسال شد! 🚀", show_alert=True)
 
+@router.callback_query(F.data == "admin_get_backup")
+@router.message(F.text == "💾 دانلود فوری بکاپ دیتابیس")
+async def handle_get_backup(event: Message | CallbackQuery):
+    """Generates an on-demand database backup and sends file directly to Admin chat"""
+    user_id = event.from_user.id
+    if not (await check_is_admin(user_id)):
+        if isinstance(event, CallbackQuery):
+            await event.answer("عدم دسترسی!", show_alert=True)
+        else:
+            await event.answer("⛔️ شما دسترسی به این بخش را ندارید.")
+        return
+
+    bot = event.bot
+    if isinstance(event, CallbackQuery):
+        await event.answer("در حال ساخت نسخه پشتیبان دیتابیس... ⏳")
+        chat_id = event.message.chat.id
+    else:
+        chat_id = event.chat.id
+        await event.answer("در حال فشرده‌سازی و ارسال فایل دیتابیس... ⏳")
+
+    success = await send_backup_to_chat(bot, chat_id)
+    if not success:
+        await bot.send_message(chat_id, "❌ خطایی در ساخت یا ارسال فایل پشتیبان رخ داد. لطفاً لاگ‌های سیستم را بررسی نمایید.")
+
+@router.callback_query(F.data == "admin_view_as_customer")
+@router.message(F.text == "🛍 مشاهده نمای مشتری")
+async def handle_view_as_customer(event: Message | CallbackQuery):
+    """Switches the admin view to normal customer storefront view"""
+    user_id = event.from_user.id
+    if not (await check_is_admin(user_id)):
+        return
+
+    customer_kb = get_main_reply_keyboard(is_admin=True)
+    msg = (
+        "🛍 <b>نمای فروشگاه از نگاه مشتری</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "اکنون شما کاتالوگ و منوها را دقیقاً همانند یک مشتری مشاهده می‌کنید.\n"
+        "برای تست می‌توانید کالاها را ببینید، جستجو کنید یا به سبد خرید اضافه نمایید.\n\n"
+        "👑 برای بازگشت به پنل مدیریت، روی دکمه «<b>👑 ورود به پنل مدیریت فروشگاه</b>» در پایین صفحه بزنید."
+    )
+    if isinstance(event, CallbackQuery):
+        await event.message.answer(msg, reply_markup=customer_kb, parse_mode="HTML")
+        await event.answer()
+    else:
+        await event.answer(msg, reply_markup=customer_kb, parse_mode="HTML")
+
+@router.callback_query(F.data == "admin_setup_topics")
+@router.message(Command("setup_topics"))
+async def handle_setup_topics(event: Message | CallbackQuery):
+    """Automatically provisions all 5 forum topics in the supergroup"""
+    user_id = event.from_user.id
+    if not (await check_is_admin(user_id)):
+        if isinstance(event, CallbackQuery):
+            await event.answer("عدم دسترسی!", show_alert=True)
+        else:
+            await event.answer("⛔️ شما دسترسی به این بخش را ندارید.")
+        return
+
+    bot = event.bot
+    async with get_session_context() as session:
+        # If run inside a supergroup, remember this supergroup_id!
+        if isinstance(event, Message) and event.chat.type in ["supergroup", "group"]:
+            from app.models.setting import AppSetting
+            res = await session.execute(select(AppSetting).where(AppSetting.key == "supergroup_id"))
+            setting = res.scalar_one_or_none()
+            if setting:
+                setting.value = str(event.chat.id)
+            else:
+                session.add(AppSetting(key="supergroup_id", value=str(event.chat.id), description="Supergroup ID"))
+            await session.commit()
+            logger.info(f"Updated SUPERGROUP_ID from chat command to {event.chat.id}")
+
+        sg_conf = await get_supergroup_config(session)
+        supergroup_id = sg_conf.get("supergroup_id")
+
+        if not supergroup_id or supergroup_id == 0:
+            msg = (
+                "⚠️ <b>شناسه سوپرگروه تنظیم نشده است!</b>\n"
+                "برای ساخت تاپیک‌ها یا این دستور را داخل همان سوپرگروه ارسال کنید یا شناسه سوپرگروه را در متغیر <code>SUPERGROUP_ID</code> فایل <code>.env</code> یا در وب‌پنل وارد کنید."
+            )
+            if isinstance(event, CallbackQuery):
+                await event.message.answer(msg, parse_mode="HTML")
+                await event.answer()
+            else:
+                await event.answer(msg, parse_mode="HTML")
+            return
+
+        # Provision topics
+        conf = await ensure_supergroup_topics(bot, session)
+
+    res_text = (
+        "✅ <b>تاپیک‌های سوپرگروه با موفقیت تنظیم شدند:</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"🛒 <b>سفارشات و گزارش‌ها:</b> تاپیک #{conf.get('topic_orders_id', 'نامشخص')}\n"
+        f"💳 <b>فیش‌های واریزی و حسابداری:</b> تاپیک #{conf.get('topic_receipts_id', 'نامشخص')}\n"
+        f"🚚 <b>سفارش‌های فعال و ارسال:</b> تاپیک #{conf.get('topic_active_orders_id', 'نامشخص')}\n"
+        f"⚠️ <b>هشدار انبار:</b> تاپیک #{conf.get('topic_inventory_id', 'نامشخص')}\n"
+        f"💾 <b>بکاپ‌های دیتابیس:</b> تاپیک #{conf.get('topic_backups_id', 'نامشخص')}\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "✨ اکنون ربات تمام رویدادها را به صورت دسته‌بندی شده به تاپیک مربوطه ارسال می‌کند."
+    )
+    if isinstance(event, CallbackQuery):
+        await event.message.answer(res_text, parse_mode="HTML")
+        await event.answer()
+    else:
+        await event.answer(res_text, parse_mode="HTML")
+
+# Admin Reply Keyboard Actions
+@router.message(F.text == "📊 آمار لحظه‌ای فروش")
+async def handle_admin_stats_msg(message: Message):
+    if not (await check_is_admin(message.from_user.id)):
+        return
+    async with get_session_context() as session:
+        today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_res = await session.execute(select(Order).where(Order.created_at >= today_start))
+        today_orders = today_res.scalars().all()
+        today_revenue = sum(o.total_amount_irr for o in today_orders if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value])
+        total_orders_res = await session.execute(select(func.count(Order.id)))
+        total_orders_count = total_orders_res.scalar() or 0
+        total_rev_res = await session.execute(select(func.sum(Order.total_amount_irr)).where(Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value])))
+        total_revenue = total_rev_res.scalar() or 0
+
+    j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
+    msg = (
+        f"📊 <b>آمار و عملکرد فروشگاه</b>\n"
+        f"🗓 {j_now}\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"🔹 <b>سفارش‌های امروز:</b> {len(today_orders)}\n"
+        f"💰 <b>درآمد امروز:</b> <b>{today_revenue:,.0f} تومان</b>\n\n"
+        f"🔹 <b>کل سفارش‌های تاریخ:</b> {total_orders_count}\n"
+        f"💎 <b>مجموع کل فروش:</b> <b>{total_revenue:,.0f} تومان</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━"
+    )
+    await message.answer(msg, parse_mode="HTML")
+
+@router.message(F.text == "⏳ فیش‌های در انتظار بررسی")
+async def handle_pending_receipts_msg(message: Message):
+    if not (await check_is_admin(message.from_user.id)):
+        return
+    async with get_session_context() as session:
+        res = await session.execute(
+            select(Order)
+            .where(Order.status == OrderStatus.PENDING_APPROVAL.value)
+            .order_by(Order.created_at.desc())
+            .limit(10)
+        )
+        orders = res.scalars().all()
+
+    if not orders:
+        await message.answer("✅ هیچ فیش واریزی در انتظار بررسی وجود ندارد. همه بررسی شده‌اند!")
+        return
+
+    text = f"🧾 <b>تعداد {len(orders)} فیش در انتظار بررسی:</b>\n━━━━━━━━━━━━━━━━━━━\n"
+    for o in orders:
+        text += f"▫️ شماره سفارش: <code>{o.order_number}</code> | مبلغ: {o.total_amount_irr:,.0f} ت\n"
+    text += "\n💡 جهت تایید یا رد سریع فیش‌ها، به تاپیک «فیش‌های واریزی» در سوپرگروه یا وب‌پنل مراجعه فرمایید."
+    await message.answer(text, parse_mode="HTML")
+
+@router.message(F.text == "💵 استعلام نرخ ارز و سود")
+async def handle_pricing_info_msg(message: Message):
+    if not (await check_is_admin(message.from_user.id)):
+        return
+    async with get_session_context() as session:
+        rate, margin, fee = await get_pricing_config(session)
+        eur_rate = await get_eur_rate(session)
+
+    text = (
+        "💵 <b>تنظیمات نرخ ارز و درصد سود فروشگاه</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"🇺🇸 <b>نرخ جاری دلار:</b> {rate:,.0f} تومان\n"
+        f"🇪🇺 <b>نرخ جاری یورو:</b> {eur_rate:,.0f} تومان\n"
+        f"📈 <b>درصد سود کلی (مارجین):</b> {margin}٪\n"
+        f"📦 <b>هزینه ثابت بسته‌بندی:</b> {fee:,.0f} تومان\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "💡 برای به‌روزرسانی نرخ آنلاین از صرافی‌ها، دستور /admin را ارسال نمایید."
+    )
+    await message.answer(text, parse_mode="HTML")
+
+@router.message(F.text == "⚠️ هشدار کسری موجودی انبار")
+async def handle_stock_alerts_msg(message: Message):
+    if not (await check_is_admin(message.from_user.id)):
+        return
+    async with get_session_context() as session:
+        low_stock_res = await session.execute(
+            select(Product).where(Product.stock_quantity <= 3).order_by(Product.stock_quantity.asc())
+        )
+        low_products = low_stock_res.scalars().all()
+
+    if not low_products:
+        await message.answer("✅ وضعیت انبار عالی است! هیچ کالایی با کسری یا اتمام موجودی وجود ندارد.")
+        return
+
+    text = f"⚠️ <b>تعداد {len(low_products)} کالا با کسری یا اتمام موجودی:</b>\n━━━━━━━━━━━━━━━━━━━\n"
+    for p in low_products:
+        status_tag = "❌ اتمام موجودی (۰ عدد)" if p.stock_quantity <= 0 else f"⚠️ موجودی کم ({p.stock_quantity} عدد)"
+        text += f"▫️ <b>{p.title}</b>: {status_tag}\n"
+    await message.answer(text, parse_mode="HTML")
+
 @router.callback_query(F.data == "admin_home")
 async def cb_admin_home(query: CallbackQuery):
-    if not is_admin(query.from_user.id):
+    if not (await check_is_admin(query.from_user.id)):
         await query.answer("عدم دسترسی!", show_alert=True)
         return
     await show_admin_panel(query.message)

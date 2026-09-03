@@ -47,6 +47,7 @@ async def settings_view(
             "topic_receipts_id": sg_conf["topic_receipts_id"],
             "topic_inventory_id": sg_conf["topic_inventory_id"],
             "topic_active_orders_id": sg_conf.get("topic_active_orders_id", 0),
+            "topic_backups_id": sg_conf.get("topic_backups_id", 0),
             "admin_ids_str": admin_ids_str,
         }
     )
@@ -77,6 +78,7 @@ async def update_supergroup_settings(
     topic_receipts_id: int = Form(0),
     topic_inventory_id: int = Form(0),
     topic_active_orders_id: int = Form(0),
+    topic_backups_id: int = Form(0),
     admin: str = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
@@ -85,6 +87,7 @@ async def update_supergroup_settings(
     await set_setting_value(db, "topic_receipts_id", str(topic_receipts_id), "Topic for Payment Receipts")
     await set_setting_value(db, "topic_inventory_id", str(topic_inventory_id), "Topic for Inventory Alerts")
     await set_setting_value(db, "topic_active_orders_id", str(topic_active_orders_id), "Topic for Active Orders & Fulfillment")
+    await set_setting_value(db, "topic_backups_id", str(topic_backups_id), "Topic for Database Backups")
 
     return RedirectResponse("/admin/settings", status_code=status.HTTP_302_FOUND)
 
@@ -96,7 +99,7 @@ async def update_admin_settings(
 ):
     await set_setting_value(db, "admin_ids", admin_ids.strip(), "Admin Telegram IDs list")
     # Update in memory
-    settings.ADMIN_IDS_RAW = admin_ids.strip()
+    settings.ADMIN_IDS = admin_ids.strip()
     return RedirectResponse("/admin/settings", status_code=status.HTTP_302_FOUND)
 
 @router.post("/api/update-rates")

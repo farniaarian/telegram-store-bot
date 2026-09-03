@@ -89,6 +89,12 @@
         <small style="font-size: 0.75rem; color: var(--text-dim);">تاپیکی که پرسنل پس از ارسال کالا می‌توانند تیک تحویل را بزنند.</small>
       </div>
 
+      <div class="form-group">
+        <label class="form-label">شناسه تاپیک ۵: بکاپ‌های پایگاه داده (Database Backups Topic ID)</label>
+        <input type="number" name="topic_backups_id" class="form-control" value="{{ topic_backups_id }}">
+        <small style="font-size: 0.75rem; color: var(--text-dim);">تاپیکی که ربات هر شب ساعت ۲۳:۵۸ فایل فشرده بکاپ دیتابیس را به آن ارسال می‌کند.</small>
+      </div>
+
       <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
         <button type="submit" class="btn btn-primary" style="flex: 1;">ذخیره تنظیمات تاپیک‌ها</button>
         <button type="button" class="btn btn-secondary" onclick="triggerCreateTopics()">

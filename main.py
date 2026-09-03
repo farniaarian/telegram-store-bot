@@ -49,17 +49,21 @@ async def lifespan(app: FastAPI):
             async with get_session_context() as session:
                 await ensure_supergroup_topics(bot, session)
 
-            # Configure Telegram Chat Menu Button to open Mini App
-            try:
-                from aiogram.types import MenuButtonWebApp, WebAppInfo
-                await bot.set_chat_menu_button(
-                    menu_button=MenuButtonWebApp(
-                        text="فروشگاه 🛍",
-                        web_app=WebAppInfo(url=f"{settings.WEBAPP_URL}/webapp")
+            # Configure Telegram Chat Menu Button to open Mini App (only valid with HTTPS)
+            if settings.WEBAPP_URL.strip().startswith("https://"):
+                try:
+                    from aiogram.types import MenuButtonWebApp, WebAppInfo
+                    await bot.set_chat_menu_button(
+                        menu_button=MenuButtonWebApp(
+                            text="فروشگاه 🛍",
+                            web_app=WebAppInfo(url=settings.clean_webapp_url)
+                        )
                     )
-                )
-            except Exception as e:
-                logger.warning(f"Could not set Telegram chat menu button: {e}")
+                    logger.info("Telegram Chat Menu Button configured with Mini App URL.")
+                except Exception as e:
+                    logger.warning(f"Could not set Telegram chat menu button: {e}")
+            else:
+                logger.info(f"WEBAPP_URL ({settings.WEBAPP_URL}) is HTTP. Telegram MenuButtonWebApp requires HTTPS. Skipping menu button until SSL domain is configured.")
 
         except Exception as e:
             logger.warning(f"Could not connect to Telegram with BOT_TOKEN: {e}. Bot polling will be paused until a valid token is set in .env")

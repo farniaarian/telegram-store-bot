@@ -7,9 +7,10 @@ from sqlalchemy.future import select
 from app.config import settings
 from app.database import get_session_context
 from app.models.user import User
-from app.bot.keyboards.reply import get_main_reply_keyboard
+from app.bot.keyboards.reply import get_main_reply_keyboard, get_admin_reply_keyboard
 from app.bot.keyboards.inline import get_categories_keyboard
 from app.models.product import Category
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
 logger = logging.getLogger("store_bot.start")
 router = Router(name="start_router")
@@ -44,9 +45,15 @@ async def register_or_update_user(msg: Message) -> User:
 
 @router.message(CommandStart())
 async def cmd_start(message: Message):
-    """Handle /start command"""
+    """Handle /start command with distinct Admin vs Customer experiences"""
     await register_or_update_user(message)
-    is_admin = message.from_user.id in settings.admin_ids
+    from app.bot.handlers.admin import check_is_admin, show_admin_panel
+    is_admin = await check_is_admin(message.from_user.id)
+
+    if is_admin:
+        # Dedicated Admin Welcome & Panel
+        await show_admin_panel(message)
+        return
 
     welcome_text = (
         f"سلام <b>{message.from_user.first_name}</b> عزیز! 👋\n"
@@ -57,7 +64,7 @@ async def cmd_start(message: Message):
         f"برای شروع خرید، از منوی زیر دسته‌بندی کالاها را انتخاب کنید:"
     )
 
-    reply_kb = get_main_reply_keyboard(is_admin=is_admin)
+    reply_kb = get_main_reply_keyboard(is_admin=False)
     await message.answer(welcome_text, reply_markup=reply_kb)
 
     # Also show categories inline
@@ -66,6 +73,36 @@ async def cmd_start(message: Message):
         categories = result.scalars().all()
         inline_kb = get_categories_keyboard(categories)
         await message.answer("📂 <b>دسته‌بندی‌های محصولات:</b>", reply_markup=inline_kb)
+
+@router.message(F.text == "📱 فروشگاه آنلاین (Mini App)")
+async def tma_clicked_handler(message: Message):
+    """Fallback handler when WEBAPP_URL is HTTP/localhost or clicked as regular text button"""
+    url = settings.clean_webapp_url
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+
+    if is_https:
+        kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="📱 ورود به مینی‌اپ", web_app=WebAppInfo(url=url))]
+        ])
+        await message.answer("برای ورود به مینی‌اپ فروشگاه دکمه زیر را لمس کنید:", reply_markup=kb)
+    else:
+        text = (
+            "📱 <b>فروشگاه اینترنتی تحت وب (Telegram Mini App)</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "⚠️ <b>توجه مهم امنیتی تلگرام:</b>\n"
+            "مینی‌اپ‌های تلگرام طبق ضوابط امنیتی رسمی تلگرام، صرفاً در صورت اتصال به آدرس دارای <b>گواهینامه امنیتی SSL معتبر (پروتکل https://)</b> در پنجره داخلی تلگرام باز می‌شوند.\n\n"
+            f"🔗 <b>آدرس تنظیم‌شده فعلی:</b>\n"
+            f"<code>{url}</code>\n\n"
+            "🌐 <b>مشاهده مستقیم در مرورگر:</b>\n"
+            f"👉 <a href=\"{url}\">کلیک کنید: ورود به فروشگاه در مرورگر وب</a>\n\n"
+            "💡 <b>چگونه مینی‌اپ را داخل خود تلگرام باز کنیم؟</b>\n"
+            "کافیست دامنه اختصاصی خود را طبق بخش ۶ راهنمای <code>UBUNTU_DEPLOYMENT_GUIDE.md</code> متصل نموده و در فایل <code>.env</code> قرار دهید:\n"
+            "<code>WEBAPP_URL=https://shop.yourdomain.com</code>"
+        )
+        kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🌐 باز کردن در مرورگر وب", url=url)]
+        ])
+        await message.answer(text, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
 
 @router.message(F.text == "📞 پشتیبانی و درباره ما")
 async def support_info(message: Message):

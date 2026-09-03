@@ -61,18 +61,14 @@ Web admin manages payment accounts grouped into 4 distinct categories:
 - Shipping costs convert dynamically to USD and EUR during checkout.
 
 ### 6. Telegram Supergroup Forum Topics Reporting
-The bot automatically provisions 4 intelligent forum topics upon introduction to a Telegram Supergroup:
+The bot automatically provisions 5 intelligent forum topics upon introduction to a Telegram Supergroup:
 1. 🛒 **Orders & Sales Reports**: Real-time invoice alerts + automated Daily Sales Reports (at 23:55 every night) and Monthly Sales Reports.
 2. 💳 **Payment Receipts & Accounting**: Displays the customer's payment slip photo, invoice total in currency, and the exact destination account details with inline buttons:
    - `[✅ Approve Receipt & Finalize Order]`
    - `[❌ Reject Receipt]`
 3. 🚚 **Active Orders & Delivery**: Upon receipt approval, the packaging details, customer shipping address, phone number, and payment destination are posted here. **Any warehouse/team member** can click `[📦 Mark as Shipped]` after handing the parcel to the courier.
 4. ⚠️ **Inventory & Stock Alerts**: Immediate alerts when any product falls below its low-stock threshold or runs out of stock.
-
-### 7. Automated Nightly Database Backups
-- Automatically creates a timestamped, gzip-compressed SQLite database backup every night at 23:58.
-- Sends the backup file directly to the Telegram topic for disaster recovery.
-- Manual backup download button available in the Web Admin settings.
+5. 💾 **Database Backups**: Automatically delivers a timestamped, gzip-compressed SQLite database backup file every night at 23:58 directly to this topic.
 
 ### 8. Modern Glassmorphism Web Admin Panel
 - **Dashboard**: Live statistics (daily/monthly revenue, orders count, pending receipts, active payment cards, live exchange rates).
