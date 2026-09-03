@@ -29,16 +29,41 @@ async def set_setting_value(session: AsyncSession, key: str, value: str, descrip
         session.add(setting)
     await session.commit()
 
-async def fetch_live_usd_rate() -> Optional[float]:
+async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[float]:
     """
     Fetch live USD/Tether price in Tomans.
-    Primary source: Nobitex Public API (USDT/IRT is 1:1 with free market Dollar).
-    Returns rate in Tomans (e.g. 93500.0).
+    Supports:
+    1. Custom API endpoint if configured
+    2. Nobitex Public API (orderbook & stats)
+    3. Wallex Public API
+    4. Ramzinex Public API
+    Returns rate in Tomans.
     """
     headers = {
         "User-Agent": "Mozilla/5.0 (StoreBot/1.0)",
         "Accept": "application/json"
     }
+
+    # 0. Custom API endpoint if provided
+    if custom_url:
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.get(custom_url, headers=headers)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    # Try common price keys: price, rate, usdt, usd, latest
+                    for k in ["price", "rate", "usdt", "usd", "latest", "value"]:
+                        if k in data and isinstance(data[k], (int, float, str)):
+                            try:
+                                v = float(data[k])
+                                rate = v / 10.0 if v > 500000 else v
+                                if rate > 10000:
+                                    logger.info(f"Fetched live USD rate from custom API: {rate:,.0f} Toman")
+                                    return rate
+                            except ValueError:
+                                pass
+        except Exception as e:
+            logger.warning(f"Custom USD API fetch failed: {e}")
 
     # 1. Nobitex orderbook / lastTradePrice
     try:
@@ -52,9 +77,9 @@ async def fetch_live_usd_rate() -> Optional[float]:
                         logger.info(f"Fetched live USD rate from Nobitex: {rate:,.0f} Toman")
                         return rate
     except Exception as e:
-        logger.warning(f"Nobitex API check failed: {e}")
+        logger.warning(f"Nobitex orderbook API check failed: {e}")
 
-    # 2. Secondary source: Nobitex market stats
+    # 2. Nobitex market stats
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get("https://api.nobitex.ir/market/stats", headers=headers)
@@ -64,15 +89,43 @@ async def fetch_live_usd_rate() -> Optional[float]:
                 usdt_stat = stats.get("usdt-rls") or stats.get("usdt-irt")
                 if usdt_stat and "latest" in usdt_stat:
                     raw_val = float(usdt_stat["latest"])
-                    # If returned in Rials, convert to Tomans
-                    if raw_val > 500000:
-                        return raw_val / 10.0
-                    elif raw_val > 10000:
-                        return raw_val
+                    rate = raw_val / 10.0 if raw_val > 500000 else raw_val
+                    if rate > 10000:
+                        return rate
     except Exception as e:
-        logger.warning(f"Nobitex secondary stats failed: {e}")
+        logger.warning(f"Nobitex stats API failed: {e}")
 
-    logger.warning("Could not fetch live rate from APIs; using configured default or DB rate.")
+    # 3. Wallex Public API
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get("https://api.wallex.ir/v1/currencies/stats", headers=headers)
+            if resp.status_code == 200:
+                data = resp.json()
+                stats = data.get("result", {}).get("currencies", {})
+                usdt = stats.get("USDTTMN") or stats.get("USDT")
+                if usdt and "latest_price" in usdt:
+                    rate = float(usdt["latest_price"])
+                    if rate > 10000:
+                        logger.info(f"Fetched live USD rate from Wallex: {rate:,.0f} Toman")
+                        return rate
+    except Exception as e:
+        logger.warning(f"Wallex API failed: {e}")
+
+    # 4. Ramzinex Public API
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get("https://publicapi.ramzinex.com/exchange/api/v1.0/exchange/pairs/11/ticker", headers=headers)
+            if resp.status_code == 200:
+                data = resp.json()
+                price_rial = data.get("data", {}).get("buy")
+                if price_rial and float(price_rial) > 100000:
+                    rate = float(price_rial) / 10.0 # Rial to Toman
+                    logger.info(f"Fetched live USD rate from Ramzinex: {rate:,.0f} Toman")
+                    return rate
+    except Exception as e:
+        logger.warning(f"Ramzinex API failed: {e}")
+
+    logger.warning("Could not fetch live rate from external APIs; using configured database rate.")
     return None
 
 def compute_toman_price(
