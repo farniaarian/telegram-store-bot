@@ -19,11 +19,27 @@ router = APIRouter()
 @router.get("/cards", response_class=HTMLResponse)
 async def cards_list(
     request: Request,
+    category: Optional[str] = None,
     admin: str = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    res = await db.execute(select(BankCard).order_by(BankCard.id))
+    query = select(BankCard).order_by(BankCard.gateway_type, BankCard.id)
+    if category and category != "ALL":
+        query = select(BankCard).where(BankCard.gateway_type == category).order_by(BankCard.id)
+    
+    res = await db.execute(query)
     cards = res.scalars().all()
+
+    # Get counts for all categories
+    all_res = await db.execute(select(BankCard))
+    all_cards = all_res.scalars().all()
+    counts = {
+        "ALL": len(all_cards),
+        "IRANIAN_CARD": sum(1 for c in all_cards if c.gateway_type == "IRANIAN_CARD"),
+        "PAYPAL": sum(1 for c in all_cards if c.gateway_type == "PAYPAL"),
+        "VISA": sum(1 for c in all_cards if c.gateway_type == "VISA"),
+        "MASTERCARD": sum(1 for c in all_cards if c.gateway_type == "MASTERCARD"),
+    }
 
     return templates.TemplateResponse(
         request=request,
@@ -31,6 +47,8 @@ async def cards_list(
         context={
             "active_page": "cards",
             "cards": cards,
+            "selected_category": category or "ALL",
+            "counts": counts,
         }
     )
 
@@ -39,23 +57,34 @@ async def add_bank_card(
     bank_name: str = Form(...),
     cardholder_name: str = Form(...),
     card_number: str = Form(...),
+    gateway_type: str = Form("IRANIAN_CARD"),
+    currency: str = Form("IRT"),
     iban: Optional[str] = Form(None),
+    instructions: Optional[str] = Form(None),
     admin: str = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    clean_digits = "".join(filter(str.isdigit, card_number))
-    card = BankCard(
+    clean_val = card_number.strip()
+    if gateway_type != "PAYPAL":
+        digits = "".join(filter(str.isdigit, clean_val))
+        if len(digits) == 16:
+            clean_val = digits
+
+    account = BankCard(
+        gateway_type=gateway_type,
+        currency=currency,
         bank_name=bank_name.strip(),
         cardholder_name=cardholder_name.strip(),
-        card_number=clean_digits or card_number.strip(),
+        card_number=clean_val,
         iban=iban.strip() if iban else None,
+        instructions=instructions.strip() if instructions else None,
         is_active=True,
         usage_count=0
     )
-    db.add(card)
+    db.add(account)
     await db.commit()
 
-    return RedirectResponse("/admin/cards", status_code=status.HTTP_302_FOUND)
+    return RedirectResponse(f"/admin/cards?category={gateway_type}", status_code=status.HTTP_302_FOUND)
 
 @router.post("/cards/{card_id}/toggle")
 async def toggle_bank_card(

@@ -98,3 +98,51 @@ async def init_db():
             ]
             session.add_all(default_methods)
             await session.commit()
+
+        # Seed default payment accounts if empty
+        from app.models.card import BankCard
+        card_res = await session.execute(select(BankCard))
+        existing_card = card_res.scalars().first()
+        if not existing_card:
+            default_accounts = [
+                BankCard(
+                    gateway_type="IRANIAN_CARD",
+                    currency="IRT",
+                    card_number="6037991812345678",
+                    cardholder_name="علی محمدی",
+                    bank_name="بانک ملی ایران",
+                    iban="IR120170000000123456789012",
+                    is_active=True
+                ),
+                BankCard(
+                    gateway_type="PAYPAL",
+                    currency="USD",
+                    card_number="pay@storebot.com",
+                    cardholder_name="Store Bot Global LLC",
+                    bank_name="PayPal",
+                    instructions="لطفاً شناسه سفارش را در قسمت Note پرداخت پی‌پال درج فرمایید.",
+                    is_active=True
+                ),
+                BankCard(
+                    gateway_type="VISA",
+                    currency="USD",
+                    card_number="4111222233334444",
+                    cardholder_name="Global Trade Admin",
+                    bank_name="Chase Visa",
+                    iban="US33CHAS12345678901234",
+                    instructions="واریز مستقیم ارزی با ویزا کارت",
+                    is_active=True
+                ),
+                BankCard(
+                    gateway_type="MASTERCARD",
+                    currency="EUR",
+                    card_number="5500000000000004",
+                    cardholder_name="Global Trade Europe",
+                    bank_name="Citibank Europe MasterCard",
+                    iban="DE89370400440532013000",
+                    instructions="واریز دلاری / یورویی با مسترکارت بین‌المللی",
+                    is_active=True
+                ),
+            ]
+            session.add_all(default_accounts)
+            await session.commit()

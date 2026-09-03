@@ -44,6 +44,8 @@ class TestWebAdminAPI(unittest.TestCase):
             self.assertIn("categories", boot_data)
             self.assertIn("products", boot_data)
             self.assertIn("shipping_methods", boot_data)
+            self.assertIn("eur_rate", boot_data)
+            self.assertIn("active_gateways", boot_data)
             self.assertGreaterEqual(len(boot_data["shipping_methods"]), 1)
 
             # 7. Test Admin Shipping Management
@@ -65,6 +67,27 @@ class TestWebAdminAPI(unittest.TestCase):
                 follow_redirects=False
             )
             self.assertEqual(add_ship.status_code, 302)
+
+            # 8. Test Admin Categorized Payment Accounts (PayPal, Visa, MasterCard)
+            cards_res = client.get("/admin/cards?category=PAYPAL", cookies={"store_admin_session": cookie_val})
+            self.assertEqual(cards_res.status_code, 200)
+            self.assertIn("حساب‌های پی‌پال", cards_res.text)
+
+            # Add PayPal Account
+            add_pp = client.post(
+                "/admin/cards/add",
+                cookies={"store_admin_session": cookie_val},
+                data={
+                    "gateway_type": "PAYPAL",
+                    "currency": "USD",
+                    "bank_name": "PayPal Inc.",
+                    "cardholder_name": "Store Corp",
+                    "card_number": "billing@store.com",
+                    "instructions": "Use Goods & Services"
+                },
+                follow_redirects=False
+            )
+            self.assertEqual(add_pp.status_code, 302)
 
 if __name__ == "__main__":
     unittest.main()

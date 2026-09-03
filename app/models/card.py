@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Boolean, DateTime
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -7,13 +7,16 @@ class BankCard(Base):
     __tablename__ = "bank_cards"
 
     id = Column(Integer, primary_key=True, index=True)
-    card_number = Column(String(32), unique=True, nullable=False) # e.g. 603799...
+    gateway_type = Column(String(32), default="IRANIAN_CARD", nullable=False) # "IRANIAN_CARD", "PAYPAL", "VISA", "MASTERCARD"
+    currency = Column(String(8), default="IRT", nullable=False)               # "IRT", "USD", "EUR", "ALL"
+    card_number = Column(String(128), unique=True, nullable=False)           # Card number or PayPal Email/ID
     cardholder_name = Column(String(128), nullable=False)
-    bank_name = Column(String(64), nullable=False)                # e.g. بانک ملی، بانک ملت
-    iban = Column(String(64), nullable=True)                      # e.g. IR...
+    bank_name = Column(String(64), nullable=False)                           # e.g. بانک ملی, PayPal, Chase Visa, etc.
+    iban = Column(String(64), nullable=True)                                 # IBAN or Swift or Note
+    instructions = Column(Text, nullable=True)                               # Custom payment note / guide
     
     is_active = Column(Boolean, default=True, nullable=False)
-    usage_count = Column(Integer, default=0, nullable=False)      # Count of times assigned in Round-Robin
+    usage_count = Column(Integer, default=0, nullable=False)                 # Count of times assigned in Round-Robin
     last_used_at = Column(DateTime, nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -23,11 +26,22 @@ class BankCard(Base):
 
     @property
     def formatted_card_number(self) -> str:
-        """Format 16-digit card number with dashes e.g. 6037-9918-1234-5678"""
+        """Format 16-digit card number with dashes e.g. 6037-9918-1234-5678, or return raw email/id"""
         clean = "".join(filter(str.isdigit, self.card_number or ""))
-        if len(clean) == 16:
+        if len(clean) == 16 and self.gateway_type != "PAYPAL":
             return f"{clean[0:4]}-{clean[4:8]}-{clean[8:12]}-{clean[12:16]}"
         return self.card_number
 
+    @property
+    def gateway_title_fa(self) -> str:
+        """Human-readable Persian title with icon for the gateway type"""
+        mapping = {
+            "IRANIAN_CARD": "🇮🇷 کارت به کارت شتاب (تومان)",
+            "PAYPAL": "🅿️ حساب پی‌پال (PayPal)",
+            "VISA": "💳 ویزا کارت (Visa Card)",
+            "MASTERCARD": "💳 مسترکارت (MasterCard)",
+        }
+        return mapping.get(self.gateway_type, self.gateway_type)
+
     def __repr__(self):
-        return f"<BankCard(id={self.id}, bank={self.bank_name}, owner={self.cardholder_name}, usage={self.usage_count})>"
+        return f"<PaymentAccount(id={self.id}, type={self.gateway_type}, bank={self.bank_name}, owner={self.cardholder_name}, usage={self.usage_count})>"

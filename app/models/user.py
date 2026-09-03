@@ -13,6 +13,7 @@ class User(Base):
     phone_number = Column(String(64), nullable=True)
     address = Column(String(500), nullable=True)
     postal_code = Column(String(32), nullable=True)
+    preferred_currency = Column(String(8), default="IRT", nullable=False) # "IRT", "USD", "EUR"
     is_blocked = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

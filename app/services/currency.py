@@ -157,3 +157,71 @@ async def update_all_product_prices(session: AsyncSession, new_rate: Optional[fl
     await session.commit()
     logger.info(f"Updated prices for {updated_count} products using USD rate {usd_rate:,.0f} Toman.")
     return updated_count
+
+async def fetch_live_eur_rate() -> Optional[float]:
+    """
+    Fetch live EUR price in Tomans.
+    Primary source: Nobitex EURIRT or EUR/USD calculation.
+    """
+    headers = {"User-Agent": "Mozilla/5.0 (StoreBot/1.0)", "Accept": "application/json"}
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get("https://api.nobitex.ir/v2/orderbook/EURIRT", headers=headers)
+            if resp.status_code == 200:
+                data = resp.json()
+                if data.get("status") == "ok" and "lastTradePrice" in data:
+                    rate = float(data["lastTradePrice"])
+                    if rate > 10000:
+                        return rate
+    except Exception as e:
+        logger.debug(f"Nobitex EURIRT check failed: {e}")
+    return None
+
+async def get_eur_rate(session: AsyncSession) -> float:
+    """Retrieve EUR rate in Tomans from DB settings or fallback to USD * 1.08"""
+    usd_rate, _, _ = await get_pricing_config(session)
+    eur_str = await get_setting_value(session, "eur_rate", "")
+    if eur_str:
+        try:
+            return float(eur_str)
+        except ValueError:
+            pass
+    # Fallback to 1.08x USD
+    return round(usd_rate * 1.08)
+
+def convert_product_price(product: Product, currency: str, usd_rate: float, eur_rate: float) -> Tuple[float, str]:
+    """
+    Returns (raw_amount: float, formatted_display: str) for a product in the requested currency:
+    - 'IRT': e.g. (1500000.0, '۱,۵۰۰,۰۰۰ تومان')
+    - 'USD': e.g. (16.20, '$16.20')
+    - 'EUR': e.g. (15.00, '€15.00')
+    """
+    curr = (currency or "IRT").upper()
+    if curr == "USD":
+        if product.base_price_usd and product.base_price_usd > 0:
+            val = round(product.base_price_usd, 2)
+        else:
+            val = round(product.current_price_irr / (usd_rate or 1.0), 2)
+        return val, f"${val:,.2f}"
+
+    elif curr == "EUR":
+        if product.base_price_usd and product.base_price_usd > 0:
+            eur_usd_ratio = eur_rate / usd_rate if (usd_rate > 0 and eur_rate > 0) else 1.08
+            val = round(product.base_price_usd / eur_usd_ratio, 2)
+        else:
+            val = round(product.current_price_irr / (eur_rate or 1.0), 2)
+        return val, f"€{val:,.2f}"
+
+    else: # IRT (تومان)
+        val = float(product.current_price_irr)
+        return val, f"{product.current_price_irr:,.0f} تومان"
+
+def format_currency_amount(amount: float, currency: str) -> str:
+    """Format any monetary amount in the specified currency"""
+    curr = (currency or "IRT").upper()
+    if curr == "USD":
+        return f"${amount:,.2f}"
+    elif curr == "EUR":
+        return f"€{amount:,.2f}"
+    else:
+        return f"{amount:,.0f} تومان"

@@ -1,6 +1,6 @@
 import enum
 from datetime import datetime
-from sqlalchemy import Column, Integer, BigInteger, String, Text, DateTime, ForeignKey, Enum
+from sqlalchemy import Column, Integer, BigInteger, String, Text, DateTime, ForeignKey, Enum, Float
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -38,6 +38,12 @@ class Order(Base):
     shipping_cost_irr = Column(BigInteger, nullable=False, default=0) # Shipping cost
     shipping_method_id = Column(Integer, ForeignKey("shipping_methods.id", ondelete="SET NULL"), nullable=True)
     shipping_method_title = Column(String(128), nullable=True)
+
+    # Multi-currency & Payment Gateway fields
+    currency = Column(String(8), default="IRT", nullable=False)               # "IRT", "USD", "EUR"
+    payment_gateway_type = Column(String(32), default="IRANIAN_CARD", nullable=False) # "IRANIAN_CARD", "PAYPAL", "VISA", "MASTERCARD"
+    payment_account_identifier = Column(String(255), nullable=True)          # Assigned card number or PayPal email
+    total_amount_currency = Column(Float, default=0.0, nullable=False)        # Amount in selected currency (e.g. 50.00 USD)
 
     status = Column(String(32), default=OrderStatus.PENDING_PAYMENT.value, nullable=False)
 

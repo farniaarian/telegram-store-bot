@@ -15,8 +15,9 @@ from app.models.product import Product
 from app.models.shipping import ShippingMethod
 from app.bot.states import CheckoutStates
 from app.bot.handlers.cart import get_cart_details
-from app.bot.keyboards.inline import get_shipping_methods_keyboard
-from app.services.round_robin import get_next_bank_card
+from app.bot.keyboards.inline import get_shipping_methods_keyboard, get_international_gateways_keyboard
+from app.services.round_robin import get_next_bank_card, get_next_payment_account
+from app.services.currency import get_pricing_config, get_eur_rate, format_currency_amount
 from app.services.inventory import check_cart_stock
 from app.services.reporting import send_new_order_alert, send_receipt_for_approval
 
@@ -178,7 +179,7 @@ async def process_postal_code(message: Message, state: FSMContext):
 
 @router.callback_query(CheckoutStates.waiting_for_shipping_method, F.data.startswith("ship_method:"))
 async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext):
-    """Handle shipping method selection callback"""
+    """Handle shipping method selection callback with multi-currency routing"""
     method_id = int(query.data.split(":")[1])
 
     async with get_session_context() as session:
@@ -187,11 +188,9 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
             await query.answer("روش ارسال یافت نشد!", show_alert=True)
             return
 
-        card = await get_next_bank_card(session)
-        if not card:
-            await query.message.answer("⚠️ در حال حاضر هیچ کارت بانکی فعالی در سیستم موجود نیست. لطفاً به پشتیبانی پیام دهید.")
-            await state.clear()
-            return
+        u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
+        user = u_res.scalar_one_or_none()
+        currency = user.preferred_currency if user else "IRT"
 
     data = await state.get_data()
     cart = data.get("cart", {})
@@ -205,7 +204,55 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
         shipping_cost=shipping_cost,
         items_total=items_total,
         final_total=final_total,
-        assigned_card_id=card.id
+        currency=currency
+    )
+
+    # If international currency (USD or EUR)
+    if currency in ["USD", "EUR"]:
+        async with get_session_context() as session:
+            usd_rate, _, _ = await get_pricing_config(session)
+            eur_rate = await get_eur_rate(session)
+
+        rate = usd_rate if currency == "USD" else eur_rate
+        curr_total = round(final_total / (rate or 1.0), 2)
+        curr_items = round(items_total / (rate or 1.0), 2)
+        curr_ship = round(shipping_cost / (rate or 1.0), 2)
+        sym = "$" if currency == "USD" else "€"
+
+        await state.update_data(
+            currency_amount=curr_total,
+            currency=currency
+        )
+        await state.set_state(CheckoutStates.waiting_for_payment_gateway)
+
+        msg = (
+            "🌐 <b>صورتحساب نهایی و انتخاب درگاه پرداخت بین‌المللی</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"🛍 <b>مجموع کالاها:</b> {sym}{curr_items:,.2f}\n"
+            f"🚚 <b>روش ارسال:</b> {method.title} ({sym}{curr_ship:,.2f})\n"
+            f"💰 <b>مجموع کل قابل پرداخت:</b> <b>{sym}{curr_total:,.2f} {currency}</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "لطفاً روش پرداخت ارزی خود را انتخاب فرمایید:"
+        )
+        kb = get_international_gateways_keyboard()
+        await query.message.answer(msg, reply_markup=kb)
+        await query.answer()
+        return
+
+    # Iranian Toman flow
+    async with get_session_context() as session:
+        card = await get_next_payment_account(session, gateway_type="IRANIAN_CARD")
+        if not card:
+            await query.message.answer("⚠️ در حال حاضر هیچ کارت بانکی فعالی در سیستم موجود نیست. لطفاً به پشتیبانی پیام دهید.")
+            await state.clear()
+            return
+
+    await state.update_data(
+        assigned_card_id=card.id,
+        payment_gateway_type="IRANIAN_CARD",
+        assigned_identifier=card.card_number,
+        currency="IRT",
+        currency_amount=0.0
     )
     await state.set_state(CheckoutStates.waiting_for_receipt_photo)
 
@@ -232,6 +279,69 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
         "<i>(عکس فیش واضح و شماره پیگیری واریز خوانا باشد)</i>"
     )
     await query.message.answer(payment_instruction)
+    await query.answer()
+
+@router.callback_query(CheckoutStates.waiting_for_payment_gateway, F.data.startswith("gw_choice:"))
+async def process_international_gateway_choice(query: CallbackQuery, state: FSMContext):
+    """Handle customer selection of international payment gateway (PayPal, Visa, MasterCard)"""
+    gateway_type = query.data.split(":")[1]
+    data = await state.get_data()
+    currency = data.get("currency", "USD")
+    curr_amount = data.get("currency_amount", 0.0)
+    sym = "$" if currency == "USD" else "€"
+
+    async with get_session_context() as session:
+        account = await get_next_payment_account(session, gateway_type=gateway_type)
+        if not account:
+            # Fallback to any active account of this type
+            await query.answer(f"حساب فعالی برای {gateway_type} یافت نشد. به پشتیبانی پیام دهید.", show_alert=True)
+            return
+
+    await state.update_data(
+        payment_gateway_type=gateway_type,
+        assigned_card_id=account.id,
+        assigned_identifier=account.card_number
+    )
+    await state.set_state(CheckoutStates.waiting_for_receipt_photo)
+
+    instr = f"\n📝 <b>راهنما:</b> {account.instructions}" if account.instructions else ""
+
+    if gateway_type == "PAYPAL":
+        payment_info = (
+            "🅿️ <b>اطلاعات پرداخت با پی‌پال (PayPal)</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"💰 <b>مبلغ قابل پرداخت:</b> <b>{sym}{curr_amount:,.2f} {currency}</b>\n\n"
+            f"👤 <b>صاحب حساب پی‌پال:</b> {account.cardholder_name}\n"
+            f"📧 <b>ایمیل یا آیدی پی‌پال:</b>\n"
+            f"<code>{account.card_number}</code>\n"
+            f"<i>(روی ایمیل ضربه بزنید تا کپی شود)</i>\n"
+            f"{instr}\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "📸 <b>دستورالعمل نهایی:</b>\n"
+            "۱. مبلغ فوق را به حساب پی‌پال بالا انتقال فرمایید.\n"
+            "۲. سپس <b>اسکرین‌شات از رسید تراکنش موفق</b> را همینجا ارسال فرمایید."
+        )
+    else:
+        gw_title = "ویزا کارت (Visa Card)" if gateway_type == "VISA" else "مسترکارت (MasterCard)"
+        iban_info = f"\n🔹 سوئیفت / شبا: <code>{account.iban}</code>" if account.iban else ""
+        payment_info = (
+            f"💳 <b>اطلاعات پرداخت با {gw_title}</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"💰 <b>مبلغ قابل پرداخت:</b> <b>{sym}{curr_amount:,.2f} {currency}</b>\n\n"
+            f"🏦 <b>بانک صادرکننده:</b> {account.bank_name}\n"
+            f"👤 <b>دارنده کارت:</b> {account.cardholder_name}\n"
+            f"💳 <b>شماره کارت:</b>\n"
+            f"<code>{account.formatted_card_number}</code>\n"
+            f"<i>(روی شماره کارت ضربه بزنید تا کپی شود)</i>\n"
+            f"{iban_info}\n"
+            f"{instr}\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "📸 <b>دستورالعمل نهایی:</b>\n"
+            "۱. مبلغ را به شماره کارت بالا انتقال دهید.\n"
+            "۲. سپس <b>تصویر رسید پرداخت</b> را همینجا ارسال فرمایید."
+        )
+
+    await query.message.answer(payment_info)
     await query.answer()
 
 @router.message(CheckoutStates.waiting_for_receipt_photo, F.photo | F.document)
@@ -299,6 +409,10 @@ async def process_receipt_upload(message: Message, state: FSMContext):
             order_number=order_num,
             user_id=user.id,
             bank_card_id=card_id,
+            currency=data.get("currency", "IRT"),
+            payment_gateway_type=data.get("payment_gateway_type", "IRANIAN_CARD"),
+            payment_account_identifier=data.get("assigned_identifier"),
+            total_amount_currency=data.get("currency_amount", 0.0),
             total_amount_irr=final_amount,
             items_total_irr=items_amount,
             shipping_cost_irr=ship_cost,

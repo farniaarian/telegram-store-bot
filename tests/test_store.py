@@ -12,8 +12,8 @@ from app.models.product import Category, Product
 from app.models.card import BankCard
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.user import User
-from app.services.currency import compute_toman_price, fetch_live_usd_rate, update_all_product_prices
-from app.services.round_robin import get_next_bank_card
+from app.services.currency import compute_toman_price, fetch_live_usd_rate, update_all_product_prices, convert_product_price, format_currency_amount
+from app.services.round_robin import get_next_bank_card, get_next_payment_account
 from app.services.inventory import deduct_order_inventory, check_cart_stock
 
 from sqlalchemy.future import select
@@ -21,11 +21,16 @@ from app.services.backup import create_database_backup
 from app.models.shipping import ShippingMethod
 from app.bot.handlers.catalog import execute_product_search
 
+from sqlalchemy import delete
+
 class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
 
     async def asyncSetUp(self):
         # Initialize DB
         await init_db()
+        async with get_session_context() as session:
+            await session.execute(delete(BankCard))
+            await session.commit()
 
     async def asyncTearDown(self):
         async with engine.begin() as conn:
@@ -265,6 +270,87 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
         # Clean up
         if backup_file.exists():
             backup_file.unlink()
+
+    async def test_currency_conversion_and_formatting(self):
+        """Test price conversion across IRT (تومان), USD, and EUR"""
+        p = Product(title="گوشی هوشمند", base_price_usd=100.0, current_price_irr=9500000)
+        usd_rate = 95000.0
+        eur_rate = 102600.0
+
+        # Toman
+        val_irt, str_irt = convert_product_price(p, "IRT", usd_rate, eur_rate)
+        self.assertEqual(val_irt, 9500000.0)
+        self.assertIn("تومان", str_irt)
+        self.assertNotIn("ریال", str_irt) # Strictly Toman, never Rial!
+
+        # USD
+        val_usd, str_usd = convert_product_price(p, "USD", usd_rate, eur_rate)
+        self.assertEqual(val_usd, 100.0)
+        self.assertEqual(str_usd, "$100.00")
+
+        # EUR
+        val_eur, str_eur = convert_product_price(p, "EUR", usd_rate, eur_rate)
+        self.assertAlmostEqual(val_eur, 92.59, places=1)
+        self.assertTrue(str_eur.startswith("€"))
+
+    async def test_categorized_payment_accounts_round_robin(self):
+        """Test round-robin distribution within distinct payment categories"""
+        async with get_session_context() as session:
+            pp1 = BankCard(gateway_type="PAYPAL", currency="USD", card_number="paypal1@store.com", cardholder_name="P1", bank_name="PayPal", is_active=True)
+            pp2 = BankCard(gateway_type="PAYPAL", currency="USD", card_number="paypal2@store.com", cardholder_name="P2", bank_name="PayPal", is_active=True)
+            visa1 = BankCard(gateway_type="VISA", currency="USD", card_number="4111111111111111", cardholder_name="V1", bank_name="Chase", is_active=True)
+            visa2 = BankCard(gateway_type="VISA", currency="USD", card_number="4222222222222222", cardholder_name="V2", bank_name="Chase", is_active=True)
+            session.add_all([pp1, pp2, visa1, visa2])
+            await session.commit()
+
+        # PayPal Round-Robin
+        async with get_session_context() as session:
+            p_assigned_1 = await get_next_payment_account(session, gateway_type="PAYPAL")
+            self.assertEqual(p_assigned_1.card_number, "paypal1@store.com")
+
+            p_assigned_2 = await get_next_payment_account(session, gateway_type="PAYPAL")
+            self.assertEqual(p_assigned_2.card_number, "paypal2@store.com")
+
+        # Visa Round-Robin
+        async with get_session_context() as session:
+            v_assigned_1 = await get_next_payment_account(session, gateway_type="VISA")
+            self.assertEqual(v_assigned_1.card_number, "4111111111111111")
+
+            v_assigned_2 = await get_next_payment_account(session, gateway_type="VISA")
+            self.assertEqual(v_assigned_2.card_number, "4222222222222222")
+
+    async def test_multi_currency_order_creation(self):
+        """Test order creation storing currency and payment gateway"""
+        async with get_session_context() as session:
+            user = User(telegram_id=998877, full_name="John Doe", preferred_currency="USD")
+            pp = BankCard(gateway_type="PAYPAL", currency="USD", card_number="pay@global.com", cardholder_name="Global Trade", bank_name="PayPal", is_active=True)
+            session.add_all([user, pp])
+            await session.commit()
+            u_id = user.id
+            pp_id = pp.id
+
+        async with get_session_context() as session:
+            order = Order(
+                order_number="ORD-USD-TEST",
+                user_id=u_id,
+                bank_card_id=pp_id,
+                currency="USD",
+                payment_gateway_type="PAYPAL",
+                payment_account_identifier="pay@global.com",
+                total_amount_currency=85.50,
+                total_amount_irr=7951500,
+                status=OrderStatus.PENDING_APPROVAL.value
+            )
+            session.add(order)
+            await session.commit()
+            ord_id = order.id
+
+        async with get_session_context() as session:
+            saved = await session.get(Order, ord_id)
+            self.assertEqual(saved.currency, "USD")
+            self.assertEqual(saved.payment_gateway_type, "PAYPAL")
+            self.assertEqual(saved.total_amount_currency, 85.50)
+            self.assertEqual(saved.payment_account_identifier, "pay@global.com")
 
 if __name__ == "__main__":
     unittest.main()

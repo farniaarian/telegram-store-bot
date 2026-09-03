@@ -54,12 +54,27 @@
             </div>
           </td>
           <td>
-            <strong style="font-size: 1rem; color: #34d399;">{{ "{:,.0f}".format(o.total_amount_irr) }} ت</strong>
+            <strong style="font-size: 1rem; color: #34d399;">
+              {% if o.currency == 'USD' %}
+                ${{ "{:,.2f}".format(o.total_amount_currency) }}
+              {% elif o.currency == 'EUR' %}
+                €{{ "{:,.2f}".format(o.total_amount_currency) }}
+              {% else %}
+                {{ "{:,.0f}".format(o.total_amount_irr) }} ت
+              {% endif %}
+            </strong>
+            {% if o.currency and o.currency != 'IRT' %}
+              <div style="font-size: 0.72rem; color: var(--text-dim);">معادل: {{ "{:,.0f}".format(o.total_amount_irr) }} ت</div>
+            {% endif %}
           </td>
           <td style="font-size: 0.82rem;">
             {% if o.bank_card %}
-              <div>{{ o.bank_card.bank_name }}</div>
-              <div style="color: var(--text-dim);">{{ o.bank_card.cardholder_name }}</div>
+              <div style="font-weight: 700; color: #38bdf8;">{{ o.bank_card.gateway_title_fa }}</div>
+              <div>{{ o.bank_card.bank_name }} ({{ o.bank_card.cardholder_name }})</div>
+              <code style="font-size: 0.75rem; color: #a5b4fc;">{{ o.bank_card.formatted_card_number }}</code>
+            {% elif o.payment_account_identifier %}
+              <div>{{ o.payment_gateway_type }}</div>
+              <code>{{ o.payment_account_identifier }}</code>
             {% else %}
               -
             {% endif %}

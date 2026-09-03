@@ -1,22 +1,41 @@
 {% extends "base.html" %}
 
-{% block title %}مدیریت کارت‌های بانکی Round-Robin | فروشگاه تلگرام{% endblock %}
+{% block title %}مدیریت حساب‌ها و روش‌های پرداخت | فروشگاه تلگرام{% endblock %}
 {% block header_icon %}💳{% endblock %}
-{% block header_title %}سیستم پرداخت کارت‌به‌کارت نوبتی (Round-Robin){% endblock %}
+{% block header_title %}مدیریت درگاه‌ها و حساب‌های پرداخت (ایرانی و بین‌المللی){% endblock %}
 
 {% block header_actions %}
   <button class="btn btn-primary" onclick="openModal('add-card-modal')">
     <span>➕</span>
-    <span>افزودن کارت بانکی جدید</span>
+    <span>افزودن حساب پرداخت جدید</span>
   </button>
 {% endblock %}
 
 {% block content %}
+<!-- Category Tabs -->
+<div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 0.5rem;">
+  <a href="/admin/cards?category=ALL" class="btn {% if selected_category == 'ALL' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 99px; font-size: 0.85rem;">
+    🌐 همه حساب‌ها ({{ counts.ALL }})
+  </a>
+  <a href="/admin/cards?category=IRANIAN_CARD" class="btn {% if selected_category == 'IRANIAN_CARD' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 99px; font-size: 0.85rem;">
+    🇮🇷 کارت‌های شتاب ({{ counts.IRANIAN_CARD }})
+  </a>
+  <a href="/admin/cards?category=PAYPAL" class="btn {% if selected_category == 'PAYPAL' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 99px; font-size: 0.85rem;">
+    🅿️ حساب‌های پی‌پال ({{ counts.PAYPAL }})
+  </a>
+  <a href="/admin/cards?category=VISA" class="btn {% if selected_category == 'VISA' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 99px; font-size: 0.85rem;">
+    💳 ویزا کارت‌ها ({{ counts.VISA }})
+  </a>
+  <a href="/admin/cards?category=MASTERCARD" class="btn {% if selected_category == 'MASTERCARD' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 99px; font-size: 0.85rem;">
+    💳 مسترکارت‌ها ({{ counts.MASTERCARD }})
+  </a>
+</div>
+
 <div class="glass-card" style="margin-bottom: 2rem;">
   <div style="margin-bottom: 1.5rem;">
-    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">لیست شماره‌کارت‌های فعال در چرخه پرداخت</h3>
+    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">لیست حساب‌های فعال در چرخه نوبتی (Round-Robin)</h3>
     <p style="font-size: 0.85rem; color: var(--text-dim);">
-      سیستم به ازای هر سفارش، کارت با کمترین تعداد تراکنش را به خریدار نمایش می‌دهد تا تراکنش‌ها به طور کاملاً متوازن و مساوی بین کارت‌ها تقسیم شوند.
+      سیستم به طور خودکار به هر سفارش، حساب فعال با کمترین تعداد تراکنش را در دسته انتخابی خریدار تخصیص می‌دهد تا واریزی‌ها کاملاً متوازن و عادلانه تقسیم شوند.
     </p>
   </div>
 
@@ -25,12 +44,13 @@
       <thead>
         <tr>
           <th>ردیف</th>
-          <th>بانک</th>
+          <th>دسته درگاه</th>
+          <th>بانک / ارائه‌دهنده</th>
           <th>صاحب حساب</th>
-          <th>شماره کارت (۱۶ رقمی)</th>
-          <th>شماره شبا</th>
-          <th>تعداد تراکنش‌های هدایت شده</th>
-          <th>آخرین استفاده</th>
+          <th>شماره کارت / ایمیل پی‌پال</th>
+          <th>ارز مجاز</th>
+          <th>تعداد تراکنش‌ها</th>
+          <th>راهنمای واریز</th>
           <th>وضعیت</th>
           <th>عملیات</th>
         </tr>
@@ -39,19 +59,41 @@
         {% for c in cards %}
         <tr>
           <td>{{ loop.index }}</td>
+          <td>
+            {% if c.gateway_type == 'IRANIAN_CARD' %}
+              <span class="badge badge-success">🇮🇷 شتاب ایرانی</span>
+            {% elif c.gateway_type == 'PAYPAL' %}
+              <span class="badge" style="background: rgba(0, 112, 186, 0.2); color: #38bdf8; border: 1px solid rgba(0, 112, 186, 0.4);">🅿️ پی‌پال (PayPal)</span>
+            {% elif c.gateway_type == 'VISA' %}
+              <span class="badge" style="background: rgba(26, 31, 113, 0.3); color: #818cf8; border: 1px solid rgba(129, 140, 248, 0.4);">💳 ویزا (Visa)</span>
+            {% elif c.gateway_type == 'MASTERCARD' %}
+              <span class="badge" style="background: rgba(235, 0, 27, 0.2); color: #f87171; border: 1px solid rgba(235, 0, 27, 0.4);">💳 مسترکارت</span>
+            {% else %}
+              <span class="badge badge-secondary">{{ c.gateway_type }}</span>
+            {% endif %}
+          </td>
           <td><strong>{{ c.bank_name }}</strong></td>
           <td>{{ c.cardholder_name }}</td>
-          <td><code style="font-size: 0.95rem; color: #a5b4fc; letter-spacing: 1px;">{{ c.formatted_card_number }}</code></td>
-          <td style="font-size: 0.8rem; color: var(--text-muted);">{{ c.iban or '-' }}</td>
           <td>
-            <span class="badge badge-primary">{{ c.usage_count }} بار استفاده</span>
-          </td>
-          <td style="font-size: 0.8rem; color: var(--text-dim);">
-            {% if c.last_used_at %}
-              {{ c.last_used_at.strftime('%Y-%m-%d %H:%M') }}
-            {% else %}
-              -
+            <code style="font-size: 0.95rem; color: #a5b4fc; letter-spacing: 1px;">{{ c.formatted_card_number }}</code>
+            {% if c.iban %}
+              <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 2px;">شبا/سوئیفت: {{ c.iban }}</div>
             {% endif %}
+          </td>
+          <td>
+            <span class="badge badge-primary">
+              {% if c.currency == 'IRT' %}تومان
+              {% elif c.currency == 'USD' %}دلار ($)
+              {% elif c.currency == 'EUR' %}یورو (€)
+              {% else %}همه
+              {% endif %}
+            </span>
+          </td>
+          <td>
+            <span class="badge badge-primary">{{ c.usage_count }} تراکنش</span>
+          </td>
+          <td style="font-size: 0.78rem; color: var(--text-muted); max-width: 180px;">
+            {{ c.instructions or '-' }}
           </td>
           <td>
             {% if c.is_active %}
@@ -67,7 +109,7 @@
                   {% if c.is_active %}غیرفعال‌سازی{% else %}فعال‌سازی{% endif %}
                 </button>
               </form>
-              <form method="POST" action="/admin/cards/{{ c.id }}/delete" onsubmit="return confirm('آیا از حذف این کارت اطمینان دارید؟')" style="display: inline;">
+              <form method="POST" action="/admin/cards/{{ c.id }}/delete" onsubmit="return confirm('آیا از حذف این حساب اطمینان دارید؟')" style="display: inline;">
                 <button type="submit" class="btn btn-danger btn-sm">حذف</button>
               </form>
             </div>
@@ -75,9 +117,8 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="9" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">
-            ⚠️ هیچ کارت بانکی فعالی در سیستم ثبت نشده است! خریداران قادر به پرداخت نخواهند بود.<br>
-            برای شروع، یک یا چند شماره کارت اضافه نمایید.
+          <td colspan="10" style="text-align: center; color: var(--text-dim); padding: 2rem;">
+            هیچ حساب پرداختی در این دسته‌بندی یافت نشد. برای تعریف روی «افزودن حساب پرداخت جدید» کلیک کنید.
           </td>
         </tr>
         {% endfor %}
@@ -86,32 +127,86 @@
   </div>
 </div>
 
-<!-- Add Card Modal -->
-<div id="add-card-modal" class="modal-backdrop">
-  <div class="modal-content">
-    <div class="modal-header">
-      <h3 style="font-size: 1.15rem;">افزودن شماره کارت بانکی جدید</h3>
-      <button class="modal-close" onclick="closeModal('add-card-modal')">&times;</button>
+<!-- Add Payment Account Modal -->
+<div class="modal-backdrop" id="add-card-modal">
+  <div class="modal-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+      <h3 style="font-size: 1.2rem; font-weight: 700;">➕ افزودن حساب پرداخت جدید</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('add-card-modal')">✕</button>
     </div>
+
     <form method="POST" action="/admin/cards/add">
       <div class="form-group">
-        <label class="form-label">نام بانک</label>
-        <input type="text" name="bank_name" class="form-control" placeholder="مثال: بانک ملی / بانک ملت / سامان" required>
+        <label class="form-label">دسته و نوع درگاه پرداخت *</label>
+        <select name="gateway_type" class="form-control" id="modal-gateway-type" onchange="updateModalFields(this.value)" required>
+          <option value="IRANIAN_CARD">🇮🇷 کارت بانکی شتاب ایرانی (کارت‌به‌کارت تومان)</option>
+          <option value="PAYPAL">🅿️ حساب پی‌پال (PayPal ID / Email)</option>
+          <option value="VISA">💳 ویزا کارت (Visa Card - دلار و یورو)</option>
+          <option value="MASTERCARD">💳 مسترکارت (MasterCard - دلار و یورو)</option>
+        </select>
       </div>
+
       <div class="form-group">
-        <label class="form-label">نام و نام خانوادگی صاحب حساب</label>
-        <input type="text" name="cardholder_name" class="form-control" placeholder="مثال: آرین فرینا" required>
+        <label class="form-label">ارز پشتیبانی‌شده *</label>
+        <select name="currency" class="form-control" id="modal-currency" required>
+          <option value="IRT">تومان ایران (IRT)</option>
+          <option value="USD">دلار آمریکا (USD $)</option>
+          <option value="EUR">یورو اروپا (EUR €)</option>
+        </select>
       </div>
+
       <div class="form-group">
-        <label class="form-label">شماره کارت (۱۶ رقمی)</label>
-        <input type="text" name="card_number" class="form-control" placeholder="60379918..." maxlength="19" required>
+        <label class="form-label" id="lbl-bank-name">نام بانک یا ارائه‌دهنده *</label>
+        <input type="text" name="bank_name" id="inp-bank-name" class="form-control" placeholder="مثال: بانک ملی، PayPal، Chase Bank" required>
       </div>
+
       <div class="form-group">
-        <label class="form-label">شماره شبا (اختیاری)</label>
-        <input type="text" name="iban" class="form-control" placeholder="IR...">
+        <label class="form-label">نام صاحب حساب / دارنده کارت *</label>
+        <input type="text" name="cardholder_name" class="form-control" placeholder="مثال: علی محمدی یا Company Name" required>
       </div>
-      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ثبت کارت در سیستم Round-Robin</button>
+
+      <div class="form-group">
+        <label class="form-label" id="lbl-card-number">شماره کارت (۱۶ رقمی) یا ایمیل پی‌پال *</label>
+        <input type="text" name="card_number" id="inp-card-number" class="form-control" placeholder="6037-9918-... یا email@paypal.com" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">شماره شبا (IBAN) یا سوئیفت (اختیاری)</label>
+        <input type="text" name="iban" class="form-control" placeholder="مثال: IR120170000000... یا Swift Code">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">دستورالعمل و توضیحات واریز برای مشتری (اختیاری)</label>
+        <textarea name="instructions" class="form-control" rows="2" placeholder="مثال: لطفاً گزینه Friends & Family را انتخاب کنید / شماره سفارش را در توضیحات بنویسید"></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('add-card-modal')">انصراف</button>
+        <button type="submit" class="btn btn-primary">ثبت و افزودن به چرخه پرداخت</button>
+      </div>
     </form>
   </div>
 </div>
+
+<script>
+  function updateModalFields(gwType) {
+    const lblCard = document.getElementById('lbl-card-number');
+    const inpCard = document.getElementById('inp-card-number');
+    const currSelect = document.getElementById('modal-currency');
+
+    if (gwType === 'PAYPAL') {
+      lblCard.textContent = 'ایمیل حساب پی‌پال یا PayPal.Me ID *';
+      inpCard.placeholder = 'payments@company.com';
+      currSelect.value = 'USD';
+    } else if (gwType === 'VISA' || gwType === 'MASTERCARD') {
+      lblCard.textContent = 'شماره ۱۶ رقمی کارت *';
+      inpCard.placeholder = '4111-2222-3333-4444';
+      currSelect.value = 'USD';
+    } else {
+      lblCard.textContent = 'شماره کارت ۱۶ رقمی شتاب *';
+      inpCard.placeholder = '6037-9918-1234-5678';
+      currSelect.value = 'IRT';
+    }
+  }
+</script>
 {% endblock %}

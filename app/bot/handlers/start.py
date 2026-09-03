@@ -82,6 +82,63 @@ async def support_info(message: Message):
     )
     await message.answer(text)
 
+from app.bot.keyboards.inline import get_categories_keyboard, get_currency_keyboard
+from app.services.currency import get_pricing_config, get_eur_rate
+
+@router.message(Command("currency"))
+@router.message(F.text == "💱 تغییر واحد پول (ارز)")
+async def select_currency_menu(message: Message):
+    """Prompt user to choose their preferred display & payment currency"""
+    async with get_session_context() as session:
+        u_res = await session.execute(select(User).where(User.telegram_id == message.from_user.id))
+        user = u_res.scalar_one_or_none()
+        current_curr = user.preferred_currency if user else "IRT"
+        usd_rate, _, _ = await get_pricing_config(session)
+        eur_rate = await get_eur_rate(session)
+
+    names = {"IRT": "🇮🇷 تومان ایران", "USD": "🇺🇸 دلار آمریکا ($)", "EUR": "🇪🇺 یورو اروپا (€)"}
+    curr_name = names.get(current_curr, current_curr)
+
+    text = (
+        "💱 <b>تنظیم واحد پول و ارز پیش‌فرض</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"🔹 واحد پول فعلی شما: <b>{curr_name}</b>\n\n"
+        f"💵 نرخ جاری دلار: <b>{usd_rate:,.0f} تومان</b>\n"
+        f"💶 نرخ جاری یورو: <b>{eur_rate:,.0f} تومان</b>\n\n"
+        "لطفاً واحد پول دلخواه خود را برای نمایش قیمت کالاها و شیوه تسویه حساب انتخاب فرمایید:"
+    )
+    kb = get_currency_keyboard(current_curr)
+    await message.answer(text, reply_markup=kb)
+
+@router.callback_query(F.data.startswith("set_curr:"))
+async def process_set_currency(query: CallbackQuery):
+    """Handle currency choice callback"""
+    new_curr = query.data.split(":")[1]
+    async with get_session_context() as session:
+        u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
+        user = u_res.scalar_one_or_none()
+        if not user:
+            user = User(
+                telegram_id=query.from_user.id,
+                username=query.from_user.username,
+                full_name=query.from_user.full_name,
+                preferred_currency=new_curr
+            )
+            session.add(user)
+        else:
+            user.preferred_currency = new_curr
+        await session.commit()
+
+    names = {"IRT": "🇮🇷 تومان ایران", "USD": "🇺🇸 دلار آمریکا ($)", "EUR": "🇪🇺 یورو اروپا (€)"}
+    curr_name = names.get(new_curr, new_curr)
+
+    await query.answer(f"واحد پول به {curr_name} تغییر یافت! ✨", show_alert=True)
+    kb = get_currency_keyboard(new_curr)
+    try:
+        await query.message.edit_reply_markup(reply_markup=kb)
+    except Exception:
+        pass
+
 @router.callback_query(F.data == "noop")
 async def callback_noop(query: CallbackQuery):
     await query.answer()

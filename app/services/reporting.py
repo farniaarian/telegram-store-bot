@@ -147,8 +147,33 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
     customer_tag = f"@{order.user.username}" if order.user and order.user.username else f"ID: {order.user.telegram_id if order.user else 'نامشخص'}"
-    card_info = f"{order.bank_card.bank_name} - {order.bank_card.cardholder_name} (<code>{order.bank_card.card_number}</code>)" if order.bank_card else "نامشخص"
     ship_info = f"\n🚚 <b>روش ارسال:</b> {order.shipping_method_title} ({order.shipping_cost_irr:,.0f} ت)" if order.shipping_method_title else ""
+
+    # Currency format
+    curr = order.currency or "IRT"
+    if curr in ["USD", "EUR"]:
+        sym = "$" if curr == "USD" else "€"
+        price_display = f"<b>{sym}{order.total_amount_currency:,.2f} {curr}</b> ({order.total_amount_irr:,.0f} تومان معادل)"
+    else:
+        price_display = f"<b>{order.total_amount_irr:,.0f} تومان</b>"
+
+    # Precise destination account info
+    if order.bank_card:
+        gw_title = order.bank_card.gateway_title_fa
+        bank = order.bank_card.bank_name
+        owner = order.bank_card.cardholder_name
+        card_num = order.bank_card.formatted_card_number
+        dest_card_text = (
+            f"🔹 <b>درگاه:</b> {gw_title}\n"
+            f"🔹 <b>بانک/سرویس:</b> {bank}\n"
+            f"🔹 <b>صاحب حساب:</b> {owner}\n"
+            f"🔹 <b>شماره کارت / اکانت مقصد:</b>\n"
+            f"<code>{card_num}</code>"
+        )
+    elif order.payment_account_identifier:
+        dest_card_text = f"🔹 <b>حساب مقصد:</b> <code>{order.payment_account_identifier}</code> ({order.payment_gateway_type})"
+    else:
+        dest_card_text = "نامشخص"
 
     caption = (
         f"💳 <b>فیش پرداختی جدید برای بررسی</b>\n"
@@ -156,8 +181,9 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
         f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
         f"👤 <b>مشتری:</b> {order.shipping_full_name} ({customer_tag})\n"
         f"📞 <b>شماره تماس:</b> <code>{order.shipping_phone}</code>\n"
-        f"💰 <b>مبلغ پرداختی:</b> <b>{order.total_amount_irr:,.0f} تومان</b>{ship_info}\n"
-        f"🏦 <b>واریز شده به کارت:</b>\n{card_info}\n"
+        f"💰 <b>مبلغ فاکتور:</b> {price_display}{ship_info}\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"🏦 <b>واریز شده به این حساب/کارت:</b>\n{dest_card_text}\n"
         f"🗓 <b>زمان ارسال فیش:</b> {j_now}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
         f"⏳ <b>وضعیت:</b> در انتظار بررسی ادمین"
@@ -399,6 +425,13 @@ async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int)
     items_text = "\n".join([f"  ▫️ <b>{it.product_title}</b> (تعداد: {it.quantity} عدد)" for it in order.items])
     ship_info = f"\n🚚 <b>روش ارسال:</b> {order.shipping_method_title} (کرایه: {order.shipping_cost_irr:,.0f} تومان)" if order.shipping_method_title else ""
 
+    if order.bank_card:
+        gw_text = f"{order.bank_card.gateway_title_fa} ({order.bank_card.bank_name} - <code>{order.bank_card.formatted_card_number}</code>)"
+    elif order.payment_account_identifier:
+        gw_text = f"{order.payment_gateway_type} (<code>{order.payment_account_identifier}</code>)"
+    else:
+        gw_text = "نامشخص"
+
     msg = (
         f"🚚 <b>سفارش تایید شده و آماده ارسال</b>\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
@@ -412,6 +445,7 @@ async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int)
         f"📦 <b>اقلام جهت بسته‌بندی:</b>\n{items_text}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
         f"💰 <b>مبلغ کل:</b> {order.total_amount_irr:,.0f} تومان (فیش تایید شده)\n"
+        f"💳 <b>واریز شده به:</b> {gw_text}\n"
         f"🗓 <b>زمان آماده‌سازی:</b> {j_now}\n"
         f"⏳ <b>وضعیت:</b> در انتظار تحویل به پست / پیک"
     )

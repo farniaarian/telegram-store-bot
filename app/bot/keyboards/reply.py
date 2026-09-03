@@ -12,7 +12,7 @@ def get_main_reply_keyboard(is_admin: bool = False) -> ReplyKeyboardMarkup:
         ],
         [KeyboardButton(text="🛍 کاتالوگ محصولات"), KeyboardButton(text="🔍 جستجوی کالا")],
         [KeyboardButton(text="🛒 سبد خرید"), KeyboardButton(text="📦 پیگیری سفارش‌ها")],
-        [KeyboardButton(text="📞 پشتیبانی و درباره ما")]
+        [KeyboardButton(text="💱 تغییر واحد پول (ارز)"), KeyboardButton(text="📞 پشتیبانی و درباره ما")]
     ]
     if is_admin:
         keyboard.append([KeyboardButton(text="👑 پنل مدیریت (ادمین)")])

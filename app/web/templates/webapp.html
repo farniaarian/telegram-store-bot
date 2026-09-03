@@ -57,7 +57,7 @@
       z-index: 100;
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      background: rgba(9, 13, 22, 0.85);
+      background: rgba(9, 13, 22, 0.88);
       border-bottom: 1px solid var(--card-border);
       padding: 0.75rem 1rem;
     }
@@ -66,28 +66,46 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 0.75rem;
+      margin-bottom: 0.6rem;
     }
 
     .store-brand {
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       font-weight: 800;
       background: linear-gradient(135deg, #38bdf8, #818cf8);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
-    .header-badge {
-      font-size: 0.75rem;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--primary);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 0.2rem 0.6rem;
+    /* Currency Switcher */
+    .currency-switcher {
+      display: flex;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-border);
       border-radius: 999px;
-      font-weight: 600;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .curr-btn {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .curr-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      box-shadow: 0 1px 6px var(--primary-glow);
     }
 
     /* Search Bar */
@@ -100,7 +118,7 @@
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--card-border);
       border-radius: var(--radius-sm);
-      padding: 0.65rem 2.5rem 0.65rem 0.85rem;
+      padding: 0.6rem 2.5rem 0.6rem 0.85rem;
       color: var(--text);
       font-size: 0.85rem;
       outline: none;
@@ -118,7 +136,7 @@
       right: 0.85rem;
       top: 50%;
       transform: translateY(-50%);
-      font-size: 1rem;
+      font-size: 0.95rem;
       color: var(--text-muted);
       pointer-events: none;
     }
@@ -128,7 +146,7 @@
       display: flex;
       gap: 0.5rem;
       overflow-x: auto;
-      padding: 0.75rem 1rem;
+      padding: 0.65rem 1rem;
       scrollbar-width: none;
     }
 
@@ -138,9 +156,9 @@
 
     .cat-pill {
       white-space: nowrap;
-      padding: 0.4rem 0.85rem;
+      padding: 0.35rem 0.85rem;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--card-border);
@@ -237,7 +255,7 @@
       margin-bottom: 0.25rem;
     }
 
-    .prod-usd-tag {
+    .prod-alt-price {
       font-size: 0.7rem;
       color: var(--text-dim);
       margin-bottom: 0.5rem;
@@ -470,8 +488,8 @@
       border-color: var(--primary);
     }
 
-    /* Shipping Method Cards */
-    .shipping-option {
+    /* Shipping & Gateway Options */
+    .option-card {
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--card-border);
       border-radius: var(--radius-sm);
@@ -484,24 +502,13 @@
       transition: all 0.2s ease;
     }
 
-    .shipping-option.selected {
-      background: rgba(56, 189, 248, 0.1);
+    .option-card.selected {
+      background: rgba(56, 189, 248, 0.12);
       border-color: var(--primary);
       box-shadow: 0 0 10px var(--primary-glow);
     }
 
-    .shipping-option-title {
-      font-size: 0.85rem;
-      font-weight: 700;
-    }
-
-    .shipping-option-cost {
-      font-size: 0.85rem;
-      font-weight: 800;
-      color: #38bdf8;
-    }
-
-    /* Bank Card Box */
+    /* Bank / Account Box */
     .bank-card-box {
       background: linear-gradient(135deg, #1e293b, #0f172a);
       border: 1px solid rgba(56, 189, 248, 0.3);
@@ -513,16 +520,17 @@
     }
 
     .card-number-display {
-      font-size: 1.25rem;
+      font-size: 1.15rem;
       font-weight: 900;
-      letter-spacing: 2px;
+      letter-spacing: 1.5px;
       color: #38bdf8;
       margin: 0.75rem 0;
       cursor: pointer;
       display: inline-block;
-      padding: 0.35rem 0.75rem;
+      padding: 0.4rem 0.85rem;
       background: rgba(0,0,0,0.3);
       border-radius: 8px;
+      word-break: break-all;
     }
 
     .card-copy-hint {
@@ -565,7 +573,13 @@
         <span>🛍</span>
         <span>فروشگاه تلگرام</span>
       </div>
-      <div class="header-badge" id="rate-badge">نرخ روز: در حال دریافت...</div>
+
+      <!-- Currency Switcher -->
+      <div class="currency-switcher">
+        <button class="curr-btn active" id="btn-curr-irt" onclick="setCurrency('IRT')">تومان</button>
+        <button class="curr-btn" id="btn-curr-usd" onclick="setCurrency('USD')">USD $</button>
+        <button class="curr-btn" id="btn-curr-eur" onclick="setCurrency('EUR')">EUR €</button>
+      </div>
     </div>
 
     <div class="search-container">
@@ -577,7 +591,6 @@
   <!-- Category Filter Bar -->
   <div class="category-scroll" id="cat-pills">
     <div class="cat-pill active" onclick="filterCategory(0)">همه کالاها</div>
-    <!-- Dynamically loaded categories -->
   </div>
 
   <!-- Product Grid -->
@@ -591,7 +604,7 @@
   <div class="cart-bar hidden" id="cart-bar">
     <div class="cart-bar-info">
       <span class="cart-bar-count" id="cart-item-count">۰ قلم کالا</span>
-      <span class="cart-bar-total" id="cart-total-price">۰ تومان</span>
+      <span class="cart-bar-total" id="cart-total-price">۰</span>
     </div>
     <button class="btn-checkout" onclick="openCartDrawer()">
       <span>تکمیل خرید</span>
@@ -604,7 +617,7 @@
     <div class="drawer-content">
       <div class="drawer-handle"></div>
       <div class="drawer-title">
-        <span>🛒 سبد خرید و ثبت نشانی</span>
+        <span>🛒 سبد خرید و ثبت مشخصات</span>
         <button class="drawer-close" onclick="closeCartDrawer()">&times;</button>
       </div>
 
@@ -617,12 +630,38 @@
         <div id="shipping-methods-container"></div>
       </div>
 
+      <!-- International Gateway Selection (Only visible if USD or EUR) -->
+      <div id="intl-gateway-container" style="display: none; margin-bottom: 1rem;">
+        <label class="form-label">🌐 انتخاب روش پرداخت ارزی:</label>
+        <div class="option-card selected" id="gw-paypal" onclick="selectGateway('PAYPAL')">
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 700;">🅿️ پی‌پال (PayPal)</div>
+            <div style="font-size: 0.72rem; color: var(--text-dim);">پرداخت آنلاین با موجودی یا کارت متصل به پی‌پال</div>
+          </div>
+          <span style="font-size: 0.8rem; color: #38bdf8;">انتخاب</span>
+        </div>
+        <div class="option-card" id="gw-visa" onclick="selectGateway('VISA')">
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 700;">💳 ویزا کارت (Visa Card)</div>
+            <div style="font-size: 0.72rem; color: var(--text-dim);">انتقال کارت‌به‌کارت بین‌المللی Visa</div>
+          </div>
+          <span style="font-size: 0.8rem; color: #38bdf8;">انتخاب</span>
+        </div>
+        <div class="option-card" id="gw-mastercard" onclick="selectGateway('MASTERCARD')">
+          <div>
+            <div style="font-size: 0.85rem; font-weight: 700;">💳 مسترکارت (MasterCard)</div>
+            <div style="font-size: 0.72rem; color: var(--text-dim);">انتقال کارت‌به‌کارت بین‌المللی MasterCard</div>
+          </div>
+          <span style="font-size: 0.8rem; color: #38bdf8;">انتخاب</span>
+        </div>
+      </div>
+
       <!-- Customer Details Form -->
       <div style="margin-bottom: 1rem;">
         <label class="form-label">👤 نام و نام خانوادگی تحویل‌گیرنده</label>
         <input type="text" id="cust-name" class="form-input" placeholder="مثال: علی احمدی">
 
-        <label class="form-label">📞 شماره موبایل در دسترس</label>
+        <label class="form-label">📞 شماره تماس در دسترس</label>
         <input type="tel" id="cust-phone" class="form-input" placeholder="09123456789">
 
         <label class="form-label">📍 نشانی دقیق پستی</label>
@@ -636,20 +675,20 @@
       <div style="background: rgba(255,255,255,0.03); border-radius: 12px; padding: 0.85rem; margin-bottom: 1rem; font-size: 0.85rem;">
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; color: var(--text-muted);">
           <span>مجموع اقلام:</span>
-          <span id="summary-items-total">۰ تومان</span>
+          <span id="summary-items-total">۰</span>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; color: var(--text-muted);">
           <span>کرایه حمل:</span>
-          <span id="summary-shipping-cost">۰ تومان</span>
+          <span id="summary-shipping-cost">۰</span>
         </div>
         <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 1rem; color: #38bdf8; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 0.5rem; margin-top: 0.5rem;">
           <span>مبلغ نهایی قابل پرداخت:</span>
-          <span id="summary-grand-total">۰ تومان</span>
+          <span id="summary-grand-total">۰</span>
         </div>
       </div>
 
       <button id="btn-submit-order" class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;" onclick="submitOrder()">
-        <span>ثبت سفارش و دریافت کارت واریز</span>
+        <span>ثبت سفارش و دریافت اطلاعات پرداخت</span>
       </button>
     </div>
   </div>
@@ -659,31 +698,33 @@
     <div class="drawer-content">
       <div class="drawer-handle"></div>
       <div class="drawer-title">
-        <span>💳 واریز کارت به کارت</span>
+        <span id="pay-modal-header">💳 اطلاعات واریز و پرداخت</span>
         <button class="drawer-close" onclick="closePaymentModal()">&times;</button>
       </div>
 
       <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.4;">
-        سفارش شما با موفقیت ثبت گردید. لطفاً مبلغ زیر را به شماره کارت اختصاصی زیر واریز کرده و عکس فیش را بارگذاری فرمایید:
+        سفارش شما با موفقیت ثبت گردید. لطفاً مبلغ زیر را واریز نموده و عکس فیش را بارگذاری فرمایید:
       </p>
 
       <div class="bank-card-box">
-        <div style="font-size: 0.85rem; color: var(--text-muted);"><span id="pay-bank-name">بانک</span> - بنام <strong id="pay-owner-name">...</strong></div>
-        <div class="card-number-display" id="pay-card-num" onclick="copyCardNumber()">0000-0000-0000-0000</div>
-        <div class="card-copy-hint">برای کپی شماره کارت روی آن ضربه بزنید 📋</div>
-        <div id="pay-iban" style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.5rem;"></div>
-        <div style="font-size: 1.1rem; font-weight: 800; color: #10b981; margin-top: 0.75rem;" id="pay-final-amount">۰ تومان</div>
+        <div style="font-size: 0.85rem; color: var(--text-muted);"><span id="pay-gw-badge">🇮🇷 کارت شتاب</span> - <strong id="pay-owner-name">...</strong></div>
+        <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;" id="pay-bank-name">بانک</div>
+        <div class="card-number-display" id="pay-card-num" onclick="copyCardNumber()">...</div>
+        <div class="card-copy-hint">برای کپی ضربه بزنید 📋</div>
+        <div id="pay-iban" style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.35rem;"></div>
+        <div id="pay-instructions" style="font-size: 0.78rem; color: #f59e0b; margin-top: 0.35rem;"></div>
+        <div style="font-size: 1.15rem; font-weight: 800; color: #10b981; margin-top: 0.75rem;" id="pay-final-amount">۰</div>
       </div>
 
       <!-- Upload Receipt -->
       <form id="receipt-upload-form" onsubmit="handleReceiptUpload(event)">
         <input type="hidden" id="upload-order-id" name="order_id" value="">
         <div style="margin-bottom: 1rem;">
-          <label class="form-label">📸 ارسال عکس فیش / رسید واریزی:</label>
+          <label class="form-label">📸 ارسال تصویر فیش / اسکرین‌شات تراکنش:</label>
           <input type="file" id="receipt-file-input" name="receipt" class="form-input" accept="image/*" required>
         </div>
         <button type="submit" id="btn-upload-receipt" class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;">
-          <span>ارسال فیش و تکمیل سفارش</span>
+          <span>ارسال رسید و تکمیل نهایی سفارش</span>
         </button>
       </form>
     </div>
@@ -711,6 +752,10 @@
     let shippingMethods = [];
     let selectedCatId = 0;
     let selectedShippingId = null;
+    let selectedCurrency = 'IRT'; // 'IRT', 'USD', 'EUR'
+    let selectedGateway = 'IRANIAN_CARD'; // 'IRANIAN_CARD', 'PAYPAL', 'VISA', 'MASTERCARD'
+    let usdRate = 93000;
+    let eurRate = 100000;
     let searchQuery = '';
     let cart = {}; // { prodId: qty }
     let currentOrderId = null;
@@ -735,6 +780,66 @@
       } catch (e) {}
     }
 
+    // Currency Switcher
+    function setCurrency(curr) {
+      selectedCurrency = curr;
+      document.querySelectorAll('.curr-btn').forEach(btn => btn.classList.remove('active'));
+      if (curr === 'IRT') document.getElementById('btn-curr-irt').classList.add('active');
+      else if (curr === 'USD') document.getElementById('btn-curr-usd').classList.add('active');
+      else if (curr === 'EUR') document.getElementById('btn-curr-eur').classList.add('active');
+
+      const intlDiv = document.getElementById('intl-gateway-container');
+      if (curr === 'IRT') {
+        selectedGateway = 'IRANIAN_CARD';
+        if (intlDiv) intlDiv.style.display = 'none';
+      } else {
+        selectedGateway = 'PAYPAL';
+        if (intlDiv) intlDiv.style.display = 'block';
+        selectGateway('PAYPAL');
+      }
+
+      haptic('medium');
+      renderProducts();
+      renderShippingMethods();
+      updateCartUI();
+    }
+
+    function selectGateway(gw) {
+      selectedGateway = gw;
+      ['PAYPAL', 'VISA', 'MASTERCARD'].forEach(g => {
+        const el = document.getElementById(`gw-${g.toLowerCase()}`);
+        if (el) el.classList.toggle('selected', g === gw);
+      });
+      haptic('light');
+    }
+
+    // Price formatting in active currency
+    function formatPrice(tomanPrice, usdBasePrice) {
+      if (selectedCurrency === 'USD') {
+        if (usdBasePrice && usdBasePrice > 0) return `$${usdBasePrice.toFixed(2)}`;
+        return `$${(tomanPrice / (usdRate || 1)).toFixed(2)}`;
+      } else if (selectedCurrency === 'EUR') {
+        if (usdBasePrice && usdBasePrice > 0) {
+          const ratio = (eurRate && usdRate) ? (eurRate / usdRate) : 1.08;
+          return `€${(usdBasePrice / ratio).toFixed(2)}`;
+        }
+        return `€${(tomanPrice / (eurRate || 1)).toFixed(2)}`;
+      } else {
+        // IRT (تومان)
+        return `${Math.round(tomanPrice).toLocaleString()} تومان`;
+      }
+    }
+
+    function formatAmount(tomanTotal) {
+      if (selectedCurrency === 'USD') {
+        return `$${(tomanTotal / (usdRate || 1)).toFixed(2)}`;
+      } else if (selectedCurrency === 'EUR') {
+        return `€${(tomanTotal / (eurRate || 1)).toFixed(2)}`;
+      } else {
+        return `${Math.round(tomanTotal).toLocaleString()} تومان`;
+      }
+    }
+
     // Bootstrap app
     async function init() {
       try {
@@ -744,17 +849,14 @@
         allCategories = data.categories || [];
         allProducts = data.products || [];
         shippingMethods = data.shipping_methods || [];
+        usdRate = data.usd_rate || 93000;
+        eurRate = data.eur_rate || Math.round(usdRate * 1.08);
 
         if (shippingMethods.length > 0) {
           selectedShippingId = shippingMethods[0].id;
         }
 
-        // Dollar rate badge
-        if (data.usd_rate) {
-          document.getElementById('rate-badge').textContent = `دلار: ${Math.round(data.usd_rate).toLocaleString()} ت`;
-        }
-
-        // Prefill customer name from Telegram WebApp user if available
+        // Prefill customer name from Telegram WebApp user
         if (tg?.initDataUnsafe?.user) {
           const u = tg.initDataUnsafe.user;
           const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ');
@@ -824,7 +926,8 @@
       grid.innerHTML = filtered.map(p => {
         const inCart = cart[p.id] || 0;
         const brandHtml = p.brand ? `<div class="prod-brand-badge">${p.brand}</div>` : '';
-        const usdHtml = p.base_price_usd ? `<div class="prod-usd-tag">$${p.base_price_usd.toFixed(2)} مبنا</div>` : '';
+        const priceStr = formatPrice(p.current_price_irr, p.base_price_usd);
+        const altPriceStr = selectedCurrency !== 'IRT' ? `${Math.round(p.current_price_irr).toLocaleString()} تومان` : (p.base_price_usd ? `$${p.base_price_usd.toFixed(2)}` : '');
         const isOutOfStock = p.stock_quantity <= 0;
 
         let actionsHtml = '';
@@ -861,8 +964,8 @@
               <div class="prod-title">${p.title}</div>
             </div>
             <div>
-              <div class="prod-price">${Number(p.current_price_irr).toLocaleString()} تومان</div>
-              ${usdHtml}
+              <div class="prod-price">${priceStr}</div>
+              <div class="prod-alt-price">${altPriceStr}</div>
               <div class="prod-actions">
                 ${actionsHtml}
               </div>
@@ -902,13 +1005,13 @@
 
     function updateCartUI() {
       let totalQty = 0;
-      let totalAmount = 0;
+      let totalToman = 0;
 
       for (const [pId, qty] of Object.entries(cart)) {
         const prod = allProducts.find(p => p.id === parseInt(pId));
         if (prod) {
           totalQty += qty;
-          totalAmount += prod.current_price_irr * qty;
+          totalToman += prod.current_price_irr * qty;
         }
       }
 
@@ -916,12 +1019,11 @@
       if (totalQty > 0) {
         cartBar.classList.remove('hidden');
         document.getElementById('cart-item-count').textContent = `${totalQty} قلم کالا`;
-        document.getElementById('cart-total-price').textContent = `${totalAmount.toLocaleString()} تومان`;
+        document.getElementById('cart-total-price').textContent = formatAmount(totalToman);
       } else {
         cartBar.classList.add('hidden');
       }
 
-      // Update drawer if open
       renderDrawerCart();
     }
 
@@ -929,14 +1031,14 @@
       const container = document.getElementById('shipping-methods-container');
       container.innerHTML = shippingMethods.map(sm => {
         const isSelected = sm.id === selectedShippingId;
-        const costBadge = sm.cost_irr === 0 ? '🎁 رایگان' : `${Number(sm.cost_irr).toLocaleString()} تومان`;
+        const costBadge = sm.cost_irr === 0 ? '🎁 رایگان' : formatAmount(sm.cost_irr);
         return `
-          <div class="shipping-option ${isSelected ? 'selected' : ''}" onclick="selectShippingMethod(${sm.id})">
+          <div class="option-card ${isSelected ? 'selected' : ''}" onclick="selectShippingMethod(${sm.id})">
             <div>
-              <div class="shipping-option-title">${sm.title}</div>
+              <div style="font-size: 0.85rem; font-weight: 700;">${sm.title}</div>
               <div style="font-size: 0.72rem; color: var(--text-dim);">${sm.description || ''}</div>
             </div>
-            <div class="shipping-option-cost">${costBadge}</div>
+            <div style="font-size: 0.85rem; font-weight: 800; color: #38bdf8;">${costBadge}</div>
           </div>
         `;
       }).join('');
@@ -962,18 +1064,18 @@
     function renderDrawerCart() {
       const list = document.getElementById('drawer-items-list');
       let itemsHtml = '';
-      let itemsTotal = 0;
+      let itemsTotalToman = 0;
 
       for (const [pId, qty] of Object.entries(cart)) {
         const prod = allProducts.find(p => p.id === parseInt(pId));
         if (prod) {
-          const subtotal = prod.current_price_irr * qty;
-          itemsTotal += subtotal;
+          const subtotalToman = prod.current_price_irr * qty;
+          itemsTotalToman += subtotalToman;
           itemsHtml += `
             <div class="cart-item-row">
               <div class="cart-item-info">
                 <strong>${prod.title}</strong>
-                <span>${qty} × ${Number(prod.current_price_irr).toLocaleString()} تومان</span>
+                <span>${qty} × ${formatPrice(prod.current_price_irr, prod.base_price_usd)}</span>
               </div>
               <div class="qty-stepper" style="width: 80px;">
                 <button class="stepper-btn" onclick="addToCart(${prod.id})">+</button>
@@ -988,12 +1090,12 @@
       list.innerHTML = itemsHtml || '<p style="color: var(--text-dim); text-align: center;">سبد خرید خالی است.</p>';
 
       const chosenMethod = shippingMethods.find(s => s.id === selectedShippingId);
-      const shippingCost = chosenMethod ? chosenMethod.cost_irr : 0;
-      const grandTotal = itemsTotal + shippingCost;
+      const shippingCostToman = chosenMethod ? chosenMethod.cost_irr : 0;
+      const grandTotalToman = itemsTotalToman + shippingCostToman;
 
-      document.getElementById('summary-items-total').textContent = `${itemsTotal.toLocaleString()} تومان`;
-      document.getElementById('summary-shipping-cost').textContent = shippingCost === 0 ? 'رایگان' : `${shippingCost.toLocaleString()} تومان`;
-      document.getElementById('summary-grand-total').textContent = `${grandTotal.toLocaleString()} تومان`;
+      document.getElementById('summary-items-total').textContent = formatAmount(itemsTotalToman);
+      document.getElementById('summary-shipping-cost').textContent = shippingCostToman === 0 ? 'رایگان' : formatAmount(shippingCostToman);
+      document.getElementById('summary-grand-total').textContent = formatAmount(grandTotalToman);
     }
 
     // Submit order to API
@@ -1008,7 +1110,7 @@
         return;
       }
       if (!custPhone || custPhone.length < 10) {
-        showToast('شماره موبایل نامعتبر است', '⚠️');
+        showToast('شماره تماس نامعتبر است', '⚠️');
         return;
       }
       if (!custAddress || custAddress.length < 8) {
@@ -1039,6 +1141,8 @@
           address: custAddress,
           postal_code: custPostal,
           shipping_method_id: selectedShippingId,
+          currency: selectedCurrency,
+          gateway_type: selectedGateway,
           items: items
         };
 
@@ -1057,11 +1161,22 @@
         document.getElementById('upload-order-id').value = currentOrderId;
 
         // Populate Payment Modal
-        document.getElementById('pay-bank-name').textContent = data.bank_card.bank_name;
-        document.getElementById('pay-owner-name').textContent = data.bank_card.cardholder_name;
-        document.getElementById('pay-card-num').textContent = data.bank_card.card_number;
-        document.getElementById('pay-final-amount').textContent = `${Number(data.final_total).toLocaleString()} تومان`;
-        document.getElementById('pay-iban').textContent = data.bank_card.iban ? `شبا: ${data.bank_card.iban}` : '';
+        const card = data.bank_card;
+        document.getElementById('pay-gw-badge').textContent = card.gateway_title || card.gateway_type;
+        document.getElementById('pay-bank-name').textContent = card.bank_name || '';
+        document.getElementById('pay-owner-name').textContent = card.cardholder_name;
+        document.getElementById('pay-card-num').textContent = card.card_number;
+        document.getElementById('pay-iban').textContent = card.iban ? `شبا / سوئیفت: ${card.iban}` : '';
+        document.getElementById('pay-instructions').textContent = card.instructions ? `راهنما: ${card.instructions}` : '';
+
+        // Display Final Amount in chosen currency
+        if (data.currency === 'USD') {
+          document.getElementById('pay-final-amount').textContent = `$${data.currency_amount.toFixed(2)} USD`;
+        } else if (data.currency === 'EUR') {
+          document.getElementById('pay-final-amount').textContent = `€${data.currency_amount.toFixed(2)} EUR`;
+        } else {
+          document.getElementById('pay-final-amount').textContent = `${Number(data.final_total).toLocaleString()} تومان`;
+        }
 
         // Clear cart
         cart = {};
@@ -1078,7 +1193,7 @@
         haptic('error');
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'ثبت سفارش و دریافت کارت واریز';
+        submitBtn.textContent = 'ثبت سفارش و دریافت اطلاعات پرداخت';
       }
     }
 
@@ -1086,11 +1201,11 @@
       const cardNum = document.getElementById('pay-card-num').textContent.replace(/\s+/g, '');
       if (navigator.clipboard) {
         navigator.clipboard.writeText(cardNum).then(() => {
-          showToast('شماره کارت با موفقیت کپی شد! 📋', '✅');
+          showToast('شماره یا ایمیل کپی شد! 📋', '✅');
           haptic('light');
         });
       } else {
-        showToast('شماره کارت کپی شد', '✅');
+        showToast('کپی شد', '✅');
       }
     }
 
@@ -1128,7 +1243,7 @@
         haptic('success');
         closePaymentModal();
 
-        alert(`🎉 سفارش شما به شماره ${data.order_number} با موفقیت ثبت شد و فیش به بخش مالی ارسال گردید.\n\nبه محض تایید، سفارش بسته‌بندی و ارسال خواهد شد.`);
+        alert(`🎉 سفارش شما به شماره ${data.order_number} با موفقیت ثبت شد و رسید پرداخت به بخش مالی ارسال گردید.\n\nبه محض تایید، سفارش بسته‌بندی و ارسال خواهد شد.`);
         if (tg?.close) {
           tg.close();
         }
@@ -1137,7 +1252,7 @@
         haptic('error');
       } finally {
         uploadBtn.disabled = false;
-        uploadBtn.textContent = 'ارسال فیش و تکمیل سفارش';
+        uploadBtn.textContent = 'ارسال رسید و تکمیل نهایی سفارش';
       }
     }
 

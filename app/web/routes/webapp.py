@@ -19,8 +19,8 @@ from app.models.shipping import ShippingMethod
 from app.models.card import BankCard
 from app.models.user import User
 from app.models.order import Order, OrderItem, OrderStatus
-from app.services.currency import get_pricing_config
-from app.services.round_robin import get_next_bank_card
+from app.services.currency import get_pricing_config, get_eur_rate
+from app.services.round_robin import get_next_bank_card, get_next_payment_account
 from app.services.inventory import check_cart_stock
 from app.services.reporting import send_new_order_alert, send_receipt_for_approval
 from app.bot.bot_instance import bot
@@ -43,6 +43,8 @@ class WebAppOrderCreateRequest(BaseModel):
     address: str
     postal_code: Optional[str] = None
     shipping_method_id: Optional[int] = None
+    currency: Optional[str] = "IRT"
+    gateway_type: Optional[str] = "IRANIAN_CARD"
     items: List[WebAppCartItem]
 
 @router.get("/webapp", response_class=HTMLResponse)
@@ -108,13 +110,20 @@ async def webapp_bootstrap(db: AsyncSession = Depends(get_db)):
     ]
 
     usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
+    eur_rate = await get_eur_rate(db)
+
+    # Active payment gateways in system
+    gw_res = await db.execute(select(BankCard.gateway_type).where(BankCard.is_active.is_(True)).distinct())
+    active_gateways = list(gw_res.scalars().all())
 
     return JSONResponse({
         "categories": categories,
         "products": products,
         "shipping_methods": shipping_methods,
         "usd_rate": usd_rate,
+        "eur_rate": eur_rate,
         "margin_percent": margin_percent,
+        "active_gateways": active_gateways,
     })
 
 @router.post("/api/webapp/order")
@@ -159,10 +168,25 @@ async def webapp_create_order(
 
     final_total = items_total + shipping_cost
 
-    # Assign Round-Robin Bank Card
-    card = await get_next_bank_card(db)
+    currency = (payload.currency or "IRT").upper()
+    gateway_type = payload.gateway_type or ("IRANIAN_CARD" if currency == "IRT" else "PAYPAL")
+
+    usd_rate, _, _ = await get_pricing_config(db)
+    eur_rate = await get_eur_rate(db)
+
+    if currency == "USD":
+        currency_amount = round(final_total / (usd_rate or 1.0), 2)
+    elif currency == "EUR":
+        currency_amount = round(final_total / (eur_rate or 1.0), 2)
+    else:
+        currency_amount = 0.0
+
+    # Assign Round-Robin Payment Account for chosen gateway
+    card = await get_next_payment_account(db, gateway_type=gateway_type)
     if not card:
-        raise HTTPException(status_code=503, detail="در حال حاضر هیچ شماره کارت فعالی جهت واریز وجود ندارد.")
+        card = await get_next_payment_account(db, gateway_type="IRANIAN_CARD")
+        if not card:
+            raise HTTPException(status_code=503, detail="در حال حاضر هیچ حساب فعالی جهت واریز وجود ندارد.")
 
     # Find or create User
     tg_id = payload.telegram_id or 0
@@ -179,6 +203,7 @@ async def webapp_create_order(
             phone_number=payload.phone,
             address=payload.address,
             postal_code=payload.postal_code,
+            preferred_currency=currency
         )
         db.add(user)
         await db.flush()
@@ -187,12 +212,17 @@ async def webapp_create_order(
         user.phone_number = payload.phone
         user.address = payload.address
         user.postal_code = payload.postal_code
+        user.preferred_currency = currency
 
     order_num = f"ORD-{uuid.uuid4().hex[:8].upper()}"
     new_order = Order(
         order_number=order_num,
         user_id=user.id,
         bank_card_id=card.id,
+        currency=currency,
+        payment_gateway_type=card.gateway_type,
+        payment_account_identifier=card.card_number,
+        total_amount_currency=currency_amount,
         items_total_irr=items_total,
         shipping_cost_irr=shipping_cost,
         shipping_method_id=payload.shipping_method_id,
@@ -227,11 +257,17 @@ async def webapp_create_order(
         "shipping_cost": shipping_cost,
         "shipping_title": shipping_title,
         "final_total": final_total,
+        "currency": currency,
+        "currency_amount": currency_amount,
         "bank_card": {
+            "gateway_type": card.gateway_type,
+            "gateway_title": card.gateway_title_fa,
             "bank_name": card.bank_name,
             "cardholder_name": card.cardholder_name,
-            "card_number": card.card_number,
-            "iban": card.iban
+            "card_number": card.formatted_card_number,
+            "raw_number": card.card_number,
+            "iban": card.iban,
+            "instructions": card.instructions
         }
     })
 

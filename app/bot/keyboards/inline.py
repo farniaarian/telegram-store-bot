@@ -68,13 +68,26 @@ def get_products_keyboard(
     filter_type: str = "all",
     filter_val: str = "0",
     page: int = 1,
-    has_next: bool = False
+    has_next: bool = False,
+    currency: str = "IRT",
+    usd_rate: float = 93000.0,
+    eur_rate: float = 100000.0
 ) -> InlineKeyboardMarkup:
-    """Pagination list of products for any filter (category, brand, tag, or all)"""
+    """Pagination list of products for any filter with multi-currency price badges"""
     buttons = []
+    curr = (currency or "IRT").upper()
     for prod in products:
         stock_badge = "✅" if prod.stock_quantity > 0 else "❌ ناموجود"
-        price_text = f"{prod.current_price_irr:,.0f} ت" if prod.current_price_irr > 0 else "استعلام"
+        if curr == "USD":
+            p_val = prod.base_price_usd if (prod.base_price_usd and prod.base_price_usd > 0) else (prod.current_price_irr / (usd_rate or 1.0))
+            price_text = f"${p_val:,.1f}"
+        elif curr == "EUR":
+            ratio = (eur_rate / usd_rate) if (usd_rate > 0 and eur_rate > 0) else 1.08
+            p_val = (prod.base_price_usd / ratio) if (prod.base_price_usd and prod.base_price_usd > 0) else (prod.current_price_irr / (eur_rate or 1.0))
+            price_text = f"€{p_val:,.1f}"
+        else:
+            price_text = f"{prod.current_price_irr:,.0f} ت" if prod.current_price_irr > 0 else "استعلام"
+
         brand_prefix = f"[{prod.brand}] " if prod.brand else ""
         title = f"{brand_prefix}{prod.title} | {price_text} ({stock_badge})"
         buttons.append([InlineKeyboardButton(text=title, callback_data=f"prod:{prod.id}")])
@@ -194,3 +207,50 @@ def get_shipping_methods_keyboard(methods) -> InlineKeyboardMarkup:
             )
         ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+def get_currency_keyboard(current_currency: str = "IRT") -> InlineKeyboardMarkup:
+    """Keyboard to pick preferred currency"""
+    curr = (current_currency or "IRT").upper()
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(
+                text=f"{'✅ ' if curr == 'IRT' else ''}🇮🇷 تومان ایران (IRT)",
+                callback_data="set_curr:IRT"
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text=f"{'✅ ' if curr == 'USD' else ''}🇺🇸 دلار آمریکا (USD $)",
+                callback_data="set_curr:USD"
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text=f"{'✅ ' if curr == 'EUR' else ''}🇪🇺 یورو اروپا (EUR €)",
+                callback_data="set_curr:EUR"
+            )
+        ]
+    ])
+
+def get_international_gateways_keyboard() -> InlineKeyboardMarkup:
+    """Keyboard for choosing international payment gateway"""
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(
+                text="🅿️ پرداخت با پی‌پال (PayPal)",
+                callback_data="gw_choice:PAYPAL"
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text="💳 پرداخت با ویزا کارت (Visa Card)",
+                callback_data="gw_choice:VISA"
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text="💳 پرداخت با مسترکارت (MasterCard)",
+                callback_data="gw_choice:MASTERCARD"
+            )
+        ]
+    ])

@@ -9,29 +9,35 @@ from app.models.card import BankCard
 
 logger = logging.getLogger("store_bot.round_robin")
 
-async def get_next_bank_card(session: AsyncSession) -> Optional[BankCard]:
+async def get_next_payment_account(session: AsyncSession, gateway_type: str = "IRANIAN_CARD") -> Optional[BankCard]:
     """
-    Selects the next active bank card in Round-Robin fashion.
-    Chooses the active card with the lowest `usage_count`.
+    Selects the next active payment account (Iranian Card, PayPal, Visa, MasterCard)
+    in Round-Robin fashion within the requested gateway_type.
+    Chooses the active account with the lowest `usage_count`.
     Ties broken by earliest `last_used_at` or `id`.
     Atomically increments `usage_count` and updates `last_used_at`.
     """
     query = (
         select(BankCard)
         .where(BankCard.is_active.is_(True))
+        .where(BankCard.gateway_type == gateway_type)
         .order_by(asc(BankCard.usage_count), asc(BankCard.last_used_at), asc(BankCard.id))
     )
     result = await session.execute(query)
-    card = result.scalars().first()
+    account = result.scalars().first()
 
-    if not card:
-        logger.warning("No active bank cards available in the system!")
+    if not account:
+        logger.warning(f"No active payment accounts available for gateway: {gateway_type}!")
         return None
 
-    card.usage_count += 1
-    card.last_used_at = datetime.utcnow()
+    account.usage_count += 1
+    account.last_used_at = datetime.utcnow()
     await session.commit()
-    await session.refresh(card)
+    await session.refresh(account)
 
-    logger.info(f"Assigned Card #{card.id} ({card.bank_name} - {card.cardholder_name}) [Usage: {card.usage_count}]")
-    return card
+    logger.info(f"Assigned Payment Account #{account.id} ({account.gateway_type} - {account.cardholder_name}) [Usage: {account.usage_count}]")
+    return account
+
+async def get_next_bank_card(session: AsyncSession) -> Optional[BankCard]:
+    """Backward-compatible wrapper for Iranian Card-to-Card"""
+    return await get_next_payment_account(session, gateway_type="IRANIAN_CARD")

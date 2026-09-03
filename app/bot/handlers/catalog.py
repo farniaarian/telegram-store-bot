@@ -8,6 +8,8 @@ from sqlalchemy import desc, or_
 
 from app.database import get_session_context
 from app.models.product import Category, Product
+from app.models.user import User
+from app.services.currency import convert_product_price, get_pricing_config, get_eur_rate
 from app.bot.states import CatalogSearchStates
 from app.bot.keyboards.inline import (
     get_categories_keyboard,
@@ -330,13 +332,22 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
             await query.answer("متاسفانه این کالا در دسترس نیست.", show_alert=True)
             return
 
+        # Get user currency
+        u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
+        user = u_res.scalar_one_or_none()
+        currency = user.preferred_currency if user else "IRT"
+
+        usd_rate, _, _ = await get_pricing_config(session)
+        eur_rate = await get_eur_rate(session)
+        _, price_str = convert_product_price(product, currency, usd_rate, eur_rate)
+
         stock_status = (
             f"✅ <b>موجود در انبار</b> ({product.stock_quantity} عدد)"
             if product.stock_quantity > 0
             else "❌ <b>اتمام موجودی (ناموجود)</b>"
         )
 
-        usd_info = f"\n💵 قیمت دلاری مبنا: ${product.base_price_usd:,.2f}" if product.base_price_usd else ""
+        alt_price = f" ({product.current_price_irr:,.0f} تومان)" if currency != "IRT" else (f"\n💵 مبنا: ${product.base_price_usd:,.2f}" if product.base_price_usd else "")
         brand_info = f"\n🏷 <b>برند:</b> {product.brand}" if product.brand else ""
         tags_info = f"\n#️⃣ <b>برچسب‌ها:</b> {product.tags}" if product.tags else ""
         desc_info = f"\n\n📝 <b>توضیحات:</b>\n{product.description}" if product.description else ""
@@ -344,7 +355,7 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
         caption = (
             f"🛍 <b>{product.title}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
-            f"💰 <b>قیمت روز:</b> <b>{product.current_price_irr:,.0f} تومان</b>{usd_info}"
+            f"💰 <b>قیمت روز:</b> <b>{price_str}</b>{alt_price}"
             f"{brand_info}{tags_info}\n"
             f"📦 <b>وضعیت انبار:</b> {stock_status}"
             f"{desc_info}\n"
