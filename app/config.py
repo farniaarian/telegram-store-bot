@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from typing import List
+from pydantic import Field, AliasChoices
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -8,7 +9,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     # Telegram Bot
     BOT_TOKEN: str = "1234567890:ABCdefGHIjklMNOpqrsTUVwxyz1234567"
-    ADMIN_IDS_RAW: str = "0"
+    ADMIN_IDS: str = Field(default="0", validation_alias=AliasChoices("ADMIN_IDS", "ADMIN_IDS_RAW"))
     
     # Supergroup Forum Topics
     SUPERGROUP_ID: int = 0
@@ -48,7 +49,7 @@ class Settings(BaseSettings):
     @property
     def admin_ids(self) -> List[int]:
         ids = []
-        for x in self.ADMIN_IDS_RAW.split(","):
+        for x in self.ADMIN_IDS.split(","):
             x = x.strip()
             if x.isdigit():
                 ids.append(int(x))
