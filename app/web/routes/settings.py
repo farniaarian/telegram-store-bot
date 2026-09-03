@@ -46,6 +46,7 @@ async def settings_view(
             "topic_orders_id": sg_conf["topic_orders_id"],
             "topic_receipts_id": sg_conf["topic_receipts_id"],
             "topic_inventory_id": sg_conf["topic_inventory_id"],
+            "topic_active_orders_id": sg_conf.get("topic_active_orders_id", 0),
             "admin_ids_str": admin_ids_str,
         }
     )
@@ -75,6 +76,7 @@ async def update_supergroup_settings(
     topic_orders_id: int = Form(0),
     topic_receipts_id: int = Form(0),
     topic_inventory_id: int = Form(0),
+    topic_active_orders_id: int = Form(0),
     admin: str = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
@@ -82,6 +84,7 @@ async def update_supergroup_settings(
     await set_setting_value(db, "topic_orders_id", str(topic_orders_id), "Topic for Orders & Reports")
     await set_setting_value(db, "topic_receipts_id", str(topic_receipts_id), "Topic for Payment Receipts")
     await set_setting_value(db, "topic_inventory_id", str(topic_inventory_id), "Topic for Inventory Alerts")
+    await set_setting_value(db, "topic_active_orders_id", str(topic_active_orders_id), "Topic for Active Orders & Fulfillment")
 
     return RedirectResponse("/admin/settings", status_code=status.HTTP_302_FOUND)
 
@@ -124,3 +127,14 @@ async def api_trigger_create_topics(
         "success": True,
         "topics": conf
     })
+
+@router.post("/api/backup")
+async def api_trigger_backup(
+    admin: str = Depends(require_admin),
+):
+    try:
+        from app.services.backup import send_daily_backup_to_telegram
+        await send_daily_backup_to_telegram(bot)
+        return JSONResponse({"success": True})
+    except Exception as e:
+        return JSONResponse({"success": False, "detail": str(e)}, status_code=500)

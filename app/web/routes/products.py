@@ -49,6 +49,8 @@ async def products_list(
 @router.post("/products/add")
 async def add_product(
     title: str = Form(...),
+    brand: Optional[str] = Form(None),
+    tags: Optional[str] = Form(None),
     category_id: Optional[int] = Form(None),
     base_price_usd: Optional[float] = Form(None),
     fixed_price_irr: Optional[int] = Form(None),
@@ -86,6 +88,8 @@ async def add_product(
 
     new_prod = Product(
         title=title,
+        brand=brand.strip() if brand and brand.strip() else None,
+        tags=tags.strip() if tags and tags.strip() else None,
         category_id=category_id if category_id and category_id > 0 else None,
         base_price_usd=base_price_usd if base_price_usd and base_price_usd > 0 else None,
         fixed_price_irr=fixed_price_irr if fixed_price_irr and fixed_price_irr > 0 else None,

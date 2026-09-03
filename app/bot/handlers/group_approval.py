@@ -10,7 +10,12 @@ from app.database import get_session_context
 from app.models.order import Order, OrderStatus
 from app.models.user import User
 from app.services.inventory import deduct_order_inventory
-from app.services.reporting import update_receipt_status_in_group, send_low_stock_alert
+from app.services.reporting import (
+    update_receipt_status_in_group,
+    send_low_stock_alert,
+    send_active_order_card,
+    update_active_order_shipped
+)
 
 logger = logging.getLogger("store_bot.approval")
 router = Router(name="group_approval_router")
@@ -69,6 +74,9 @@ async def cb_approve_receipt(query: CallbackQuery):
             new_status=OrderStatus.APPROVED,
             admin_name=admin_name
         )
+
+        # Send to Active Orders topic for packing & shipping
+        await send_active_order_card(query.bot, session, order.id)
 
         # Trigger inventory alerts if needed
         for prod in low_stock_prods:
@@ -158,3 +166,59 @@ async def cb_reject_receipt(query: CallbackQuery):
     if query.message.chat.type == "private":
         await query.message.edit_reply_markup(reply_markup=None)
         await query.message.answer(f"❌ سفارش {order.order_number} رد شد.")
+
+@router.callback_query(F.data.startswith("mark_shipped:"))
+async def cb_mark_shipped_by_member(query: CallbackQuery):
+    """
+    Any group member can click the button after shipping the order.
+    Marks the order as SHIPPED, records member's name, edits topic card,
+    and notifies customer in private chat.
+    """
+    order_id = int(query.data.split(":")[1])
+    member_name = query.from_user.full_name or f"@{query.from_user.username}"
+
+    async with get_session_context() as session:
+        result = await session.execute(
+            select(Order)
+            .options(selectinload(Order.user), selectinload(Order.items))
+            .where(Order.id == order_id)
+        )
+        order = result.scalar_one_or_none()
+
+        if not order:
+            await query.answer("سفارش یافت نشد!", show_alert=True)
+            return
+
+        if order.status == OrderStatus.SHIPPED.value:
+            await query.answer("این سفارش قبلاً به عنوان ارسال شده ثبت گردیده است.", show_alert=True)
+            return
+
+        # Update order status
+        order.status = OrderStatus.SHIPPED.value
+        order.shipped_by = member_name
+        order.shipped_at = datetime.utcnow()
+        await session.commit()
+
+        # Update Active Orders topic card
+        await update_active_order_shipped(
+            bot=query.bot,
+            session=session,
+            order=order,
+            shipped_by_name=member_name
+        )
+
+        # Notify Customer
+        if order.user and order.user.telegram_id:
+            try:
+                customer_msg = (
+                    f"🚚 <b>سفارش شما تحویل پست/پیک گردید!</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━\n"
+                    f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
+                    f"📦 اقلام سفارش شما بسته‌بندی شده و به مقصد ارسال گردید.\n"
+                    f"با تشکر از خرید شما! ✨"
+                )
+                await query.bot.send_message(chat_id=order.user.telegram_id, text=customer_msg)
+            except Exception as e:
+                logger.warning(f"Failed to notify customer about shipment: {e}")
+
+    await query.answer("✅ ثبت شد! سفارش به عنوان ارسال شده علامت‌گذاری گردید.")

@@ -23,6 +23,8 @@ class Product(Base):
     id = Column(Integer, primary_key=True, index=True)
     category_id = Column(Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
     title = Column(String(255), nullable=False)
+    brand = Column(String(128), nullable=True, index=True) # e.g. سامسونگ، شیائومی، اپل
+    tags = Column(String(255), nullable=True, index=True)   # e.g. گیمینگ, پرفروش, ویژه
     description = Column(Text, nullable=True)
     
     # Pricing fields

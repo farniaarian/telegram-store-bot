@@ -3,46 +3,96 @@ from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from app.models.product import Category, Product
 
 def get_categories_keyboard(categories: List[Category]) -> InlineKeyboardMarkup:
-    """List of shop categories"""
+    """List of shop categories and filter buttons"""
     buttons = []
     for cat in categories:
         buttons.append([InlineKeyboardButton(text=f"📂 {cat.name}", callback_data=f"cat:{cat.id}:1")])
     
+    # Brand and Tag filter buttons
+    buttons.append([
+        InlineKeyboardButton(text="🏷 فیلتر بر اساس برند", callback_data="view_brands"),
+        InlineKeyboardButton(text="#️⃣ فیلتر بر اساس برچسب", callback_data="view_tags")
+    ])
+
     buttons.append([InlineKeyboardButton(text="🔍 مشاهده همه محصولات", callback_data="all_prods:1")])
     buttons.append([InlineKeyboardButton(text="🛒 مشاهده سبد خرید", callback_data="view_cart")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
+def get_brands_keyboard(brands: List[str]) -> InlineKeyboardMarkup:
+    """List of available brands"""
+    buttons = []
+    row = []
+    for b in brands:
+        if not b:
+            continue
+        row.append(InlineKeyboardButton(text=f"🏷 {b}", callback_data=f"brand:{b}:1"))
+        if len(row) == 2:
+            buttons.append(row)
+            row = []
+    if row:
+        buttons.append(row)
+
+    buttons.append([InlineKeyboardButton(text="🔙 بازگشت به دسته‌بندی‌ها", callback_data="view_categories")])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
+def get_tags_keyboard(tags: List[str]) -> InlineKeyboardMarkup:
+    """List of available product tags"""
+    buttons = []
+    row = []
+    for t in tags:
+        if not t:
+            continue
+        row.append(InlineKeyboardButton(text=f"#{t}", callback_data=f"tag:{t}:1"))
+        if len(row) == 2:
+            buttons.append(row)
+            row = []
+    if row:
+        buttons.append(row)
+
+    buttons.append([InlineKeyboardButton(text="🔙 بازگشت به دسته‌بندی‌ها", callback_data="view_categories")])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)
+
 def get_products_keyboard(
     products: List[Product],
-    cat_id: int = 0,
+    filter_type: str = "all",
+    filter_val: str = "0",
     page: int = 1,
     has_next: bool = False
 ) -> InlineKeyboardMarkup:
-    """Pagination list of products"""
+    """Pagination list of products for any filter (category, brand, tag, or all)"""
     buttons = []
     for prod in products:
         stock_badge = "✅" if prod.stock_quantity > 0 else "❌ ناموجود"
         price_text = f"{prod.current_price_irr:,.0f} ت" if prod.current_price_irr > 0 else "استعلام"
-        title = f"{prod.title} | {price_text} ({stock_badge})"
+        brand_prefix = f"[{prod.brand}] " if prod.brand else ""
+        title = f"{brand_prefix}{prod.title} | {price_text} ({stock_badge})"
         buttons.append([InlineKeyboardButton(text=title, callback_data=f"prod:{prod.id}")])
+
+    # Helper to construct pagination callback
+    def make_cb(target_page: int) -> str:
+        if filter_type == "cat":
+            return f"cat:{filter_val}:{target_page}"
+        elif filter_type == "brand":
+            return f"brand:{filter_val}:{target_page}"
+        elif filter_type == "tag":
+            return f"tag:{filter_val}:{target_page}"
+        return f"all_prods:{target_page}"
 
     # Navigation pagination row
     nav_row = []
     if page > 1:
-        prev_data = f"cat:{cat_id}:{page-1}" if cat_id > 0 else f"all_prods:{page-1}"
-        nav_row.append(InlineKeyboardButton(text="⬅️ قبلی", callback_data=prev_data))
+        nav_row.append(InlineKeyboardButton(text="⬅️ قبلی", callback_data=make_cb(page - 1)))
     
     nav_row.append(InlineKeyboardButton(text=f"صفحه {page}", callback_data="noop"))
 
     if has_next:
-        next_data = f"cat:{cat_id}:{page+1}" if cat_id > 0 else f"all_prods:{page+1}"
-        nav_row.append(InlineKeyboardButton(text="بعدی ➡️", callback_data=next_data))
+        nav_row.append(InlineKeyboardButton(text="بعدی ➡️", callback_data=make_cb(page + 1)))
 
     if nav_row:
         buttons.append(nav_row)
 
     buttons.append([
-        InlineKeyboardButton(text="📂 دسته‌بندی‌ها", callback_data="view_categories"),
+        InlineKeyboardButton(text="📂 دسته‌بندی‌ها و فیلترها", callback_data="view_categories"),
         InlineKeyboardButton(text="🛒 سبد خرید", callback_data="view_cart")
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)

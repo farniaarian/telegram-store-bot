@@ -31,6 +31,7 @@ async def get_supergroup_config(session: AsyncSession) -> Dict[str, int]:
         "topic_orders_id": await _get("topic_orders_id", settings.TOPIC_ORDERS_ID),
         "topic_receipts_id": await _get("topic_receipts_id", settings.TOPIC_RECEIPTS_ID),
         "topic_inventory_id": await _get("topic_inventory_id", settings.TOPIC_INVENTORY_ID),
+        "topic_active_orders_id": await _get("topic_active_orders_id", settings.TOPIC_ACTIVE_ORDERS_ID),
     }
 
 async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str, int]:
@@ -49,6 +50,7 @@ async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str,
         ("topic_orders_id", "🛒 سفارشات و گزارش‌های فروش", conf["topic_orders_id"]),
         ("topic_receipts_id", "💳 فیش‌های واریزی و حسابداری", conf["topic_receipts_id"]),
         ("topic_inventory_id", "⚠️ هشدار موجودی و انبار", conf["topic_inventory_id"]),
+        ("topic_active_orders_id", "🚚 سفارش‌های فعال و ارسال", conf["topic_active_orders_id"]),
     ]
 
     for key, topic_name, current_val in topics_to_create:
@@ -370,3 +372,105 @@ async def send_monthly_sales_report(bot: Bot, session: AsyncSession):
         await bot.send_message(**kwargs)
     except Exception as e:
         logger.error(f"Error sending monthly report: {e}")
+
+async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int):
+    """
+    Sends an active order card to the Active Orders Topic with a button
+    for group members to mark it as SHIPPED after packing/dispatching.
+    """
+    conf = await get_supergroup_config(session)
+    supergroup_id = conf["supergroup_id"]
+    topic_id = conf.get("topic_active_orders_id") or conf.get("topic_orders_id")
+
+    if not supergroup_id:
+        return
+
+    result = await session.execute(
+        select(Order)
+        .options(selectinload(Order.items), selectinload(Order.user))
+        .where(Order.id == order_id)
+    )
+    order = result.scalar_one_or_none()
+    if not order:
+        return
+
+    j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
+    items_text = "\n".join([f"  ▫️ <b>{it.product_title}</b> (تعداد: {it.quantity} عدد)" for it in order.items])
+
+    msg = (
+        f"🚚 <b>سفارش تایید شده و آماده ارسال</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
+        f"👤 <b>تحویل‌گیرنده:</b> {order.shipping_full_name or 'نامشخص'}\n"
+        f"📞 <b>شماره تماس:</b> <code>{order.shipping_phone or 'نامشخص'}</code>\n"
+        f"📍 <b>آدرس مقصد:</b>\n{order.shipping_address or 'نامشخص'}\n"
+        f"📮 <b>کد پستی:</b> <code>{order.shipping_postal_code or 'نامشخص'}</code>\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"📦 <b>اقلام جهت بسته‌بندی:</b>\n{items_text}\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"💰 <b>مبلغ پرداختی:</b> {order.total_amount_irr:,.0f} تومان (فیش تایید شده)\n"
+        f"🗓 <b>زمان آماده‌سازی:</b> {j_now}\n"
+        f"⏳ <b>وضعیت:</b> در انتظار تحویل به پست / پیک"
+    )
+
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="📦 اعلام ارسال شد (تیک تحویل به پست)", callback_data=f"mark_shipped:{order.id}")
+        ]
+    ])
+
+    try:
+        kwargs = {
+            "chat_id": supergroup_id,
+            "text": msg,
+            "parse_mode": "HTML",
+            "reply_markup": kb
+        }
+        if topic_id:
+            kwargs["message_thread_id"] = topic_id
+
+        sent = await bot.send_message(**kwargs)
+        order.active_orders_message_id = sent.message_id
+        await session.commit()
+        logger.info(f"Active order card #{order.id} posted to topic {topic_id} (msg_id: {sent.message_id})")
+    except Exception as e:
+        logger.error(f"Failed to send active order card to supergroup: {e}")
+
+async def update_active_order_shipped(bot: Bot, session: AsyncSession, order: Order, shipped_by_name: str):
+    """
+    Updates the active order message in the topic when marked as shipped by a group member.
+    """
+    conf = await get_supergroup_config(session)
+    supergroup_id = conf["supergroup_id"]
+    if not supergroup_id or not order.active_orders_message_id:
+        return
+
+    j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
+    items_text = "\n".join([f"  ▫️ <b>{it.product_title}</b> (تعداد: {it.quantity} عدد)" for it in order.items])
+
+    new_text = (
+        f"🚚 <b>سفارش ارسال شد</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
+        f"👤 <b>تحویل‌گیرنده:</b> {order.shipping_full_name}\n"
+        f"📞 <b>شماره تماس:</b> <code>{order.shipping_phone}</code>\n"
+        f"📍 <b>آدرس:</b> {order.shipping_address}\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"📦 <b>اقلام ارسال شده:</b>\n{items_text}\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"✅ <b>مرسوله تحویل پست/پیک گردید!</b>\n"
+        f"👤 <b>فرستنده:</b> {shipped_by_name}\n"
+        f"⏱ <b>زمان ارسال:</b> {j_now}"
+    )
+
+    try:
+        await bot.edit_message_text(
+            chat_id=supergroup_id,
+            message_id=order.active_orders_message_id,
+            text=new_text,
+            parse_mode="HTML",
+            reply_markup=None # Remove the button
+        )
+        logger.info(f"Active order card #{order.id} marked as shipped by {shipped_by_name}")
+    except Exception as e:
+        logger.warning(f"Failed to update active order message in topic: {e}")

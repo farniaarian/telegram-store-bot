@@ -53,8 +53,16 @@
           </td>
           <td>
             <strong>{{ p.title }}</strong>
+            <div style="display: flex; gap: 0.35rem; align-items: center; margin-top: 0.2rem; flex-wrap: wrap;">
+              {% if p.brand %}
+                <span class="badge badge-secondary" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">🏷 {{ p.brand }}</span>
+              {% endif %}
+              {% if p.tags %}
+                <span style="font-size: 0.72rem; color: #a5b4fc;">#{{ p.tags }}</span>
+              {% endif %}
+            </div>
             {% if p.description %}
-              <div style="font-size: 0.75rem; color: var(--text-dim); max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ p.description }}</div>
+              <div style="font-size: 0.75rem; color: var(--text-dim); max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 0.2rem;">{{ p.description }}</div>
             {% endif %}
           </td>
           <td>
@@ -142,6 +150,16 @@
       <div class="form-group">
         <label class="form-label">نام محصول</label>
         <input type="text" name="title" class="form-control" placeholder="مثال: پاوربانک 20000 شیائومی" required>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">برند کالا</label>
+          <input type="text" name="brand" class="form-control" placeholder="مثال: شیائومی / اپل / سامسونگ">
+        </div>
+        <div class="form-group">
+          <label class="form-label">برچسب‌ها (با ویرگول جدا کنید)</label>
+          <input type="text" name="tags" class="form-control" placeholder="مثال: پرفروش, فست‌شارژ, اورجینال">
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label">دسته‌بندی</label>

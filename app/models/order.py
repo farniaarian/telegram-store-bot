@@ -53,6 +53,11 @@ class Order(Base):
     reject_reason = Column(String(255), nullable=True)
     approved_by = Column(String(128), nullable=True)
     approved_at = Column(DateTime, nullable=True)
+    
+    # Fulfillment / Shipping by group member
+    active_orders_message_id = Column(BigInteger, nullable=True) # Message ID in Active Orders topic
+    shipped_by = Column(String(128), nullable=True)              # Name of group member who shipped
+    shipped_at = Column(DateTime, nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

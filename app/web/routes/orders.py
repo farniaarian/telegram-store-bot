@@ -14,7 +14,7 @@ from app.models.order import Order, OrderStatus
 from app.web.auth import require_admin
 from app.bot.bot_instance import bot
 from app.services.inventory import deduct_order_inventory
-from app.services.reporting import update_receipt_status_in_group, send_low_stock_alert
+from app.services.reporting import update_receipt_status_in_group, send_low_stock_alert, send_active_order_card
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -82,6 +82,12 @@ async def api_approve_order(
             new_status=OrderStatus.APPROVED,
             admin_name=f"وب‌پنل ({admin})"
         )
+    except Exception:
+        pass
+
+    # Post to Active Orders topic for packing & shipping
+    try:
+        await send_active_order_card(bot, db, order.id)
     except Exception:
         pass
 

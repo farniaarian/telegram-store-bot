@@ -7,10 +7,19 @@ from app.config import settings
 from app.database import get_session_context
 from app.services.currency import fetch_live_usd_rate, update_all_product_prices
 from app.services.reporting import send_daily_sales_report, send_monthly_sales_report
+from app.services.backup import send_daily_backup_to_telegram
 
 logger = logging.getLogger("store_bot.scheduler")
 
 scheduler = AsyncIOScheduler()
+
+async def job_daily_database_backup(bot: Bot):
+    """Creates database backup and sends file to Supergroup every night"""
+    logger.info("Running scheduled daily database backup...")
+    try:
+        await send_daily_backup_to_telegram(bot)
+    except Exception as e:
+        logger.error(f"Error during daily database backup: {e}")
 
 async def job_daily_currency_update(bot: Bot):
     """Fetches live USD rate and recalculates product prices every morning"""
@@ -63,7 +72,17 @@ def setup_scheduler(bot: Bot) -> AsyncIOScheduler:
         misfire_grace_time=3600
     )
 
-    # 3. Monthly sales report on day 1 of month at 00:05
+    # 3. Daily database backup at 23:58
+    scheduler.add_job(
+        job_daily_database_backup,
+        trigger=CronTrigger(hour=23, minute=58),
+        args=[bot],
+        id="daily_database_backup",
+        replace_existing=True,
+        misfire_grace_time=3600
+    )
+
+    # 4. Monthly sales report on day 1 of month at 00:05
     scheduler.add_job(
         job_monthly_sales_report,
         trigger=CronTrigger(day=1, hour=0, minute=5),

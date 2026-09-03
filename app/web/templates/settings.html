@@ -83,11 +83,21 @@
         <input type="number" name="topic_inventory_id" class="form-control" value="{{ topic_inventory_id }}">
       </div>
 
-      <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+      <div class="form-group">
+        <label class="form-label">شناسه تاپیک ۴: سفارش‌های فعال و ارسال (Active Orders Topic ID)</label>
+        <input type="number" name="topic_active_orders_id" class="form-control" value="{{ topic_active_orders_id }}">
+        <small style="font-size: 0.75rem; color: var(--text-dim);">تاپیکی که پرسنل پس از ارسال کالا می‌توانند تیک تحویل را بزنند.</small>
+      </div>
+
+      <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
         <button type="submit" class="btn btn-primary" style="flex: 1;">ذخیره تنظیمات تاپیک‌ها</button>
         <button type="button" class="btn btn-secondary" onclick="triggerCreateTopics()">
           <span>🤖</span>
           <span>ساخت خودکار تاپیک‌ها</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="triggerManualBackup()">
+          <span>💾</span>
+          <span>ارسال آنی بکاپ به تلگرام</span>
         </button>
       </div>
     </form>

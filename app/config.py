@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     TOPIC_ORDERS_ID: int = 0
     TOPIC_RECEIPTS_ID: int = 0
     TOPIC_INVENTORY_ID: int = 0
+    TOPIC_ACTIVE_ORDERS_ID: int = 0
 
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/store.db"

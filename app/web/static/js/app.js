@@ -151,3 +151,21 @@ async function triggerCreateTopics() {
     showToast('خطا در برقراری ارتباط', 'danger');
   }
 }
+
+// Manual database backup trigger
+async function triggerManualBackup() {
+  if (!confirm('آیا مایل به تهیه و ارسال فایل پشتیبان (بکاپ) دیتابیس به سوپرگروه تلگرام هستید؟')) return;
+
+  showToast('در حال تهیه فایل پشتیبان و ارسال به تلگرام...', 'primary');
+  try {
+    const res = await fetch('/admin/api/backup', { method: 'POST' });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast('فایل پشتیبان دیتابیس با موفقیت به تاپیک تلگرام ارسال گردید. 💾', 'success');
+    } else {
+      showToast(data.detail || 'خطا در ارسال بکاپ دیتابیس', 'danger');
+    }
+  } catch (err) {
+    showToast('خطا در برقراری ارتباط با سرور', 'danger');
+  }
+}
