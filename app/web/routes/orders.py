@@ -70,6 +70,13 @@ async def api_approve_order(
     order.approved_at = datetime.utcnow()
     await db.commit()
 
+    # Sync order status to WooCommerce
+    try:
+        from app.services.woocommerce import update_wc_order_status
+        await update_wc_order_status(db, order.id, "APPROVED")
+    except Exception:
+        pass
+
     # Deduct stock
     low_stock_prods = await deduct_order_inventory(db, order.id)
 
@@ -136,6 +143,13 @@ async def api_reject_order(
     order.reject_reason = reason
     await db.commit()
 
+    # Sync order status to WooCommerce
+    try:
+        from app.services.woocommerce import update_wc_order_status
+        await update_wc_order_status(db, order.id, "REJECTED")
+    except Exception:
+        pass
+
     try:
         await update_receipt_status_in_group(
             bot=bot,
@@ -174,6 +188,13 @@ async def mark_order_shipped(
     if order:
         order.status = OrderStatus.SHIPPED.value
         await db.commit()
+
+        # Sync order status to WooCommerce
+        try:
+            from app.services.woocommerce import update_wc_order_status
+            await update_wc_order_status(db, order.id, "SHIPPED")
+        except Exception:
+            pass
 
         # Notify customer
         if order.user and order.user.telegram_id:

@@ -103,6 +103,15 @@ async def add_product(
     db.add(new_prod)
     await db.commit()
 
+    # Bi-directional sync: push newly added product to WooCommerce
+    try:
+        from app.services.woocommerce import get_wc_config, push_product_to_wc
+        wc_conf = await get_wc_config(db)
+        if wc_conf.get("enabled"):
+            await push_product_to_wc(db, new_prod)
+    except Exception:
+        pass
+
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 @router.post("/categories/add")
@@ -127,6 +136,15 @@ async def toggle_product(
     if prod:
         prod.is_active = not prod.is_active
         await db.commit()
+        # Bi-directional sync status with WooCommerce
+        try:
+            from app.services.woocommerce import get_wc_config, push_product_to_wc
+            wc_conf = await get_wc_config(db)
+            if wc_conf.get("enabled"):
+                await push_product_to_wc(db, prod)
+        except Exception:
+            pass
+
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 @router.post("/products/{product_id}/delete")
@@ -137,6 +155,15 @@ async def delete_product(
 ):
     prod = await db.get(Product, product_id)
     if prod:
+        if prod.wc_product_id:
+            try:
+                from app.services.woocommerce import get_wc_config, delete_wc_product
+                wc_conf = await get_wc_config(db)
+                if wc_conf.get("enabled"):
+                    await delete_wc_product(prod.wc_product_id, db)
+            except Exception:
+                pass
+
         await db.delete(prod)
         await db.commit()
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)

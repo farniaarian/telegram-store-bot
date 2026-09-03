@@ -11,7 +11,7 @@ from app.database import get_session_context, init_db
 from app.models.product import Product, Category
 from app.services.woocommerce import (
     get_wc_config, test_wc_connection, sync_products_from_wc,
-    handle_wc_webhook
+    handle_wc_webhook, push_product_to_wc, update_wc_order_status
 )
 
 class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
@@ -200,6 +200,39 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
             )
             self.assertEqual(wh_res.status_code, 200)
             self.assertTrue(wh_res.json().get("received"))
+
+    async def test_bi_directional_push_product(self):
+        """Test bi-directional: pushing newly created bot product to WooCommerce"""
+        def handler(request: httpx.Request):
+            if "/products" in str(request.url) and request.method == "POST":
+                return httpx.Response(201, json={"id": 5555, "name": "کالای ثبت شده در ربات"})
+            return httpx.Response(404)
+
+        mock_transport = httpx.MockTransport(handler)
+
+        with patch("app.services.woocommerce.get_wc_client") as mock_client:
+            mock_client.return_value = httpx.AsyncClient(
+                base_url="https://mystore.example.com/wp-json/wc/v3",
+                transport=mock_transport
+            )
+
+            async with get_session_context() as session:
+                with patch("app.services.woocommerce.get_wc_config") as mock_conf:
+                    mock_conf.return_value = {
+                        "enabled": True,
+                        "url": "https://mystore.example.com",
+                        "consumer_key": "ck_test",
+                        "consumer_secret": "cs_test",
+                        "usd_meta_key": "_usd_price"
+                    }
+
+                    p = Product(title="کالای ثبت شده در ربات", base_price_usd=12.5, current_price_irr=1200000, stock_quantity=8)
+                    session.add(p)
+                    await session.commit()
+
+                    wc_id = await push_product_to_wc(session, p)
+                    self.assertEqual(wc_id, 5555)
+                    self.assertEqual(p.wc_product_id, 5555)
 
 if __name__ == "__main__":
     unittest.main()

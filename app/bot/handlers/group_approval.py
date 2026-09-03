@@ -57,11 +57,17 @@ async def cb_approve_receipt(query: CallbackQuery):
             await query.answer("این سفارش قبلاً تایید شده است.", show_alert=True)
             return
 
-        # Update order status
         order.status = OrderStatus.APPROVED.value
         order.approved_by = admin_name
         order.approved_at = datetime.utcnow()
         await session.commit()
+
+        # Bi-directional sync with WooCommerce
+        try:
+            from app.services.woocommerce import update_wc_order_status
+            await update_wc_order_status(session, order.id, "APPROVED")
+        except Exception:
+            pass
 
         # Deduct inventory & check low stock
         low_stock_prods = await deduct_order_inventory(session, order.id)
@@ -137,6 +143,13 @@ async def cb_reject_receipt(query: CallbackQuery):
         order.reject_reason = "فیش نامعتبر یا عدم احراز واریز"
         await session.commit()
 
+        # Bi-directional sync with WooCommerce
+        try:
+            from app.services.woocommerce import update_wc_order_status
+            await update_wc_order_status(session, order.id, "REJECTED")
+        except Exception:
+            pass
+
         # Update topic message in Supergroup
         await update_receipt_status_in_group(
             bot=query.bot,
@@ -198,6 +211,13 @@ async def cb_mark_shipped_by_member(query: CallbackQuery):
         order.shipped_by = member_name
         order.shipped_at = datetime.utcnow()
         await session.commit()
+
+        # Bi-directional sync with WooCommerce
+        try:
+            from app.services.woocommerce import update_wc_order_status
+            await update_wc_order_status(session, order.id, "SHIPPED")
+        except Exception:
+            pass
 
         # Update Active Orders topic card
         await update_active_order_shipped(
