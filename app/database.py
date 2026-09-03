@@ -146,3 +146,112 @@ async def init_db():
             ]
             session.add_all(default_accounts)
             await session.commit()
+
+        # Seed default Pet Shop categories and products if empty
+        from app.models.product import Category, Product
+        cat_res = await session.execute(select(Category))
+        existing_cat = cat_res.scalars().first()
+        if not existing_cat:
+            c_cat = Category(name="🐱 غذای گربه", description="انواع غذای خشک، پوچ و کنسرو گربه", is_active=True)
+            c_dog = Category(name="🐶 غذای سگ", description="انواع غذای خشک، کنسرو و پته سگ", is_active=True)
+            c_treats = Category(name="🦴 تشویقی و اسنک", description="تشویقی‌های مدادی، دورپیچ و بیسکویت", is_active=True)
+            c_hygiene = Category(name="🏖 خاک بستر و بهداشتی", description="خاک گربه، شامپو و پد بهداشتی", is_active=True)
+            c_supp = Category(name="💊 ویتامین و مکمل", description="خمیر مالت، قطره مولتی‌ویتامین و مفاصل", is_active=True)
+            c_acc = Category(name="🎾 لوازم نگهداری و بازی", description="باکس حمل، ظرف غذا و اسباب‌بازی", is_active=True)
+
+            session.add_all([c_cat, c_dog, c_treats, c_hygiene, c_supp, c_acc])
+            await session.commit()
+
+            # Add sample pet products
+            sample_pet_products = [
+                Product(
+                    category_id=c_cat.id,
+                    title="غذای خشک گربه عقیم‌شده رویال کنین (Royal Canin Sterilised 2kg)",
+                    brand="رویال کنین",
+                    tags="غذای_خشک, عقیم_شده, پرفروش, گربه",
+                    description="فرمول اختصاصی برای کنترل وزن و سلامت مجاری ادراری گربه‌های عقیم‌شده.",
+                    base_price_usd=28.0,
+                    current_price_irr=3100000,
+                    stock_quantity=15,
+                    is_active=True
+                ),
+                Product(
+                    category_id=c_dog.id,
+                    title="غذای خشک سگ بالغ رفلکس پلاس مینی (Reflex Plus Mini Adult 3kg)",
+                    brand="رفلکس",
+                    tags="غذای_خشک, سگ, نژاد_کوچک, پرفروش",
+                    description="حاوی گوشت مرغ و برنج با کروکت‌های متناسب با فک سگ‌های نژاد کوچک.",
+                    base_price_usd=22.0,
+                    current_price_irr=2450000,
+                    stock_quantity=20,
+                    is_active=True
+                ),
+                Product(
+                    category_id=c_cat.id,
+                    title="پوچ گربه رویال کنین مدل اینستینکتور (Royal Canin Instinctive Gravy 85g)",
+                    brand="رویال کنین",
+                    tags="پوچ, سوپ, گربه, خوش_خوراک",
+                    description="تکه‌های گوشت در سس لذیذ، بسیار خوش‌خوراک برای سخت‌پسندترین گربه‌ها.",
+                    base_price_usd=2.2,
+                    current_price_irr=250000,
+                    stock_quantity=50,
+                    is_active=True
+                ),
+                Product(
+                    category_id=c_treats.id,
+                    title="تشویقی مدادی گربه جیم کت با طعم سالمون و قزل‌آلا (GimCat Sticks)",
+                    brand="جیم کت",
+                    tags="تشویقی, مدادی, گربه, پرفروش",
+                    description="حاوی بیش از ۹۰٪ گوشت و ماهی خالص بدون قند افزوده و غلات.",
+                    base_price_usd=4.5,
+                    current_price_irr=500000,
+                    stock_quantity=35,
+                    is_active=True
+                ),
+                Product(
+                    category_id=c_dog.id,
+                    title="کنسرو پته سگ شایر با طعم گوشت گوساله (Shayer 400g)",
+                    brand="شایر",
+                    tags="کنسرو, سگ, گوشت, پته",
+                    description="کنسرو طبیعی بدون مواد نگهدارنده سرشار از پروتئین و مواد معدنی.",
+                    base_price_usd=1.8,
+                    current_price_irr=195000,
+                    stock_quantity=40,
+                    is_active=True
+                ),
+                Product(
+                    category_id=c_hygiene.id,
+                    title="خاک بستر گربه کربن‌دار سوپر کلامپ مانلی (Maneli Super Clump 10L)",
+                    brand="مانلی",
+                    tags="خاک_گربه, ضد_بو, سوپر_کلامپ, پرفروش",
+                    description="کلامپینگ فوق‌العاده سریع با کربن فعال جهت جذب ۱۰۰٪ بو و گردوغبار صفر.",
+                    base_price_usd=6.0,
+                    current_price_irr=680000,
+                    stock_quantity=25,
+                    is_active=True
+                ),
+                Product(
+                    category_id=c_supp.id,
+                    title="خمیر مالت آنتی هربال گربه جیم کت (GimCat Malt-Soft Extra 100g)",
+                    brand="جیم کت",
+                    tags="مالت, آنتی_هربال, مکمل, گربه",
+                    description="دفع طبیعی گلوله‌های مویی انباشته‌شده در معده گربه با فیبر بالا.",
+                    base_price_usd=9.5,
+                    current_price_irr=1080000,
+                    stock_quantity=18,
+                    is_active=True
+                ),
+                Product(
+                    category_id=c_dog.id,
+                    title="غذای خشک توله سگ ژرمن شپرد جوزرا (Josera Puppy 15kg)",
+                    brand="جوزرا",
+                    tags="پاپی, غذای_خشک, جوزرا, سگ",
+                    description="فرمول سوپرپریمیوم ساخت آلمان مناسب رشد استخوان‌ها و عضلات توله سگ.",
+                    base_price_usd=75.0,
+                    current_price_irr=8400000,
+                    stock_quantity=8,
+                    is_active=True
+                ),
+            ]
+            session.add_all(sample_pet_products)
+            await session.commit()

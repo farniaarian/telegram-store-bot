@@ -137,30 +137,30 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
     async def test_brand_and_tag_filtering(self):
         """Test products filtering by brand and tag"""
         async with get_session_context() as session:
-            p1 = Product(title="گلکسی S24", brand="سامسونگ", tags="گیمینگ, پرفروش", current_price_irr=50000000)
-            p2 = Product(title="گلکسی A54", brand="سامسونگ", tags="اقتصادی, پرفروش", current_price_irr=18000000)
-            p3 = Product(title="آیفون 15", brand="اپل", tags="پرچمدار, لوکس", current_price_irr=70000000)
+            p1 = Product(title="غذای گربه بریت کر", brand="بریت", tags="سوپر_پریمیوم, ضد_حساسیت", current_price_irr=2100000)
+            p2 = Product(title="کنسرو سگ بریت مونو پروتئین", brand="بریت", tags="سوپر_پریمیوم, هایپوآلرژنیک", current_price_irr=180000)
+            p3 = Product(title="قطره مولتی ویتامین بیافار", brand="بیافار", tags="مکمل_دارویی, تقویت_سیستم_ایمنی", current_price_irr=650000)
             session.add_all([p1, p2, p3])
             await session.commit()
 
         # Query by brand
         async with get_session_context() as session:
-            samsung_res = await session.execute(select(Product).where(Product.brand == "سامسونگ"))
-            samsung_prods = samsung_res.scalars().all()
-            self.assertEqual(len(samsung_prods), 2)
+            brit_res = await session.execute(select(Product).where(Product.brand == "بریت"))
+            brit_prods = brit_res.scalars().all()
+            self.assertEqual(len(brit_prods), 2)
 
-            apple_res = await session.execute(select(Product).where(Product.brand == "اپل"))
-            apple_prods = apple_res.scalars().all()
-            self.assertEqual(len(apple_prods), 1)
+            beaphar_res = await session.execute(select(Product).where(Product.brand == "بیافار"))
+            beaphar_prods = beaphar_res.scalars().all()
+            self.assertEqual(len(beaphar_prods), 1)
 
             # Query by tag
-            best_seller_res = await session.execute(select(Product).where(Product.tags.like("%پرفروش%")))
-            best_sellers = best_seller_res.scalars().all()
-            self.assertEqual(len(best_sellers), 2)
+            super_premium_res = await session.execute(select(Product).where(Product.tags.like("%سوپر_پریمیوم%")))
+            super_premiums = super_premium_res.scalars().all()
+            self.assertEqual(len(super_premiums), 2)
 
-            gaming_res = await session.execute(select(Product).where(Product.tags.like("%گیمینگ%")))
-            gaming_prods = gaming_res.scalars().all()
-            self.assertEqual(len(gaming_prods), 1)
+            hypo_res = await session.execute(select(Product).where(Product.tags.like("%ضد_حساسیت%")))
+            hypo_prods = hypo_res.scalars().all()
+            self.assertEqual(len(hypo_prods), 1)
 
     async def test_group_member_shipment(self):
         """Test group member fulfillment of active order"""
@@ -236,28 +236,28 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
     async def test_product_search(self):
         """Test customer search across title, brand, tags, and description"""
         async with get_session_context() as session:
-            p1 = Product(title="ایرپاد پرو 2", brand="اپل", tags="هندزفری, نویزکنسلینگ", current_price_irr=12000000)
-            p2 = Product(title="گلکسی واچ 6", brand="سامسونگ", description="ساعت هوشمند با سنسور ضربان قلب", current_price_irr=9500000)
-            p3 = Product(title="کاور سیلیکونی آیفون 15", brand="اپل", tags="لوازم جانبی, کاور", current_price_irr=450000)
+            p1 = Product(title="غذای خشک سگ مونژ مینی", brand="مونژ", tags="غذای_خشک_سگ, نژاد_خیلی_کوچک", current_price_irr=2800000)
+            p2 = Product(title="کنسرو گربه گورمه گلد", brand="گورمه", description="پته گوشت لذیذ ماهی سالمون ویژه گربه‌ها", current_price_irr=160000)
+            p3 = Product(title="غذای سگ بالغ مونژ بیف", brand="مونژ", tags="پرفروش_ایتالیایی, پروانرژی", current_price_irr=3200000)
             session.add_all([p1, p2, p3])
             await session.commit()
 
-        # Search by brand "اپل" -> p1, p3
-        prods_apple, _ = await execute_product_search("اپل")
-        self.assertEqual(len(prods_apple), 2)
+        # Search by brand "مونژ" -> p1, p3
+        prods_monge, _ = await execute_product_search("مونژ")
+        self.assertEqual(len(prods_monge), 2)
 
-        # Search by tag "نویزکنسلینگ" -> p1
-        prods_noise, _ = await execute_product_search("نویزکنسلینگ")
-        self.assertEqual(len(prods_noise), 1)
-        self.assertEqual(prods_noise[0].title, "ایرپاد پرو 2")
+        # Search by tag "نژاد_خیلی_کوچک" -> p1
+        prods_mini, _ = await execute_product_search("نژاد_خیلی_کوچک")
+        self.assertEqual(len(prods_mini), 1)
+        self.assertEqual(prods_mini[0].title, "غذای خشک سگ مونژ مینی")
 
-        # Search by description "ساعت هوشمند" -> p2
-        prods_watch, _ = await execute_product_search("ساعت هوشمند")
-        self.assertEqual(len(prods_watch), 1)
-        self.assertEqual(prods_watch[0].title, "گلکسی واچ 6")
+        # Search by description "ماهی سالمون" -> p2
+        prods_desc, _ = await execute_product_search("ماهی سالمون")
+        self.assertEqual(len(prods_desc), 1)
+        self.assertEqual(prods_desc[0].title, "کنسرو گربه گورمه گلد")
 
         # Search for non-existent keyword
-        prods_none, _ = await execute_product_search("تلویزیون سونی")
+        prods_none, _ = await execute_product_search("لپ‌تاپ گیمینگ")
         self.assertEqual(len(prods_none), 0)
 
     async def test_database_backup_creation(self):
