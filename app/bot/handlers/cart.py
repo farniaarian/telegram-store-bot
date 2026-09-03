@@ -60,7 +60,8 @@ async def show_cart_from_menu(message: Message, state: FSMContext):
     if not items:
         await message.answer(
             "🛒 <b>سبد خرید شما در حال حاضر خالی است!</b>\n\n"
-            "برای شروع خرید، گزینه «🛍 مشاهده محصولات و خرید» را لمس کنید."
+            "برای انتخاب و افزودن کالا، گزینه «<b>🛍 کاتالوگ محصولات</b>» را در منوی پایین لمس کنید.",
+            parse_mode="HTML"
         )
         return
 

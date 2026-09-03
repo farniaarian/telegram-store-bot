@@ -59,20 +59,13 @@ async def cmd_start(message: Message):
         f"سلام <b>{message.from_user.first_name}</b> عزیز! 👋\n"
         f"به فروشگاه اینترنتی ما خوش آمدید. 🛍\n\n"
         f"🔹 تمامی قیمت‌ها بر اساس <b>نرخ روز دلار</b> محاسبه و به‌روزرسانی می‌شوند.\n"
-        f"🔹 پرداخت به صورت واریز کارت به کارت با فیش واریزی معتبر انجام می‌پذیرد.\n"
+        f"🔹 پرداخت با کارت بانکی شتاب، پی‌پال، ویزا و مسترکارت.\n"
         f"🔹 سفارش شما پس از بررسی در سریع‌ترین زمان بسته‌بندی و ارسال خواهد شد.\n\n"
-        f"برای شروع خرید، از منوی زیر دسته‌بندی کالاها را انتخاب کنید:"
+        f"👇 برای شروع، یکی از گزینه‌های منوی کیبورد زیر را انتخاب کنید:"
     )
 
     reply_kb = get_main_reply_keyboard(is_admin=False)
-    await message.answer(welcome_text, reply_markup=reply_kb)
-
-    # Also show categories inline
-    async with get_session_context() as session:
-        result = await session.execute(select(Category).where(Category.is_active.is_(True)))
-        categories = result.scalars().all()
-        inline_kb = get_categories_keyboard(categories)
-        await message.answer("📂 <b>دسته‌بندی‌های محصولات:</b>", reply_markup=inline_kb)
+    await message.answer(welcome_text, reply_markup=reply_kb, parse_mode="HTML")
 
 @router.message(F.text == "📱 فروشگاه آنلاین (Mini App)")
 async def tma_clicked_handler(message: Message):

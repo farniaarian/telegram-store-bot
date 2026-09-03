@@ -4,36 +4,27 @@ from app.config import settings
 from app.models.product import Category, Product
 
 def get_categories_keyboard(categories: List[Category]) -> InlineKeyboardMarkup:
-    """List of shop categories and filter buttons"""
-    url = settings.clean_webapp_url
-    if settings.WEBAPP_URL.strip().startswith("https://"):
-        tma_btn = InlineKeyboardButton(
-            text="📱 باز کردن فروشگاه هوشمند (Mini App)",
-            web_app=WebAppInfo(url=url)
-        )
-    else:
-        tma_btn = InlineKeyboardButton(
-            text="📱 ورود به فروشگاه تحت وب (مرورگر)",
-            url=url
-        )
+    """List of shop categories and filter buttons without duplicating reply keyboard buttons"""
+    buttons = []
 
-    buttons = [
-        [tma_btn]
-    ]
+    # 2 columns of categories
+    row = []
     for cat in categories:
-        buttons.append([InlineKeyboardButton(text=f"📂 {cat.name}", callback_data=f"cat:{cat.id}:1")])
-    
+        row.append(InlineKeyboardButton(text=f"📂 {cat.name}", callback_data=f"cat:{cat.id}:1"))
+        if len(row) == 2:
+            buttons.append(row)
+            row = []
+    if row:
+        buttons.append(row)
+
     # Brand and Tag filter buttons
     buttons.append([
-        InlineKeyboardButton(text="🏷 فیلتر بر اساس برند", callback_data="view_brands"),
-        InlineKeyboardButton(text="#️⃣ فیلتر بر اساس برچسب", callback_data="view_tags")
+        InlineKeyboardButton(text="🏷 فیلتر برندها", callback_data="view_brands"),
+        InlineKeyboardButton(text="#️⃣ فیلتر برچسب‌ها", callback_data="view_tags")
     ])
-
     buttons.append([
-        InlineKeyboardButton(text="🔍 جستجوی کالا", callback_data="start_search"),
-        InlineKeyboardButton(text="📦 همه محصولات", callback_data="all_prods:1")
+        InlineKeyboardButton(text="📦 مشاهده همه محصولات", callback_data="all_prods:1")
     ])
-    buttons.append([InlineKeyboardButton(text="🛒 مشاهده سبد خرید", callback_data="view_cart")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 def get_brands_keyboard(brands: List[str]) -> InlineKeyboardMarkup:

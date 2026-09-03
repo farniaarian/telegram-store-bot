@@ -13,7 +13,7 @@ from app.models.order import Order, OrderStatus
 logger = logging.getLogger("store_bot.my_orders")
 router = Router(name="my_orders_router")
 
-@router.message(F.text == "📦 پیگیری سفارش‌های من")
+@router.message(F.text.in_(["📦 پیگیری سفارش‌ها", "📦 پیگیری سفارش‌های من", "پیگیری سفارش", "پیگیری سفارشات"]))
 async def show_my_orders(message: Message):
     """List recent orders placed by this customer"""
     async with get_session_context() as session:
@@ -22,7 +22,12 @@ async def show_my_orders(message: Message):
         )
         user = user_res.scalar_one_or_none()
         if not user:
-            await message.answer("هنوز هیچ سفارشی از سمت شما ثبت نشده است.")
+            await message.answer(
+                "📦 <b>شما هنوز هیچ سفارشی در فروشگاه ثبت نکرده‌اید!</b>\n\n"
+                "پس از ثبت اولین خرید، می‌توانید وضعیت پرداخت و ارسال مرسوله خود را در اینجا پیگیری کنید.\n\n"
+                "🛍 برای شروع خرید، از دکمه «<b>🛍 کاتالوگ محصولات</b>» استفاده فرمایید.",
+                parse_mode="HTML"
+            )
             return
 
         orders_res = await session.execute(
@@ -36,8 +41,10 @@ async def show_my_orders(message: Message):
 
         if not orders:
             await message.answer(
-                "📦 <b>شما هنوز سفارشی در فروشگاه ثبت نکرده‌اید!</b>\n\n"
-                "برای مشاهده کالاها و ثبت اولین سفارش، از بخش «🛍 مشاهده محصولات و خرید» اقدام فرمایید."
+                "📦 <b>شما هنوز هیچ سفارشی در فروشگاه ثبت نکرده‌اید!</b>\n\n"
+                "پس از ثبت اولین خرید، می‌توانید وضعیت پرداخت و ارسال مرسوله خود را در اینجا پیگیری کنید.\n\n"
+                "🛍 برای شروع خرید، از دکمه «<b>🛍 کاتالوگ محصولات</b>» استفاده فرمایید.",
+                parse_mode="HTML"
             )
             return
 
@@ -48,7 +55,7 @@ async def show_my_orders(message: Message):
             items_summary = ", ".join([f"{it.product_title} (×{it.quantity})" for it in o.items])
 
             lines.append(
-                f"🔖 <b>سفارش:</b> <code>{o.order_number}</code>\n"
+                f"🔖 <b>شماره سفارش:</b> <code>{o.order_number}</code>\n"
                 f"🗓 <b>تاریخ ثبت:</b> {j_date}\n"
                 f"🛍 <b>اقلام:</b> {items_summary[:60]}\n"
                 f"💰 <b>مبلغ کل:</b> <b>{o.total_amount_irr:,.0f} تومان</b>\n"
@@ -58,4 +65,4 @@ async def show_my_orders(message: Message):
                 lines.append(f"⚠️ <i>علت رد سفارش: {o.reject_reason}</i>\n")
             lines.append("───────────────────")
 
-        await message.answer("\n".join(lines))
+        await message.answer("\n".join(lines), parse_mode="HTML")
