@@ -379,6 +379,123 @@ async def update_wc_stock(wc_product_id: int, new_quantity: int, session: Option
         logger.error(f"Failed to update stock for WC product #{wc_product_id}: {e}")
         return False
 
+async def push_product_to_wc(session: AsyncSession, product: Product) -> Optional[int]:
+    """
+    Bi-directional: Pushes a product created or edited in Bot / Admin Panel to WooCommerce.
+    Creates product if product.wc_product_id is None, otherwise updates existing.
+    Returns wc_product_id.
+    """
+    conf = await get_wc_config(session)
+    if not conf["enabled"] or not conf["url"]:
+        return None
+
+    usd_meta_key = conf.get("usd_meta_key") or "_usd_price"
+    payload = {
+        "name": product.title,
+        "description": product.description or "",
+        "regular_price": str(product.current_price_irr),
+        "manage_stock": True,
+        "stock_quantity": max(0, product.stock_quantity),
+        "status": "publish" if product.is_active else "draft",
+        "meta_data": [
+            {"key": usd_meta_key, "value": str(product.base_price_usd or 0.0)}
+        ]
+    }
+
+    if product.brand:
+        payload["attributes"] = [
+            {
+                "name": "برند",
+                "visible": True,
+                "variation": False,
+                "options": [product.brand]
+            }
+        ]
+
+    try:
+        async with get_wc_client(conf) as client:
+            if product.wc_product_id:
+                resp = await client.put(f"/products/{product.wc_product_id}", json=payload)
+                if resp.status_code == 200:
+                    product.wc_sync_at = datetime.utcnow()
+                    await session.commit()
+                    logger.info(f"Updated product #{product.id} on WooCommerce (WC ID: {product.wc_product_id})")
+                    return product.wc_product_id
+                elif resp.status_code == 404:
+                    product.wc_product_id = None
+
+            resp = await client.post("/products", json=payload)
+            if resp.status_code in [200, 201]:
+                data = resp.json()
+                new_id = data.get("id")
+                product.wc_product_id = new_id
+                product.wc_sync_at = datetime.utcnow()
+                await session.commit()
+                logger.info(f"Created product #{product.id} on WooCommerce with WC ID #{new_id}")
+                return new_id
+            else:
+                logger.warning(f"Failed to push product to WooCommerce: {resp.status_code} - {resp.text}")
+                return None
+    except Exception as e:
+        logger.error(f"Error pushing product #{product.id} to WooCommerce: {e}")
+        return None
+
+async def delete_wc_product(wc_product_id: int, session: Optional[AsyncSession] = None) -> bool:
+    """
+    Bi-directional: Deletes/trashes a product on WooCommerce when deleted in Bot/Admin.
+    """
+    conf = await get_wc_config(session)
+    if not conf["enabled"] or not conf["url"] or not wc_product_id:
+        return False
+
+    try:
+        async with get_wc_client(conf) as client:
+            resp = await client.delete(f"/products/{wc_product_id}", params={"force": False})
+            return resp.status_code in [200, 204]
+    except Exception as e:
+        logger.error(f"Failed to delete WC product #{wc_product_id}: {e}")
+        return False
+
+async def update_wc_order_status(session: AsyncSession, order_id: int, new_status: str) -> bool:
+    """
+    Bi-directional: Updates order status on WooCommerce when approved/shipped/cancelled in Bot.
+    """
+    conf = await get_wc_config(session)
+    if not conf["enabled"] or not conf["url"]:
+        return False
+
+    res = await session.execute(select(Order).where(Order.id == order_id))
+    order = res.scalar_one_or_none()
+    if not order:
+        return False
+
+    if not order.wc_order_id:
+        wc_id = await push_order_to_wc(session, order_id)
+        if not wc_id:
+            return False
+
+    status_map = {
+        "APPROVED": "processing",
+        "PAID": "processing",
+        "SHIPPED": "completed",
+        "CANCELLED": "cancelled",
+        "REJECTED": "cancelled",
+    }
+    wc_status = status_map.get(new_status, "processing")
+
+    try:
+        async with get_wc_client(conf) as client:
+            resp = await client.put(f"/orders/{order.wc_order_id}", json={"status": wc_status})
+            if resp.status_code == 200:
+                logger.info(f"Updated order #{order.order_number} status to '{wc_status}' in WooCommerce.")
+                return True
+            else:
+                logger.warning(f"Failed to update WC order status: {resp.status_code} - {resp.text}")
+                return False
+    except Exception as e:
+        logger.error(f"Error updating WC order status: {e}")
+        return False
+
 async def push_order_to_wc(session: AsyncSession, order_id: int) -> Optional[int]:
     """
     Creates a corresponding order in WooCommerce when an order is finalized in the bot.
@@ -457,6 +574,8 @@ async def push_order_to_wc(session: AsyncSession, order_id: int) -> Optional[int
             if resp.status_code in [200, 201]:
                 wc_order = resp.json()
                 wc_order_id = wc_order.get("id")
+                order.wc_order_id = wc_order_id
+                await session.commit()
                 logger.info(f"Order #{order.order_number} successfully pushed to WooCommerce with WC Order ID #{wc_order_id}")
                 return wc_order_id
             else:

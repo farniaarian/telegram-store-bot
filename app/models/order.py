@@ -70,6 +70,9 @@ class Order(Base):
     shipped_by = Column(String(128), nullable=True)              # Name of group member who shipped
     shipped_at = Column(DateTime, nullable=True)
 
+    # WooCommerce Integration
+    wc_order_id = Column(Integer, nullable=True, index=True)
+
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
