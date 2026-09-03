@@ -272,25 +272,26 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
             backup_file.unlink()
 
     async def test_currency_conversion_and_formatting(self):
-        """Test price conversion across IRT (تومان), USD, and EUR"""
-        p = Product(title="گوشی هوشمند", base_price_usd=100.0, current_price_irr=9500000)
+        """Test price conversion across IRT (تومان), USD, and EUR with global profit margin included"""
+        # E.g. $100 base * 95,000 * 1.20 margin = 11,400,000 Toman
+        p = Product(title="گوشی هوشمند", base_price_usd=100.0, current_price_irr=11400000)
         usd_rate = 95000.0
         eur_rate = 102600.0
 
         # Toman
         val_irt, str_irt = convert_product_price(p, "IRT", usd_rate, eur_rate)
-        self.assertEqual(val_irt, 9500000.0)
+        self.assertEqual(val_irt, 11400000.0)
         self.assertIn("تومان", str_irt)
         self.assertNotIn("ریال", str_irt) # Strictly Toman, never Rial!
 
-        # USD
+        # USD (includes 20% profit margin: 11,400,000 / 95,000 = $120.00)
         val_usd, str_usd = convert_product_price(p, "USD", usd_rate, eur_rate)
-        self.assertEqual(val_usd, 100.0)
-        self.assertEqual(str_usd, "$100.00")
+        self.assertEqual(val_usd, 120.0)
+        self.assertEqual(str_usd, "$120.00")
 
-        # EUR
+        # EUR (includes 20% profit margin: 11,400,000 / 102,600 = €111.11)
         val_eur, str_eur = convert_product_price(p, "EUR", usd_rate, eur_rate)
-        self.assertAlmostEqual(val_eur, 92.59, places=1)
+        self.assertAlmostEqual(val_eur, 111.11, places=1)
         self.assertTrue(str_eur.startswith("€"))
 
     async def test_categorized_payment_accounts_round_robin(self):

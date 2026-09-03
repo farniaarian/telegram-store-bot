@@ -191,25 +191,19 @@ async def get_eur_rate(session: AsyncSession) -> float:
 
 def convert_product_price(product: Product, currency: str, usd_rate: float, eur_rate: float) -> Tuple[float, str]:
     """
-    Returns (raw_amount: float, formatted_display: str) for a product in the requested currency:
-    - 'IRT': e.g. (1500000.0, '۱,۵۰۰,۰۰۰ تومان')
-    - 'USD': e.g. (16.20, '$16.20')
-    - 'EUR': e.g. (15.00, '€15.00')
+    Returns (raw_amount: float, formatted_display: str) for a product in the requested currency.
+    Global profit margin and fees are ALWAYS preserved and applied across all currencies!
+    - 'IRT': e.g. (11,400,000.0, '۱۱,۴۰۰,۰۰۰ تومان')
+    - 'USD': e.g. (120.00, '$120.00') [selling price with profit margin included]
+    - 'EUR': e.g. (111.11, '€111.11') [selling price with profit margin included]
     """
     curr = (currency or "IRT").upper()
     if curr == "USD":
-        if product.base_price_usd and product.base_price_usd > 0:
-            val = round(product.base_price_usd, 2)
-        else:
-            val = round(product.current_price_irr / (usd_rate or 1.0), 2)
+        val = round(product.current_price_irr / (usd_rate or 1.0), 2)
         return val, f"${val:,.2f}"
 
     elif curr == "EUR":
-        if product.base_price_usd and product.base_price_usd > 0:
-            eur_usd_ratio = eur_rate / usd_rate if (usd_rate > 0 and eur_rate > 0) else 1.08
-            val = round(product.base_price_usd / eur_usd_ratio, 2)
-        else:
-            val = round(product.current_price_irr / (eur_rate or 1.0), 2)
+        val = round(product.current_price_irr / (eur_rate or 1.0), 2)
         return val, f"€{val:,.2f}"
 
     else: # IRT (تومان)

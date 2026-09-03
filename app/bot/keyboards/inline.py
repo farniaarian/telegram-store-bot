@@ -79,11 +79,10 @@ def get_products_keyboard(
     for prod in products:
         stock_badge = "✅" if prod.stock_quantity > 0 else "❌ ناموجود"
         if curr == "USD":
-            p_val = prod.base_price_usd if (prod.base_price_usd and prod.base_price_usd > 0) else (prod.current_price_irr / (usd_rate or 1.0))
+            p_val = prod.current_price_irr / (usd_rate or 1.0)
             price_text = f"${p_val:,.1f}"
         elif curr == "EUR":
-            ratio = (eur_rate / usd_rate) if (usd_rate > 0 and eur_rate > 0) else 1.08
-            p_val = (prod.base_price_usd / ratio) if (prod.base_price_usd and prod.base_price_usd > 0) else (prod.current_price_irr / (eur_rate or 1.0))
+            p_val = prod.current_price_irr / (eur_rate or 1.0)
             price_text = f"€{p_val:,.1f}"
         else:
             price_text = f"{prod.current_price_irr:,.0f} ت" if prod.current_price_irr > 0 else "استعلام"

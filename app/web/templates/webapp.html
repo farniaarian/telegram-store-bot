@@ -813,16 +813,11 @@
       haptic('light');
     }
 
-    // Price formatting in active currency
-    function formatPrice(tomanPrice, usdBasePrice) {
+    // Price formatting in active currency (includes global profit margin and fees)
+    function formatPrice(tomanPrice) {
       if (selectedCurrency === 'USD') {
-        if (usdBasePrice && usdBasePrice > 0) return `$${usdBasePrice.toFixed(2)}`;
         return `$${(tomanPrice / (usdRate || 1)).toFixed(2)}`;
       } else if (selectedCurrency === 'EUR') {
-        if (usdBasePrice && usdBasePrice > 0) {
-          const ratio = (eurRate && usdRate) ? (eurRate / usdRate) : 1.08;
-          return `€${(usdBasePrice / ratio).toFixed(2)}`;
-        }
         return `€${(tomanPrice / (eurRate || 1)).toFixed(2)}`;
       } else {
         // IRT (تومان)
