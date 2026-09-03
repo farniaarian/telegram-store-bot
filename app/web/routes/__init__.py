@@ -5,6 +5,7 @@ from app.web.routes.products import router as products_router
 from app.web.routes.cards import router as cards_router
 from app.web.routes.orders import router as orders_router
 from app.web.routes.settings import router as settings_router
+from app.web.routes.shipping import router as shipping_router
 
 admin_router = APIRouter(prefix="/admin")
 admin_router.include_router(auth_router)
@@ -13,3 +14,4 @@ admin_router.include_router(products_router)
 admin_router.include_router(cards_router)
 admin_router.include_router(orders_router)
 admin_router.include_router(settings_router)
+admin_router.include_router(shipping_router)

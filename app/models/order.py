@@ -33,7 +33,12 @@ class Order(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     bank_card_id = Column(Integer, ForeignKey("bank_cards.id", ondelete="SET NULL"), nullable=True)
 
-    total_amount_irr = Column(BigInteger, nullable=False, default=0)
+    total_amount_irr = Column(BigInteger, nullable=False, default=0) # Final total (items + shipping)
+    items_total_irr = Column(BigInteger, nullable=False, default=0)  # Total of products only
+    shipping_cost_irr = Column(BigInteger, nullable=False, default=0) # Shipping cost
+    shipping_method_id = Column(Integer, ForeignKey("shipping_methods.id", ondelete="SET NULL"), nullable=True)
+    shipping_method_title = Column(String(128), nullable=True)
+
     status = Column(String(32), default=OrderStatus.PENDING_PAYMENT.value, nullable=False)
 
     # Receipt information
@@ -64,6 +69,7 @@ class Order(Base):
 
     user = relationship("User", back_populates="orders")
     bank_card = relationship("BankCard", back_populates="orders")
+    shipping_method = relationship("ShippingMethod")
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
 
     def __repr__(self):

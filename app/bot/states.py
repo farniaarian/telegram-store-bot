@@ -5,7 +5,11 @@ class CheckoutStates(StatesGroup):
     waiting_for_phone = State()
     waiting_for_address = State()
     waiting_for_postal_code = State()
+    waiting_for_shipping_method = State()
     waiting_for_receipt_photo = State()
+
+class CatalogSearchStates(StatesGroup):
+    waiting_for_keyword = State()
 
 class AdminStates(StatesGroup):
     waiting_for_reject_reason = State()

@@ -13,6 +13,7 @@ from app.bot.handlers import register_all_handlers
 from app.services.scheduler import setup_scheduler
 from app.services.reporting import ensure_supergroup_topics
 from app.web.routes import admin_router
+from app.web.routes.webapp import router as webapp_router
 
 # Configure logging
 logging.basicConfig(
@@ -47,6 +48,18 @@ async def lifespan(app: FastAPI):
             # Attempt auto-creation of forum topics if supergroup configured
             async with get_session_context() as session:
                 await ensure_supergroup_topics(bot, session)
+
+            # Configure Telegram Chat Menu Button to open Mini App
+            try:
+                from aiogram.types import MenuButtonWebApp, WebAppInfo
+                await bot.set_chat_menu_button(
+                    menu_button=MenuButtonWebApp(
+                        text="فروشگاه 🛍",
+                        web_app=WebAppInfo(url=f"{settings.WEBAPP_URL}/webapp")
+                    )
+                )
+            except Exception as e:
+                logger.warning(f"Could not set Telegram chat menu button: {e}")
 
         except Exception as e:
             logger.warning(f"Could not connect to Telegram with BOT_TOKEN: {e}. Bot polling will be paused until a valid token is set in .env")
@@ -100,6 +113,9 @@ app.mount("/uploads", StaticFiles(directory=str(settings.UPLOAD_DIR)), name="upl
 
 # Include Admin Panel Routes
 app.include_router(admin_router)
+
+# Include Telegram Mini App Routes
+app.include_router(webapp_router)
 
 @app.get("/")
 async def root():

@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>فروشگاه آنلاین تلگرام</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Vazirmatn Persian Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(20, 26, 40, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --primary-glow: rgba(56, 189, 248, 0.25);
+      --accent: #6366f1;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.15), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.12), transparent 45%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 90px;
+    }
+
+    /* Top Sticky Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(9, 13, 22, 0.85);
+      border-bottom: 1px solid var(--card-border);
+      padding: 0.75rem 1rem;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .store-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.15rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-badge {
+      font-size: 0.75rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    /* Search Bar */
+    .search-container {
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 2.5rem 0.65rem 0.85rem;
+      color: var(--text);
+      font-size: 0.85rem;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 0 12px var(--primary-glow);
+    }
+
+    .search-icon {
+      position: absolute;
+      right: 0.85rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Category Filter Pills */
+    .category-scroll {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding: 0.75rem 1rem;
+      scrollbar-width: none;
+    }
+
+    .category-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      white-space: nowrap;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .cat-pill.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 2px 10px var(--primary-glow);
+    }
+
+    /* Product Grid */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      padding: 0.5rem 1rem;
+    }
+
+    .prod-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      backdrop-filter: blur(8px);
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .prod-card:active {
+      transform: scale(0.98);
+    }
+
+    .prod-image-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 0.5rem;
+      position: relative;
+    }
+
+    .prod-image-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .prod-image-fallback {
+      font-size: 2.5rem;
+    }
+
+    .prod-brand-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      color: #38bdf8;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .prod-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+      height: 2.3em;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      margin-bottom: 0.35rem;
+    }
+
+    .prod-price {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #38bdf8;
+      margin-bottom: 0.25rem;
+    }
+
+    .prod-usd-tag {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      margin-bottom: 0.5rem;
+    }
+
+    .prod-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: auto;
+    }
+
+    .btn-add-cart {
+      width: 100%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      border: none;
+      padding: 0.5rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: opacity 0.2s ease;
+    }
+
+    .btn-add-cart:disabled {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+      cursor: not-allowed;
+    }
+
+    .qty-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 0.15rem;
+    }
+
+    .stepper-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stepper-qty {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    /* Floating Cart Bar */
+    .cart-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 99;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 20px var(--primary-glow);
+      border-radius: 18px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+    }
+
+    .cart-bar.hidden {
+      transform: translateY(120%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cart-bar-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cart-bar-count {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .cart-bar-total {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+
+    .btn-checkout {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.25rem;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    /* Modal / Drawer Bottom Sheet */
+    .drawer-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .drawer-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-content {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      max-height: 90vh;
+      background: #0f172a;
+      border-top: 1px solid var(--card-border);
+      border-radius: 24px 24px 0 0;
+      z-index: 201;
+      padding: 1.25rem 1.25rem 2rem;
+      overflow-y: auto;
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .drawer-overlay.active .drawer-content {
+      transform: translateY(0);
+    }
+
+    .drawer-handle {
+      width: 44px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 99px;
+      margin: 0 auto 1rem;
+    }
+
+    .drawer-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-close {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    .cart-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .cart-item-info strong {
+      font-size: 0.85rem;
+      display: block;
+    }
+
+    .cart-item-info span {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    /* Form inputs */
+    .form-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+      display: block;
+    }
+
+    .form-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 0.6rem 0.85rem;
+      color: var(--text);
+      font-size: 0.85rem;
+      margin-bottom: 0.75rem;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--primary);
+    }
+
+    /* Shipping Method Cards */
+    .shipping-option {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.85rem;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .shipping-option.selected {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: var(--primary);
+      box-shadow: 0 0 10px var(--primary-glow);
+    }
+
+    .shipping-option-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .shipping-option-cost {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+
+    /* Bank Card Box */
+    .bank-card-box {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin: 1rem 0;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+
+    .card-number-display {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #38bdf8;
+      margin: 0.75rem 0;
+      cursor: pointer;
+      display: inline-block;
+      padding: 0.35rem 0.75rem;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+    }
+
+    .card-copy-hint {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    /* Toast */
+    .tma-toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 0.65rem 1.25rem;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+      z-index: 999;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .tma-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="store-brand">
+        <span>🛍</span>
+        <span>فروشگاه تلگرام</span>
+      </div>
+      <div class="header-badge" id="rate-badge">نرخ روز: در حال دریافت...</div>
+    </div>
+
+    <div class="search-container">
+      <input type="text" id="search-box" class="search-input" placeholder="جستجوی نام کالا، برند یا تگ..." oninput="handleSearch(this.value)">
+      <span class="search-icon">🔍</span>
+    </div>
+  </header>
+
+  <!-- Category Filter Bar -->
+  <div class="category-scroll" id="cat-pills">
+    <div class="cat-pill active" onclick="filterCategory(0)">همه کالاها</div>
+    <!-- Dynamically loaded categories -->
+  </div>
+
+  <!-- Product Grid -->
+  <main class="products-grid" id="products-grid">
+    <div style="grid-column: span 2; text-align: center; color: var(--text-dim); padding: 3rem;">
+      در حال بارگذاری کاتالوگ...
+    </div>
+  </main>
+
+  <!-- Floating Cart Bar -->
+  <div class="cart-bar hidden" id="cart-bar">
+    <div class="cart-bar-info">
+      <span class="cart-bar-count" id="cart-item-count">۰ قلم کالا</span>
+      <span class="cart-bar-total" id="cart-total-price">۰ تومان</span>
+    </div>
+    <button class="btn-checkout" onclick="openCartDrawer()">
+      <span>تکمیل خرید</span>
+      <span>←</span>
+    </button>
+  </div>
+
+  <!-- Cart & Checkout Drawer -->
+  <div class="drawer-overlay" id="cart-drawer">
+    <div class="drawer-content">
+      <div class="drawer-handle"></div>
+      <div class="drawer-title">
+        <span>🛒 سبد خرید و ثبت نشانی</span>
+        <button class="drawer-close" onclick="closeCartDrawer()">&times;</button>
+      </div>
+
+      <!-- Items List -->
+      <div id="drawer-items-list" style="margin-bottom: 1rem;"></div>
+
+      <!-- Shipping Method Selection -->
+      <div style="margin-bottom: 1rem;">
+        <label class="form-label">🚚 انتخاب روش ارسال:</label>
+        <div id="shipping-methods-container"></div>
+      </div>
+
+      <!-- Customer Details Form -->
+      <div style="margin-bottom: 1rem;">
+        <label class="form-label">👤 نام و نام خانوادگی تحویل‌گیرنده</label>
+        <input type="text" id="cust-name" class="form-input" placeholder="مثال: علی احمدی">
+
+        <label class="form-label">📞 شماره موبایل در دسترس</label>
+        <input type="tel" id="cust-phone" class="form-input" placeholder="09123456789">
+
+        <label class="form-label">📍 نشانی دقیق پستی</label>
+        <textarea id="cust-address" class="form-input" rows="2" placeholder="استان، شهر، خیابان، پلاک، واحد"></textarea>
+
+        <label class="form-label">📮 کد پستی (اختیاری)</label>
+        <input type="text" id="cust-postal" class="form-input" placeholder="10 رقمی">
+      </div>
+
+      <!-- Summary -->
+      <div style="background: rgba(255,255,255,0.03); border-radius: 12px; padding: 0.85rem; margin-bottom: 1rem; font-size: 0.85rem;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; color: var(--text-muted);">
+          <span>مجموع اقلام:</span>
+          <span id="summary-items-total">۰ تومان</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; color: var(--text-muted);">
+          <span>کرایه حمل:</span>
+          <span id="summary-shipping-cost">۰ تومان</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 1rem; color: #38bdf8; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 0.5rem; margin-top: 0.5rem;">
+          <span>مبلغ نهایی قابل پرداخت:</span>
+          <span id="summary-grand-total">۰ تومان</span>
+        </div>
+      </div>
+
+      <button id="btn-submit-order" class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;" onclick="submitOrder()">
+        <span>ثبت سفارش و دریافت کارت واریز</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Payment Modal -->
+  <div class="drawer-overlay" id="payment-modal">
+    <div class="drawer-content">
+      <div class="drawer-handle"></div>
+      <div class="drawer-title">
+        <span>💳 واریز کارت به کارت</span>
+        <button class="drawer-close" onclick="closePaymentModal()">&times;</button>
+      </div>
+
+      <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.4;">
+        سفارش شما با موفقیت ثبت گردید. لطفاً مبلغ زیر را به شماره کارت اختصاصی زیر واریز کرده و عکس فیش را بارگذاری فرمایید:
+      </p>
+
+      <div class="bank-card-box">
+        <div style="font-size: 0.85rem; color: var(--text-muted);"><span id="pay-bank-name">بانک</span> - بنام <strong id="pay-owner-name">...</strong></div>
+        <div class="card-number-display" id="pay-card-num" onclick="copyCardNumber()">0000-0000-0000-0000</div>
+        <div class="card-copy-hint">برای کپی شماره کارت روی آن ضربه بزنید 📋</div>
+        <div id="pay-iban" style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.5rem;"></div>
+        <div style="font-size: 1.1rem; font-weight: 800; color: #10b981; margin-top: 0.75rem;" id="pay-final-amount">۰ تومان</div>
+      </div>
+
+      <!-- Upload Receipt -->
+      <form id="receipt-upload-form" onsubmit="handleReceiptUpload(event)">
+        <input type="hidden" id="upload-order-id" name="order_id" value="">
+        <div style="margin-bottom: 1rem;">
+          <label class="form-label">📸 ارسال عکس فیش / رسید واریزی:</label>
+          <input type="file" id="receipt-file-input" name="receipt" class="form-input" accept="image/*" required>
+        </div>
+        <button type="submit" id="btn-upload-receipt" class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;">
+          <span>ارسال فیش و تکمیل سفارش</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="tma-toast" id="toast">
+    <span id="toast-icon">✨</span>
+    <span id="toast-msg">پیام</span>
+  </div>
+
+  <script>
+    // Initialize Telegram WebApp
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#090d16');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#090d16');
+    }
+
+    // State
+    let allProducts = [];
+    let allCategories = [];
+    let shippingMethods = [];
+    let selectedCatId = 0;
+    let selectedShippingId = null;
+    let searchQuery = '';
+    let cart = {}; // { prodId: qty }
+    let currentOrderId = null;
+
+    // Toast helper
+    function showToast(msg, icon = '✨') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // Haptic feedback helper
+    function haptic(type = 'light') {
+      try {
+        if (tg?.HapticFeedback) {
+          if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+          else if (type === 'error') tg.HapticFeedback.notificationOccurred('error');
+          else tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (e) {}
+    }
+
+    // Bootstrap app
+    async function init() {
+      try {
+        const res = await fetch('/api/webapp/bootstrap');
+        const data = await res.json();
+
+        allCategories = data.categories || [];
+        allProducts = data.products || [];
+        shippingMethods = data.shipping_methods || [];
+
+        if (shippingMethods.length > 0) {
+          selectedShippingId = shippingMethods[0].id;
+        }
+
+        // Dollar rate badge
+        if (data.usd_rate) {
+          document.getElementById('rate-badge').textContent = `دلار: ${Math.round(data.usd_rate).toLocaleString()} ت`;
+        }
+
+        // Prefill customer name from Telegram WebApp user if available
+        if (tg?.initDataUnsafe?.user) {
+          const u = tg.initDataUnsafe.user;
+          const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ');
+          if (fullName) document.getElementById('cust-name').value = fullName;
+        }
+
+        renderCategories();
+        renderProducts();
+        renderShippingMethods();
+      } catch (err) {
+        console.error('Failed to bootstrap app:', err);
+        showToast('خطا در دریافت اطلاعات فروشگاه', '❌');
+      }
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('cat-pills');
+      container.innerHTML = `<div class="cat-pill ${selectedCatId === 0 ? 'active' : ''}" onclick="filterCategory(0)">همه کالاها</div>`;
+      allCategories.forEach(c => {
+        const div = document.createElement('div');
+        div.className = `cat-pill ${selectedCatId === c.id ? 'active' : ''}`;
+        div.textContent = c.name;
+        div.onclick = () => filterCategory(c.id);
+        container.appendChild(div);
+      });
+    }
+
+    function filterCategory(catId) {
+      selectedCatId = catId;
+      haptic('light');
+      renderCategories();
+      renderProducts();
+    }
+
+    function handleSearch(q) {
+      searchQuery = q.trim().toLowerCase();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('products-grid');
+      let filtered = allProducts;
+
+      if (selectedCatId > 0) {
+        filtered = filtered.filter(p => p.category_id === selectedCatId);
+      }
+
+      if (searchQuery) {
+        filtered = filtered.filter(p => {
+          const matchTitle = (p.title || '').toLowerCase().includes(searchQuery);
+          const matchBrand = (p.brand || '').toLowerCase().includes(searchQuery);
+          const matchTags = (p.tags || '').toLowerCase().includes(searchQuery);
+          const matchDesc = (p.description || '').toLowerCase().includes(searchQuery);
+          return matchTitle || matchBrand || matchTags || matchDesc;
+        });
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div style="grid-column: span 2; text-align: center; color: var(--text-dim); padding: 3rem;">
+            🔍 کالایی مطابق با فیلتر یافت نشد.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const inCart = cart[p.id] || 0;
+        const brandHtml = p.brand ? `<div class="prod-brand-badge">${p.brand}</div>` : '';
+        const usdHtml = p.base_price_usd ? `<div class="prod-usd-tag">$${p.base_price_usd.toFixed(2)} مبنا</div>` : '';
+        const isOutOfStock = p.stock_quantity <= 0;
+
+        let actionsHtml = '';
+        if (isOutOfStock) {
+          actionsHtml = `<button class="btn-add-cart" disabled>ناموجود</button>`;
+        } else if (inCart === 0) {
+          actionsHtml = `
+            <button class="btn-add-cart" onclick="addToCart(${p.id})">
+              <span>➕</span>
+              <span>خرید</span>
+            </button>
+          `;
+        } else {
+          actionsHtml = `
+            <div class="qty-stepper">
+              <button class="stepper-btn" onclick="addToCart(${p.id})">+</button>
+              <span class="stepper-qty">${inCart}</span>
+              <button class="stepper-btn" onclick="removeFromCart(${p.id})">-</button>
+            </div>
+          `;
+        }
+
+        const imageHtml = p.image_url 
+          ? `<img src="${p.image_url}" alt="${p.title}" loading="lazy">` 
+          : `<span class="prod-image-fallback">📦</span>`;
+
+        return `
+          <div class="prod-card">
+            <div>
+              <div class="prod-image-wrap">
+                ${brandHtml}
+                ${imageHtml}
+              </div>
+              <div class="prod-title">${p.title}</div>
+            </div>
+            <div>
+              <div class="prod-price">${Number(p.current_price_irr).toLocaleString()} تومان</div>
+              ${usdHtml}
+              <div class="prod-actions">
+                ${actionsHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addToCart(prodId) {
+      const prod = allProducts.find(p => p.id === prodId);
+      if (!prod) return;
+
+      const current = cart[prodId] || 0;
+      if (current >= prod.stock_quantity) {
+        showToast('حداکثر موجودی انتخاب شده است', '⚠️');
+        return;
+      }
+
+      cart[prodId] = current + 1;
+      haptic('light');
+      updateCartUI();
+      renderProducts();
+    }
+
+    function removeFromCart(prodId) {
+      const current = cart[prodId] || 0;
+      if (current <= 1) {
+        delete cart[prodId];
+      } else {
+        cart[prodId] = current - 1;
+      }
+      haptic('light');
+      updateCartUI();
+      renderProducts();
+    }
+
+    function updateCartUI() {
+      let totalQty = 0;
+      let totalAmount = 0;
+
+      for (const [pId, qty] of Object.entries(cart)) {
+        const prod = allProducts.find(p => p.id === parseInt(pId));
+        if (prod) {
+          totalQty += qty;
+          totalAmount += prod.current_price_irr * qty;
+        }
+      }
+
+      const cartBar = document.getElementById('cart-bar');
+      if (totalQty > 0) {
+        cartBar.classList.remove('hidden');
+        document.getElementById('cart-item-count').textContent = `${totalQty} قلم کالا`;
+        document.getElementById('cart-total-price').textContent = `${totalAmount.toLocaleString()} تومان`;
+      } else {
+        cartBar.classList.add('hidden');
+      }
+
+      // Update drawer if open
+      renderDrawerCart();
+    }
+
+    function renderShippingMethods() {
+      const container = document.getElementById('shipping-methods-container');
+      container.innerHTML = shippingMethods.map(sm => {
+        const isSelected = sm.id === selectedShippingId;
+        const costBadge = sm.cost_irr === 0 ? '🎁 رایگان' : `${Number(sm.cost_irr).toLocaleString()} تومان`;
+        return `
+          <div class="shipping-option ${isSelected ? 'selected' : ''}" onclick="selectShippingMethod(${sm.id})">
+            <div>
+              <div class="shipping-option-title">${sm.title}</div>
+              <div style="font-size: 0.72rem; color: var(--text-dim);">${sm.description || ''}</div>
+            </div>
+            <div class="shipping-option-cost">${costBadge}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectShippingMethod(id) {
+      selectedShippingId = id;
+      haptic('light');
+      renderShippingMethods();
+      renderDrawerCart();
+    }
+
+    function openCartDrawer() {
+      renderDrawerCart();
+      document.getElementById('cart-drawer').classList.add('active');
+      haptic('medium');
+    }
+
+    function closeCartDrawer() {
+      document.getElementById('cart-drawer').classList.remove('active');
+    }
+
+    function renderDrawerCart() {
+      const list = document.getElementById('drawer-items-list');
+      let itemsHtml = '';
+      let itemsTotal = 0;
+
+      for (const [pId, qty] of Object.entries(cart)) {
+        const prod = allProducts.find(p => p.id === parseInt(pId));
+        if (prod) {
+          const subtotal = prod.current_price_irr * qty;
+          itemsTotal += subtotal;
+          itemsHtml += `
+            <div class="cart-item-row">
+              <div class="cart-item-info">
+                <strong>${prod.title}</strong>
+                <span>${qty} × ${Number(prod.current_price_irr).toLocaleString()} تومان</span>
+              </div>
+              <div class="qty-stepper" style="width: 80px;">
+                <button class="stepper-btn" onclick="addToCart(${prod.id})">+</button>
+                <span class="stepper-qty">${qty}</span>
+                <button class="stepper-btn" onclick="removeFromCart(${prod.id})">-</button>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      list.innerHTML = itemsHtml || '<p style="color: var(--text-dim); text-align: center;">سبد خرید خالی است.</p>';
+
+      const chosenMethod = shippingMethods.find(s => s.id === selectedShippingId);
+      const shippingCost = chosenMethod ? chosenMethod.cost_irr : 0;
+      const grandTotal = itemsTotal + shippingCost;
+
+      document.getElementById('summary-items-total').textContent = `${itemsTotal.toLocaleString()} تومان`;
+      document.getElementById('summary-shipping-cost').textContent = shippingCost === 0 ? 'رایگان' : `${shippingCost.toLocaleString()} تومان`;
+      document.getElementById('summary-grand-total').textContent = `${grandTotal.toLocaleString()} تومان`;
+    }
+
+    // Submit order to API
+    async function submitOrder() {
+      const custName = document.getElementById('cust-name').value.trim();
+      const custPhone = document.getElementById('cust-phone').value.trim();
+      const custAddress = document.getElementById('cust-address').value.trim();
+      const custPostal = document.getElementById('cust-postal').value.trim();
+
+      if (!custName || custName.length < 3) {
+        showToast('لطفاً نام تحویل‌گیرنده را وارد کنید', '⚠️');
+        return;
+      }
+      if (!custPhone || custPhone.length < 10) {
+        showToast('شماره موبایل نامعتبر است', '⚠️');
+        return;
+      }
+      if (!custAddress || custAddress.length < 8) {
+        showToast('نشانی پستی را کامل بنویسید', '⚠️');
+        return;
+      }
+
+      const items = [];
+      for (const [pId, qty] of Object.entries(cart)) {
+        items.push({ product_id: parseInt(pId), quantity: qty });
+      }
+
+      if (items.length === 0) {
+        showToast('سبد خرید شما خالی است', '⚠️');
+        return;
+      }
+
+      const submitBtn = document.getElementById('btn-submit-order');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'در حال ثبت سفارش...';
+
+      try {
+        const payload = {
+          telegram_id: tg?.initDataUnsafe?.user?.id || null,
+          username: tg?.initDataUnsafe?.user?.username || null,
+          customer_name: custName,
+          phone: custPhone,
+          address: custAddress,
+          postal_code: custPostal,
+          shipping_method_id: selectedShippingId,
+          items: items
+        };
+
+        const res = await fetch('/api/webapp/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.detail || 'خطا در ثبت سفارش');
+        }
+
+        currentOrderId = data.order_id;
+        document.getElementById('upload-order-id').value = currentOrderId;
+
+        // Populate Payment Modal
+        document.getElementById('pay-bank-name').textContent = data.bank_card.bank_name;
+        document.getElementById('pay-owner-name').textContent = data.bank_card.cardholder_name;
+        document.getElementById('pay-card-num').textContent = data.bank_card.card_number;
+        document.getElementById('pay-final-amount').textContent = `${Number(data.final_total).toLocaleString()} تومان`;
+        document.getElementById('pay-iban').textContent = data.bank_card.iban ? `شبا: ${data.bank_card.iban}` : '';
+
+        // Clear cart
+        cart = {};
+        updateCartUI();
+        closeCartDrawer();
+
+        // Open Payment Modal
+        document.getElementById('payment-modal').classList.add('active');
+        haptic('success');
+        showToast('سفارش ثبت شد! لطفاً واریز را انجام دهید', '✅');
+
+      } catch (err) {
+        showToast(err.message, '❌');
+        haptic('error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'ثبت سفارش و دریافت کارت واریز';
+      }
+    }
+
+    function copyCardNumber() {
+      const cardNum = document.getElementById('pay-card-num').textContent.replace(/\s+/g, '');
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(cardNum).then(() => {
+          showToast('شماره کارت با موفقیت کپی شد! 📋', '✅');
+          haptic('light');
+        });
+      } else {
+        showToast('شماره کارت کپی شد', '✅');
+      }
+    }
+
+    function closePaymentModal() {
+      document.getElementById('payment-modal').classList.remove('active');
+    }
+
+    // Handle receipt upload form
+    async function handleReceiptUpload(e) {
+      e.preventDefault();
+      const fileInput = document.getElementById('receipt-file-input');
+      if (!fileInput.files || fileInput.files.length === 0) {
+        showToast('لطفاً عکس فیش را انتخاب کنید', '⚠️');
+        return;
+      }
+
+      const uploadBtn = document.getElementById('btn-upload-receipt');
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'در حال ارسال تصویر فیش...';
+
+      const formData = new FormData();
+      formData.append('order_id', currentOrderId);
+      formData.append('receipt', fileInput.files[0]);
+
+      try {
+        const res = await fetch('/api/webapp/upload-receipt', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.detail || 'خطا در ارسال فیش');
+        }
+
+        haptic('success');
+        closePaymentModal();
+
+        alert(`🎉 سفارش شما به شماره ${data.order_number} با موفقیت ثبت شد و فیش به بخش مالی ارسال گردید.\n\nبه محض تایید، سفارش بسته‌بندی و ارسال خواهد شد.`);
+        if (tg?.close) {
+          tg.close();
+        }
+      } catch (err) {
+        showToast(err.message, '❌');
+        haptic('error');
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = 'ارسال فیش و تکمیل سفارش';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

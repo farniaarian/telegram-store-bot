@@ -54,6 +54,47 @@ async def get_session_context() -> AsyncGenerator[AsyncSession, None]:
             await session.close()
 
 async def init_db():
-    """Create tables on startup"""
+    """Create tables on startup and seed initial defaults"""
+    # Import all models to register with Base
+    import app.models.user
+    import app.models.product
+    import app.models.order
+    import app.models.card
+    import app.models.setting
+    import app.models.shipping
+    from app.models.shipping import ShippingMethod
+    from sqlalchemy.future import select
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+    # Seed default shipping methods if table is empty
+    async with get_session_context() as session:
+        res = await session.execute(select(ShippingMethod))
+        existing = res.scalars().first()
+        if not existing:
+            default_methods = [
+                ShippingMethod(
+                    title="پیک موتوری (ویژه تهران)",
+                    cost_irr=60000,
+                    description="تحویل در همان روز کاری برای شهر تهران",
+                    is_active=True,
+                    sort_order=1
+                ),
+                ShippingMethod(
+                    title="پست پیشتاز (سراسر کشور)",
+                    cost_irr=40000,
+                    description="تحویل بین ۲ الی ۴ روز کاری در تمام نقاط ایران",
+                    is_active=True,
+                    sort_order=2
+                ),
+                ShippingMethod(
+                    title="تحویل حضوری در فروشگاه",
+                    cost_irr=0,
+                    description="مراجعه حضوری به دفتر فروشگاه جهت تحویل سفارش",
+                    is_active=True,
+                    sort_order=3
+                ),
+            ]
+            session.add_all(default_methods)
+            await session.commit()

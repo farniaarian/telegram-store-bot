@@ -20,9 +20,10 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/store.db"
 
-    # Web Admin
+    # Web Admin & Mini App
     WEB_HOST: str = "0.0.0.0"
     WEB_PORT: int = 8000
+    WEBAPP_URL: str = "http://localhost:8000"
     WEB_ADMIN_USERNAME: str = "admin"
     WEB_ADMIN_PASSWORD: str = "adminpassword123"
     SECRET_KEY: str = "supersecretkey-change-me-in-production-123456789"

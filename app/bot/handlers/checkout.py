@@ -12,8 +12,10 @@ from app.database import get_session_context
 from app.models.user import User
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.product import Product
+from app.models.shipping import ShippingMethod
 from app.bot.states import CheckoutStates
 from app.bot.handlers.cart import get_cart_details
+from app.bot.keyboards.inline import get_shipping_methods_keyboard
 from app.services.round_robin import get_next_bank_card
 from app.services.inventory import check_cart_stock
 from app.services.reporting import send_new_order_alert, send_receipt_for_approval
@@ -110,56 +112,127 @@ async def process_postal_code(message: Message, state: FSMContext):
     postal_code = message.text.strip()
     await state.update_data(shipping_postal_code=postal_code)
 
-    # Fetch cart details
+    # Fetch active shipping methods
+    async with get_session_context() as session:
+        res = await session.execute(
+            select(ShippingMethod)
+            .where(ShippingMethod.is_active.is_(True))
+            .order_by(ShippingMethod.sort_order, ShippingMethod.id)
+        )
+        shipping_methods = res.scalars().all()
+
+    if shipping_methods:
+        await state.set_state(CheckoutStates.waiting_for_shipping_method)
+        kb = get_shipping_methods_keyboard(shipping_methods)
+        await message.answer(
+            "🚚 <b>مرحله ۵ از ۵: روش ارسال سفارش</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "لطفاً نحوه ارسال مرسوله خود را انتخاب فرمایید:",
+            reply_markup=kb
+        )
+        return
+
+    # Fallback if no shipping methods defined
     data = await state.get_data()
     cart = data.get("cart", {})
-    items, total_amount = await get_cart_details(cart)
-
+    items, items_total = await get_cart_details(cart)
     if not items:
         await message.answer("سبد خرید شما خالی است. لطفاً از منو دوباره شروع کنید.")
         await state.clear()
         return
 
-    # Assign Round-Robin Bank Card
     async with get_session_context() as session:
         card = await get_next_bank_card(session)
         if not card:
-            await message.answer(
-                "⚠️ در حال حاضر هیچ درگاه/کارت بانکی فعالی در سیستم ثبت نشده است.\n"
-                "لطفاً به پشتیبانی اطلاع دهید."
-            )
+            await message.answer("⚠️ هیچ کارت بانکی فعالی در سیستم موجود نیست. به پشتیبانی پیام دهید.")
             await state.clear()
             return
 
-        card_id = card.id
-        card_num = card.formatted_card_number
-        raw_card_num = card.card_number
-        owner = card.cardholder_name
-        bank = card.bank_name
-        iban = card.iban
-
-    await state.update_data(assigned_card_id=card_id, total_amount=total_amount)
+    await state.update_data(
+        shipping_method_id=None,
+        shipping_method_title="ارسال استاندارد",
+        shipping_cost=0,
+        items_total=items_total,
+        final_total=items_total,
+        assigned_card_id=card.id
+    )
     await state.set_state(CheckoutStates.waiting_for_receipt_photo)
 
-    iban_text = f"\n🔹 شماره شبا: <code>{iban}</code>" if iban else ""
+    iban_text = f"\n🔹 شماره شبا: <code>{card.iban}</code>" if card.iban else ""
     payment_instruction = (
         "💳 <b>اطلاعات پرداخت و شماره کارت اختصاصی</b>\n"
         "━━━━━━━━━━━━━━━━━━━\n"
-        f"💰 <b>مبلغ قابل پرداخت:</b> <b>{total_amount:,.0f} تومان</b>\n\n"
-        f"🏦 <b>بانک:</b> {bank}\n"
-        f"👤 <b>صاحب حساب:</b> {owner}\n"
+        f"💰 <b>مبلغ قابل پرداخت:</b> <b>{items_total:,.0f} تومان</b>\n\n"
+        f"🏦 <b>بانک:</b> {card.bank_name}\n"
+        f"👤 <b>صاحب حساب:</b> {card.cardholder_name}\n"
         f"💳 <b>شماره کارت:</b>\n"
-        f"<code>{raw_card_num}</code>\n"
+        f"<code>{card.card_number}</code>\n"
         f"<i>(روی شماره کارت ضربه بزنید تا کپی شود)</i>\n"
         f"{iban_text}\n"
         "━━━━━━━━━━━━━━━━━━━\n"
         "📸 <b>دستورالعمل نهایی:</b>\n"
         "۱. مبلغ فوق را به شماره کارت بالا واریز کنید.\n"
-        "۲. سپس <b>تصویر فیش یا اسکرین‌شات رسید واریزی</b> را همینجا ارسال فرمایید.\n"
-        "<i>(لطفاً عکس فیش واضح باشد و شماره پیگیری واریز خوانا باشد)</i>"
+        "۲. سپس <b>تصویر فیش یا اسکرین‌شات رسید واریزی</b> را همینجا ارسال فرمایید."
     )
-
     await message.answer(payment_instruction)
+
+@router.callback_query(CheckoutStates.waiting_for_shipping_method, F.data.startswith("ship_method:"))
+async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext):
+    """Handle shipping method selection callback"""
+    method_id = int(query.data.split(":")[1])
+
+    async with get_session_context() as session:
+        method = await session.get(ShippingMethod, method_id)
+        if not method:
+            await query.answer("روش ارسال یافت نشد!", show_alert=True)
+            return
+
+        card = await get_next_bank_card(session)
+        if not card:
+            await query.message.answer("⚠️ در حال حاضر هیچ کارت بانکی فعالی در سیستم موجود نیست. لطفاً به پشتیبانی پیام دهید.")
+            await state.clear()
+            return
+
+    data = await state.get_data()
+    cart = data.get("cart", {})
+    items, items_total = await get_cart_details(cart)
+    shipping_cost = method.cost_irr
+    final_total = items_total + shipping_cost
+
+    await state.update_data(
+        shipping_method_id=method.id,
+        shipping_method_title=method.title,
+        shipping_cost=shipping_cost,
+        items_total=items_total,
+        final_total=final_total,
+        assigned_card_id=card.id
+    )
+    await state.set_state(CheckoutStates.waiting_for_receipt_photo)
+
+    iban_text = f"\n🔹 شماره شبا: <code>{card.iban}</code>" if card.iban else ""
+    cost_display = f"{shipping_cost:,.0f} تومان" if shipping_cost > 0 else "رایگان"
+
+    payment_instruction = (
+        "💳 <b>صورتحساب نهایی و کارت اختصاصی پرداخت</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"🛍 <b>جمع کل کالاها:</b> {items_total:,.0f} تومان\n"
+        f"🚚 <b>روش ارسال انتخابی:</b> {method.title} ({cost_display})\n"
+        f"💰 <b>مجموع کل قابل پرداخت:</b> <b>{final_total:,.0f} تومان</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"🏦 <b>بانک:</b> {card.bank_name}\n"
+        f"👤 <b>بنام:</b> {card.cardholder_name}\n"
+        f"💳 <b>شماره کارت:</b>\n"
+        f"<code>{card.card_number}</code>\n"
+        f"<i>(روی شماره کارت ضربه بزنید تا کپی شود)</i>\n"
+        f"{iban_text}\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "📸 <b>دستورالعمل نهایی:</b>\n"
+        "۱. مبلغ فوق را به شماره کارت بالا واریز فرمایید.\n"
+        "۲. سپس <b>تصویر فیش یا اسکرین‌شات رسید واریزی</b> را همینجا بفرستید.\n"
+        "<i>(عکس فیش واضح و شماره پیگیری واریز خوانا باشد)</i>"
+    )
+    await query.message.answer(payment_instruction)
+    await query.answer()
 
 @router.message(CheckoutStates.waiting_for_receipt_photo, F.photo | F.document)
 async def process_receipt_upload(message: Message, state: FSMContext):
@@ -218,11 +291,19 @@ async def process_receipt_upload(message: Message, state: FSMContext):
         user.address = data.get("shipping_address")
         user.postal_code = data.get("shipping_postal_code")
 
+        final_amount = data.get("final_total", total_amount)
+        items_amount = data.get("items_total", total_amount)
+        ship_cost = data.get("shipping_cost", 0)
+
         order = Order(
             order_number=order_num,
             user_id=user.id,
             bank_card_id=card_id,
-            total_amount_irr=total_amount,
+            total_amount_irr=final_amount,
+            items_total_irr=items_amount,
+            shipping_cost_irr=ship_cost,
+            shipping_method_id=data.get("shipping_method_id"),
+            shipping_method_title=data.get("shipping_method_title"),
             status=OrderStatus.PENDING_APPROVAL.value,
             receipt_image_url=local_path,
             receipt_telegram_file_id=file_id,

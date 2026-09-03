@@ -18,6 +18,8 @@ from app.services.inventory import deduct_order_inventory, check_cart_stock
 
 from sqlalchemy.future import select
 from app.services.backup import create_database_backup
+from app.models.shipping import ShippingMethod
+from app.bot.handlers.catalog import execute_product_search
 
 class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
 
@@ -187,6 +189,71 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
             updated = await session.get(Order, order_id)
             self.assertEqual(updated.status, OrderStatus.SHIPPED.value)
             self.assertEqual(updated.shipped_by, "علی (پرسنل ارسال)")
+
+    async def test_shipping_methods_and_order_calculation(self):
+        """Test shipping methods and checkout invoice sum"""
+        async with get_session_context() as session:
+            ship = ShippingMethod(
+                title="پیک موتوری تهران",
+                cost_irr=60000,
+                description="تحویل فوری",
+                is_active=True
+            )
+            user = User(telegram_id=11223344, full_name="خریدار محترم")
+            session.add_all([ship, user])
+            await session.commit()
+            ship_id = ship.id
+            u_id = user.id
+
+        async with get_session_context() as session:
+            # Create order with items total 500,000 + shipping 60,000 = 560,000
+            order = Order(
+                order_number="ORD-SHIP-CALC",
+                user_id=u_id,
+                items_total_irr=500000,
+                shipping_cost_irr=60000,
+                shipping_method_id=ship_id,
+                shipping_method_title="پیک موتوری تهران",
+                total_amount_irr=560000,
+                status=OrderStatus.PENDING_PAYMENT.value
+            )
+            session.add(order)
+            await session.commit()
+            order_id = order.id
+
+        async with get_session_context() as session:
+            saved_order = await session.get(Order, order_id)
+            self.assertEqual(saved_order.items_total_irr, 500000)
+            self.assertEqual(saved_order.shipping_cost_irr, 60000)
+            self.assertEqual(saved_order.total_amount_irr, 560000)
+            self.assertEqual(saved_order.shipping_method_title, "پیک موتوری تهران")
+
+    async def test_product_search(self):
+        """Test customer search across title, brand, tags, and description"""
+        async with get_session_context() as session:
+            p1 = Product(title="ایرپاد پرو 2", brand="اپل", tags="هندزفری, نویزکنسلینگ", current_price_irr=12000000)
+            p2 = Product(title="گلکسی واچ 6", brand="سامسونگ", description="ساعت هوشمند با سنسور ضربان قلب", current_price_irr=9500000)
+            p3 = Product(title="کاور سیلیکونی آیفون 15", brand="اپل", tags="لوازم جانبی, کاور", current_price_irr=450000)
+            session.add_all([p1, p2, p3])
+            await session.commit()
+
+        # Search by brand "اپل" -> p1, p3
+        prods_apple, _ = await execute_product_search("اپل")
+        self.assertEqual(len(prods_apple), 2)
+
+        # Search by tag "نویزکنسلینگ" -> p1
+        prods_noise, _ = await execute_product_search("نویزکنسلینگ")
+        self.assertEqual(len(prods_noise), 1)
+        self.assertEqual(prods_noise[0].title, "ایرپاد پرو 2")
+
+        # Search by description "ساعت هوشمند" -> p2
+        prods_watch, _ = await execute_product_search("ساعت هوشمند")
+        self.assertEqual(len(prods_watch), 1)
+        self.assertEqual(prods_watch[0].title, "گلکسی واچ 6")
+
+        # Search for non-existent keyword
+        prods_none, _ = await execute_product_search("تلویزیون سونی")
+        self.assertEqual(len(prods_none), 0)
 
     async def test_database_backup_creation(self):
         """Test safe SQLite database backup generation"""

@@ -1,10 +1,18 @@
 from typing import List
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from app.config import settings
 from app.models.product import Category, Product
 
 def get_categories_keyboard(categories: List[Category]) -> InlineKeyboardMarkup:
     """List of shop categories and filter buttons"""
-    buttons = []
+    buttons = [
+        [
+            InlineKeyboardButton(
+                text="📱 باز کردن فروشگاه هوشمند (Mini App)",
+                web_app=WebAppInfo(url=f"{settings.WEBAPP_URL}/webapp")
+            )
+        ]
+    ]
     for cat in categories:
         buttons.append([InlineKeyboardButton(text=f"📂 {cat.name}", callback_data=f"cat:{cat.id}:1")])
     
@@ -14,7 +22,10 @@ def get_categories_keyboard(categories: List[Category]) -> InlineKeyboardMarkup:
         InlineKeyboardButton(text="#️⃣ فیلتر بر اساس برچسب", callback_data="view_tags")
     ])
 
-    buttons.append([InlineKeyboardButton(text="🔍 مشاهده همه محصولات", callback_data="all_prods:1")])
+    buttons.append([
+        InlineKeyboardButton(text="🔍 جستجوی کالا", callback_data="start_search"),
+        InlineKeyboardButton(text="📦 همه محصولات", callback_data="all_prods:1")
+    ])
     buttons.append([InlineKeyboardButton(text="🛒 مشاهده سبد خرید", callback_data="view_cart")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -76,6 +87,8 @@ def get_products_keyboard(
             return f"brand:{filter_val}:{target_page}"
         elif filter_type == "tag":
             return f"tag:{filter_val}:{target_page}"
+        elif filter_type == "search":
+            return f"search:{filter_val}:{target_page}"
         return f"all_prods:{target_page}"
 
     # Navigation pagination row
@@ -168,3 +181,16 @@ def get_admin_main_keyboard() -> InlineKeyboardMarkup:
             InlineKeyboardButton(text="🔄 گزارش دستی به سوپرگروه", callback_data="admin_send_report")
         ]
     ])
+
+def get_shipping_methods_keyboard(methods) -> InlineKeyboardMarkup:
+    """Keyboard for selecting a shipping method during checkout"""
+    buttons = []
+    for sm in methods:
+        cost_text = sm.formatted_cost
+        buttons.append([
+            InlineKeyboardButton(
+                text=f"🚚 {sm.title} ({cost_text})",
+                callback_data=f"ship_method:{sm.id}"
+            )
+        ])
+    return InlineKeyboardMarkup(inline_keyboard=buttons)

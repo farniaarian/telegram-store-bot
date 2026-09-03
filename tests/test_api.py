@@ -32,5 +32,39 @@ class TestWebAdminAPI(unittest.TestCase):
             self.assertIn("داشبورد تحلیلی فروشگاه", dash_res.text)
             self.assertIn("نرخ جاری دلار / تتر", dash_res.text)
 
+            # 5. Test Mini App page renders
+            webapp_res = client.get("/webapp")
+            self.assertEqual(webapp_res.status_code, 200)
+            self.assertIn("فروشگاه آنلاین تلگرام", webapp_res.text)
+
+            # 6. Test Mini App Bootstrap API
+            boot_res = client.get("/api/webapp/bootstrap")
+            self.assertEqual(boot_res.status_code, 200)
+            boot_data = boot_res.json()
+            self.assertIn("categories", boot_data)
+            self.assertIn("products", boot_data)
+            self.assertIn("shipping_methods", boot_data)
+            self.assertGreaterEqual(len(boot_data["shipping_methods"]), 1)
+
+            # 7. Test Admin Shipping Management
+            ship_res = client.get("/admin/shipping", cookies={"store_admin_session": cookie_val})
+            self.assertEqual(ship_res.status_code, 200)
+            self.assertIn("روش‌های ارسال و کرایه حمل", ship_res.text)
+
+            # Add new shipping method
+            add_ship = client.post(
+                "/admin/shipping/add",
+                cookies={"store_admin_session": cookie_val},
+                data={
+                    "title": "ارسال با تیپاکس",
+                    "cost_irr": 75000,
+                    "description": "پس‌کرایه به سراسر کشور",
+                    "sort_order": 5,
+                    "is_active": "true"
+                },
+                follow_redirects=False
+            )
+            self.assertEqual(add_ship.status_code, 302)
+
 if __name__ == "__main__":
     unittest.main()

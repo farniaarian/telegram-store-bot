@@ -2,11 +2,13 @@ import logging
 from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message, FSInputFile
 from aiogram.fsm.context import FSMContext
+from aiogram.filters import Command
 from sqlalchemy.future import select
-from sqlalchemy import desc
+from sqlalchemy import desc, or_
 
 from app.database import get_session_context
 from app.models.product import Category, Product
+from app.bot.states import CatalogSearchStates
 from app.bot.keyboards.inline import (
     get_categories_keyboard,
     get_brands_keyboard,
@@ -20,7 +22,7 @@ router = Router(name="catalog_router")
 
 PAGE_SIZE = 6
 
-@router.message(F.text == "🛍 مشاهده محصولات و خرید")
+@router.message(F.text.in_(["🛍 مشاهده محصولات و خرید", "🛍 کاتالوگ محصولات"]))
 async def show_catalog_menu(message: Message):
     """Show categories on menu click"""
     async with get_session_context() as session:
@@ -209,6 +211,107 @@ async def cb_show_all_products(query: CallbackQuery):
         kb = get_products_keyboard(display_prods, filter_type="all", filter_val="0", page=page, has_next=has_next)
         text = "🔍 <b>لیست تمامی محصولات فروشگاه:</b>\nبرای مشاهده توضیحات و خرید روی کالا کلیک کنید 👇"
         await query.message.edit_text(text, reply_markup=kb)
+    await query.answer()
+
+async def execute_product_search(keyword: str, page: int = 1):
+    """Query products matching keyword in title, brand, tags, or description"""
+    offset = (page - 1) * PAGE_SIZE
+    async with get_session_context() as session:
+        pattern = f"%{keyword}%"
+        query_prods = (
+            select(Product)
+            .where(
+                Product.is_active.is_(True),
+                or_(
+                    Product.title.like(pattern),
+                    Product.brand.like(pattern),
+                    Product.tags.like(pattern),
+                    Product.description.like(pattern)
+                )
+            )
+            .order_by(desc(Product.id))
+            .offset(offset)
+            .limit(PAGE_SIZE + 1)
+        )
+        res = await session.execute(query_prods)
+        prods = res.scalars().all()
+
+        has_next = len(prods) > PAGE_SIZE
+        display_prods = prods[:PAGE_SIZE]
+        return display_prods, has_next
+
+@router.message(F.text == "🔍 جستجوی کالا")
+@router.callback_query(F.data == "start_search")
+async def start_search_flow(event: Message | CallbackQuery, state: FSMContext):
+    """Prompt user for search keyword"""
+    await state.set_state(CatalogSearchStates.waiting_for_keyword)
+    msg_text = (
+        "🔍 <b>جستجوی کالا در فروشگاه:</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "لطفاً نام محصول، برند سازنده (مثل اپل یا شیائومی) یا ویژگی مورد نظر خود را بنویسید و ارسال کنید:"
+    )
+    if isinstance(event, CallbackQuery):
+        await event.message.answer(msg_text)
+        await event.answer()
+    else:
+        await event.answer(msg_text)
+
+@router.message(Command("search"))
+async def cmd_search_shortcut(message: Message, state: FSMContext):
+    """Direct search command: /search <keyword>"""
+    args = message.text.split(maxsplit=1)
+    if len(args) < 2 or not args[1].strip():
+        await start_search_flow(message, state)
+        return
+
+    kw = args[1].strip()
+    display_prods, has_next = await execute_product_search(kw, page=1)
+
+    if not display_prods:
+        await message.answer(f"🔍 موردی برای عبارت <b>«{kw}»</b> یافت نشد.\nمی‌توانید کلمه دیگری را جستجو کنید:")
+        await state.set_state(CatalogSearchStates.waiting_for_keyword)
+        return
+
+    kb = get_products_keyboard(display_prods, filter_type="search", filter_val=kw, page=1, has_next=has_next)
+    await message.answer(f"🔍 نتایج جستجو برای <b>«{kw}»</b> ({len(display_prods)} مورد در این صفحه):", reply_markup=kb)
+
+@router.message(CatalogSearchStates.waiting_for_keyword)
+async def process_search_keyword(message: Message, state: FSMContext):
+    """Handle keyword input from customer"""
+    kw = message.text.strip()
+    if len(kw) < 2:
+        await message.answer("لطفاً عبارتی حداقل ۲ حرفی برای جستجو وارد فرمایید:")
+        return
+
+    await state.clear()
+    display_prods, has_next = await execute_product_search(kw, page=1)
+
+    if not display_prods:
+        await message.answer(
+            f"🔍 هیچ کالایی با مشخصه <b>«{kw}»</b> یافت نشد.\n\n"
+            "می‌توانید از منوی زیر دسته‌بندی‌ها را مشاهده فرمایید یا عبارت دیگری را جستجو کنید:",
+            reply_markup=get_categories_keyboard([])
+        )
+        return
+
+    kb = get_products_keyboard(display_prods, filter_type="search", filter_val=kw, page=1, has_next=has_next)
+    await message.answer(f"🔍 نتایج جستجو برای <b>«{kw}»</b>:\nبرای مشاهده مشخصات روی کالا ضربه بزنید 👇", reply_markup=kb)
+
+@router.callback_query(F.data.startswith("search:"))
+async def cb_search_pagination(query: CallbackQuery):
+    """Handle pagination for search results: search:<keyword>:<page>"""
+    parts = query.data.split(":")
+    kw = parts[1]
+    page = int(parts[2]) if len(parts) > 2 else 1
+
+    display_prods, has_next = await execute_product_search(kw, page=page)
+    if not display_prods:
+        await query.answer("صفحه دیگری یافت نشد.", show_alert=True)
+        return
+
+    kb = get_products_keyboard(display_prods, filter_type="search", filter_val=kw, page=page, has_next=has_next)
+    text = f"🔍 نتایج جستجو برای <b>«{kw}»</b> (صفحه {page}):\nبرای خرید روی کالا کلیک کنید 👇"
+    await query.message.edit_text(text, reply_markup=kb)
     await query.answer()
 
 @router.callback_query(F.data.startswith("prod:"))
