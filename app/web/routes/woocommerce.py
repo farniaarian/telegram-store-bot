@@ -1,0 +1,134 @@
+import logging
+from typing import Optional
+from pathlib import Path
+from fastapi import APIRouter, Depends, Request, Form, Header
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+
+from app.database import get_db
+from app.web.auth import require_admin
+from app.models.setting import AppSetting
+from app.models.product import Product
+from app.services.woocommerce import (
+    get_wc_config, test_wc_connection, sync_products_from_wc,
+    push_prices_to_wc, handle_wc_webhook
+)
+
+logger = logging.getLogger("store_bot.routes.woocommerce")
+router = APIRouter(tags=["WooCommerce"])
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
+@router.post("/api/woocommerce/webhook")
+async def receive_wc_webhook(
+    request: Request,
+    x_wc_webhook_topic: Optional[str] = Header(None),
+    x_wc_webhook_id: Optional[str] = Header(None),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Public webhook receiver for WooCommerce real-time events.
+    Topics: product.created, product.updated, product.deleted, order.created
+    """
+    topic = x_wc_webhook_topic or "unknown"
+    logger.info(f"Incoming WC webhook. Topic: {topic}, ID: {x_wc_webhook_id}")
+
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {}
+
+    res = await handle_wc_webhook(topic, payload, db)
+    return JSONResponse(content={"received": True, "result": res})
+
+@router.get("/admin/woocommerce", response_class=HTMLResponse)
+async def wc_settings_page(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    admin: str = Depends(require_admin)
+):
+    """Render WooCommerce integration dashboard and settings"""
+    wc_config = await get_wc_config(db)
+
+    # Count synced products
+    res = await db.execute(select(Product).where(Product.wc_product_id.isnot(None)))
+    synced_products = res.scalars().all()
+
+    return templates.TemplateResponse(
+        request=request,
+        name="woocommerce.html",
+        context={
+            "active_page": "woocommerce",
+            "wc": wc_config,
+            "synced_count": len(synced_products),
+            "msg": request.query_params.get("msg"),
+            "error": request.query_params.get("error")
+        }
+    )
+
+@router.post("/admin/woocommerce/settings")
+async def save_wc_settings(
+    request: Request,
+    wc_enabled: Optional[str] = Form(None),
+    wc_url: str = Form(""),
+    wc_consumer_key: str = Form(""),
+    wc_consumer_secret: str = Form(""),
+    wc_sync_prices_to_wc: Optional[str] = Form(None),
+    wc_usd_meta_key: str = Form("_usd_price"),
+    db: AsyncSession = Depends(get_db),
+    admin: str = Depends(require_admin)
+):
+    """Save WooCommerce configuration to AppSetting table"""
+    is_enabled = "true" if wc_enabled else "false"
+    sync_prices = "true" if wc_sync_prices_to_wc else "false"
+
+    pairs = {
+        "wc_enabled": is_enabled,
+        "wc_url": wc_url.strip().rstrip("/"),
+        "wc_consumer_key": wc_consumer_key.strip(),
+        "wc_consumer_secret": wc_consumer_secret.strip(),
+        "wc_sync_prices_to_wc": sync_prices,
+        "wc_usd_meta_key": wc_usd_meta_key.strip() or "_usd_price"
+    }
+
+    for k, v in pairs.items():
+        res = await db.execute(select(AppSetting).where(AppSetting.key == k))
+        row = res.scalar_one_or_none()
+        if row:
+            row.value = v
+        else:
+            db.add(AppSetting(key=k, value=v, description=f"WooCommerce {k}"))
+
+    await db.commit()
+    logger.info("Updated WooCommerce settings in database.")
+    return RedirectResponse(url="/admin/woocommerce?msg=تنظیمات ووکامرس با موفقیت ذخیره شد.", status_code=302)
+
+@router.post("/admin/woocommerce/sync")
+async def trigger_wc_sync(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    admin: str = Depends(require_admin)
+):
+    """Trigger full product and category sync from WooCommerce"""
+    result = await sync_products_from_wc(db)
+    if result.get("success"):
+        msg = f"همگام‌سازی کامل شد: {result.get('created', 0)} کالای جدید و {result.get('updated', 0)} کالای به‌روزرسانی‌شده."
+        return RedirectResponse(url=f"/admin/woocommerce?msg={msg}", status_code=302)
+    else:
+        err = result.get("message", "خطا در همگام‌سازی با ووکامرس.")
+        return RedirectResponse(url=f"/admin/woocommerce?error={err}", status_code=302)
+
+@router.post("/admin/woocommerce/test")
+async def test_connection_ajax(
+    wc_url: str = Form(""),
+    wc_consumer_key: str = Form(""),
+    wc_consumer_secret: str = Form(""),
+    db: AsyncSession = Depends(get_db),
+    admin: str = Depends(require_admin)
+):
+    """AJAX test connection endpoint"""
+    success, message, info = await test_wc_connection(wc_url, wc_consumer_key, wc_consumer_secret, db)
+    return JSONResponse(content={"success": success, "message": message, "info": info})

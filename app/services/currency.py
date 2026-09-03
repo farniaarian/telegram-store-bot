@@ -209,6 +209,17 @@ async def update_all_product_prices(session: AsyncSession, new_rate: Optional[fl
 
     await session.commit()
     logger.info(f"Updated prices for {updated_count} products using USD rate {usd_rate:,.0f} Toman.")
+
+    # Push updated prices to WooCommerce if enabled
+    try:
+        from app.services.woocommerce import get_wc_config, push_prices_to_wc
+        wc_conf = await get_wc_config(session)
+        if wc_conf.get("enabled") and wc_conf.get("sync_prices_to_wc"):
+            wc_updated = await push_prices_to_wc(session)
+            logger.info(f"Pushed recalculated prices to WooCommerce for {wc_updated} products.")
+    except Exception as e:
+        logger.warning(f"Could not push updated prices to WooCommerce: {e}")
+
     return updated_count
 
 async def fetch_live_eur_rate() -> Optional[float]:

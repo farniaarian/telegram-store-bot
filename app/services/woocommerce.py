@@ -1,0 +1,546 @@
+import logging
+from typing import Optional, Dict, Any, List, Tuple
+from datetime import datetime
+import httpx
+from sqlalchemy.future import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import settings
+from app.models.setting import AppSetting
+from app.models.product import Product, Category
+from app.models.order import Order
+from app.services.currency import get_pricing_config, compute_toman_price, fetch_live_usd_rate
+
+logger = logging.getLogger("store_bot.woocommerce")
+
+async def get_wc_config(session: Optional[AsyncSession] = None) -> Dict[str, Any]:
+    """
+    Retrieve WooCommerce configuration from database AppSetting with fallback to .env settings.
+    """
+    config = {
+        "enabled": settings.WOOCOMMERCE_ENABLED,
+        "url": settings.WOOCOMMERCE_URL.strip().rstrip("/"),
+        "consumer_key": settings.WOOCOMMERCE_CONSUMER_KEY.strip(),
+        "consumer_secret": settings.WOOCOMMERCE_CONSUMER_SECRET.strip(),
+        "sync_prices_to_wc": settings.WOOCOMMERCE_SYNC_PRICES_TO_WC,
+        "usd_meta_key": settings.WOOCOMMERCE_USD_META_KEY.strip() or "_usd_price",
+        "webhook_secret": settings.WOOCOMMERCE_WEBHOOK_SECRET.strip()
+    }
+
+    if session:
+        keys = [
+            "wc_enabled", "wc_url", "wc_consumer_key", "wc_consumer_secret",
+            "wc_sync_prices_to_wc", "wc_usd_meta_key", "wc_webhook_secret"
+        ]
+        res = await session.execute(select(AppSetting).where(AppSetting.key.in_(keys)))
+        settings_rows = res.scalars().all()
+        row_dict = {r.key: r.value for r in settings_rows}
+
+        if "wc_enabled" in row_dict:
+            config["enabled"] = row_dict["wc_enabled"].lower() in ["true", "1", "yes"]
+        if "wc_url" in row_dict and row_dict["wc_url"]:
+            config["url"] = row_dict["wc_url"].strip().rstrip("/")
+        if "wc_consumer_key" in row_dict and row_dict["wc_consumer_key"]:
+            config["consumer_key"] = row_dict["wc_consumer_key"].strip()
+        if "wc_consumer_secret" in row_dict and row_dict["wc_consumer_secret"]:
+            config["consumer_secret"] = row_dict["wc_consumer_secret"].strip()
+        if "wc_sync_prices_to_wc" in row_dict:
+            config["sync_prices_to_wc"] = row_dict["wc_sync_prices_to_wc"].lower() in ["true", "1", "yes"]
+        if "wc_usd_meta_key" in row_dict and row_dict["wc_usd_meta_key"]:
+            config["usd_meta_key"] = row_dict["wc_usd_meta_key"].strip()
+
+    return config
+
+def get_wc_client(config: Dict[str, Any]) -> httpx.AsyncClient:
+    """Create an authenticated HTTP client for WooCommerce REST API v3"""
+    base_url = f"{config['url']}/wp-json/wc/v3"
+    auth = (config["consumer_key"], config["consumer_secret"])
+    return httpx.AsyncClient(
+        base_url=base_url,
+        auth=auth,
+        timeout=30.0,
+        headers={"User-Agent": "TelegramStoreBot-WooCommerceSync/2.0"}
+    )
+
+async def test_wc_connection(
+    url: Optional[str] = None,
+    key: Optional[str] = None,
+    secret: Optional[str] = None,
+    session: Optional[AsyncSession] = None
+) -> Tuple[bool, str, Dict[str, Any]]:
+    """
+    Test connectivity to the WooCommerce REST API.
+    Returns (success, message, info_dict).
+    """
+    conf = await get_wc_config(session)
+    wc_url = (url or conf["url"]).strip().rstrip("/")
+    wc_key = (key or conf["consumer_key"]).strip()
+    wc_secret = (secret or conf["consumer_secret"]).strip()
+
+    if not wc_url or not wc_key or not wc_secret:
+        return False, "آدرس سایت و کلیدهای ووکامرس (Consumer Key / Secret) تنظیم نشده‌اند.", {}
+
+    test_config = {
+        "url": wc_url,
+        "consumer_key": wc_key,
+        "consumer_secret": wc_secret
+    }
+
+    try:
+        async with get_wc_client(test_config) as client:
+            resp = await client.get("/system_status")
+            if resp.status_code == 200:
+                data = resp.json()
+                environment = data.get("environment", {})
+                info = {
+                    "site_title": environment.get("site_title", "فروشگاه وردپرس"),
+                    "home_url": environment.get("home_url", wc_url),
+                    "wc_version": environment.get("version", "N/A"),
+                    "wp_version": environment.get("wp_version", "N/A"),
+                }
+                return True, f"اتصال به ووکامرس با موفقیت برقرار شد (نسخه ووکامرس: {info['wc_version']})", info
+            elif resp.status_code in [401, 403]:
+                return False, "خطای اعتبارسنجی: کلیدهای Consumer Key یا Consumer Secret ووکامرس نامعتبر هستند.", {}
+            else:
+                # Try fallback products endpoint
+                prod_resp = await client.get("/products", params={"per_page": 1})
+                if prod_resp.status_code == 200:
+                    return True, "اتصال به ووکامرس برقرار شد و محصولات قابل دسترسی هستند.", {"site_url": wc_url}
+                return False, f"پاسخ ناموفق از سرور وردپرس: کد وضعیت {resp.status_code}", {}
+    except httpx.ConnectError:
+        return False, "امکان اتصال به آدرس سایت وجود ندارد. لطفاً بررسی کنید آدرس اینترنتی در دسترس باشد.", {}
+    except Exception as e:
+        logger.error(f"WooCommerce test connection error: {e}")
+        return False, f"خطا در برقراری ارتباط: {str(e)}", {}
+
+async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
+    """
+    Sync categories and products from WooCommerce into the local database.
+    Calculates selling price using the live exchange rate and profit formula.
+    """
+    conf = await get_wc_config(session)
+    if not conf["enabled"]:
+        return {"success": False, "message": "یکپارچه‌سازی ووکامرس غیرفعال است."}
+
+    if not conf["url"] or not conf["consumer_key"] or not conf["consumer_secret"]:
+        return {"success": False, "message": "اطلاعات اتصال به ووکامرس در تنظیمات تکمیل نشده است."}
+
+    rate, margin, fee = await get_pricing_config(session)
+    created_count = 0
+    updated_count = 0
+
+    try:
+        async with get_wc_client(conf) as client:
+            # 1. Sync Categories
+            cat_resp = await client.get("/products/categories", params={"per_page": 100})
+            category_map: Dict[int, Category] = {}
+            if cat_resp.status_code == 200:
+                wc_categories = cat_resp.json()
+                for wc_cat in wc_categories:
+                    wc_cat_id = wc_cat.get("id")
+                    cat_name = wc_cat.get("name", "").strip()
+                    if not cat_name:
+                        continue
+
+                    # Find existing by name
+                    res = await session.execute(select(Category).where(Category.name == cat_name))
+                    local_cat = res.scalar_one_or_none()
+                    if not local_cat:
+                        local_cat = Category(
+                            name=cat_name,
+                            description=wc_cat.get("description") or None,
+                            is_active=True
+                        )
+                        session.add(local_cat)
+                        await session.flush()
+                    category_map[wc_cat_id] = local_cat
+                await session.commit()
+
+            # 2. Sync Products
+            page = 1
+            all_wc_products = []
+            while page <= 5:  # Max 500 products per sync loop
+                prod_resp = await client.get("/products", params={"per_page": 100, "page": page, "status": "publish"})
+                if prod_resp.status_code != 200:
+                    break
+                batch = prod_resp.json()
+                if not batch:
+                    break
+                all_wc_products.extend(batch)
+                if len(batch) < 100:
+                    break
+                page += 1
+
+            for p_data in all_wc_products:
+                wc_id = p_data.get("id")
+                title = p_data.get("name", "").strip()
+                if not title or not wc_id:
+                    continue
+
+                sku = p_data.get("sku") or ""
+                description = p_data.get("short_description") or p_data.get("description") or ""
+                # Strip simple html tags from description
+                import re
+                clean_desc = re.sub(r"<[^>]+>", "", description).strip()[:500]
+
+                # Image
+                images = p_data.get("images", [])
+                image_url = images[0].get("src") if images else None
+
+                # Stock
+                manage_stock = p_data.get("manage_stock", False)
+                stock_status = p_data.get("stock_status", "instock")
+                if manage_stock:
+                    stock_qty = p_data.get("stock_quantity") or 0
+                else:
+                    stock_qty = 50 if stock_status == "instock" else 0
+
+                # Brand extraction from attributes or tags
+                brand = None
+                attributes = p_data.get("attributes", [])
+                for attr in attributes:
+                    attr_name = attr.get("name", "").lower()
+                    if "brand" in attr_name or "برند" in attr_name or "سازنده" in attr_name:
+                        options = attr.get("options", [])
+                        if options:
+                            brand = str(options[0]).strip()
+                            break
+
+                # Tags extraction
+                wc_tags = p_data.get("tags", [])
+                tag_names = [t.get("name") for t in wc_tags if t.get("name")]
+                tags_str = ", ".join(tag_names) if tag_names else None
+
+                # Extract USD base price from meta or regular price
+                usd_price = None
+                meta_data = p_data.get("meta_data", [])
+                meta_key = conf.get("usd_meta_key", "_usd_price")
+
+                for m in meta_data:
+                    if m.get("key") in [meta_key, "_usd_price", "base_price_usd", "usd_price"]:
+                        try:
+                            val = float(str(m.get("value")).replace(",", "").strip())
+                            if val > 0:
+                                usd_price = val
+                                break
+                        except (ValueError, TypeError):
+                            pass
+
+                # Fallback: check regular price
+                reg_price_str = p_data.get("regular_price") or p_data.get("price") or ""
+                try:
+                    reg_num = float(str(reg_price_str).strip())
+                except (ValueError, TypeError):
+                    reg_num = 0.0
+
+                if usd_price is None:
+                    # If regular price is small (e.g. <= 500), assume entered as USD
+                    if 0 < reg_num <= 500:
+                        usd_price = reg_num
+                    else:
+                        # Otherwise, regular price is already in Tomans; derive USD price backward
+                        usd_price = round(reg_num / rate, 2) if (reg_num > 0 and rate > 0) else 10.0
+
+                # Calculate selling price in Tomans using formula
+                current_price = compute_toman_price(usd_price, rate, margin, fee)
+
+                # Match Category
+                cat_id = None
+                wc_cats = p_data.get("categories", [])
+                if wc_cats:
+                    first_cat_id = wc_cats[0].get("id")
+                    if first_cat_id in category_map:
+                        cat_id = category_map[first_cat_id].id
+
+                # Upsert into Product table
+                existing_res = await session.execute(
+                    select(Product).where(Product.wc_product_id == wc_id)
+                )
+                prod = existing_res.scalar_one_or_none()
+
+                if not prod:
+                    prod = Product(
+                        wc_product_id=wc_id,
+                        wc_sku=sku,
+                        title=title,
+                        brand=brand,
+                        tags=tags_str,
+                        description=clean_desc,
+                        base_price_usd=usd_price,
+                        current_price_irr=current_price,
+                        stock_quantity=max(0, stock_qty),
+                        image_url=image_url,
+                        category_id=cat_id,
+                        is_active=(stock_status != "outofstock"),
+                        wc_sync_at=datetime.utcnow()
+                    )
+                    session.add(prod)
+                    created_count += 1
+                else:
+                    prod.title = title
+                    prod.wc_sku = sku
+                    if brand:
+                        prod.brand = brand
+                    if tags_str:
+                        prod.tags = tags_str
+                    if clean_desc:
+                        prod.description = clean_desc
+                    prod.base_price_usd = usd_price
+                    prod.current_price_irr = current_price
+                    prod.stock_quantity = max(0, stock_qty)
+                    if image_url:
+                        prod.image_url = image_url
+                    if cat_id:
+                        prod.category_id = cat_id
+                    prod.is_active = (stock_status != "outofstock")
+                    prod.wc_sync_at = datetime.utcnow()
+                    updated_count += 1
+
+            await session.commit()
+
+            # Push calculated prices back to WooCommerce if configured
+            if conf.get("sync_prices_to_wc", True):
+                await push_prices_to_wc(session)
+
+            total_synced = created_count + updated_count
+            logger.info(f"WooCommerce Sync complete: {created_count} created, {updated_count} updated.")
+            return {
+                "success": True,
+                "created": created_count,
+                "updated": updated_count,
+                "total": total_synced,
+                "message": f"همگام‌سازی با موفقیت انجام شد: {created_count} کالای جدید افزوده و {updated_count} کالا به‌روزرسانی شدند."
+            }
+
+    except Exception as e:
+        logger.error(f"Error during WooCommerce sync: {e}", exc_info=True)
+        return {"success": False, "message": f"خطا در همگام‌سازی با ووکامرس: {str(e)}"}
+
+async def push_prices_to_wc(session: AsyncSession) -> int:
+    """
+    Pushes calculated selling prices in Tomans to WooCommerce products.
+    """
+    conf = await get_wc_config(session)
+    if not conf["enabled"] or not conf["url"]:
+        return 0
+
+    res = await session.execute(
+        select(Product).where(Product.wc_product_id.isnot(None), Product.current_price_irr > 0)
+    )
+    products = res.scalars().all()
+    if not products:
+        return 0
+
+    updated_count = 0
+    try:
+        async with get_wc_client(conf) as client:
+            # Process in chunks of 50 products per batch
+            chunk_size = 50
+            for i in range(0, len(products), chunk_size):
+                chunk = products[i:i + chunk_size]
+                batch_payload = {
+                    "update": [
+                        {
+                            "id": p.wc_product_id,
+                            "regular_price": str(p.current_price_irr)
+                        }
+                        for p in chunk
+                    ]
+                }
+                resp = await client.post("/products/batch", json=batch_payload)
+                if resp.status_code == 200:
+                    data = resp.json()
+                    updated_count += len(data.get("update", []))
+                    logger.info(f"Updated {len(chunk)} product prices in WooCommerce batch.")
+                else:
+                    logger.warning(f"Batch price update returned status {resp.status_code}: {resp.text}")
+
+        return updated_count
+    except Exception as e:
+        logger.error(f"Failed to push prices to WooCommerce: {e}")
+        return updated_count
+
+async def update_wc_stock(wc_product_id: int, new_quantity: int, session: Optional[AsyncSession] = None) -> bool:
+    """
+    Update stock of a single product directly in WooCommerce.
+    """
+    conf = await get_wc_config(session)
+    if not conf["enabled"] or not conf["url"] or not wc_product_id:
+        return False
+
+    try:
+        async with get_wc_client(conf) as client:
+            resp = await client.put(f"/products/{wc_product_id}", json={
+                "manage_stock": True,
+                "stock_quantity": max(0, new_quantity)
+            })
+            return resp.status_code == 200
+    except Exception as e:
+        logger.error(f"Failed to update stock for WC product #{wc_product_id}: {e}")
+        return False
+
+async def push_order_to_wc(session: AsyncSession, order_id: int) -> Optional[int]:
+    """
+    Creates a corresponding order in WooCommerce when an order is finalized in the bot.
+    """
+    conf = await get_wc_config(session)
+    if not conf["enabled"] or not conf["url"]:
+        return None
+
+    res = await session.execute(
+        select(Order).where(Order.id == order_id)
+    )
+    order = res.scalar_one_or_none()
+    if not order:
+        return None
+
+    # Prepare line items
+    line_items = []
+    for it in order.items:
+        if it.product and it.product.wc_product_id:
+            line_items.append({
+                "product_id": it.product.wc_product_id,
+                "quantity": it.quantity,
+                "total": str(it.total_price_irr)
+            })
+        else:
+            line_items.append({
+                "name": it.product_title,
+                "quantity": it.quantity,
+                "total": str(it.total_price_irr)
+            })
+
+    if not line_items:
+        return None
+
+    # Parse customer name
+    name_parts = (order.customer_name or "کاربر تلگرام").split(maxsplit=1)
+    first_name = name_parts[0]
+    last_name = name_parts[1] if len(name_parts) > 1 else ""
+
+    payload = {
+        "payment_method": "telegram_bot",
+        "payment_method_title": f"خرید تلگرام ({order.currency} - {order.payment_gateway})",
+        "set_paid": True,
+        "billing": {
+            "first_name": first_name,
+            "last_name": last_name,
+            "address_1": order.shipping_address or "",
+            "phone": order.phone_number or "",
+            "postcode": order.postal_code or "",
+            "country": "IR"
+        },
+        "shipping": {
+            "first_name": first_name,
+            "last_name": last_name,
+            "address_1": order.shipping_address or "",
+            "phone": order.phone_number or "",
+            "postcode": order.postal_code or "",
+            "country": "IR"
+        },
+        "line_items": line_items,
+        "customer_note": f"ثبت‌شده از طریق ربات تلگرام. شماره سفارش: {order.order_number}"
+    }
+
+    if order.shipping_cost_irr and order.shipping_cost_irr > 0:
+        payload["shipping_lines"] = [
+            {
+                "method_id": "flat_rate",
+                "method_title": order.shipping_method_title or "ارسال",
+                "total": str(order.shipping_cost_irr)
+            }
+        ]
+
+    try:
+        async with get_wc_client(conf) as client:
+            resp = await client.post("/orders", json=payload)
+            if resp.status_code in [200, 201]:
+                wc_order = resp.json()
+                wc_order_id = wc_order.get("id")
+                logger.info(f"Order #{order.order_number} successfully pushed to WooCommerce with WC Order ID #{wc_order_id}")
+                return wc_order_id
+            else:
+                logger.warning(f"Failed to push order to WooCommerce: status {resp.status_code}: {resp.text}")
+                return None
+    except Exception as e:
+        logger.error(f"Error pushing order to WooCommerce: {e}")
+        return None
+
+async def handle_wc_webhook(topic: str, payload: dict, session: AsyncSession) -> Dict[str, Any]:
+    """
+    Handle real-time webhooks from WooCommerce:
+    - product.updated, product.created
+    - product.deleted
+    """
+    logger.info(f"Received WooCommerce webhook topic: {topic}")
+    rate, margin, fee = await get_pricing_config(session)
+
+    if topic in ["product.updated", "product.created"]:
+        wc_id = payload.get("id")
+        if not wc_id:
+            return {"status": "ignored"}
+
+        title = payload.get("name", "").strip()
+        stock_quantity = payload.get("stock_quantity") or 0
+        stock_status = payload.get("stock_status", "instock")
+
+        # Extract USD price
+        usd_price = None
+        for m in payload.get("meta_data", []):
+            if m.get("key") in ["_usd_price", "base_price_usd", "usd_price"]:
+                try:
+                    val = float(str(m.get("value")).replace(",", "").strip())
+                    if val > 0:
+                        usd_price = val
+                        break
+                except (ValueError, TypeError):
+                    pass
+
+        if usd_price is None:
+            reg_price_str = payload.get("regular_price") or payload.get("price") or ""
+            try:
+                reg_num = float(str(reg_price_str).strip())
+                if 0 < reg_num <= 500:
+                    usd_price = reg_num
+                else:
+                    usd_price = round(reg_num / rate, 2) if (reg_num > 0 and rate > 0) else 10.0
+            except (ValueError, TypeError):
+                usd_price = 10.0
+
+        current_price = compute_toman_price(usd_price, rate, margin, fee)
+
+        res = await session.execute(select(Product).where(Product.wc_product_id == wc_id))
+        prod = res.scalar_one_or_none()
+        if prod:
+            prod.title = title
+            prod.base_price_usd = usd_price
+            prod.current_price_irr = current_price
+            prod.stock_quantity = max(0, stock_quantity)
+            prod.is_active = (stock_status != "outofstock")
+            prod.wc_sync_at = datetime.utcnow()
+        else:
+            prod = Product(
+                wc_product_id=wc_id,
+                title=title,
+                base_price_usd=usd_price,
+                current_price_irr=current_price,
+                stock_quantity=max(0, stock_quantity),
+                is_active=(stock_status != "outofstock"),
+                wc_sync_at=datetime.utcnow()
+            )
+            session.add(prod)
+
+        await session.commit()
+        return {"status": "synced", "wc_id": wc_id}
+
+    elif topic == "product.deleted":
+        wc_id = payload.get("id")
+        if wc_id:
+            res = await session.execute(select(Product).where(Product.wc_product_id == wc_id))
+            prod = res.scalar_one_or_none()
+            if prod:
+                prod.is_active = False
+                await session.commit()
+                return {"status": "deactivated", "wc_id": wc_id}
+
+    return {"status": "unhandled_topic"}
