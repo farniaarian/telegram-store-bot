@@ -1,0 +1,116 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
+from pathlib import Path
+
+from app.config import settings
+from app.database import init_db, engine, get_session_context
+from app.bot.bot_instance import bot, dp
+from app.bot.handlers import register_all_handlers
+from app.services.scheduler import setup_scheduler
+from app.services.reporting import ensure_supergroup_topics
+from app.web.routes import admin_router
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+)
+logger = logging.getLogger("store_bot.main")
+
+bot_task = None
+scheduler_instance = None
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global bot_task, scheduler_instance
+    logger.info("Starting Telegram E-Commerce System...")
+
+    # 1. Initialize Database
+    await init_db()
+    logger.info("Database initialized successfully.")
+
+    # 2. Register Bot Handlers
+    register_all_handlers(dp)
+
+    # 3. Check Telegram Bot connectivity
+    can_start_bot = False
+    if settings.BOT_TOKEN and not settings.BOT_TOKEN.startswith("1234567890:ABCdef"):
+        try:
+            bot_info = await bot.get_me()
+            logger.info(f"Connected to Telegram Bot: @{bot_info.username} ({bot_info.first_name})")
+            can_start_bot = True
+
+            # Attempt auto-creation of forum topics if supergroup configured
+            async with get_session_context() as session:
+                await ensure_supergroup_topics(bot, session)
+
+        except Exception as e:
+            logger.warning(f"Could not connect to Telegram with BOT_TOKEN: {e}. Bot polling will be paused until a valid token is set in .env")
+    else:
+        logger.info("Default placeholder BOT_TOKEN detected. Please set your real BOT_TOKEN in .env to enable Telegram interactions.")
+
+    # 4. Start Scheduler
+    try:
+        scheduler_instance = setup_scheduler(bot)
+    except Exception as e:
+        logger.warning(f"Could not start scheduler: {e}")
+
+    # 5. Start Bot Polling in background task
+    if can_start_bot:
+        bot_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
+        logger.info("Telegram Bot polling started.")
+
+    yield
+
+    # Shutdown
+    logger.info("Shutting down services...")
+    if bot_task:
+        bot_task.cancel()
+        try:
+            await bot_task
+        except asyncio.CancelledError:
+            pass
+
+    if scheduler_instance and scheduler_instance.running:
+        scheduler_instance.shutdown(wait=False)
+
+    try:
+        await bot.session.close()
+    except Exception:
+        pass
+
+    await engine.dispose()
+    logger.info("Shutdown complete.")
+
+app = FastAPI(
+    title="Telegram Store Bot & Web Management Panel",
+    description="Containerized Telegram E-Commerce Bot with live USD pricing, Round-Robin card payments, and Supergroup reporting.",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+# Mount Static Files & Uploads
+STATIC_DIR = Path(__file__).resolve().parent / "app" / "web" / "static"
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.mount("/uploads", StaticFiles(directory=str(settings.UPLOAD_DIR)), name="uploads")
+
+# Include Admin Panel Routes
+app.include_router(admin_router)
+
+@app.get("/")
+async def root():
+    """Redirect root to admin dashboard"""
+    return RedirectResponse("/admin/dashboard")
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "main:app",
+        host=settings.WEB_HOST,
+        port=settings.WEB_PORT,
+        reload=False
+    )

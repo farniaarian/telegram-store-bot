@@ -1,0 +1,61 @@
+import os
+from pathlib import Path
+from typing import List
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+class Settings(BaseSettings):
+    # Telegram Bot
+    BOT_TOKEN: str = "1234567890:ABCdefGHIjklMNOpqrsTUVwxyz1234567"
+    ADMIN_IDS_RAW: str = "0"
+    
+    # Supergroup Forum Topics
+    SUPERGROUP_ID: int = 0
+    TOPIC_ORDERS_ID: int = 0
+    TOPIC_RECEIPTS_ID: int = 0
+    TOPIC_INVENTORY_ID: int = 0
+
+    # Database
+    DATABASE_URL: str = "sqlite+aiosqlite:///./data/store.db"
+
+    # Web Admin
+    WEB_HOST: str = "0.0.0.0"
+    WEB_PORT: int = 8000
+    WEB_ADMIN_USERNAME: str = "admin"
+    WEB_ADMIN_PASSWORD: str = "adminpassword123"
+    SECRET_KEY: str = "supersecretkey-change-me-in-production-123456789"
+
+    # Pricing & Currency
+    DEFAULT_USD_RATE: float = 93000.0
+    DEFAULT_MARGIN_PERCENT: float = 15.0
+    DEFAULT_FIXED_FEE: float = 20000.0
+    DAILY_UPDATE_HOUR: int = 9
+    DAILY_UPDATE_MINUTE: int = 30
+
+    # Paths
+    UPLOAD_DIR: Path = BASE_DIR / "uploads"
+    DATA_DIR: Path = BASE_DIR / "data"
+
+    model_config = SettingsConfigDict(
+        env_file=str(BASE_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
+
+    @property
+    def admin_ids(self) -> List[int]:
+        ids = []
+        for x in self.ADMIN_IDS_RAW.split(","):
+            x = x.strip()
+            if x.isdigit():
+                ids.append(int(x))
+        return ids
+
+settings = Settings()
+
+# Ensure directories exist
+settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+(settings.UPLOAD_DIR / "products").mkdir(parents=True, exist_ok=True)
+(settings.UPLOAD_DIR / "receipts").mkdir(parents=True, exist_ok=True)
+settings.DATA_DIR.mkdir(parents=True, exist_ok=True)

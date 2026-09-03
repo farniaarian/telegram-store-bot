@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}مدیریت کالاها و انبار | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}📦{% endblock %}
+{% block header_title %}مدیریت محصولات و کنترل موجودی انبار{% endblock %}
+
+{% block header_actions %}
+  <button class="btn btn-secondary" onclick="openModal('add-category-modal')">
+    <span>📂</span>
+    <span>افزودن دسته‌بندی</span>
+  </button>
+  <button class="btn btn-primary" onclick="openModal('add-product-modal')">
+    <span>➕</span>
+    <span>افزودن محصول جدید</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+<!-- Products Table Card -->
+<div class="glass-card">
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+    <h3 style="font-size: 1.15rem; font-weight: 700;">لیست محصولات فروشگاه ({{ products|length }} کالا)</h3>
+    <div style="display: flex; gap: 0.5rem;">
+      <span class="badge badge-success">🟢 فعال: {{ products|selectattr('is_active')|list|length }}</span>
+      <span class="badge badge-danger">⚠️ کسری انبار: {{ products|selectattr('is_low_stock')|list|length }}</span>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>تصویر</th>
+          <th>عنوان کالا</th>
+          <th>دسته‌بندی</th>
+          <th>قیمت پایه دلاری</th>
+          <th>قیمت محاسبه‌شده روز</th>
+          <th>موجودی انبار</th>
+          <th>آستانه هشدار</th>
+          <th>وضعیت</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>
+            {% if p.image_url %}
+              <img src="{% if p.image_url.startswith('http') %}{{ p.image_url }}{% else %}/uploads/products/{{ p.image_url.split('/')[-1] }}{% endif %}" class="prod-thumb" alt="{{ p.title }}">
+            {% else %}
+              <div class="prod-thumb" style="display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">📦</div>
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ p.title }}</strong>
+            {% if p.description %}
+              <div style="font-size: 0.75rem; color: var(--text-dim); max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ p.description }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge badge-primary">{{ p.category.name if p.category else 'عمومی' }}</span>
+          </td>
+          <td>
+            {% if p.base_price_usd %}
+              <strong style="color: #38bdf8;">${{ "{:,.2f}".format(p.base_price_usd) }}</strong>
+            {% else %}
+              <span style="color: var(--text-dim);">ثابت تومانی</span>
+            {% endif %}
+          </td>
+          <td>
+            <strong style="color: #4ade80;">{{ "{:,.0f}".format(p.current_price_irr) }} تومان</strong>
+          </td>
+          <td>
+            {% if p.stock_quantity == 0 %}
+              <span class="badge badge-danger">ناموجود (۰)</span>
+            {% elif p.stock_quantity <= p.low_stock_threshold %}
+              <span class="badge badge-warning">⚠️ {{ p.stock_quantity }} عدد (رو به اتمام)</span>
+            {% else %}
+              <span class="badge badge-success">{{ p.stock_quantity }} عدد</span>
+            {% endif %}
+          </td>
+          <td style="color: var(--text-muted);">{{ p.low_stock_threshold }} عدد</td>
+          <td>
+            {% if p.is_active %}
+              <span class="badge badge-success">فعال در بات</span>
+            {% else %}
+              <span class="badge badge-danger">غیرفعال</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display: flex; gap: 0.35rem;">
+              <form method="POST" action="/admin/products/{{ p.id }}/toggle" style="display: inline;">
+                <button type="submit" class="btn btn-secondary btn-sm">{% if p.is_active %}غیرفعال{% else %}فعال{% endif %}</button>
+              </form>
+              <form method="POST" action="/admin/products/{{ p.id }}/delete" onsubmit="return confirm('آیا از حذف این محصول اطمینان دارید؟')" style="display: inline;">
+                <button type="submit" class="btn btn-danger btn-sm">حذف</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">
+            هیچ کالایی یافت نشد. برای شروع، روی «افزودن محصول جدید» کلیک کنید.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Category Modal -->
+<div id="add-category-modal" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem;">افزودن دسته‌بندی جدید</h3>
+      <button class="modal-close" onclick="closeModal('add-category-modal')">&times;</button>
+    </div>
+    <form method="POST" action="/admin/categories/add">
+      <div class="form-group">
+        <label class="form-label">نام دسته‌بندی</label>
+        <input type="text" name="name" class="form-control" placeholder="مثال: ساعت هوشمند" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">توضیحات مختصر</label>
+        <input type="text" name="description" class="form-control" placeholder="توضیحات...">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ثبت دسته‌بندی</button>
+    </form>
+  </div>
+</div>
+
+<!-- Add Product Modal -->
+<div id="add-product-modal" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem;">افزودن محصول جدید</h3>
+      <button class="modal-close" onclick="closeModal('add-product-modal')">&times;</button>
+    </div>
+    <form method="POST" action="/admin/products/add" enctype="multipart/form-data">
+      <div class="form-group">
+        <label class="form-label">نام محصول</label>
+        <input type="text" name="title" class="form-control" placeholder="مثال: پاوربانک 20000 شیائومی" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">دسته‌بندی</label>
+        <select name="category_id" class="form-control">
+          <option value="">بدون دسته‌بندی</option>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">قیمت پایه دلاری ($)</label>
+          <input type="number" step="0.01" name="base_price_usd" class="form-control" placeholder="مثال: 22.5">
+          <small style="font-size: 0.72rem; color: var(--text-dim);">با فرمول روزانه آپدیت می‌شود</small>
+        </div>
+        <div class="form-group">
+          <label class="form-label">یا قیمت ثابت (تومان)</label>
+          <input type="number" name="fixed_price_irr" class="form-control" placeholder="مثال: 1500000">
+          <small style="font-size: 0.72rem; color: var(--text-dim);">در صورت ثبت، قیمت ثابت می‌ماند</small>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">موجودی انبار</label>
+          <input type="number" name="stock_quantity" class="form-control" value="10" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">آستانه هشدار کسری انبار</label>
+          <input type="number" name="low_stock_threshold" class="form-control" value="3" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">تصویر محصول</label>
+        <input type="file" name="image" class="form-control" accept="image/*">
+      </div>
+      <div class="form-group">
+        <label class="form-label">توضیحات کامل محصول</label>
+        <textarea name="description" class="form-control" rows="3" placeholder="توضیحات و ویژگی‌های فنی محصول..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ذخیره و انتشار کالا</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

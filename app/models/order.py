@@ -1,0 +1,83 @@
+import enum
+from datetime import datetime
+from sqlalchemy import Column, Integer, BigInteger, String, Text, DateTime, ForeignKey, Enum
+from sqlalchemy.orm import relationship
+from app.database import Base
+
+class OrderStatus(str, enum.Enum):
+    PENDING_PAYMENT = "PENDING_PAYMENT"     # در انتظار پرداخت و ارسال فیش
+    PENDING_APPROVAL = "PENDING_APPROVAL"   # فیش ارسال شده، در انتظار تایید ادمین
+    APPROVED = "APPROVED"                   # تایید شده، در حال پردازش/بسته‌بندی
+    REJECTED = "REJECTED"                   # فیش یا سفارش رد شد
+    SHIPPED = "SHIPPED"                     # مرسوله تحویل پست/پیک شد
+    CANCELLED = "CANCELLED"                 # لغو شده توسط کاربر یا سیستم
+
+    @property
+    def fa_title(self) -> str:
+        titles = {
+            "PENDING_PAYMENT": "⏳ در انتظار واریز",
+            "PENDING_APPROVAL": "🧾 فیش ارسال شده (در انتظار بررسی)",
+            "APPROVED": "✅ تایید شده (در حال پردازش)",
+            "REJECTED": "❌ فیش نامعتبر (رد شده)",
+            "SHIPPED": "🚚 تحویل پست / ارسال شده",
+            "CANCELLED": "🚫 لغو شده",
+        }
+        return titles.get(self.value, self.value)
+
+class Order(Base):
+    __tablename__ = "orders"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_number = Column(String(32), unique=True, index=True, nullable=False)
+    
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    bank_card_id = Column(Integer, ForeignKey("bank_cards.id", ondelete="SET NULL"), nullable=True)
+
+    total_amount_irr = Column(BigInteger, nullable=False, default=0)
+    status = Column(String(32), default=OrderStatus.PENDING_PAYMENT.value, nullable=False)
+
+    # Receipt information
+    receipt_image_url = Column(String(500), nullable=True)
+    receipt_telegram_file_id = Column(String(255), nullable=True)
+    supergroup_message_id = Column(BigInteger, nullable=True) # Message ID in Supergroup topic for live editing
+
+    # Shipping details
+    shipping_full_name = Column(String(128), nullable=True)
+    shipping_phone = Column(String(32), nullable=True)
+    shipping_address = Column(Text, nullable=True)
+    shipping_postal_code = Column(String(32), nullable=True)
+    customer_notes = Column(Text, nullable=True)
+
+    # Admin verification info
+    admin_notes = Column(Text, nullable=True)
+    reject_reason = Column(String(255), nullable=True)
+    approved_by = Column(String(128), nullable=True)
+    approved_at = Column(DateTime, nullable=True)
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = relationship("User", back_populates="orders")
+    bank_card = relationship("BankCard", back_populates="orders")
+    items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+
+    def __repr__(self):
+        return f"<Order(id={self.id}, number={self.order_number}, total={self.total_amount_irr}, status={self.status})>"
+
+class OrderItem(Base):
+    __tablename__ = "order_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
+    
+    product_title = Column(String(255), nullable=False)
+    quantity = Column(Integer, default=1, nullable=False)
+    unit_price_irr = Column(BigInteger, nullable=False, default=0)
+    total_price_irr = Column(BigInteger, nullable=False, default=0)
+
+    order = relationship("Order", back_populates="items")
+    product = relationship("Product", back_populates="order_items")
+
+    def __repr__(self):
+        return f"<OrderItem(product={self.product_title}, qty={self.quantity}, total={self.total_price_irr})>"

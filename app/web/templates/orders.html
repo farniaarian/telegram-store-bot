@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}سفارشات و تایید فیش‌ها | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}🧾{% endblock %}
+{% block header_title %}مدیریت سفارشات و تایید فیش‌های واریزی{% endblock %}
+
+{% block content %}
+<div class="glass-card" style="margin-bottom: 2rem;">
+  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+    <h3 style="font-size: 1.15rem; font-weight: 700;">سفارشات ثبت‌شده ({{ orders|length }} مورد)</h3>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <a href="/admin/orders" class="btn btn-secondary btn-sm {% if not current_filter %}active{% endif %}">همه</a>
+      <a href="/admin/orders?status=PENDING_APPROVAL" class="btn btn-secondary btn-sm {% if current_filter == 'PENDING_APPROVAL' %}active{% endif %}">⏳ منتظر تایید فیش</a>
+      <a href="/admin/orders?status=APPROVED" class="btn btn-secondary btn-sm {% if current_filter == 'APPROVED' %}active{% endif %}">✅ تایید شده</a>
+      <a href="/admin/orders?status=SHIPPED" class="btn btn-secondary btn-sm {% if current_filter == 'SHIPPED' %}active{% endif %}">🚚 ارسال شده</a>
+      <a href="/admin/orders?status=REJECTED" class="btn btn-secondary btn-sm {% if current_filter == 'REJECTED' %}active{% endif %}">❌ رد شده</a>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>شماره سفارش</th>
+          <th>مشتری و آدرس پستی</th>
+          <th>اقلام سفارش</th>
+          <th>مبلغ کل</th>
+          <th>کارت اختصاص یافته</th>
+          <th>تصویر فیش</th>
+          <th>وضعیت</th>
+          <th>تاریخ</th>
+          <th>عملیات مالی</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td>
+            <code style="font-weight: 800; color: #818cf8;">{{ o.order_number }}</code>
+            {% if o.approved_by %}
+              <div style="font-size: 0.7rem; color: var(--text-dim); margin-top: 0.2rem;">توسط: {{ o.approved_by }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ o.shipping_full_name }}</strong>
+            <div style="font-size: 0.78rem; color: var(--accent-cyan);">📞 {{ o.shipping_phone }}</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim); max-width: 220px;">📍 {{ o.shipping_address }} (کد پستی: {{ o.shipping_postal_code or '-' }})</div>
+          </td>
+          <td>
+            <div style="font-size: 0.8rem; line-height: 1.5;">
+              {% for it in o.items %}
+                <div>▫️ {{ it.product_title }} (×{{ it.quantity }})</div>
+              {% endfor %}
+            </div>
+          </td>
+          <td>
+            <strong style="font-size: 1rem; color: #34d399;">{{ "{:,.0f}".format(o.total_amount_irr) }} ت</strong>
+          </td>
+          <td style="font-size: 0.82rem;">
+            {% if o.bank_card %}
+              <div>{{ o.bank_card.bank_name }}</div>
+              <div style="color: var(--text-dim);">{{ o.bank_card.cardholder_name }}</div>
+            {% else %}
+              -
+            {% endif %}
+          </td>
+          <td>
+            {% if o.receipt_image_url %}
+              <button class="btn btn-secondary btn-sm" onclick="viewReceipt('/uploads/receipts/{{ o.receipt_image_url.split('/')[-1] }}', '{{ o.order_number }}')">
+                <span>🖼</span>
+                <span>مشاهده فیش</span>
+              </button>
+            {% else %}
+              <span style="color: var(--text-dim); font-size: 0.8rem;">فیش آپلود نشده</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if o.status == 'APPROVED' %}
+              <span class="badge badge-success">✅ تایید شده</span>
+            {% elif o.status == 'PENDING_APPROVAL' %}
+              <span class="badge badge-warning">⏳ در انتظار بررسی</span>
+            {% elif o.status == 'REJECTED' %}
+              <span class="badge badge-danger">❌ رد شده</span>
+            {% elif o.status == 'SHIPPED' %}
+              <span class="badge badge-primary">🚚 ارسال شده</span>
+            {% else %}
+              <span class="badge badge-secondary">{{ o.status }}</span>
+            {% endif %}
+          </td>
+          <td style="font-size: 0.78rem; color: var(--text-muted);">{{ o.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+            {% if o.status == 'PENDING_APPROVAL' %}
+              <div style="display: flex; gap: 0.35rem;">
+                <button class="btn btn-success btn-sm" onclick="approveOrder({{ o.id }})">✅ تایید فیش</button>
+                <button class="btn btn-danger btn-sm" onclick="rejectOrder({{ o.id }})">❌ رد</button>
+              </div>
+            {% elif o.status == 'APPROVED' %}
+              <form method="POST" action="/admin/orders/{{ o.id }}/ship">
+                <button type="submit" class="btn btn-primary btn-sm">🚚 علامت‌گذاری به عنوان ارسال شده</button>
+              </form>
+            {% else %}
+              <span style="color: var(--text-dim); font-size: 0.75rem;">تکمیل شده</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">سفارشی با این فیلتر یافت نشد.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

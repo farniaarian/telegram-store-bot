@@ -1,0 +1,42 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: telegram_store_app
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+    environment:
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/admin/login"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # Optional PostgreSQL database service
+  # To use PostgreSQL instead of SQLite, set DATABASE_URL in your .env:
+  # DATABASE_URL=postgresql+asyncpg://store_user:store_secret_password@postgres:5432/store_db
+  # and uncomment the service below:
+  # postgres:
+  #   image: postgres:16-alpine
+  #   container_name: telegram_store_db
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_DB: store_db
+  #     POSTGRES_USER: store_user
+  #     POSTGRES_PASSWORD: store_secret_password
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+
+# volumes:
+#   postgres_data:

@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}داشبورد مدیریت | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}📊{% endblock %}
+{% block header_title %}داشبورد تحلیلی فروشگاه{% endblock %}
+
+{% block header_actions %}
+  <button id="btn-dollar-update" class="btn btn-secondary" onclick="triggerDollarUpdate()">
+    <span>🔄</span>
+    <span>به‌روزرسانی آنی نرخ دلار</span>
+  </button>
+  <button class="btn btn-primary" onclick="openModal('add-product-modal')">
+    <span>➕</span>
+    <span>افزودن محصول جدید</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+<!-- Metrics Row -->
+<div class="metrics-grid">
+  <!-- Dollar Rate Card -->
+  <div class="glass-card metric-card" style="--card-color: var(--accent-primary);">
+    <div class="metric-header">
+      <span class="metric-title">نرخ جاری دلار / تتر</span>
+      <div class="metric-icon">💵</div>
+    </div>
+    <div class="metric-value">{{ "{:,.0f}".format(usd_rate) }} <span style="font-size: 1rem; font-weight: 500;">تومان</span></div>
+    <div class="metric-sub">فرمول: سود {{ margin_percent }}٪ + {{ "{:,.0f}".format(fixed_fee) }} ت ثابت</div>
+  </div>
+
+  <!-- Total Revenue -->
+  <div class="glass-card metric-card" style="--card-color: var(--accent-success);">
+    <div class="metric-header">
+      <span class="metric-title">کل فروش تایید شده</span>
+      <div class="metric-icon">💎</div>
+    </div>
+    <div class="metric-value">{{ "{:,.0f}".format(total_revenue) }} <span style="font-size: 1rem; font-weight: 500;">تومان</span></div>
+    <div class="metric-sub">فروش امروز: {{ "{:,.0f}".format(today_revenue) }} تومان</div>
+  </div>
+
+  <!-- Pending Receipts -->
+  <div class="glass-card metric-card" style="--card-color: var(--accent-warning);">
+    <div class="metric-header">
+      <span class="metric-title">فیش‌های منتظر بررسی</span>
+      <div class="metric-icon">🧾</div>
+    </div>
+    <div class="metric-value" style="color: var(--accent-warning);">{{ pending_receipts_count }} <span style="font-size: 1rem; font-weight: 500;">سفارش</span></div>
+    <div class="metric-sub">
+      {% if pending_receipts_count > 0 %}
+        <a href="/admin/orders?status=PENDING_APPROVAL" style="color: #fbbf24; text-decoration: underline;">بررسی سریع فیش‌ها &larr;</a>
+      {% else %}
+        همه فیش‌ها بررسی شده‌اند
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Low Stock Alert -->
+  <div class="glass-card metric-card" style="--card-color: var(--accent-danger);">
+    <div class="metric-header">
+      <span class="metric-title">هشدار کسری موجودی انبار</span>
+      <div class="metric-icon">⚠️</div>
+    </div>
+    <div class="metric-value" style="color: var(--accent-danger);">{{ low_stock_count }} <span style="font-size: 1rem; font-weight: 500;">کالا</span></div>
+    <div class="metric-sub">
+      {% if low_stock_count > 0 %}
+        نیاز به شارژ انبار فوری
+      {% else %}
+        موجودی تمام کالاها مطلوب است
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Recent Orders Section -->
+<div class="glass-card" style="margin-bottom: 2rem;">
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+    <h3 style="font-size: 1.15rem; font-weight: 700;">سفارشات اخیر</h3>
+    <a href="/admin/orders" class="btn btn-secondary btn-sm">مشاهده همه سفارشات &larr;</a>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>شماره سفارش</th>
+          <th>مشتری</th>
+          <th>مبلغ کل</th>
+          <th>کارت واریزی</th>
+          <th>فیش پرداختی</th>
+          <th>وضعیت</th>
+          <th>تاریخ ثبت</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in recent_orders %}
+        <tr>
+          <td><code style="color: #818cf8; font-weight: 700;">{{ o.order_number }}</code></td>
+          <td>
+            <strong>{{ o.shipping_full_name }}</strong>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">{{ o.shipping_phone }}</div>
+          </td>
+          <td><strong>{{ "{:,.0f}".format(o.total_amount_irr) }}</strong> تومان</td>
+          <td>
+            {% if o.bank_card %}
+              {{ o.bank_card.bank_name }} ({{ o.bank_card.cardholder_name }})
+            {% else %}
+              <span style="color: var(--text-dim);">-</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if o.receipt_image_url %}
+              <button class="btn btn-secondary btn-sm" onclick="viewReceipt('/uploads/receipts/{{ o.receipt_image_url.split('/')[-1] }}', '{{ o.order_number }}')">
+                <span>🖼</span>
+                <span>مشاهده فیش</span>
+              </button>
+            {% else %}
+              <span style="color: var(--text-dim);">بدون فیش</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if o.status == 'APPROVED' %}
+              <span class="badge badge-success">✅ تایید شده</span>
+            {% elif o.status == 'PENDING_APPROVAL' %}
+              <span class="badge badge-warning">⏳ منتظر بررسی</span>
+            {% elif o.status == 'REJECTED' %}
+              <span class="badge badge-danger">❌ رد شده</span>
+            {% else %}
+              <span class="badge badge-primary">{{ o.status }}</span>
+            {% endif %}
+          </td>
+          <td style="font-size: 0.8rem; color: var(--text-muted);">{{ o.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+            {% if o.status == 'PENDING_APPROVAL' %}
+              <div style="display: flex; gap: 0.35rem;">
+                <button class="btn btn-success btn-sm" onclick="approveOrder({{ o.id }})">تایید</button>
+                <button class="btn btn-danger btn-sm" onclick="rejectOrder({{ o.id }})">رد</button>
+              </div>
+            {% else %}
+              <span style="color: var(--text-dim); font-size: 0.8rem;">بررسی شده</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--text-dim); padding: 2rem;">هنوز سفارشی ثبت نشده است.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Quick Add Product Modal -->
+<div id="add-product-modal" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem;">افزودن محصول جدید</h3>
+      <button class="modal-close" onclick="closeModal('add-product-modal')">&times;</button>
+    </div>
+    <form method="POST" action="/admin/products/add" enctype="multipart/form-data">
+      <div class="form-group">
+        <label class="form-label">نام محصول</label>
+        <input type="text" name="title" class="form-control" placeholder="مثال: هندزفری بلوتوثی Pro" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">دسته‌بندی</label>
+        <select name="category_id" class="form-control">
+          <option value="">بدون دسته‌بندی</option>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">قیمت پایه دلاری ($)</label>
+          <input type="number" step="0.01" name="base_price_usd" class="form-control" placeholder="مثال: 15.5">
+          <small style="font-size: 0.72rem; color: var(--text-dim);">بر اساس نرخ دلار روزانه محاسبه خواهد شد</small>
+        </div>
+        <div class="form-group">
+          <label class="form-label">یا قیمت ثابت (تومان)</label>
+          <input type="number" name="fixed_price_irr" class="form-control" placeholder="مثال: 1200000">
+          <small style="font-size: 0.72rem; color: var(--text-dim);">در صورت ثبت، نرخ دلار نادیده گرفته می‌شود</small>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">تعداد موجودی انبار</label>
+          <input type="number" name="stock_quantity" class="form-control" value="10" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">آستانه هشدار کسری انبار</label>
+          <input type="number" name="low_stock_threshold" class="form-control" value="3" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">تصویر محصول</label>
+        <input type="file" name="image" class="form-control" accept="image/*">
+      </div>
+      <div class="form-group">
+        <label class="form-label">توضیحات محصول</label>
+        <textarea name="description" class="form-control" rows="3" placeholder="توضیحات کامل محصول جهت نمایش در ربات..."></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ذخیره و ثبت محصول</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

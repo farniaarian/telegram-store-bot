@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}مدیریت کارت‌های بانکی Round-Robin | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}💳{% endblock %}
+{% block header_title %}سیستم پرداخت کارت‌به‌کارت نوبتی (Round-Robin){% endblock %}
+
+{% block header_actions %}
+  <button class="btn btn-primary" onclick="openModal('add-card-modal')">
+    <span>➕</span>
+    <span>افزودن کارت بانکی جدید</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+<div class="glass-card" style="margin-bottom: 2rem;">
+  <div style="margin-bottom: 1.5rem;">
+    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">لیست شماره‌کارت‌های فعال در چرخه پرداخت</h3>
+    <p style="font-size: 0.85rem; color: var(--text-dim);">
+      سیستم به ازای هر سفارش، کارت با کمترین تعداد تراکنش را به خریدار نمایش می‌دهد تا تراکنش‌ها به طور کاملاً متوازن و مساوی بین کارت‌ها تقسیم شوند.
+    </p>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>ردیف</th>
+          <th>بانک</th>
+          <th>صاحب حساب</th>
+          <th>شماره کارت (۱۶ رقمی)</th>
+          <th>شماره شبا</th>
+          <th>تعداد تراکنش‌های هدایت شده</th>
+          <th>آخرین استفاده</th>
+          <th>وضعیت</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cards %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ c.bank_name }}</strong></td>
+          <td>{{ c.cardholder_name }}</td>
+          <td><code style="font-size: 0.95rem; color: #a5b4fc; letter-spacing: 1px;">{{ c.formatted_card_number }}</code></td>
+          <td style="font-size: 0.8rem; color: var(--text-muted);">{{ c.iban or '-' }}</td>
+          <td>
+            <span class="badge badge-primary">{{ c.usage_count }} بار استفاده</span>
+          </td>
+          <td style="font-size: 0.8rem; color: var(--text-dim);">
+            {% if c.last_used_at %}
+              {{ c.last_used_at.strftime('%Y-%m-%d %H:%M') }}
+            {% else %}
+              -
+            {% endif %}
+          </td>
+          <td>
+            {% if c.is_active %}
+              <span class="badge badge-success">🟢 فعال در چرخه</span>
+            {% else %}
+              <span class="badge badge-danger">🔴 غیرفعال</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display: flex; gap: 0.35rem;">
+              <form method="POST" action="/admin/cards/{{ c.id }}/toggle" style="display: inline;">
+                <button type="submit" class="btn btn-secondary btn-sm">
+                  {% if c.is_active %}غیرفعال‌سازی{% else %}فعال‌سازی{% endif %}
+                </button>
+              </form>
+              <form method="POST" action="/admin/cards/{{ c.id }}/delete" onsubmit="return confirm('آیا از حذف این کارت اطمینان دارید؟')" style="display: inline;">
+                <button type="submit" class="btn btn-danger btn-sm">حذف</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">
+            ⚠️ هیچ کارت بانکی فعالی در سیستم ثبت نشده است! خریداران قادر به پرداخت نخواهند بود.<br>
+            برای شروع، یک یا چند شماره کارت اضافه نمایید.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Card Modal -->
+<div id="add-card-modal" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem;">افزودن شماره کارت بانکی جدید</h3>
+      <button class="modal-close" onclick="closeModal('add-card-modal')">&times;</button>
+    </div>
+    <form method="POST" action="/admin/cards/add">
+      <div class="form-group">
+        <label class="form-label">نام بانک</label>
+        <input type="text" name="bank_name" class="form-control" placeholder="مثال: بانک ملی / بانک ملت / سامان" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">نام و نام خانوادگی صاحب حساب</label>
+        <input type="text" name="cardholder_name" class="form-control" placeholder="مثال: آرین فرینا" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">شماره کارت (۱۶ رقمی)</label>
+        <input type="text" name="card_number" class="form-control" placeholder="60379918..." maxlength="19" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">شماره شبا (اختیاری)</label>
+        <input type="text" name="iban" class="form-control" placeholder="IR...">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ثبت کارت در سیستم Round-Robin</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

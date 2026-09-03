@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}پنل مدیریت فروشگاه تلگرام{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛍</text></svg>">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-header">
+        <div class="brand-icon">🛍</div>
+        <div>
+          <div class="brand-title">فروشگاه تلگرام</div>
+          <div class="brand-subtitle">پنل مدیریت هوشمند و دلار زنده</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <a href="/admin/dashboard" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+          <span>📊</span>
+          <span>داشبورد تحلیلی</span>
+        </a>
+        <a href="/admin/products" class="nav-link {% if active_page == 'products' %}active{% endif %}">
+          <span>📦</span>
+          <span>محصولات و انبار</span>
+        </a>
+        <a href="/admin/orders" class="nav-link {% if active_page == 'orders' %}active{% endif %}">
+          <span>🧾</span>
+          <span>سفارشات و فیش‌ها</span>
+          {% if pending_orders_count and pending_orders_count > 0 %}
+            <span class="nav-badge">{{ pending_orders_count }}</span>
+          {% endif %}
+        </a>
+        <a href="/admin/cards" class="nav-link {% if active_page == 'cards' %}active{% endif %}">
+          <span>💳</span>
+          <span>کارت‌های بانکی نوبتی</span>
+        </a>
+        <a href="/admin/settings" class="nav-link {% if active_page == 'settings' %}active{% endif %}">
+          <span>⚙️</span>
+          <span>فرمول دلار و سوپرگروه</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="/admin/logout" class="logout-btn">
+          <span>🚪</span>
+          <span>خروج از حساب</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-wrapper">
+      <header class="top-nav">
+        <h1 class="page-title">
+          {% block header_icon %}📊{% endblock %}
+          {% block header_title %}داشبورد مدیریت{% endblock %}
+        </h1>
+        <div class="top-actions">
+          {% block header_actions %}{% endblock %}
+        </div>
+      </header>
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Shared Receipt Viewer Modal -->
+  <div id="receipt-modal" class="modal-backdrop">
+    <div class="modal-content" style="max-width: 650px; text-align: center;">
+      <div class="modal-header">
+        <h3 id="receipt-modal-title" style="font-size: 1.1rem; color: #fff;">فیش واریزی</h3>
+        <button class="modal-close" onclick="closeModal('receipt-modal')">&times;</button>
+      </div>
+      <div style="padding: 1rem 0;">
+        <img id="receipt-modal-img" src="" alt="فیش واریزی" style="max-width: 100%; max-height: 70vh; border-radius: var(--radius-md); box-shadow: 0 8px 25px rgba(0,0,0,0.5);">
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

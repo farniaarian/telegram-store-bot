@@ -1,0 +1,78 @@
+import logging
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.cron import CronTrigger
+from aiogram import Bot
+
+from app.config import settings
+from app.database import get_session_context
+from app.services.currency import fetch_live_usd_rate, update_all_product_prices
+from app.services.reporting import send_daily_sales_report, send_monthly_sales_report
+
+logger = logging.getLogger("store_bot.scheduler")
+
+scheduler = AsyncIOScheduler()
+
+async def job_daily_currency_update(bot: Bot):
+    """Fetches live USD rate and recalculates product prices every morning"""
+    logger.info("Running scheduled daily currency update...")
+    try:
+        new_rate = await fetch_live_usd_rate()
+        async with get_session_context() as session:
+            count = await update_all_product_prices(session, new_rate=new_rate)
+            logger.info(f"Scheduled currency update complete. Updated {count} products (Rate: {new_rate}).")
+    except Exception as e:
+        logger.error(f"Error during scheduled currency update: {e}")
+
+async def job_daily_sales_report(bot: Bot):
+    """Sends daily sales report to Supergroup at the end of the day"""
+    logger.info("Running scheduled daily sales report...")
+    try:
+        async with get_session_context() as session:
+            await send_daily_sales_report(bot, session)
+    except Exception as e:
+        logger.error(f"Error during scheduled daily sales report: {e}")
+
+async def job_monthly_sales_report(bot: Bot):
+    """Sends monthly sales report to Supergroup on the 1st of each month"""
+    logger.info("Running scheduled monthly sales report...")
+    try:
+        async with get_session_context() as session:
+            await send_monthly_sales_report(bot, session)
+    except Exception as e:
+        logger.error(f"Error during scheduled monthly sales report: {e}")
+
+def setup_scheduler(bot: Bot) -> AsyncIOScheduler:
+    """Configures and starts APScheduler jobs"""
+    # 1. Morning currency update (e.g. 09:30 AM)
+    scheduler.add_job(
+        job_daily_currency_update,
+        trigger=CronTrigger(hour=settings.DAILY_UPDATE_HOUR, minute=settings.DAILY_UPDATE_MINUTE),
+        args=[bot],
+        id="daily_currency_update",
+        replace_existing=True,
+        misfire_grace_time=3600
+    )
+
+    # 2. Daily sales report at 23:55
+    scheduler.add_job(
+        job_daily_sales_report,
+        trigger=CronTrigger(hour=23, minute=55),
+        args=[bot],
+        id="daily_sales_report",
+        replace_existing=True,
+        misfire_grace_time=3600
+    )
+
+    # 3. Monthly sales report on day 1 of month at 00:05
+    scheduler.add_job(
+        job_monthly_sales_report,
+        trigger=CronTrigger(day=1, hour=0, minute=5),
+        args=[bot],
+        id="monthly_sales_report",
+        replace_existing=True,
+        misfire_grace_time=3600
+    )
+
+    scheduler.start()
+    logger.info(f"Scheduler started with jobs: Daily USD at {settings.DAILY_UPDATE_HOUR:02d}:{settings.DAILY_UPDATE_MINUTE:02d}, Daily Report at 23:55")
+    return scheduler

@@ -1,0 +1,296 @@
+import os
+import uuid
+import logging
+from datetime import datetime
+from aiogram import Router, F
+from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove
+from aiogram.fsm.context import FSMContext
+from sqlalchemy.future import select
+
+from app.config import settings
+from app.database import get_session_context
+from app.models.user import User
+from app.models.order import Order, OrderItem, OrderStatus
+from app.models.product import Product
+from app.bot.states import CheckoutStates
+from app.bot.handlers.cart import get_cart_details
+from app.services.round_robin import get_next_bank_card
+from app.services.inventory import check_cart_stock
+from app.services.reporting import send_new_order_alert, send_receipt_for_approval
+
+logger = logging.getLogger("store_bot.checkout")
+router = Router(name="checkout_router")
+
+@router.callback_query(F.data == "start_checkout")
+async def cb_start_checkout(query: CallbackQuery, state: FSMContext):
+    """Initiate checkout flow"""
+    data = await state.get_data()
+    cart = data.get("cart", {})
+    items, total_amount = await get_cart_details(cart)
+
+    if not items or total_amount <= 0:
+        await query.answer("سبد خرید شما خالی است!", show_alert=True)
+        return
+
+    # Validate stock
+    async with get_session_context() as session:
+        cart_tuples = [(it["product_id"], it["quantity"]) for it in items]
+        is_valid, err_msg = await check_cart_stock(session, cart_tuples)
+        if not is_valid:
+            await query.answer(err_msg, show_alert=True)
+            return
+
+        # Check existing user details
+        user_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
+        user = user_res.scalar_one_or_none()
+
+    await state.set_state(CheckoutStates.waiting_for_name)
+    default_name = user.full_name if user and user.full_name else (query.from_user.full_name or "")
+    
+    prompt = (
+        "📝 <b>مرحله ۱ از ۴: مشخصات تحویل‌گیرنده</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "لطفاً <b>نام و نام خانوادگی کامل</b> تحویل‌گیرنده سفارش را ارسال فرمایید:"
+    )
+    if default_name:
+        prompt += f"\n<i>(پیش‌فرض: {default_name} - برای تایید همین نام را بفرستید یا نام جدید بنویسید)</i>"
+
+    await query.message.answer(prompt)
+    await query.answer()
+
+@router.message(CheckoutStates.waiting_for_name)
+async def process_name(message: Message, state: FSMContext):
+    name = message.text.strip()
+    if len(name) < 3:
+        await message.answer("لطفاً یک نام و نام خانوادگی معتبر وارد نمایید:")
+        return
+
+    await state.update_data(shipping_name=name)
+    await state.set_state(CheckoutStates.waiting_for_phone)
+    await message.answer(
+        "📞 <b>مرحله ۲ از ۴: شماره تماس</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "لطفاً <b>شماره موبایل</b> در دسترس تحویل‌گیرنده (جهت هماهنگی ارسال) را وارد کنید:\n"
+        "<i>(مثال: 09123456789)</i>"
+    )
+
+@router.message(CheckoutStates.waiting_for_phone)
+async def process_phone(message: Message, state: FSMContext):
+    phone = message.text.strip()
+    clean_digits = "".join(filter(str.isdigit, phone))
+    if len(clean_digits) < 10:
+        await message.answer("شماره موبایل وارد شده نامعتبر است. لطفاً مجدداً شماره صحیح را بفرستید:")
+        return
+
+    await state.update_data(shipping_phone=phone)
+    await state.set_state(CheckoutStates.waiting_for_address)
+    await message.answer(
+        "📍 <b>مرحله ۳ از ۴: آدرس دقیق پستی</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "لطفاً استان، شهر، خیابان، کوچه، پلاک و واحد خود را به طور کامل بنویسید:"
+    )
+
+@router.message(CheckoutStates.waiting_for_address)
+async def process_address(message: Message, state: FSMContext):
+    addr = message.text.strip()
+    if len(addr) < 8:
+        await message.answer("لطفاً آدرس پستی را با جزییات کامل‌تری وارد نمایید:")
+        return
+
+    await state.update_data(shipping_address=addr)
+    await state.set_state(CheckoutStates.waiting_for_postal_code)
+    await message.answer(
+        "📮 <b>مرحله ۴ از ۴: کد پستی ده‌رقمی</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "لطفاً <b>کد پستی ۱۰ رقمی</b> مقصد را وارد نمایید (در صورت نداشتن، عدد 0 را بفرستید):"
+    )
+
+@router.message(CheckoutStates.waiting_for_postal_code)
+async def process_postal_code(message: Message, state: FSMContext):
+    postal_code = message.text.strip()
+    await state.update_data(shipping_postal_code=postal_code)
+
+    # Fetch cart details
+    data = await state.get_data()
+    cart = data.get("cart", {})
+    items, total_amount = await get_cart_details(cart)
+
+    if not items:
+        await message.answer("سبد خرید شما خالی است. لطفاً از منو دوباره شروع کنید.")
+        await state.clear()
+        return
+
+    # Assign Round-Robin Bank Card
+    async with get_session_context() as session:
+        card = await get_next_bank_card(session)
+        if not card:
+            await message.answer(
+                "⚠️ در حال حاضر هیچ درگاه/کارت بانکی فعالی در سیستم ثبت نشده است.\n"
+                "لطفاً به پشتیبانی اطلاع دهید."
+            )
+            await state.clear()
+            return
+
+        card_id = card.id
+        card_num = card.formatted_card_number
+        raw_card_num = card.card_number
+        owner = card.cardholder_name
+        bank = card.bank_name
+        iban = card.iban
+
+    await state.update_data(assigned_card_id=card_id, total_amount=total_amount)
+    await state.set_state(CheckoutStates.waiting_for_receipt_photo)
+
+    iban_text = f"\n🔹 شماره شبا: <code>{iban}</code>" if iban else ""
+    payment_instruction = (
+        "💳 <b>اطلاعات پرداخت و شماره کارت اختصاصی</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"💰 <b>مبلغ قابل پرداخت:</b> <b>{total_amount:,.0f} تومان</b>\n\n"
+        f"🏦 <b>بانک:</b> {bank}\n"
+        f"👤 <b>صاحب حساب:</b> {owner}\n"
+        f"💳 <b>شماره کارت:</b>\n"
+        f"<code>{raw_card_num}</code>\n"
+        f"<i>(روی شماره کارت ضربه بزنید تا کپی شود)</i>\n"
+        f"{iban_text}\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "📸 <b>دستورالعمل نهایی:</b>\n"
+        "۱. مبلغ فوق را به شماره کارت بالا واریز کنید.\n"
+        "۲. سپس <b>تصویر فیش یا اسکرین‌شات رسید واریزی</b> را همینجا ارسال فرمایید.\n"
+        "<i>(لطفاً عکس فیش واضح باشد و شماره پیگیری واریز خوانا باشد)</i>"
+    )
+
+    await message.answer(payment_instruction)
+
+@router.message(CheckoutStates.waiting_for_receipt_photo, F.photo | F.document)
+async def process_receipt_upload(message: Message, state: FSMContext):
+    """Receive and save the payment receipt photo"""
+    data = await state.get_data()
+    cart = data.get("cart", {})
+    items, total_amount = await get_cart_details(cart)
+    card_id = data.get("assigned_card_id")
+
+    if not items or not card_id:
+        await message.answer("اطلاعات سفارش منقضی شده است. لطفاً سفارش را مجدداً ثبت کنید.")
+        await state.clear()
+        return
+
+    # Get photo file_id
+    if message.photo:
+        photo_obj = message.photo[-1]
+        file_id = photo_obj.file_id
+    elif message.document and message.document.mime_type and message.document.mime_type.startswith("image/"):
+        file_id = message.document.file_id
+    else:
+        await message.answer("لطفاً فیش واریزی را به صورت <b>عکس</b> ارسال فرمایید.")
+        return
+
+    # Generate unique order number
+    order_num = f"ORD-{datetime.utcnow().strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+
+    # Download file to local storage
+    file_info = await message.bot.get_file(file_id)
+    ext = os.path.splitext(file_info.file_path or ".jpg")[1]
+    local_filename = f"{order_num}{ext}"
+    local_path = str(settings.UPLOAD_DIR / "receipts" / local_filename)
+
+    try:
+        await message.bot.download_file(file_info.file_path, destination=local_path)
+    except Exception as e:
+        logger.error(f"Failed to download receipt file: {e}")
+        local_path = None
+
+    # Save order in Database
+    async with get_session_context() as session:
+        # Find user
+        u_res = await session.execute(select(User).where(User.telegram_id == message.from_user.id))
+        user = u_res.scalar_one_or_none()
+        if not user:
+            user = User(
+                telegram_id=message.from_user.id,
+                username=message.from_user.username,
+                full_name=data.get("shipping_name")
+            )
+            session.add(user)
+            await session.flush()
+
+        # Update user contact details for future
+        user.phone_number = data.get("shipping_phone")
+        user.address = data.get("shipping_address")
+        user.postal_code = data.get("shipping_postal_code")
+
+        order = Order(
+            order_number=order_num,
+            user_id=user.id,
+            bank_card_id=card_id,
+            total_amount_irr=total_amount,
+            status=OrderStatus.PENDING_APPROVAL.value,
+            receipt_image_url=local_path,
+            receipt_telegram_file_id=file_id,
+            shipping_full_name=data.get("shipping_name"),
+            shipping_phone=data.get("shipping_phone"),
+            shipping_address=data.get("shipping_address"),
+            shipping_postal_code=data.get("shipping_postal_code"),
+        )
+        session.add(order)
+        await session.flush()
+
+        # Add items
+        for it in items:
+            order_item = OrderItem(
+                order_id=order.id,
+                product_id=it["product_id"],
+                product_title=it["title"],
+                quantity=it["quantity"],
+                unit_price_irr=it["unit_price"],
+                total_price_irr=it["total_price"]
+            )
+            session.add(order_item)
+
+        await session.commit()
+        order_id = order.id
+
+    # Post notifications:
+    # 1. To Supergroup Orders Topic
+    async with get_session_context() as session:
+        await send_new_order_alert(message.bot, session, order_id)
+        # 2. To Supergroup Receipts Topic (with approve/reject buttons)
+        await send_receipt_for_approval(message.bot, session, order_id)
+
+    # 3. Notify Admin Telegram IDs in DM
+    for admin_id in settings.admin_ids:
+        if admin_id:
+            try:
+                await message.bot.send_message(
+                    chat_id=admin_id,
+                    text=(
+                        f"🔔 <b>سفارش و فیش جدید ثبت شد!</b>\n"
+                        f"شماره سفارش: <code>{order_num}</code>\n"
+                        f"مبلغ: {total_amount:,.0f} تومان\n"
+                        f"مشتری: {data.get('shipping_name')}\n"
+                        f"لطفاً جهت تایید فیش به سوپرگروه یا پنل مدیریت مراجعه فرمایید."
+                    )
+                )
+            except Exception as e:
+                logger.warning(f"Could not notify admin {admin_id}: {e}")
+
+    # Clear state and cart
+    await state.clear()
+
+    # Confirm to Customer
+    success_msg = (
+        "🎉 <b>فیش واریزی شما با موفقیت ثبت شد!</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"🔖 <b>شماره سفارش شما:</b> <code>{order_num}</code>\n"
+        f"💰 <b>مبلغ پرداختی:</b> {total_amount:,.0f} تومان\n\n"
+        "فیش شما برای بخش مالی و مدیریت ارسال شد.\n"
+        "به محض بررسی و تایید، نتیجه از طریق همین ربات به شما اطلاع‌رسانی خواهد شد. ✨\n\n"
+        "از اعتماد و خرید شما سپاسگزاریم!"
+    )
+    await message.answer(success_msg)
+
+@router.message(CheckoutStates.waiting_for_receipt_photo)
+async def invalid_receipt_message(message: Message):
+    await message.answer(
+        "⚠️ لطفاً تنها <b>تصویر فیش یا رسید واریزی</b> را ارسال نمایید.\n"
+        "اگر مایل به لغو سفارش هستید، دستور /start را ارسال کنید."
+    )
