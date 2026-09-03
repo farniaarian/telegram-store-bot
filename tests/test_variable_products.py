@@ -1,0 +1,195 @@
+import os
+import unittest
+import httpx
+from unittest.mock import patch
+from datetime import datetime
+from sqlalchemy.future import select
+
+os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./data/test_store.db"
+os.environ["BOT_TOKEN"] = "1234567890:ABCdefGHIjklMNOpqrsTUVwxyz1234567"
+
+from app.database import init_db, get_session_context, engine, Base
+from app.models.product import Product, Category, ProductVariation
+from app.models.order import Order, OrderItem, OrderStatus
+from app.models.user import User
+from app.services.inventory import deduct_order_inventory, check_cart_stock
+from app.services.woocommerce import push_product_to_wc, sync_products_from_wc
+
+class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
+
+    async def asyncSetUp(self):
+        await init_db()
+
+    async def asyncTearDown(self):
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.drop_all)
+
+    async def test_variable_product_model_and_properties(self):
+        """Test creating a variable product with child variations and checking aggregated properties"""
+        async with get_session_context() as session:
+            prod = Product(
+                title="غذای سگ رفلکس پلاس",
+                product_type="variable",
+                stock_quantity=0
+            )
+            session.add(prod)
+            await session.flush()
+
+            var1 = ProductVariation(
+                product_id=prod.id,
+                title="۱.۵ کیلوگرم",
+                base_price_usd=12.0,
+                current_price_irr=1200000,
+                stock_quantity=10,
+                is_active=True
+            )
+            var2 = ProductVariation(
+                product_id=prod.id,
+                title="۱۵ کیلوگرم",
+                base_price_usd=70.0,
+                current_price_irr=7000000,
+                stock_quantity=3,
+                is_active=True
+            )
+            session.add_all([var1, var2])
+            await session.commit()
+
+            # Refresh product
+            res = await session.execute(select(Product).where(Product.id == prod.id))
+            saved_prod = res.scalar_one()
+
+            self.assertTrue(saved_prod.is_variable)
+            self.assertEqual(len(saved_prod.variations), 2)
+            self.assertEqual(saved_prod.min_price_irr, 1200000)
+            self.assertEqual(saved_prod.max_price_irr, 7000000)
+            self.assertEqual(saved_prod.total_stock, 13)
+            self.assertTrue(saved_prod.is_in_stock)
+
+    async def test_cart_stock_check_with_variations(self):
+        """Test check_cart_stock for variations"""
+        async with get_session_context() as session:
+            prod = Product(title="غذای گربه", product_type="variable")
+            session.add(prod)
+            await session.flush()
+
+            var = ProductVariation(
+                product_id=prod.id,
+                title="طعم سالمون - ۲ کیلو",
+                current_price_irr=950000,
+                stock_quantity=4,
+                is_active=True
+            )
+            session.add(var)
+            await session.commit()
+
+            # 1. Requesting 3 should succeed
+            valid, msg = await check_cart_stock(session, [(prod.id, 3, var.id)])
+            self.assertTrue(valid)
+
+            # 2. Requesting 5 should fail
+            valid, msg = await check_cart_stock(session, [(prod.id, 5, var.id)])
+            self.assertFalse(valid)
+            self.assertIn("موجودی", msg)
+
+    async def test_inventory_deduction_for_variations(self):
+        """Test inventory deduction when an order with variation items is approved"""
+        async with get_session_context() as session:
+            prod = Product(title="غذای خشک", product_type="variable", stock_quantity=20)
+            session.add(prod)
+            await session.flush()
+
+            var = ProductVariation(
+                product_id=prod.id,
+                title="۳ کیلوگرم",
+                current_price_irr=1500000,
+                stock_quantity=10,
+                is_active=True
+            )
+            session.add(var)
+            await session.flush()
+
+            user = User(telegram_id=987654321, full_name="کاربر تست متغیر")
+            session.add(user)
+            await session.flush()
+
+            order = Order(
+                order_number="ORD-TEST-VAR",
+                user_id=user.id,
+                total_amount_irr=3000000,
+                status=OrderStatus.PENDING_APPROVAL.value
+            )
+            session.add(order)
+            await session.flush()
+
+            item = OrderItem(
+                order_id=order.id,
+                product_id=prod.id,
+                variation_id=var.id,
+                variation_title=var.title,
+                product_title=prod.title,
+                quantity=2,
+                unit_price_irr=1500000,
+                total_price_irr=3000000
+            )
+            session.add(item)
+            await session.commit()
+
+            # Deduct inventory
+            await deduct_order_inventory(session, order.id)
+
+            # Check remaining variation stock
+            await session.refresh(var)
+            await session.refresh(prod)
+            self.assertEqual(var.stock_quantity, 8)
+            self.assertEqual(prod.stock_quantity, 18)
+
+    async def test_push_variable_product_to_wc(self):
+        """Test bi-directional push of a variable product and child variations to WooCommerce"""
+        def handler(request: httpx.Request):
+            url_str = str(request.url)
+            if request.method == "POST" and "/products" in url_str and "variations" not in url_str:
+                return httpx.Response(201, json={"id": 8888, "name": "غذای سگ رفلکس"})
+            elif request.method == "POST" and "/variations/batch" in url_str:
+                return httpx.Response(200, json={
+                    "create": [
+                        {"id": 9901, "attributes": [{"name": "مشخصات", "option": "۱.۵ کیلو"}]},
+                        {"id": 9902, "attributes": [{"name": "مشخصات", "option": "۱۵ کیلو"}]}
+                    ]
+                })
+            return httpx.Response(404)
+
+        mock_transport = httpx.MockTransport(handler)
+
+        with patch("app.services.woocommerce.get_wc_client") as mock_client:
+            mock_client.return_value = httpx.AsyncClient(
+                base_url="https://mystore.example.com/wp-json/wc/v3",
+                transport=mock_transport
+            )
+
+            async with get_session_context() as session:
+                with patch("app.services.woocommerce.get_wc_config") as mock_conf:
+                    mock_conf.return_value = {
+                        "enabled": True,
+                        "url": "https://mystore.example.com",
+                        "consumer_key": "ck_test",
+                        "consumer_secret": "cs_test",
+                        "usd_meta_key": "_usd_price"
+                    }
+
+                    prod = Product(title="غذای سگ رفلکس", product_type="variable")
+                    session.add(prod)
+                    await session.flush()
+
+                    v1 = ProductVariation(product_id=prod.id, title="۱.۵ کیلو", base_price_usd=12.0, current_price_irr=1200000, stock_quantity=5)
+                    v2 = ProductVariation(product_id=prod.id, title="۱۵ کیلو", base_price_usd=65.0, current_price_irr=6500000, stock_quantity=2)
+                    session.add_all([v1, v2])
+                    await session.commit()
+
+                    wc_id = await push_product_to_wc(session, prod)
+                    self.assertEqual(wc_id, 8888)
+                    self.assertEqual(prod.wc_product_id, 8888)
+                    self.assertEqual(v1.wc_variation_id, 9901)
+                    self.assertEqual(v2.wc_variation_id, 9902)
+
+if __name__ == "__main__":
+    unittest.main()

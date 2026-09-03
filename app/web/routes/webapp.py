@@ -14,7 +14,7 @@ from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.database import get_db
-from app.models.product import Category, Product
+from app.models.product import Category, Product, ProductVariation
 from app.models.shipping import ShippingMethod
 from app.models.card import BankCard
 from app.models.user import User
@@ -33,6 +33,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 class WebAppCartItem(BaseModel):
     product_id: int
+    variation_id: Optional[int] = None
     quantity: int
 
 class WebAppOrderCreateRequest(BaseModel):
@@ -79,12 +80,30 @@ async def webapp_bootstrap(db: AsyncSession = Depends(get_db)):
             filename = Path(img_url).name
             img_url = f"/uploads/products/{filename}"
 
+        variations_data = [
+            {
+                "id": v.id,
+                "title": v.title,
+                "base_price_usd": v.base_price_usd,
+                "current_price_irr": v.current_price_irr,
+                "stock_quantity": v.stock_quantity,
+                "is_active": v.is_active
+            }
+            for v in p.variations if v.is_active
+        ] if p.is_variable else []
+
         products.append({
             "id": p.id,
             "title": p.title,
             "brand": p.brand,
             "tags": p.tags,
             "category_id": p.category_id,
+            "product_type": p.product_type,
+            "is_variable": p.is_variable,
+            "min_price_irr": p.min_price_irr,
+            "max_price_irr": p.max_price_irr,
+            "total_stock": p.total_stock,
+            "variations": variations_data,
             "base_price_usd": p.base_price_usd,
             "current_price_irr": p.current_price_irr,
             "stock_quantity": p.stock_quantity,
@@ -136,7 +155,7 @@ async def webapp_create_order(
         raise HTTPException(status_code=400, detail="سبد خرید خالی است")
 
     # Validate stock
-    cart_tuples = [(it.product_id, it.quantity) for it in payload.items]
+    cart_tuples = [(it.product_id, it.quantity, it.variation_id) for it in payload.items]
     is_valid, err_msg = await check_cart_stock(db, cart_tuples)
     if not is_valid:
         raise HTTPException(status_code=400, detail=err_msg)
@@ -148,12 +167,26 @@ async def webapp_create_order(
         p = await db.get(Product, item.product_id)
         if not p or not p.is_active:
             raise HTTPException(status_code=400, detail="کالای انتخاب شده دیگر فعال نیست")
-        subtotal = p.current_price_irr * item.quantity
+
+        var_obj = None
+        if item.variation_id:
+            var_obj = await db.get(ProductVariation, item.variation_id)
+            if not var_obj or not var_obj.is_active:
+                raise HTTPException(status_code=400, detail="ویژگی انتخابی کالا دیگر در دسترس نیست")
+            unit_price = var_obj.current_price_irr
+            title = f"{p.title} ({var_obj.title})"
+        else:
+            unit_price = p.current_price_irr
+            title = p.title
+
+        subtotal = unit_price * item.quantity
         items_total += subtotal
         resolved_items.append({
             "product": p,
+            "variation": var_obj,
+            "title": title,
             "quantity": item.quantity,
-            "unit_price": p.current_price_irr,
+            "unit_price": unit_price,
             "subtotal": subtotal
         })
 
@@ -241,7 +274,9 @@ async def webapp_create_order(
         db.add(OrderItem(
             order_id=new_order.id,
             product_id=item["product"].id,
-            product_title=item["product"].title,
+            variation_id=item["variation"].id if item.get("variation") else None,
+            variation_title=item["variation"].title if item.get("variation") else None,
+            product_title=item["title"],
             quantity=item["quantity"],
             unit_price_irr=item["unit_price"],
             total_price_irr=item["subtotal"]

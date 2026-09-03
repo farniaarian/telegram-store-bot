@@ -90,14 +90,23 @@ class OrderItem(Base):
     id = Column(Integer, primary_key=True, index=True)
     order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
     product_id = Column(Integer, ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
-    
+    variation_id = Column(Integer, ForeignKey("product_variations.id", ondelete="SET NULL"), nullable=True)
+
     product_title = Column(String(255), nullable=False)
+    variation_title = Column(String(128), nullable=True)
     quantity = Column(Integer, default=1, nullable=False)
     unit_price_irr = Column(BigInteger, nullable=False, default=0)
     total_price_irr = Column(BigInteger, nullable=False, default=0)
 
     order = relationship("Order", back_populates="items")
     product = relationship("Product", back_populates="order_items")
+    variation = relationship("ProductVariation", back_populates="order_items")
+
+    @property
+    def display_name(self) -> str:
+        if self.variation_title:
+            return f"{self.product_title} ({self.variation_title})"
+        return self.product_title
 
     def __repr__(self):
-        return f"<OrderItem(product={self.product_title}, qty={self.quantity}, total={self.total_price_irr})>"
+        return f"<OrderItem(product={self.display_name}, qty={self.quantity}, total={self.total_price_irr})>"

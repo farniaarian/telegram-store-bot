@@ -207,8 +207,24 @@ async def update_all_product_prices(session: AsyncSession, new_rate: Optional[fl
                 prod.current_price_irr = computed
                 updated_count += 1
 
+    # Fetch variations with USD base price
+    from app.models.product import ProductVariation
+    var_result = await session.execute(select(ProductVariation).where(ProductVariation.base_price_usd.isnot(None)))
+    variations = var_result.scalars().all()
+    for var in variations:
+        if var.base_price_usd and var.base_price_usd > 0:
+            computed = compute_toman_price(
+                usd_price=var.base_price_usd,
+                dollar_rate=usd_rate,
+                margin_percent=margin_percent,
+                fixed_fee=fixed_fee
+            )
+            if var.current_price_irr != computed:
+                var.current_price_irr = computed
+                updated_count += 1
+
     await session.commit()
-    logger.info(f"Updated prices for {updated_count} products using USD rate {usd_rate:,.0f} Toman.")
+    logger.info(f"Updated prices for {updated_count} products/variations using USD rate {usd_rate:,.0f} Toman.")
 
     # Push updated prices to WooCommerce if enabled
     try:

@@ -121,10 +121,19 @@ def get_products_keyboard(
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 def get_product_detail_keyboard(product: Product, in_cart_qty: int = 0) -> InlineKeyboardMarkup:
-    """Keyboard on single product view with Add/Remove from cart buttons"""
+    """Keyboard on single product view with Add/Remove or Variation Selection buttons"""
     buttons = []
 
-    if product.stock_quantity > 0:
+    if product.is_variable:
+        if product.is_in_stock:
+            buttons.append([
+                InlineKeyboardButton(text="⚙️ انتخاب مشخصات و تنوع کالا", callback_data=f"prod_vars:{product.id}")
+            ])
+        else:
+            buttons.append([
+                InlineKeyboardButton(text="❌ کالا ناموجود است", callback_data="noop")
+            ])
+    elif product.stock_quantity > 0:
         if in_cart_qty == 0:
             buttons.append([
                 InlineKeyboardButton(text="➕ افزودن به سبد خرید", callback_data=f"cart_add:{product.id}")
@@ -151,14 +160,14 @@ def get_cart_keyboard(cart_items: list) -> InlineKeyboardMarkup:
     """Interactive cart controls"""
     buttons = []
     for item in cart_items:
-        p_id = item["product_id"]
+        cart_key = item.get("cart_key", str(item["product_id"]))
         title = item["title"]
         qty = item["quantity"]
         buttons.append([
-            InlineKeyboardButton(text=f"❌ حذف {title[:15]}", callback_data=f"cart_del:{p_id}"),
-            InlineKeyboardButton(text="➖", callback_data=f"cart_sub:{p_id}"),
+            InlineKeyboardButton(text=f"❌ حذف {title[:15]}", callback_data=f"cart_del:{cart_key}"),
+            InlineKeyboardButton(text="➖", callback_data=f"cart_sub:{cart_key}"),
             InlineKeyboardButton(text=f"{qty} عدد", callback_data="noop"),
-            InlineKeyboardButton(text="➕", callback_data=f"cart_add:{p_id}"),
+            InlineKeyboardButton(text="➕", callback_data=f"cart_add:{cart_key}"),
         ])
 
     if cart_items:

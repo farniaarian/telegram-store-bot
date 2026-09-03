@@ -339,15 +339,28 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
 
         usd_rate, _, _ = await get_pricing_config(session)
         eur_rate = await get_eur_rate(session)
-        _, price_str = convert_product_price(product, currency, usd_rate, eur_rate)
-
-        stock_status = (
-            f"✅ <b>موجود در انبار</b> ({product.stock_quantity} عدد)"
-            if product.stock_quantity > 0
-            else "❌ <b>اتمام موجودی (ناموجود)</b>"
-        )
-
-        alt_price = f" ({product.current_price_irr:,.0f} تومان)" if currency != "IRT" else (f"\n💵 مبنا: ${product.base_price_usd:,.2f}" if product.base_price_usd else "")
+        if product.is_variable:
+            min_p = product.min_price_irr
+            max_p = product.max_price_irr
+            if min_p == max_p or max_p == 0:
+                price_str = f"{min_p:,.0f} تومان"
+            else:
+                price_str = f"از {min_p:,.0f} تا {max_p:,.0f} تومان"
+            total_stk = product.total_stock
+            stock_status = (
+                f"✅ <b>موجود در انبار</b> ({total_stk} عدد در {len(product.variations)} تنوع/وزن)"
+                if total_stk > 0
+                else "❌ <b>اتمام موجودی</b>"
+            )
+            alt_price = ""
+        else:
+            _, price_str = convert_product_price(product, currency, usd_rate, eur_rate)
+            stock_status = (
+                f"✅ <b>موجود در انبار</b> ({product.stock_quantity} عدد)"
+                if product.stock_quantity > 0
+                else "❌ <b>اتمام موجودی (ناموجود)</b>"
+            )
+            alt_price = f" ({product.current_price_irr:,.0f} تومان)" if currency != "IRT" else (f"\n💵 مبنا: ${product.base_price_usd:,.2f}" if product.base_price_usd else "")
         brand_info = f"\n🏷 <b>برند:</b> {product.brand}" if product.brand else ""
         tags_info = f"\n#️⃣ <b>برچسب‌ها:</b> {product.tags}" if product.tags else ""
         desc_info = f"\n\n📝 <b>توضیحات:</b>\n{product.description}" if product.description else ""
