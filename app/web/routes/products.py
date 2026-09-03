@@ -1,7 +1,7 @@
 import os
 import uuid
 import aiofiles
-from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, status
+from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, HTTPException, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
@@ -13,7 +13,7 @@ from typing import Optional
 
 from app.config import settings
 from app.database import get_db
-from app.models.product import Product, Category
+from app.models.product import Product, Category, ProductVariation
 from app.web.auth import require_admin
 from app.services.currency import get_pricing_config, compute_toman_price
 
@@ -29,7 +29,9 @@ async def products_list(
     db: AsyncSession = Depends(get_db)
 ):
     prods_res = await db.execute(
-        select(Product).options(selectinload(Product.category)).order_by(desc(Product.id))
+        select(Product)
+        .options(selectinload(Product.category), selectinload(Product.variations))
+        .order_by(desc(Product.id))
     )
     products = prods_res.scalars().all()
 
@@ -52,6 +54,7 @@ async def add_product(
     brand: Optional[str] = Form(None),
     tags: Optional[str] = Form(None),
     category_id: Optional[int] = Form(None),
+    product_type: str = Form("simple"),
     base_price_usd: Optional[float] = Form(None),
     fixed_price_irr: Optional[int] = Form(None),
     stock_quantity: int = Form(10),
@@ -91,6 +94,7 @@ async def add_product(
         brand=brand.strip() if brand and brand.strip() else None,
         tags=tags.strip() if tags and tags.strip() else None,
         category_id=category_id if category_id and category_id > 0 else None,
+        product_type=product_type,
         base_price_usd=base_price_usd if base_price_usd and base_price_usd > 0 else None,
         fixed_price_irr=fixed_price_irr if fixed_price_irr and fixed_price_irr > 0 else None,
         current_price_irr=current_price,
@@ -111,6 +115,77 @@ async def add_product(
             await push_product_to_wc(db, new_prod)
     except Exception:
         pass
+
+    return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
+
+@router.post("/products/{product_id}/variations/add")
+async def add_product_variation(
+    product_id: int,
+    title: str = Form(...),
+    base_price_usd: Optional[float] = Form(None),
+    fixed_price_irr: Optional[int] = Form(None),
+    stock_quantity: int = Form(10),
+    admin: str = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    prod = await db.get(Product, product_id)
+    if not prod:
+        raise HTTPException(status_code=404, detail="محصول یافت نشد")
+
+    prod.product_type = "variable"
+
+    usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
+    if fixed_price_irr and fixed_price_irr > 0:
+        price = fixed_price_irr
+    elif base_price_usd and base_price_usd > 0:
+        price = compute_toman_price(base_price_usd, usd_rate, margin_percent, fixed_fee)
+    else:
+        price = prod.current_price_irr
+
+    var = ProductVariation(
+        product_id=prod.id,
+        title=title.strip(),
+        base_price_usd=base_price_usd,
+        fixed_price_irr=fixed_price_irr,
+        current_price_irr=price,
+        stock_quantity=max(0, stock_quantity),
+        is_active=True
+    )
+    db.add(var)
+    await db.commit()
+
+    # Bi-directional sync to WooCommerce
+    try:
+        from app.services.woocommerce import get_wc_config, push_product_to_wc
+        wc_conf = await get_wc_config(db)
+        if wc_conf.get("enabled"):
+            await push_product_to_wc(db, prod)
+    except Exception:
+        pass
+
+    return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
+
+@router.post("/variations/{variation_id}/delete")
+async def delete_variation(
+    variation_id: int,
+    admin: str = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    var = await db.get(ProductVariation, variation_id)
+    if var:
+        prod = await db.get(Product, var.product_id)
+        await db.delete(var)
+        await db.commit()
+
+        # Bi-directional sync to WooCommerce
+        if prod:
+            try:
+                from app.services.woocommerce import get_wc_config, push_product_to_wc
+                wc_conf = await get_wc_config(db)
+                if wc_conf.get("enabled"):
+                    await push_product_to_wc(db, prod)
+            except Exception:
+                pass
 
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 

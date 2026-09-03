@@ -32,7 +32,7 @@
         <tr>
           <th>تصویر</th>
           <th>عنوان کالا</th>
-          <th>دسته‌بندی</th>
+          <th>نوع و دسته</th>
           <th>قیمت پایه دلاری</th>
           <th>قیمت محاسبه‌شده روز</th>
           <th>موجودی انبار</th>
@@ -54,6 +54,9 @@
           <td>
             <strong>{{ p.title }}</strong>
             <div style="display: flex; gap: 0.35rem; align-items: center; margin-top: 0.2rem; flex-wrap: wrap;">
+              {% if p.is_variable %}
+                <span class="badge badge-primary" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">⚙️ متغیر ({{ p.variations|length }} مدل)</span>
+              {% endif %}
               {% if p.brand %}
                 <span class="badge badge-secondary" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">🏷 {{ p.brand }}</span>
               {% endif %}
@@ -69,17 +72,29 @@
             <span class="badge badge-primary">{{ p.category.name if p.category else 'عمومی' }}</span>
           </td>
           <td>
-            {% if p.base_price_usd %}
+            {% if p.is_variable %}
+              <span style="color: #38bdf8; font-size: 0.85rem;">مستقل در تنوع‌ها</span>
+            {% elif p.base_price_usd %}
               <strong style="color: #38bdf8;">${{ "{:,.2f}".format(p.base_price_usd) }}</strong>
             {% else %}
               <span style="color: var(--text-dim);">ثابت تومانی</span>
             {% endif %}
           </td>
           <td>
-            <strong style="color: #4ade80;">{{ "{:,.0f}".format(p.current_price_irr) }} تومان</strong>
+            {% if p.is_variable %}
+              {% if p.min_price_irr == p.max_price_irr %}
+                <strong style="color: #4ade80;">{{ "{:,.0f}".format(p.min_price_irr) }} تومان</strong>
+              {% else %}
+                <strong style="color: #4ade80; font-size: 0.85rem;">{{ "{:,.0f}".format(p.min_price_irr) }} تا {{ "{:,.0f}".format(p.max_price_irr) }} تومان</strong>
+              {% endif %}
+            {% else %}
+              <strong style="color: #4ade80;">{{ "{:,.0f}".format(p.current_price_irr) }} تومان</strong>
+            {% endif %}
           </td>
           <td>
-            {% if p.stock_quantity == 0 %}
+            {% if p.is_variable %}
+              <span class="badge badge-success">{{ p.total_stock }} عدد (مجموع)</span>
+            {% elif p.stock_quantity == 0 %}
               <span class="badge badge-danger">ناموجود (۰)</span>
             {% elif p.stock_quantity <= p.low_stock_threshold %}
               <span class="badge badge-warning">⚠️ {{ p.stock_quantity }} عدد (رو به اتمام)</span>
@@ -96,7 +111,10 @@
             {% endif %}
           </td>
           <td>
-            <div style="display: flex; gap: 0.35rem;">
+            <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openVariationModal({{ p.id }}, '{{ p.title|replace("'", "\\'") }}', {{ p.variations_dict|tojson }})">
+                <span>⚙️ تنوع‌ها</span>
+              </button>
               <form method="POST" action="/admin/products/{{ p.id }}/toggle" style="display: inline;">
                 <button type="submit" class="btn btn-secondary btn-sm">{% if p.is_active %}غیرفعال{% else %}فعال{% endif %}</button>
               </form>
@@ -128,7 +146,7 @@
     <form method="POST" action="/admin/categories/add">
       <div class="form-group">
         <label class="form-label">نام دسته‌بندی</label>
-        <input type="text" name="name" class="form-control" placeholder="مثال: ساعت هوشمند" required>
+        <input type="text" name="name" class="form-control" placeholder="مثال: غذای خشک سگ" required>
       </div>
       <div class="form-group">
         <label class="form-label">توضیحات مختصر</label>
@@ -149,37 +167,45 @@
     <form method="POST" action="/admin/products/add" enctype="multipart/form-data">
       <div class="form-group">
         <label class="form-label">نام محصول</label>
-        <input type="text" name="title" class="form-control" placeholder="مثال: پاوربانک 20000 شیائومی" required>
+        <input type="text" name="title" class="form-control" placeholder="مثال: غذای سگ رفلکس پلاس" required>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">نوع محصول</label>
+          <select name="product_type" class="form-control">
+            <option value="simple">ساده (تک مدل و قیمت واحد)</option>
+            <option value="variable">متغیر (دارای وزن، طعم، رنگ یا سایزهای مختلف)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">دسته‌بندی</label>
+          <select name="category_id" class="form-control">
+            <option value="">بدون دسته‌بندی</option>
+            {% for cat in categories %}
+              <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <div class="form-group">
           <label class="form-label">برند کالا</label>
-          <input type="text" name="brand" class="form-control" placeholder="مثال: شیائومی / اپل / سامسونگ">
+          <input type="text" name="brand" class="form-control" placeholder="مثال: Reflex / Royal Canin">
         </div>
         <div class="form-group">
           <label class="form-label">برچسب‌ها (با ویرگول جدا کنید)</label>
-          <input type="text" name="tags" class="form-control" placeholder="مثال: پرفروش, فست‌شارژ, اورجینال">
+          <input type="text" name="tags" class="form-control" placeholder="مثال: پرفروش, پریمیوم, توله‌سگ">
         </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">دسته‌بندی</label>
-        <select name="category_id" class="form-control">
-          <option value="">بدون دسته‌بندی</option>
-          {% for cat in categories %}
-            <option value="{{ cat.id }}">{{ cat.name }}</option>
-          {% endfor %}
-        </select>
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <div class="form-group">
           <label class="form-label">قیمت پایه دلاری ($)</label>
           <input type="number" step="0.01" name="base_price_usd" class="form-control" placeholder="مثال: 22.5">
-          <small style="font-size: 0.72rem; color: var(--text-dim);">با فرمول روزانه آپدیت می‌شود</small>
+          <small style="font-size: 0.72rem; color: var(--text-dim);">برای کالای متغیر می‌توانید برای هر تنوع جدا وارد کنید</small>
         </div>
         <div class="form-group">
           <label class="form-label">یا قیمت ثابت (تومان)</label>
           <input type="number" name="fixed_price_irr" class="form-control" placeholder="مثال: 1500000">
-          <small style="font-size: 0.72rem; color: var(--text-dim);">در صورت ثبت، قیمت ثابت می‌ماند</small>
         </div>
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
@@ -198,10 +224,84 @@
       </div>
       <div class="form-group">
         <label class="form-label">توضیحات کامل محصول</label>
-        <textarea name="description" class="form-control" rows="3" placeholder="توضیحات و ویژگی‌های فنی محصول..."></textarea>
+        <textarea name="description" class="form-control" rows="3" placeholder="توضیحات و ویژگی‌های محصول..."></textarea>
       </div>
       <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ذخیره و انتشار کالا</button>
     </form>
   </div>
 </div>
+
+<!-- Manage Variations Modal -->
+<div id="variation-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 650px;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem;" id="var-modal-title">مدیریت تنوع‌ها و ویژگی‌های کالا</h3>
+      <button class="modal-close" onclick="closeModal('variation-modal')">&times;</button>
+    </div>
+
+    <!-- Existing variations list -->
+    <div style="margin-bottom: 1.5rem;">
+      <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem; color: #a5b4fc;">تنوع‌های ثبت‌شده فعلی:</h4>
+      <div id="var-list-container" style="max-height: 200px; overflow-y: auto;">
+        <!-- Filled by JS -->
+      </div>
+    </div>
+
+    <!-- Add variation form -->
+    <div style="background: rgba(255,255,255,0.03); padding: 1rem; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.15);">
+      <h4 style="font-size: 0.95rem; margin-bottom: 0.75rem; color: #4ade80;">➕ افزودن تنوع جدید (وزن، طعم، سایز و ...)</h4>
+      <form id="add-var-form" method="POST" action="">
+        <div class="form-group">
+          <label class="form-label">عنوان مشخصه / تنوع</label>
+          <input type="text" name="title" class="form-control" placeholder="مثال: ۲ کیلوگرم یا طعم سالمون - ۱۰ کیلو" required>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label">قیمت دلاری ($)</label>
+            <input type="number" step="0.01" name="base_price_usd" class="form-control" placeholder="مثال: 15.0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">یا قیمت تومان</label>
+            <input type="number" name="fixed_price_irr" class="form-control" placeholder="اختیاری">
+          </div>
+          <div class="form-group">
+            <label class="form-label">موجودی انبار</label>
+            <input type="number" name="stock_quantity" class="form-control" value="10" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm" style="width: 100%; margin-top: 0.5rem;">افزودن تنوع به این محصول</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function openVariationModal(prodId, prodTitle, variations) {
+  document.getElementById('var-modal-title').textContent = 'مدیریت تنوع‌های «' + prodTitle + '»';
+  document.getElementById('add-var-form').action = '/admin/products/' + prodId + '/variations/add';
+
+  var container = document.getElementById('var-list-container');
+  container.innerHTML = '';
+
+  if (!variations || variations.length === 0) {
+    container.innerHTML = '<div style="color: var(--text-dim); font-size: 0.85rem; padding: 0.5rem;">هنوز تنوعی برای این محصول ثبت نشده است. از فرم زیر می‌توانید تنوع جدید اضافه فرمایید.</div>';
+  } else {
+    var html = '<table style="width: 100%; font-size: 0.85rem;">';
+    html += '<thead><tr><th>عنوان</th><th>قیمت دلاری</th><th>قیمت تومانی</th><th>موجودی</th><th>عملیات</th></tr></thead><tbody>';
+    variations.forEach(function(v) {
+      html += '<tr>';
+      html += '<td><strong>' + v.title + '</strong></td>';
+      html += '<td>' + (v.base_price_usd ? '$' + v.base_price_usd : '-') + '</td>';
+      html += '<td style="color: #4ade80;">' + Number(v.current_price_irr).toLocaleString('fa-IR') + ' ت</td>';
+      html += '<td>' + v.stock_quantity + ' عدد</td>';
+      html += '<td><form method="POST" action="/admin/variations/' + v.id + '/delete" onsubmit="return confirm(\'حذف این تنوع؟\')" style="display:inline;"><button type="submit" class="btn btn-danger btn-sm" style="padding: 0.15rem 0.4rem; font-size: 0.72rem;">حذف</button></form></td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  }
+
+  openModal('variation-modal');
+}
+</script>
 {% endblock %}

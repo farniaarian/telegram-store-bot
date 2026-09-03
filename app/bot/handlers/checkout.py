@@ -37,7 +37,7 @@ async def cb_start_checkout(query: CallbackQuery, state: FSMContext):
 
     # Validate stock
     async with get_session_context() as session:
-        cart_tuples = [(it["product_id"], it["quantity"]) for it in items]
+        cart_tuples = [(it["product_id"], it["quantity"], it.get("variation_id")) for it in items]
         is_valid, err_msg = await check_cart_stock(session, cart_tuples)
         if not is_valid:
             await query.answer(err_msg, show_alert=True)
@@ -434,6 +434,8 @@ async def process_receipt_upload(message: Message, state: FSMContext):
             order_item = OrderItem(
                 order_id=order.id,
                 product_id=it["product_id"],
+                variation_id=it.get("variation_id"),
+                variation_title=it.get("variation_title"),
                 product_title=it["title"],
                 quantity=it["quantity"],
                 unit_price_irr=it["unit_price"],

@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.models.setting import AppSetting
-from app.models.product import Product, Category
+from app.models.product import Product, Category, ProductVariation
 from app.models.order import Order
 from app.services.currency import get_pricing_config, compute_toman_price, fetch_live_usd_rate
 
@@ -296,6 +296,67 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                     prod.wc_sync_at = datetime.utcnow()
                     updated_count += 1
 
+                # Check for variable product type
+                is_variable = (p_data.get("type") == "variable")
+                if is_variable:
+                    prod.product_type = "variable"
+                    await session.flush()
+                    try:
+                        var_resp = await client.get(f"/products/{wc_id}/variations", params={"per_page": 100})
+                        if var_resp.status_code == 200:
+                            for v_data in var_resp.json():
+                                var_id = v_data.get("id")
+                                var_attrs = v_data.get("attributes", [])
+                                var_title_parts = [f"{a.get('option', '')}" for a in var_attrs if a.get('option')]
+                                var_title = " - ".join(var_title_parts) or f"تنوع #{var_id}"
+
+                                var_usd = None
+                                for m in v_data.get("meta_data", []):
+                                    if m.get("key") in [meta_key, "_usd_price", "base_price_usd", "usd_price"]:
+                                        try:
+                                            val = float(str(m.get("value")).replace(",", "").strip())
+                                            if val > 0:
+                                                var_usd = val
+                                                break
+                                        except (ValueError, TypeError):
+                                            pass
+                                if var_usd is None:
+                                    v_reg_str = v_data.get("regular_price") or v_data.get("price") or ""
+                                    try:
+                                        v_reg_num = float(str(v_reg_str).strip())
+                                        var_usd = v_reg_num if (0 < v_reg_num <= 500) else (round(v_reg_num / rate, 2) if (v_reg_num > 0 and rate > 0) else 10.0)
+                                    except (ValueError, TypeError):
+                                        var_usd = 10.0
+
+                                var_price = compute_toman_price(var_usd, rate, margin, fee)
+                                var_stock = v_data.get("stock_quantity") or (15 if v_data.get("stock_status") == "instock" else 0)
+
+                                existing_var_res = await session.execute(
+                                    select(ProductVariation).where(ProductVariation.wc_variation_id == var_id)
+                                )
+                                var_obj = existing_var_res.scalar_one_or_none()
+                                if not var_obj:
+                                    var_obj = ProductVariation(
+                                        product_id=prod.id,
+                                        wc_variation_id=var_id,
+                                        title=var_title,
+                                        sku=v_data.get("sku") or "",
+                                        base_price_usd=var_usd,
+                                        current_price_irr=var_price,
+                                        stock_quantity=max(0, var_stock),
+                                        is_active=(v_data.get("stock_status") != "outofstock")
+                                    )
+                                    session.add(var_obj)
+                                else:
+                                    var_obj.product_id = prod.id
+                                    var_obj.title = var_title
+                                    var_obj.base_price_usd = var_usd
+                                    var_obj.current_price_irr = var_price
+                                    var_obj.stock_quantity = max(0, var_stock)
+                                    var_obj.is_active = (v_data.get("stock_status") != "outofstock")
+                    except Exception as err:
+                        logger.warning(f"Could not fetch variations for WC product #{wc_id}: {err}")
+
             await session.commit()
 
             # Push calculated prices back to WooCommerce if configured
@@ -355,6 +416,32 @@ async def push_prices_to_wc(session: AsyncSession) -> int:
                 else:
                     logger.warning(f"Batch price update returned status {resp.status_code}: {resp.text}")
 
+            # Also batch update variations
+            var_res = await session.execute(
+                select(ProductVariation).join(ProductVariation.product).where(
+                    ProductVariation.wc_variation_id.isnot(None),
+                    Product.wc_product_id.isnot(None),
+                    ProductVariation.current_price_irr > 0
+                )
+            )
+            variations = var_res.scalars().all()
+            vars_by_parent = {}
+            for v in variations:
+                parent_wc_id = v.product.wc_product_id
+                vars_by_parent.setdefault(parent_wc_id, []).append(v)
+
+            for parent_wc_id, v_list in vars_by_parent.items():
+                v_batch = {
+                    "update": [
+                        {"id": v.wc_variation_id, "regular_price": str(v.current_price_irr)}
+                        for v in v_list
+                    ]
+                }
+                v_resp = await client.post(f"/products/{parent_wc_id}/variations/batch", json=v_batch)
+                if v_resp.status_code in [200, 201]:
+                    v_data = v_resp.json()
+                    updated_count += len(v_data.get("update", []))
+
         return updated_count
     except Exception as e:
         logger.error(f"Failed to push prices to WooCommerce: {e}")
@@ -412,30 +499,86 @@ async def push_product_to_wc(session: AsyncSession, product: Product) -> Optiona
             }
         ]
 
+    variations = []
+    if product.is_variable:
+        payload["type"] = "variable"
+        var_res = await session.execute(
+            select(ProductVariation).where(ProductVariation.product_id == product.id)
+        )
+        variations = var_res.scalars().all()
+        if variations:
+            var_options = [v.title for v in variations if v.is_active]
+            if var_options:
+                payload.setdefault("attributes", []).append({
+                    "name": "مشخصات",
+                    "visible": True,
+                    "variation": True,
+                    "options": var_options
+                })
+
     try:
         async with get_wc_client(conf) as client:
-            if product.wc_product_id:
-                resp = await client.put(f"/products/{product.wc_product_id}", json=payload)
+            wc_id = product.wc_product_id
+            if wc_id:
+                resp = await client.put(f"/products/{wc_id}", json=payload)
                 if resp.status_code == 200:
                     product.wc_sync_at = datetime.utcnow()
                     await session.commit()
-                    logger.info(f"Updated product #{product.id} on WooCommerce (WC ID: {product.wc_product_id})")
-                    return product.wc_product_id
+                    logger.info(f"Updated product #{product.id} on WooCommerce (WC ID: {wc_id})")
                 elif resp.status_code == 404:
+                    wc_id = None
                     product.wc_product_id = None
 
-            resp = await client.post("/products", json=payload)
-            if resp.status_code in [200, 201]:
-                data = resp.json()
-                new_id = data.get("id")
-                product.wc_product_id = new_id
-                product.wc_sync_at = datetime.utcnow()
-                await session.commit()
-                logger.info(f"Created product #{product.id} on WooCommerce with WC ID #{new_id}")
-                return new_id
-            else:
-                logger.warning(f"Failed to push product to WooCommerce: {resp.status_code} - {resp.text}")
-                return None
+            if not wc_id:
+                resp = await client.post("/products", json=payload)
+                if resp.status_code in [200, 201]:
+                    data = resp.json()
+                    wc_id = data.get("id")
+                    product.wc_product_id = wc_id
+                    product.wc_sync_at = datetime.utcnow()
+                    await session.commit()
+                    logger.info(f"Created product #{product.id} on WooCommerce with WC ID #{wc_id}")
+                else:
+                    logger.warning(f"Failed to push product to WooCommerce: {resp.status_code} - {resp.text}")
+                    return None
+
+            # If variable, batch push child variations to WooCommerce
+            if product.is_variable and variations and wc_id:
+                var_create = []
+                var_update = []
+                for v in variations:
+                    var_item = {
+                        "regular_price": str(v.current_price_irr),
+                        "manage_stock": True,
+                        "stock_quantity": max(0, v.stock_quantity),
+                        "attributes": [{"name": "مشخصات", "option": v.title}],
+                        "meta_data": [{"key": usd_meta_key, "value": str(v.base_price_usd or 0.0)}]
+                    }
+                    if v.wc_variation_id:
+                        var_update.append({"id": v.wc_variation_id, **var_item})
+                    else:
+                        var_create.append(var_item)
+
+                batch_data = {}
+                if var_create:
+                    batch_data["create"] = var_create
+                if var_update:
+                    batch_data["update"] = var_update
+
+                if batch_data:
+                    v_res = await client.post(f"/products/{wc_id}/variations/batch", json=batch_data)
+                    if v_res.status_code in [200, 201]:
+                        created_vars = v_res.json().get("create", [])
+                        for cv in created_vars:
+                            c_opt = cv.get("attributes", [{}])[0].get("option")
+                            for pv in variations:
+                                if not pv.wc_variation_id and pv.title == c_opt:
+                                    pv.wc_variation_id = cv.get("id")
+                                    break
+                        await session.commit()
+                        logger.info(f"Pushed {len(variations)} variations to WC product #{wc_id}")
+
+            return wc_id
     except Exception as e:
         logger.error(f"Error pushing product #{product.id} to WooCommerce: {e}")
         return None
@@ -515,14 +658,17 @@ async def push_order_to_wc(session: AsyncSession, order_id: int) -> Optional[int
     line_items = []
     for it in order.items:
         if it.product and it.product.wc_product_id:
-            line_items.append({
+            item_data = {
                 "product_id": it.product.wc_product_id,
                 "quantity": it.quantity,
                 "total": str(it.total_price_irr)
-            })
+            }
+            if it.variation_id and it.variation and it.variation.wc_variation_id:
+                item_data["variation_id"] = it.variation.wc_variation_id
+            line_items.append(item_data)
         else:
             line_items.append({
-                "name": it.product_title,
+                "name": it.display_name,
                 "quantity": it.quantity,
                 "total": str(it.total_price_irr)
             })

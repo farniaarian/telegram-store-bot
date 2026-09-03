@@ -17,16 +17,51 @@ class Category(Base):
     def __repr__(self):
         return f"<Category(id={self.id}, name={self.name})>"
 
+class ProductVariation(Base):
+    __tablename__ = "product_variations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    wc_variation_id = Column(Integer, nullable=True, unique=True, index=True)
+
+    title = Column(String(128), nullable=False) # e.g. "۲ کیلوگرم" or "طعم مرغ - ۵ کیلو"
+    sku = Column(String(64), nullable=True, index=True)
+    attributes_json = Column(Text, nullable=True) # JSON dict e.g. {"وزن": "۲ کیلوگرم"}
+
+    base_price_usd = Column(Float, nullable=True)
+    fixed_price_irr = Column(BigInteger, nullable=True)
+    current_price_irr = Column(BigInteger, nullable=False, default=0)
+
+    stock_quantity = Column(Integer, default=0, nullable=False)
+    is_active = Column(Boolean, default=True)
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    product = relationship("Product", back_populates="variations")
+    order_items = relationship("OrderItem", back_populates="variation")
+
+    @property
+    def is_in_stock(self) -> bool:
+        return self.stock_quantity > 0
+
+    def __repr__(self):
+        return f"<ProductVariation(id={self.id}, title={self.title}, price={self.current_price_irr}, stock={self.stock_quantity})>"
+
 class Product(Base):
     __tablename__ = "products"
 
     id = Column(Integer, primary_key=True, index=True)
     category_id = Column(Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
     title = Column(String(255), nullable=False)
-    brand = Column(String(128), nullable=True, index=True) # e.g. سامسونگ، شیائومی، اپل
-    tags = Column(String(255), nullable=True, index=True)   # e.g. گیمینگ, پرفروش, ویژه
+    brand = Column(String(128), nullable=True, index=True)
+    tags = Column(String(255), nullable=True, index=True)
     description = Column(Text, nullable=True)
-    
+
+    # Product Type: "simple" or "variable"
+    product_type = Column(String(32), default="simple", nullable=False)
+    attributes_definition = Column(Text, nullable=True) # JSON e.g. [{"name": "وزن", "options": ["۲ کیلو", "۱۰ کیلو"]}]
+
     # Pricing fields
     base_price_usd = Column(Float, nullable=True)     # E.g. 19.99 USD
     fixed_price_irr = Column(BigInteger, nullable=True) # Manual Toman price override
@@ -49,14 +84,60 @@ class Product(Base):
 
     category = relationship("Category", back_populates="products")
     order_items = relationship("OrderItem", back_populates="product")
+    variations = relationship("ProductVariation", back_populates="product", cascade="all, delete-orphan", lazy="selectin")
+
+    @property
+    def is_variable(self) -> bool:
+        return self.product_type == "variable"
+
+    @property
+    def min_price_irr(self) -> int:
+        if self.is_variable and self.variations:
+            active_vars = [v for v in self.variations if v.is_active and v.current_price_irr > 0]
+            if active_vars:
+                return min(v.current_price_irr for v in active_vars)
+        return self.current_price_irr
+
+    @property
+    def max_price_irr(self) -> int:
+        if self.is_variable and self.variations:
+            active_vars = [v for v in self.variations if v.is_active and v.current_price_irr > 0]
+            if active_vars:
+                return max(v.current_price_irr for v in active_vars)
+        return self.current_price_irr
+
+    @property
+    def total_stock(self) -> int:
+        if self.is_variable and self.variations:
+            return sum(v.stock_quantity for v in self.variations if v.is_active)
+        return self.stock_quantity
+
+    @property
+    def variations_dict(self) -> list:
+        if not self.variations:
+            return []
+        return [
+            {
+                "id": v.id,
+                "title": v.title,
+                "base_price_usd": v.base_price_usd,
+                "current_price_irr": v.current_price_irr,
+                "stock_quantity": v.stock_quantity,
+                "is_active": v.is_active
+            }
+            for v in self.variations
+        ]
 
     @property
     def is_in_stock(self) -> bool:
+        if self.is_variable and self.variations:
+            return self.total_stock > 0
         return self.stock_quantity > 0
 
     @property
     def is_low_stock(self) -> bool:
-        return 0 < self.stock_quantity <= self.low_stock_threshold
+        stock = self.total_stock if self.is_variable else self.stock_quantity
+        return 0 < stock <= self.low_stock_threshold
 
     def __repr__(self):
-        return f"<Product(id={self.id}, title={self.title}, price={self.current_price_irr} Toman, stock={self.stock_quantity})>"
+        return f"<Product(id={self.id}, title={self.title}, type={self.product_type}, price={self.current_price_irr} Toman, stock={self.total_stock})>"
