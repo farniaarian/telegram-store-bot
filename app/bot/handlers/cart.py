@@ -7,6 +7,8 @@ from sqlalchemy.future import select
 
 from app.database import get_session_context
 from app.models.product import Product
+from app.models.user import User
+from app.services.currency import get_pricing_config, get_eur_rate
 from app.bot.keyboards.inline import get_cart_keyboard
 
 logger = logging.getLogger("store_bot.cart")
@@ -38,6 +40,16 @@ async def get_cart_details(cart_data: Dict[str, int]) -> Tuple[List[dict], int]:
                 })
     return items, total_amount
 
+async def get_user_currency_context(user_id: int) -> Tuple[str, float, float]:
+    """Fetch user's preferred currency, usd_rate, and eur_rate"""
+    async with get_session_context() as session:
+        u_res = await session.execute(select(User).where(User.telegram_id == user_id))
+        user = u_res.scalar_one_or_none()
+        currency = user.preferred_currency if user else "IRT"
+        usd_rate, _, _ = await get_pricing_config(session)
+        eur_rate = await get_eur_rate(session)
+        return currency, usd_rate, eur_rate
+
 @router.message(F.text == "🛒 سبد خرید")
 async def show_cart_from_menu(message: Message, state: FSMContext):
     """View cart from bottom reply menu"""
@@ -52,7 +64,8 @@ async def show_cart_from_menu(message: Message, state: FSMContext):
         )
         return
 
-    text = format_cart_message(items, total_amount)
+    currency, usd_rate, eur_rate = await get_user_currency_context(message.from_user.id)
+    text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
     kb = get_cart_keyboard(items)
     await message.answer(text, reply_markup=kb)
 
@@ -70,7 +83,8 @@ async def cb_view_cart(query: CallbackQuery, state: FSMContext):
         await query.answer()
         return
 
-    text = format_cart_message(items, total_amount)
+    currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
+    text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
     kb = get_cart_keyboard(items)
     await query.message.answer(text, reply_markup=kb)
     await query.answer()
@@ -102,7 +116,8 @@ async def cb_cart_add(query: CallbackQuery, state: FSMContext):
     # Refresh cart view if user was viewing cart
     items, total_amount = await get_cart_details(cart)
     if query.message.text and "سبد خرید شما" in query.message.text:
-        text = format_cart_message(items, total_amount)
+        currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
+        text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
         kb = get_cart_keyboard(items)
         await query.message.edit_text(text, reply_markup=kb)
 
@@ -126,7 +141,8 @@ async def cb_cart_sub(query: CallbackQuery, state: FSMContext):
     if not items:
         await query.message.edit_text("🛒 سبد خرید شما خالی شد.")
     else:
-        text = format_cart_message(items, total_amount)
+        currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
+        text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
         kb = get_cart_keyboard(items)
         await query.message.edit_text(text, reply_markup=kb)
 
@@ -144,7 +160,8 @@ async def cb_cart_del(query: CallbackQuery, state: FSMContext):
     if not items:
         await query.message.edit_text("🛒 سبد خرید شما خالی شد.")
     else:
-        text = format_cart_message(items, total_amount)
+        currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
+        text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
         kb = get_cart_keyboard(items)
         await query.message.edit_text(text, reply_markup=kb)
 
@@ -155,15 +172,43 @@ async def cb_cart_clear(query: CallbackQuery, state: FSMContext):
     await query.message.edit_text("🗑 <b>سبد خرید شما کاملاً خالی شد.</b>")
     await query.answer("سبد خرید خالی شد.")
 
-def format_cart_message(items: List[dict], total_amount: int) -> str:
+def format_cart_message(
+    items: List[dict],
+    total_amount: int,
+    currency: str = "IRT",
+    usd_rate: float = 93000.0,
+    eur_rate: float = 100000.0
+) -> str:
     lines = ["🛒 <b>پیش‌فاکتور سبد خرید شما:</b>\n━━━━━━━━━━━━━━━━━━━"]
+    curr = (currency or "IRT").upper()
     for idx, it in enumerate(items, start=1):
+        if curr == "USD":
+            u_pr = it['unit_price'] / (usd_rate or 1.0)
+            t_pr = it['total_price'] / (usd_rate or 1.0)
+            price_sub = f"${u_pr:,.2f}"
+            price_tot = f"${t_pr:,.2f} USD"
+        elif curr == "EUR":
+            u_pr = it['unit_price'] / (eur_rate or 1.0)
+            t_pr = it['total_price'] / (eur_rate or 1.0)
+            price_sub = f"€{u_pr:,.2f}"
+            price_tot = f"€{t_pr:,.2f} EUR"
+        else:
+            price_sub = f"{it['unit_price']:,.0f} ت"
+            price_tot = f"{it['total_price']:,.0f} تومان"
+
         lines.append(
             f"<b>{idx}. {it['title']}</b>\n"
-            f"   تعداد: <b>{it['quantity']} عدد</b> × {it['unit_price']:,.0f} ت\n"
-            f"   جمع: <b>{it['total_price']:,.0f} تومان</b>"
+            f"   تعداد: <b>{it['quantity']} عدد</b> × {price_sub}\n"
+            f"   جمع: <b>{price_tot}</b>"
         )
     lines.append("━━━━━━━━━━━━━━━━━━━")
-    lines.append(f"💰 <b>مبلغ قابل پرداخت:</b> <b>{total_amount:,.0f} تومان</b>")
+    if curr == "USD":
+        val_usd = total_amount / (usd_rate or 1.0)
+        lines.append(f"💰 <b>مبلغ قابل پرداخت:</b> <b>${val_usd:,.2f} USD</b> ({total_amount:,.0f} تومان)")
+    elif curr == "EUR":
+        val_eur = total_amount / (eur_rate or 1.0)
+        lines.append(f"💰 <b>مبلغ قابل پرداخت:</b> <b>€{val_eur:,.2f} EUR</b> ({total_amount:,.0f} تومان)")
+    else:
+        lines.append(f"💰 <b>مبلغ قابل پرداخت:</b> <b>{total_amount:,.0f} تومان</b>")
     lines.append("\nجهت نهایی‌سازی سفارش، روی دکمه «ثبت سفارش و پرداخت» کلیک کنید.")
     return "\n".join(lines)
