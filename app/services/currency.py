@@ -125,6 +125,20 @@ async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[floa
     except Exception as e:
         logger.warning(f"Ramzinex API failed: {e}")
 
+    # 5. Tetherland Public API
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get("https://api.tetherland.com/currencies", headers=headers)
+            if resp.status_code == 200:
+                data = resp.json()
+                tether_price = data.get("data", {}).get("currencies", {}).get("USDT", {}).get("price")
+                if tether_price and float(tether_price) > 10000:
+                    rate = float(tether_price)
+                    logger.info(f"Fetched live USD rate from Tetherland: {rate:,.0f} Toman")
+                    return rate
+    except Exception as e:
+        logger.warning(f"Tetherland API failed: {e}")
+
     logger.warning("Could not fetch live rate from external APIs; using configured database rate.")
     return None
 
@@ -133,18 +147,26 @@ def compute_toman_price(
     dollar_rate: float,
     margin_percent: float = 15.0,
     fixed_fee: float = 0.0,
-    rounding_unit: int = 1000
+    rounding_unit: int = 1000,
+    margin_mode: str = "MARKUP"
 ) -> int:
     """
     Calculate Toman product price based on USD base price and formula.
-    Formula: ((usd_price * dollar_rate) * (1 + margin / 100)) + fixed_fee
+    - MARKUP mode: ((usd_price * dollar_rate) * (1 + margin / 100)) + fixed_fee
+    - MARGIN mode: ((usd_price * dollar_rate) / (1 - margin / 100)) + fixed_fee
     Result rounded to nearest `rounding_unit` (e.g. 1,000 Tomans).
     """
     if not usd_price or usd_price <= 0:
         return 0
 
     base_toman = usd_price * dollar_rate
-    with_margin = base_toman * (1.0 + (margin_percent / 100.0))
+
+    if margin_mode == "MARGIN":
+        safe_margin = min(max(margin_percent, 0.0), 95.0)
+        with_margin = base_toman / (1.0 - (safe_margin / 100.0))
+    else: # MARKUP
+        with_margin = base_toman * (1.0 + (margin_percent / 100.0))
+
     total_raw = with_margin + fixed_fee
 
     if rounding_unit > 0:
@@ -153,6 +175,28 @@ def compute_toman_price(
         rounded = round(total_raw)
 
     return int(max(rounded, 0))
+
+def get_pricing_breakdown(
+    usd_price: float,
+    dollar_rate: float,
+    margin_percent: float = 15.0,
+    fixed_fee: float = 0.0,
+    margin_mode: str = "MARKUP"
+) -> dict:
+    """Provides a detailed transparent breakdown of price calculation"""
+    base_toman = int(usd_price * dollar_rate)
+    final_price = compute_toman_price(usd_price, dollar_rate, margin_percent, fixed_fee, margin_mode=margin_mode)
+    profit_toman = max(final_price - base_toman - int(fixed_fee), 0)
+    return {
+        "usd_price": usd_price,
+        "dollar_rate": dollar_rate,
+        "base_toman": base_toman,
+        "margin_percent": margin_percent,
+        "profit_toman": profit_toman,
+        "fixed_fee": int(fixed_fee),
+        "final_toman": final_price,
+        "margin_mode": margin_mode
+    }
 
 async def get_pricing_config(session: AsyncSession) -> Tuple[float, float, float]:
     """Retrieve active dollar_rate, margin_percent, and fixed_fee"""
@@ -179,9 +223,8 @@ async def get_pricing_config(session: AsyncSession) -> Tuple[float, float, float
 
 async def update_all_product_prices(session: AsyncSession, new_rate: Optional[float] = None) -> int:
     """
-    Recalculate prices for all products that have base_price_usd.
-    If new_rate is provided, saves it in settings.
-    Returns number of updated products.
+    Recalculate prices for all products and variations that have base_price_usd.
+    Respects per-product custom margins and wholesale prices.
     """
     if new_rate is not None and new_rate > 0:
         await set_setting_value(session, "usd_rate", str(new_rate), "Current USD to Toman exchange rate")
@@ -190,41 +233,78 @@ async def update_all_product_prices(session: AsyncSession, new_rate: Optional[fl
     else:
         usd_rate, margin_percent, fixed_fee = await get_pricing_config(session)
 
-    # Fetch products with USD base price
-    result = await session.execute(select(Product).where(Product.base_price_usd.isnot(None)))
+    margin_mode = await get_setting_value(session, "margin_mode", "MARKUP")
+    margin_scope = await get_setting_value(session, "margin_scope", "PER_PRODUCT")
+
+    # Fetch products with USD base price or wholesale USD price
+    result = await session.execute(
+        select(Product).where((Product.base_price_usd.isnot(None)) | (Product.wholesale_price_usd.isnot(None)))
+    )
     products = result.scalars().all()
 
     updated_count = 0
     for prod in products:
+        p_margin = prod.custom_margin_percent if (margin_scope == "PER_PRODUCT" and prod.custom_margin_percent is not None) else margin_percent
+        p_fee = float(prod.custom_fixed_fee) if (margin_scope == "PER_PRODUCT" and prod.custom_fixed_fee is not None) else fixed_fee
+
         if prod.base_price_usd and prod.base_price_usd > 0:
             computed = compute_toman_price(
                 usd_price=prod.base_price_usd,
                 dollar_rate=usd_rate,
-                margin_percent=margin_percent,
-                fixed_fee=fixed_fee
+                margin_percent=p_margin,
+                fixed_fee=p_fee,
+                margin_mode=margin_mode
             )
             if prod.current_price_irr != computed:
                 prod.current_price_irr = computed
                 updated_count += 1
 
-    # Fetch variations with USD base price
+        if prod.wholesale_price_usd and prod.wholesale_price_usd > 0:
+            w_margin = min(p_margin, 5.0)
+            computed_ws = compute_toman_price(
+                usd_price=prod.wholesale_price_usd,
+                dollar_rate=usd_rate,
+                margin_percent=w_margin,
+                fixed_fee=0,
+                margin_mode=margin_mode
+            )
+            prod.wholesale_price_irr = computed_ws
+
+    # Fetch variations with USD base price or wholesale USD price
     from app.models.product import ProductVariation
-    var_result = await session.execute(select(ProductVariation).where(ProductVariation.base_price_usd.isnot(None)))
+    var_result = await session.execute(
+        select(ProductVariation).where((ProductVariation.base_price_usd.isnot(None)) | (ProductVariation.wholesale_price_usd.isnot(None)))
+    )
     variations = var_result.scalars().all()
     for var in variations:
+        v_margin = var.custom_margin_percent if (margin_scope == "PER_PRODUCT" and var.custom_margin_percent is not None) else margin_percent
+        v_fee = float(var.custom_fixed_fee) if (margin_scope == "PER_PRODUCT" and var.custom_fixed_fee is not None) else fixed_fee
+
         if var.base_price_usd and var.base_price_usd > 0:
             computed = compute_toman_price(
                 usd_price=var.base_price_usd,
                 dollar_rate=usd_rate,
-                margin_percent=margin_percent,
-                fixed_fee=fixed_fee
+                margin_percent=v_margin,
+                fixed_fee=v_fee,
+                margin_mode=margin_mode
             )
             if var.current_price_irr != computed:
                 var.current_price_irr = computed
                 updated_count += 1
 
+        if var.wholesale_price_usd and var.wholesale_price_usd > 0:
+            w_margin = min(v_margin, 5.0)
+            computed_ws = compute_toman_price(
+                usd_price=var.wholesale_price_usd,
+                dollar_rate=usd_rate,
+                margin_percent=w_margin,
+                fixed_fee=0,
+                margin_mode=margin_mode
+            )
+            var.wholesale_price_irr = computed_ws
+
     await session.commit()
-    logger.info(f"Updated prices for {updated_count} products/variations using USD rate {usd_rate:,.0f} Toman.")
+    logger.info(f"Updated prices for {updated_count} products/variations using USD rate {usd_rate:,.0f} Toman ({margin_mode} mode).")
 
     # Push updated prices to WooCommerce if enabled
     try:

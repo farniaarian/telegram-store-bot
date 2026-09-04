@@ -32,6 +32,15 @@ class ProductVariation(Base):
     fixed_price_irr = Column(BigInteger, nullable=True)
     current_price_irr = Column(BigInteger, nullable=False, default=0)
 
+    # Custom margin & fee (overrides global if set)
+    custom_margin_percent = Column(Float, nullable=True)
+    custom_fixed_fee = Column(BigInteger, nullable=True)
+
+    # Wholesale pricing
+    wholesale_price_usd = Column(Float, nullable=True)
+    wholesale_price_irr = Column(BigInteger, nullable=True)
+    min_wholesale_quantity = Column(Integer, default=1, nullable=False)
+
     stock_quantity = Column(Integer, default=0, nullable=False)
     is_active = Column(Boolean, default=True)
 
@@ -44,6 +53,12 @@ class ProductVariation(Base):
     @property
     def is_in_stock(self) -> bool:
         return self.stock_quantity > 0
+
+    def get_effective_price(self, is_wholesale: bool = False, quantity: int = 1) -> int:
+        if self.wholesale_price_irr and self.wholesale_price_irr > 0:
+            if is_wholesale or quantity >= (self.min_wholesale_quantity or 1):
+                return self.wholesale_price_irr
+        return self.current_price_irr
 
     def __repr__(self):
         return f"<ProductVariation(id={self.id}, title={self.title}, price={self.current_price_irr}, stock={self.stock_quantity})>"
@@ -66,6 +81,15 @@ class Product(Base):
     base_price_usd = Column(Float, nullable=True)     # E.g. 19.99 USD
     fixed_price_irr = Column(BigInteger, nullable=True) # Manual Toman price override
     current_price_irr = Column(BigInteger, nullable=False, default=0) # Final price in Tomans
+
+    # Custom margin & fee (overrides global if set)
+    custom_margin_percent = Column(Float, nullable=True)
+    custom_fixed_fee = Column(BigInteger, nullable=True)
+
+    # Wholesale pricing
+    wholesale_price_usd = Column(Float, nullable=True)
+    wholesale_price_irr = Column(BigInteger, nullable=True)
+    min_wholesale_quantity = Column(Integer, default=1, nullable=False)
 
     # Inventory fields
     stock_quantity = Column(Integer, default=0, nullable=False)
@@ -121,12 +145,24 @@ class Product(Base):
                 "id": v.id,
                 "title": v.title,
                 "base_price_usd": v.base_price_usd,
+                "fixed_price_irr": v.fixed_price_irr,
                 "current_price_irr": v.current_price_irr,
+                "custom_margin_percent": v.custom_margin_percent,
+                "custom_fixed_fee": v.custom_fixed_fee,
+                "wholesale_price_usd": v.wholesale_price_usd,
+                "wholesale_price_irr": v.wholesale_price_irr,
+                "min_wholesale_quantity": v.min_wholesale_quantity,
                 "stock_quantity": v.stock_quantity,
                 "is_active": v.is_active
             }
             for v in self.variations
         ]
+
+    def get_effective_price(self, is_wholesale: bool = False, quantity: int = 1) -> int:
+        if self.wholesale_price_irr and self.wholesale_price_irr > 0:
+            if is_wholesale or quantity >= (self.min_wholesale_quantity or 1):
+                return self.wholesale_price_irr
+        return self.current_price_irr
 
     @property
     def is_in_stock(self) -> bool:

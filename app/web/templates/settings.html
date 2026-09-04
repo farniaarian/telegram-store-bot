@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}تنظیمات فرمول دلار و سوپرگروه | فروشگاه تلگرام{% endblock %}
+{% block title %}تنظیمات پیشرفته سیستم | فروشگاه تلگرام{% endblock %}
 {% block header_icon %}⚙️{% endblock %}
-{% block header_title %}تنظیمات فرمول قیمت‌گذاری دلاری و سوپرگروه تلگرام{% endblock %}
+{% block header_title %}تنظیمات فرمول قیمت‌گذاری، سوپرگروه، معرف و ادمین‌ها{% endblock %}
 
 {% block header_actions %}
   <button class="btn btn-secondary" onclick="triggerDollarUpdate()">
     <span>🔄</span>
-    <span>استعلام نرخ آنلاین دلار</span>
+    <span>استعلام نرخ آنلاین دلار و آپدیت قیمت‌ها</span>
   </button>
 {% endblock %}
 
@@ -20,20 +20,37 @@
       <span style="font-size: 1.5rem;">💵</span>
       <div>
         <h3 style="font-size: 1.15rem; font-weight: 700;">فرمول و نرخ روز دلار</h3>
-        <p style="font-size: 0.8rem; color: var(--text-dim);">فرمول: (قیمت دلاری × نرخ دلار × سود٪) + کارمزد ثابت</p>
+        <p style="font-size: 0.8rem; color: var(--text-dim);">تنظیم نرخ ارز، شیوه محاسبه سود و پیش‌نمایش شفاف قیمت‌ها</p>
       </div>
     </div>
 
     <form method="POST" action="/admin/settings/pricing">
       <div class="form-group">
-        <label class="form-label">نرخ دستی دلار (تومان)</label>
+        <label class="form-label">نرخ روز دلار (تومان)</label>
         <input type="number" name="usd_rate" class="form-control" value="{{ usd_rate|int }}" required>
-        <small style="font-size: 0.75rem; color: var(--text-dim);">نرخ فعلی ذخیره شده در سیستم</small>
+        <small style="font-size: 0.75rem; color: var(--text-dim);">نرخ فعلی مبنای تبدیل قیمت‌های دلاری به تومان در ربات و سایت</small>
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <div class="form-group">
-          <label class="form-label">درصد سود / مارجین (٪)</label>
+          <label class="form-label">شیوه محاسبه سود</label>
+          <select name="margin_mode" class="form-control">
+            <option value="MARKUP" {% if margin_mode == 'MARKUP' %}selected{% endif %}>افزایش سود بر خرید (Markup)</option>
+            <option value="MARGIN" {% if margin_mode == 'MARGIN' %}selected{% endif %}>حاشیه سود از فروش (Gross Margin)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">محدوده اعمال سود</label>
+          <select name="margin_scope" class="form-control">
+            <option value="PER_PRODUCT" {% if margin_scope == 'PER_PRODUCT' %}selected{% endif %}>اختصاصی هر کالا (با پشتیبان عمومی)</option>
+            <option value="GLOBAL" {% if margin_scope == 'GLOBAL' %}selected{% endif %}>سراسری یکسان برای تمام کالاها</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">درصد سود پیش‌فرض عمومی (٪)</label>
           <input type="number" step="0.5" name="margin_percent" class="form-control" value="{{ margin_percent }}" required>
         </div>
         <div class="form-group">
@@ -43,12 +60,29 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">ساعت آپدیت خودکار روزانه (صبح)</label>
-        <input type="number" name="daily_hour" class="form-control" value="{{ daily_hour }}" min="0" max="23" required>
-        <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً عدد ۹ یعنی هر روز ساعت ۰۹:۳۰ صبح نرخ آنلاین استعلام و قیمت‌ها آپدیت می‌شود.</small>
+        <label class="form-label">لینک اختصاصی وب‌سرویس قیمت دلار (اختیاری)</label>
+        <input type="url" name="custom_usd_api_url" class="form-control" value="{{ custom_usd_api_url }}" placeholder="https://api.myexchange.com/usdt">
+        <small style="font-size: 0.75rem; color: var(--text-dim);">در صورت خالی بودن، به ترتیب از نوبیتکس، والکس، رمزینکس و تترلند استعلام می‌شود.</small>
       </div>
 
-      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ذخیره تنظیمات قیمت‌گذاری</button>
+      <div class="form-group">
+        <label class="form-label">ساعت استعلام خودکار روزانه (صبح)</label>
+        <input type="number" name="daily_hour" class="form-control" value="{{ daily_hour }}" min="0" max="23" required>
+        <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً عدد ۹ یعنی هر روز ساعت ۰۹:۳۰ صبح نرخ استعلام و قیمت‌ها به‌روزرسانی می‌شوند.</small>
+      </div>
+
+      <!-- Transparent Breakdown Preview -->
+      <div style="background: rgba(56, 189, 248, 0.08); border: 1px dashed rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 1rem; margin-top: 1rem;">
+        <div style="font-weight: 700; font-size: 0.85rem; color: #38bdf8; margin-bottom: 0.5rem;">📊 نمونه محاسبه شفاف قیمت (برای کالای ۲۰ دلاری):</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.8rem;">
+          <div>قیمت خرید خام: <strong>{{ "{:,.0f}".format(sample_breakdown.base_toman) }} ت</strong></div>
+          <div>سود پیش‌بینی‌شده: <strong style="color: #4ade80;">{{ "{:,.0f}".format(sample_breakdown.profit_toman) }} ت</strong></div>
+          <div>کارمزد بسته‌بندی: <strong>{{ "{:,.0f}".format(sample_breakdown.fixed_fee) }} ت</strong></div>
+          <div>قیمت نهایی فروش: <strong style="color: #38bdf8; font-size: 0.9rem;">{{ "{:,.0f}".format(sample_breakdown.final_toman) }} تومان</strong></div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1.25rem;">ذخیره تنظیمات و آپدیت قیمت‌ها</button>
     </form>
   </div>
 
@@ -58,7 +92,7 @@
       <span style="font-size: 1.5rem;">📢</span>
       <div>
         <h3 style="font-size: 1.15rem; font-weight: 700;">تنظیمات سوپرگروه و تاپیک‌ها</h3>
-        <p style="font-size: 0.8rem; color: var(--text-dim);">ارسال خودکار فیش‌ها، سفارشات و هشدارهای انبار به تاپیک‌ها</p>
+        <p style="font-size: 0.8rem; color: var(--text-dim);">ارسال خودکار فیش‌ها، سفارشات، اعضای جدید و هشدارهای انبار به تاپیک‌ها</p>
       </div>
     </div>
 
@@ -86,13 +120,17 @@
       <div class="form-group">
         <label class="form-label">شناسه تاپیک ۴: سفارش‌های فعال و ارسال (Active Orders Topic ID)</label>
         <input type="number" name="topic_active_orders_id" class="form-control" value="{{ topic_active_orders_id }}">
-        <small style="font-size: 0.75rem; color: var(--text-dim);">تاپیکی که پرسنل پس از ارسال کالا می‌توانند تیک تحویل را بزنند.</small>
       </div>
 
       <div class="form-group">
         <label class="form-label">شناسه تاپیک ۵: بکاپ‌های پایگاه داده (Database Backups Topic ID)</label>
         <input type="number" name="topic_backups_id" class="form-control" value="{{ topic_backups_id }}">
-        <small style="font-size: 0.75rem; color: var(--text-dim);">تاپیکی که ربات هر شب ساعت ۲۳:۵۸ فایل فشرده بکاپ دیتابیس را به آن ارسال می‌کند.</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">شناسه تاپیک ۶: اعضای جدید و مدیریت کاربران (New Users Topic ID)</label>
+        <input type="number" name="topic_users_id" class="form-control" value="{{ topic_users_id }}">
+        <small style="font-size: 0.75rem; color: var(--text-dim);">به محض عضویت کاربر جدید، گزارش کامل همراه با دکمه‌های شارژ کیف پول و ارتقا به عمده‌فروش ارسال می‌شود.</small>
       </div>
 
       <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
@@ -103,31 +141,59 @@
         </button>
         <button type="button" class="btn btn-secondary" onclick="triggerManualBackup()">
           <span>💾</span>
-          <span>ارسال آنی بکاپ به تلگرام</span>
+          <span>ارسال آنی بکاپ</span>
         </button>
       </div>
     </form>
   </div>
 
+  <!-- Affiliate & Referral Settings Card -->
+  <div class="glass-card">
+    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">
+      <span style="font-size: 1.5rem;">🎁</span>
+      <div>
+        <h3 style="font-size: 1.15rem; font-weight: 700;">سیستم معرف و زیرمجموعه‌گیری</h3>
+        <p style="font-size: 0.8rem; color: var(--text-dim);">تنظیم پاداش واریزی به کیف پول معرف از خریدهای زیرمجموعه</p>
+      </div>
+    </div>
+
+    <form method="POST" action="/admin/settings/referral">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">درصد پاداش معرف (n ٪)</label>
+          <input type="number" step="0.5" name="referral_reward_percent" class="form-control" value="{{ referral_reward_percent }}" min="0" max="50" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">درصدی از مبلغ فاکتور که به کیف پول معرف واریز می‌شود</small>
+        </div>
+        <div class="form-group">
+          <label class="form-label">تعداد فاکتورهای اولیه مشمول (m فاکتور)</label>
+          <input type="number" name="referral_order_limit" class="form-control" value="{{ referral_order_limit }}" min="1" max="100" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">پاداش برای m خرید اول زیرمجموعه محاسبه می‌شود (مثلاً ۱ یا ۳ فاکتور)</small>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ذخیره تنظیمات زیرمجموعه‌گیری</button>
+    </form>
+  </div>
+
   <!-- Telegram Admins Card -->
-  <div class="glass-card" style="grid-column: 1 / -1;">
+  <div class="glass-card">
     <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">
       <span style="font-size: 1.5rem;">👑</span>
       <div>
         <h3 style="font-size: 1.15rem; font-weight: 700;">ادمین‌های ربات تلگرام</h3>
-        <p style="font-size: 0.8rem; color: var(--text-dim);">شناسه‌های عددی اکانت‌های تلگرام که به دستور /admin و تایید فیش دسترسی دارند</p>
+        <p style="font-size: 0.8rem; color: var(--text-dim);">شناسه‌های عددی اکانت‌های تلگرام مجاز به دستور /admin و تایید فیش‌ها</p>
       </div>
     </div>
 
     <form method="POST" action="/admin/settings/admins">
       <div class="form-group">
-        <label class="form-label">شناسه‌های عددی تلگرام (با ویرگول انگلیسی جدا کنید)</label>
+        <label class="form-label">شناسه‌های عددی تلگرام (با ویرگول جدا کنید)</label>
         <input type="text" name="admin_ids" class="form-control" value="{{ admin_ids_str }}" placeholder="12345678,98765432">
-        <small style="font-size: 0.75rem; color: var(--text-dim);">برای پیدا کردن شناسه عددی تلگرام خود، از ربات‌هایی نظیر @userinfobot استفاده کنید.</small>
+        <small style="font-size: 0.75rem; color: var(--text-dim);">شناسه عددی اکانت خود را می‌توانید از @userinfobot دریافت نمایید.</small>
       </div>
 
-      <button type="submit" class="btn btn-primary" style="max-width: 250px;">ذخیره شناسه‌های ادمین</button>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ذخیره شناسه‌های ادمین</button>
     </form>
   </div>
+
 </div>
 {% endblock %}

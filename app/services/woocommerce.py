@@ -489,6 +489,13 @@ async def push_product_to_wc(session: AsyncSession, product: Product) -> Optiona
         ]
     }
 
+    if product.wholesale_price_irr:
+        payload["meta_data"].append({"key": "_wholesale_price", "value": str(product.wholesale_price_irr)})
+    if product.wholesale_price_usd:
+        payload["meta_data"].append({"key": "_wholesale_price_usd", "value": str(product.wholesale_price_usd)})
+    if product.custom_margin_percent is not None:
+        payload["meta_data"].append({"key": "_custom_margin_percent", "value": str(product.custom_margin_percent)})
+
     if product.brand:
         payload["attributes"] = [
             {

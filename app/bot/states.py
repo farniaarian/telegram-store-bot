@@ -6,6 +6,7 @@ class CheckoutStates(StatesGroup):
     waiting_for_address = State()
     waiting_for_postal_code = State()
     waiting_for_shipping_method = State()
+    waiting_for_coupon_code = State()
     waiting_for_payment_gateway = State()
     waiting_for_receipt_photo = State()
 

@@ -3,6 +3,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
+from typing import Optional
 
 from app.config import settings
 from app.database import get_db
@@ -13,7 +14,8 @@ from app.services.currency import (
     set_setting_value,
     get_pricing_config,
     fetch_live_usd_rate,
-    update_all_product_prices
+    update_all_product_prices,
+    get_pricing_breakdown
 )
 from app.services.reporting import get_supergroup_config, ensure_supergroup_topics
 
@@ -31,7 +33,22 @@ async def settings_view(
     usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
     sg_conf = await get_supergroup_config(db)
     daily_hour = await get_setting_value(db, "daily_hour", str(settings.DAILY_UPDATE_HOUR))
-    admin_ids_str = await get_setting_value(db, "admin_ids", settings.ADMIN_IDS_RAW)
+    admin_ids_str = await get_setting_value(db, "admin_ids", settings.ADMIN_IDS)
+
+    margin_mode = await get_setting_value(db, "margin_mode", "MARKUP")
+    margin_scope = await get_setting_value(db, "margin_scope", "PER_PRODUCT")
+    custom_usd_api_url = await get_setting_value(db, "custom_usd_api_url", "")
+
+    referral_reward_percent = await get_setting_value(db, "referral_reward_percent", str(settings.DEFAULT_REFERRAL_REWARD_PERCENT))
+    referral_order_limit = await get_setting_value(db, "referral_order_limit", str(settings.DEFAULT_REFERRAL_ORDER_LIMIT))
+
+    sample_breakdown = get_pricing_breakdown(
+        usd_price=20.0,
+        dollar_rate=usd_rate,
+        margin_percent=margin_percent,
+        fixed_fee=fixed_fee,
+        margin_mode=margin_mode
+    )
 
     return templates.TemplateResponse(
         request=request,
@@ -42,12 +59,19 @@ async def settings_view(
             "margin_percent": margin_percent,
             "fixed_fee": fixed_fee,
             "daily_hour": daily_hour,
+            "margin_mode": margin_mode,
+            "margin_scope": margin_scope,
+            "custom_usd_api_url": custom_usd_api_url,
+            "referral_reward_percent": referral_reward_percent,
+            "referral_order_limit": referral_order_limit,
+            "sample_breakdown": sample_breakdown,
             "supergroup_id": sg_conf["supergroup_id"],
             "topic_orders_id": sg_conf["topic_orders_id"],
             "topic_receipts_id": sg_conf["topic_receipts_id"],
             "topic_inventory_id": sg_conf["topic_inventory_id"],
             "topic_active_orders_id": sg_conf.get("topic_active_orders_id", 0),
             "topic_backups_id": sg_conf.get("topic_backups_id", 0),
+            "topic_users_id": sg_conf.get("topic_users_id", 0),
             "admin_ids_str": admin_ids_str,
         }
     )
@@ -58,6 +82,9 @@ async def update_pricing_settings(
     margin_percent: float = Form(...),
     fixed_fee: float = Form(...),
     daily_hour: int = Form(9),
+    margin_mode: str = Form("MARKUP"),
+    margin_scope: str = Form("PER_PRODUCT"),
+    custom_usd_api_url: Optional[str] = Form(None),
     admin: str = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
@@ -65,10 +92,26 @@ async def update_pricing_settings(
     await set_setting_value(db, "margin_percent", str(margin_percent), "Profit margin percentage")
     await set_setting_value(db, "fixed_fee", str(fixed_fee), "Fixed fee in Tomans")
     await set_setting_value(db, "daily_hour", str(daily_hour), "Daily morning update hour")
+    await set_setting_value(db, "margin_mode", margin_mode, "Calculation mode: MARKUP or MARGIN")
+    await set_setting_value(db, "margin_scope", margin_scope, "Margin scope: GLOBAL or PER_PRODUCT")
 
-    # Recalculate products immediately
+    if custom_usd_api_url is not None:
+        await set_setting_value(db, "custom_usd_api_url", custom_usd_api_url.strip(), "Custom USD API URL")
+
+    # Recalculate products immediately with new rate and settings
     await update_all_product_prices(db, new_rate=usd_rate)
 
+    return RedirectResponse("/admin/settings", status_code=status.HTTP_302_FOUND)
+
+@router.post("/settings/referral")
+async def update_referral_settings(
+    referral_reward_percent: float = Form(...),
+    referral_order_limit: int = Form(1),
+    admin: str = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    await set_setting_value(db, "referral_reward_percent", str(max(0.0, referral_reward_percent)), "Referral reward percent")
+    await set_setting_value(db, "referral_order_limit", str(max(1, referral_order_limit)), "Number of initial orders rewarded")
     return RedirectResponse("/admin/settings", status_code=status.HTTP_302_FOUND)
 
 @router.post("/settings/supergroup")
@@ -79,6 +122,7 @@ async def update_supergroup_settings(
     topic_inventory_id: int = Form(0),
     topic_active_orders_id: int = Form(0),
     topic_backups_id: int = Form(0),
+    topic_users_id: int = Form(0),
     admin: str = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
@@ -88,6 +132,7 @@ async def update_supergroup_settings(
     await set_setting_value(db, "topic_inventory_id", str(topic_inventory_id), "Topic for Inventory Alerts")
     await set_setting_value(db, "topic_active_orders_id", str(topic_active_orders_id), "Topic for Active Orders & Fulfillment")
     await set_setting_value(db, "topic_backups_id", str(topic_backups_id), "Topic for Database Backups")
+    await set_setting_value(db, "topic_users_id", str(topic_users_id), "Topic for New Users & Management")
 
     return RedirectResponse("/admin/settings", status_code=status.HTTP_302_FOUND)
 
@@ -98,7 +143,6 @@ async def update_admin_settings(
     db: AsyncSession = Depends(get_db)
 ):
     await set_setting_value(db, "admin_ids", admin_ids.strip(), "Admin Telegram IDs list")
-    # Update in memory
     settings.ADMIN_IDS = admin_ids.strip()
     return RedirectResponse("/admin/settings", status_code=status.HTTP_302_FOUND)
 
@@ -107,9 +151,9 @@ async def api_trigger_update_rates(
     admin: str = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    rate = await fetch_live_usd_rate()
+    custom_url = await get_setting_value(db, "custom_usd_api_url", "")
+    rate = await fetch_live_usd_rate(custom_url=custom_url if custom_url else None)
     if not rate:
-        # Fall back to current setting
         usd_rate, _, _ = await get_pricing_config(db)
         rate = usd_rate
 

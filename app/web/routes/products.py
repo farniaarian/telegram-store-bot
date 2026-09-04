@@ -1,8 +1,12 @@
 import os
+import io
+import json
 import uuid
+import csv
 import aiofiles
+import openpyxl
 from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, HTTPException, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response, JSONResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
 from sqlalchemy import desc
@@ -15,7 +19,7 @@ from app.config import settings
 from app.database import get_db
 from app.models.product import Product, Category, ProductVariation
 from app.web.auth import require_admin
-from app.services.currency import get_pricing_config, compute_toman_price
+from app.services.currency import get_pricing_config, compute_toman_price, get_setting_value
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -57,9 +61,15 @@ async def add_product(
     product_type: str = Form("simple"),
     base_price_usd: Optional[float] = Form(None),
     fixed_price_irr: Optional[int] = Form(None),
+    custom_margin_percent: Optional[float] = Form(None),
+    custom_fixed_fee: Optional[int] = Form(None),
+    wholesale_price_usd: Optional[float] = Form(None),
+    wholesale_price_irr: Optional[int] = Form(None),
+    min_wholesale_quantity: int = Form(1),
     stock_quantity: int = Form(10),
     low_stock_threshold: int = Form(3),
     description: Optional[str] = Form(None),
+    variations_json: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
     admin: str = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
@@ -74,23 +84,39 @@ async def add_product(
             await f.write(content)
         image_url = str(save_path)
 
-    usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
+    usd_rate, global_margin, global_fee = await get_pricing_config(db)
+    margin_mode = await get_setting_value(db, "margin_mode", "MARKUP")
 
-    # Calculate initial current_price_irr
+    p_margin = custom_margin_percent if custom_margin_percent is not None else global_margin
+    p_fee = float(custom_fixed_fee) if custom_fixed_fee is not None else global_fee
+
+    # Calculate initial retail price
     if fixed_price_irr and fixed_price_irr > 0:
         current_price = fixed_price_irr
     elif base_price_usd and base_price_usd > 0:
         current_price = compute_toman_price(
             usd_price=base_price_usd,
             dollar_rate=usd_rate,
-            margin_percent=margin_percent,
-            fixed_fee=fixed_fee
+            margin_percent=p_margin,
+            fixed_fee=p_fee,
+            margin_mode=margin_mode
         )
     else:
         current_price = 0
 
+    # Calculate wholesale price
+    final_wholesale_irr = wholesale_price_irr
+    if not final_wholesale_irr and wholesale_price_usd and wholesale_price_usd > 0:
+        final_wholesale_irr = compute_toman_price(
+            usd_price=wholesale_price_usd,
+            dollar_rate=usd_rate,
+            margin_percent=min(p_margin, 5.0),
+            fixed_fee=0,
+            margin_mode=margin_mode
+        )
+
     new_prod = Product(
-        title=title,
+        title=title.strip(),
         brand=brand.strip() if brand and brand.strip() else None,
         tags=tags.strip() if tags and tags.strip() else None,
         category_id=category_id if category_id and category_id > 0 else None,
@@ -98,6 +124,11 @@ async def add_product(
         base_price_usd=base_price_usd if base_price_usd and base_price_usd > 0 else None,
         fixed_price_irr=fixed_price_irr if fixed_price_irr and fixed_price_irr > 0 else None,
         current_price_irr=current_price,
+        custom_margin_percent=custom_margin_percent,
+        custom_fixed_fee=custom_fixed_fee,
+        wholesale_price_usd=wholesale_price_usd,
+        wholesale_price_irr=final_wholesale_irr,
+        min_wholesale_quantity=max(1, min_wholesale_quantity),
         stock_quantity=max(0, stock_quantity),
         low_stock_threshold=max(1, low_stock_threshold),
         description=description,
@@ -105,6 +136,52 @@ async def add_product(
         is_active=True
     )
     db.add(new_prod)
+    await db.flush()
+
+    # Parse and add inline variations if provided
+    if product_type == "variable" and variations_json and variations_json.strip():
+        try:
+            vars_list = json.loads(variations_json.strip())
+            for v_item in vars_list:
+                v_title = str(v_item.get("title", "")).strip()
+                if not v_title:
+                    continue
+                v_usd = float(v_item["base_price_usd"]) if v_item.get("base_price_usd") else None
+                v_fixed = int(v_item["fixed_price_irr"]) if v_item.get("fixed_price_irr") else None
+                v_stock = int(v_item.get("stock_quantity", 10))
+                v_ws_usd = float(v_item["wholesale_price_usd"]) if v_item.get("wholesale_price_usd") else None
+                v_ws_irr = int(v_item["wholesale_price_irr"]) if v_item.get("wholesale_price_irr") else None
+                v_mrg = float(v_item["custom_margin_percent"]) if v_item.get("custom_margin_percent") else p_margin
+                v_fee = float(v_item["custom_fixed_fee"]) if v_item.get("custom_fixed_fee") else p_fee
+
+                if v_fixed and v_fixed > 0:
+                    v_calc_price = v_fixed
+                elif v_usd and v_usd > 0:
+                    v_calc_price = compute_toman_price(v_usd, usd_rate, v_mrg, v_fee, margin_mode=margin_mode)
+                else:
+                    v_calc_price = current_price
+
+                if not v_ws_irr and v_ws_usd and v_ws_usd > 0:
+                    v_ws_irr = compute_toman_price(v_ws_usd, usd_rate, min(v_mrg, 5.0), 0, margin_mode=margin_mode)
+
+                var_obj = ProductVariation(
+                    product_id=new_prod.id,
+                    title=v_title,
+                    base_price_usd=v_usd,
+                    fixed_price_irr=v_fixed,
+                    current_price_irr=v_calc_price,
+                    custom_margin_percent=v_mrg,
+                    custom_fixed_fee=int(v_fee) if v_fee else None,
+                    wholesale_price_usd=v_ws_usd,
+                    wholesale_price_irr=v_ws_irr,
+                    min_wholesale_quantity=max(1, min_wholesale_quantity),
+                    stock_quantity=max(0, v_stock),
+                    is_active=True
+                )
+                db.add(var_obj)
+        except Exception:
+            pass
+
     await db.commit()
 
     # Bi-directional sync: push newly added product to WooCommerce
@@ -124,6 +201,11 @@ async def add_product_variation(
     title: str = Form(...),
     base_price_usd: Optional[float] = Form(None),
     fixed_price_irr: Optional[int] = Form(None),
+    custom_margin_percent: Optional[float] = Form(None),
+    custom_fixed_fee: Optional[int] = Form(None),
+    wholesale_price_usd: Optional[float] = Form(None),
+    wholesale_price_irr: Optional[int] = Form(None),
+    min_wholesale_quantity: int = Form(1),
     stock_quantity: int = Form(10),
     admin: str = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
@@ -134,13 +216,22 @@ async def add_product_variation(
 
     prod.product_type = "variable"
 
-    usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
+    usd_rate, global_margin, global_fee = await get_pricing_config(db)
+    margin_mode = await get_setting_value(db, "margin_mode", "MARKUP")
+
+    p_margin = custom_margin_percent if custom_margin_percent is not None else (prod.custom_margin_percent or global_margin)
+    p_fee = float(custom_fixed_fee) if custom_fixed_fee is not None else (float(prod.custom_fixed_fee) if prod.custom_fixed_fee else global_fee)
+
     if fixed_price_irr and fixed_price_irr > 0:
         price = fixed_price_irr
     elif base_price_usd and base_price_usd > 0:
-        price = compute_toman_price(base_price_usd, usd_rate, margin_percent, fixed_fee)
+        price = compute_toman_price(base_price_usd, usd_rate, p_margin, p_fee, margin_mode=margin_mode)
     else:
         price = prod.current_price_irr
+
+    final_ws_irr = wholesale_price_irr
+    if not final_ws_irr and wholesale_price_usd and wholesale_price_usd > 0:
+        final_ws_irr = compute_toman_price(wholesale_price_usd, usd_rate, min(p_margin, 5.0), 0, margin_mode=margin_mode)
 
     var = ProductVariation(
         product_id=prod.id,
@@ -148,6 +239,11 @@ async def add_product_variation(
         base_price_usd=base_price_usd,
         fixed_price_irr=fixed_price_irr,
         current_price_irr=price,
+        custom_margin_percent=custom_margin_percent,
+        custom_fixed_fee=custom_fixed_fee,
+        wholesale_price_usd=wholesale_price_usd,
+        wholesale_price_irr=final_ws_irr,
+        min_wholesale_quantity=max(1, min_wholesale_quantity),
         stock_quantity=max(0, stock_quantity),
         is_active=True
     )
@@ -165,6 +261,222 @@ async def add_product_variation(
 
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
+@router.get("/products/export-template")
+async def export_products_template(admin: str = Depends(require_admin)):
+    """Generate and download a clean Excel template with Persian headers and sample rows"""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Products Template"
+
+    headers = [
+        "نوع محصول (simple/variable/variation)",
+        "شناسه والد (برای تنوع)",
+        "عنوان کالا یا مدل",
+        "برند",
+        "دسته‌بندی",
+        "برچسب‌ها (با کاما)",
+        "قیمت دلاری ($)",
+        "قیمت ثابت تومانی",
+        "حاشیه سود اختصاصی (٪)",
+        "کارمزد اختصاصی (تومان)",
+        "قیمت عمده دلاری ($)",
+        "قیمت عمده تومانی",
+        "حداقل تعداد عمده",
+        "موجودی انبار",
+        "آستانه هشدار انبار",
+        "توضیحات"
+    ]
+    ws.append(headers)
+
+    # Sample rows
+    ws.append([
+        "simple", "", "پاوربانک 20000 فست شارژ", "Xiaomi", "لوازم جانبی", "پرفروش,شارژ_سریع",
+        18.5, "", 15.0, 20000, 16.0, "", 5, 25, 3, "پاوربانک با دو خروجی USB"
+    ])
+    ws.append([
+        "variable", "", "غذای سگ رفلکس پلاس", "Reflex", "غذای سگ", "پریمیوم,سگ_بالغ",
+        "", "", 15.0, 25000, "", "", 1, 0, 3, "غذای خشک بالانس شده سگ"
+    ])
+    ws.append([
+        "variation", "", "طعم بره و برنج - ۳ کیلوگرم", "", "", "",
+        14.0, "", 15.0, 25000, 12.5, "", 5, 12, 2, ""
+    ])
+    ws.append([
+        "variation", "", "طعم سالمون - ۱۵ کیلوگرم", "", "", "",
+        72.0, "", 15.0, 25000, 65.0, "", 3, 6, 2, ""
+    ])
+
+    stream = io.BytesIO()
+    wb.save(stream)
+    stream.seek(0)
+
+    return Response(
+        content=stream.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=products_template.xlsx"}
+    )
+
+@router.post("/products/import-excel")
+async def import_products_excel(
+    file: UploadFile = File(...),
+    admin: str = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    """Import products and variations from Excel (.xlsx) or CSV file"""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="فایلی ارسال نشده است.")
+
+    content = await file.read()
+    filename_lower = file.filename.lower()
+
+    rows = []
+    if filename_lower.endswith(".csv"):
+        text = content.decode("utf-8-sig", errors="ignore")
+        reader = csv.reader(io.StringIO(text))
+        rows = list(reader)
+    elif filename_lower.endswith(".xlsx") or filename_lower.endswith(".xls"):
+        wb = openpyxl.load_workbook(io.BytesIO(content), data_only=True)
+        ws = wb.active
+        for r in ws.iter_rows(values_only=True):
+            rows.append(list(r))
+    else:
+        raise HTTPException(status_code=400, detail="فرمت فایل باید .xlsx یا .csv باشد.")
+
+    if len(rows) < 2:
+        raise HTTPException(status_code=400, detail="فایل فاقد ردیف اطلاعاتی است.")
+
+    usd_rate, global_margin, global_fee = await get_pricing_config(db)
+    margin_mode = await get_setting_value(db, "margin_mode", "MARKUP")
+
+    created_count = 0
+    last_variable_product = None
+
+    # Skip header
+    for row in rows[1:]:
+        if not row or not any(row):
+            continue
+
+        p_type = str(row[0] or "simple").strip().lower()
+        title = str(row[2] or "").strip() if len(row) > 2 and row[2] else ""
+        if not title:
+            continue
+
+        brand = str(row[3]).strip() if len(row) > 3 and row[3] else None
+        cat_name = str(row[4]).strip() if len(row) > 4 and row[4] else None
+        tags = str(row[5]).strip() if len(row) > 5 and row[5] else None
+
+        def _to_float(v):
+            try:
+                return float(str(v).replace(",", "").strip()) if v is not None and str(v).strip() else None
+            except ValueError:
+                return None
+
+        def _to_int(v):
+            try:
+                return int(float(str(v).replace(",", "").strip())) if v is not None and str(v).strip() else None
+            except ValueError:
+                return None
+
+        base_usd = _to_float(row[6]) if len(row) > 6 else None
+        fixed_irr = _to_int(row[7]) if len(row) > 7 else None
+        custom_mrg = _to_float(row[8]) if len(row) > 8 else None
+        custom_fee = _to_int(row[9]) if len(row) > 9 else None
+        ws_usd = _to_float(row[10]) if len(row) > 10 else None
+        ws_irr = _to_int(row[11]) if len(row) > 11 else None
+        min_ws_qty = _to_int(row[12]) if len(row) > 12 else 1
+        stock_qty = _to_int(row[13]) if len(row) > 13 else 10
+        low_stock = _to_int(row[14]) if len(row) > 14 else 3
+        description = str(row[15]).strip() if len(row) > 15 and row[15] else None
+
+        eff_mrg = custom_mrg if custom_mrg is not None else global_margin
+        eff_fee = float(custom_fee) if custom_fee is not None else global_fee
+
+        # Resolve Category
+        cat_id = None
+        if cat_name:
+            cat_res = await db.execute(select(Category).where(Category.name == cat_name))
+            cat = cat_res.scalar_one_or_none()
+            if not cat:
+                cat = Category(name=cat_name)
+                db.add(cat)
+                await db.flush()
+            cat_id = cat.id
+
+        if p_type == "variation":
+            target_prod = last_variable_product
+            if len(row) > 1 and row[1]:
+                p_id = _to_int(row[1])
+                if p_id:
+                    target_prod = await db.get(Product, p_id)
+
+            if target_prod:
+                target_prod.product_type = "variable"
+                if fixed_irr and fixed_irr > 0:
+                    v_price = fixed_irr
+                elif base_usd and base_usd > 0:
+                    v_price = compute_toman_price(base_usd, usd_rate, eff_mrg, eff_fee, margin_mode=margin_mode)
+                else:
+                    v_price = target_prod.current_price_irr
+
+                if not ws_irr and ws_usd and ws_usd > 0:
+                    ws_irr = compute_toman_price(ws_usd, usd_rate, min(eff_mrg, 5.0), 0, margin_mode=margin_mode)
+
+                var = ProductVariation(
+                    product_id=target_prod.id,
+                    title=title,
+                    base_price_usd=base_usd,
+                    fixed_price_irr=fixed_irr,
+                    current_price_irr=v_price,
+                    custom_margin_percent=custom_mrg,
+                    custom_fixed_fee=custom_fee,
+                    wholesale_price_usd=ws_usd,
+                    wholesale_price_irr=ws_irr,
+                    min_wholesale_quantity=max(1, min_ws_qty or 1),
+                    stock_quantity=max(0, stock_qty or 0),
+                    is_active=True
+                )
+                db.add(var)
+                created_count += 1
+        else:
+            # Simple or Variable Parent
+            if fixed_irr and fixed_irr > 0:
+                p_price = fixed_irr
+            elif base_usd and base_usd > 0:
+                p_price = compute_toman_price(base_usd, usd_rate, eff_mrg, eff_fee, margin_mode=margin_mode)
+            else:
+                p_price = 0
+
+            if not ws_irr and ws_usd and ws_usd > 0:
+                ws_irr = compute_toman_price(ws_usd, usd_rate, min(eff_mrg, 5.0), 0, margin_mode=margin_mode)
+
+            prod = Product(
+                title=title,
+                brand=brand,
+                category_id=cat_id,
+                tags=tags,
+                product_type=p_type,
+                base_price_usd=base_usd,
+                fixed_price_irr=fixed_irr,
+                current_price_irr=p_price,
+                custom_margin_percent=custom_mrg,
+                custom_fixed_fee=custom_fee,
+                wholesale_price_usd=ws_usd,
+                wholesale_price_irr=ws_irr,
+                min_wholesale_quantity=max(1, min_ws_qty or 1),
+                stock_quantity=max(0, stock_qty or 0),
+                low_stock_threshold=max(1, low_stock or 3),
+                description=description,
+                is_active=True
+            )
+            db.add(prod)
+            await db.flush()
+            if p_type == "variable":
+                last_variable_product = prod
+            created_count += 1
+
+    await db.commit()
+    return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
+
 @router.post("/variations/{variation_id}/delete")
 async def delete_variation(
     variation_id: int,
@@ -177,7 +489,6 @@ async def delete_variation(
         await db.delete(var)
         await db.commit()
 
-        # Bi-directional sync to WooCommerce
         if prod:
             try:
                 from app.services.woocommerce import get_wc_config, push_product_to_wc
@@ -211,7 +522,6 @@ async def toggle_product(
     if prod:
         prod.is_active = not prod.is_active
         await db.commit()
-        # Bi-directional sync status with WooCommerce
         try:
             from app.services.woocommerce import get_wc_config, push_product_to_wc
             wc_conf = await get_wc_config(db)
