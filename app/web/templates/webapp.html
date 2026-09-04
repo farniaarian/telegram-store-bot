@@ -218,6 +218,63 @@
       border-color: #c084fc;
     }
 
+    .user-status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 0.35rem 0.65rem;
+      margin-top: 0.5rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .wallet-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 999px;
+      padding: 0.2rem 0.6rem;
+      transition: all 0.2s ease;
+    }
+
+    .wallet-badge:hover {
+      background: rgba(16, 185, 129, 0.22);
+    }
+
+    .customer-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 0.2rem 0.6rem;
+    }
+
+    .customer-badge.retail {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-dim);
+    }
+
+    .customer-badge.wholesale {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .filter-label-row {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      padding: 0 0.5rem;
+      margin-top: 0.4rem;
+    }
+
     /* Product Grid */
     .products-grid {
       display: grid;
@@ -645,21 +702,49 @@
       </div>
     </div>
 
+    <!-- User Status & Wallet Strip (Item 0 & 9) -->
+    <div class="user-status-strip" id="user-status-strip">
+      <div class="wallet-badge" onclick="openCartDrawer()" title="مشاهده موجودی کیف پول">
+        <span>💰</span>
+        <span style="font-size: 0.72rem; color: var(--text-dim);">موجودی کیف پول:</span>
+        <strong id="top-wallet-balance" style="color: #34d399; font-size: 0.8rem;">۰ تومان</strong>
+      </div>
+      <div id="top-customer-badge" class="customer-badge retail">
+        <span>👤 مشتری عادی</span>
+      </div>
+    </div>
+
     <div class="search-container">
       <input type="text" id="search-box" class="search-input" placeholder="جستجوی غذای خشک، کنسرو، رویال کنین، رفلکس، تشویقی..." oninput="handleSearch(this.value)">
       <span class="search-icon">🔍</span>
     </div>
 
     <!-- Category Filter Bar -->
+    <div class="filter-label-row">
+      <span>📁</span>
+      <span>دسته‌بندی‌ها:</span>
+    </div>
     <div class="category-scroll" id="cat-pills">
       <div class="cat-pill active" onclick="filterCategory(0)">همه دسته‌ها</div>
     </div>
 
     <!-- Brand Filter Bar (Item 6) -->
-    <div class="category-scroll" id="brand-pills" style="display: none; padding-top: 0.15rem;"></div>
+    <div id="brand-filter-container" style="display: none;">
+      <div class="filter-label-row">
+        <span>🏢</span>
+        <span>برندها:</span>
+      </div>
+      <div class="category-scroll" id="brand-pills" style="padding-top: 0.15rem;"></div>
+    </div>
 
     <!-- Tag Filter Bar (Item 6) -->
-    <div class="category-scroll" id="tag-pills" style="display: none; padding-top: 0.15rem;"></div>
+    <div id="tag-filter-container" style="display: none;">
+      <div class="filter-label-row">
+        <span>#️⃣</span>
+        <span>برچسب‌ها:</span>
+      </div>
+      <div class="category-scroll" id="tag-pills" style="padding-top: 0.15rem;"></div>
+    </div>
   </header>
 
   <!-- Product Grid -->
@@ -979,8 +1064,11 @@
     async function init() {
       try {
         const tgUser = tg?.initDataUnsafe?.user;
-        const tgId = tgUser?.id || '';
-        const res = await fetch(`/api/webapp/bootstrap?telegram_id=${tgId}`);
+        const tgParam = (tgUser && tgUser.id) ? `?telegram_id=${tgUser.id}` : '';
+        const res = await fetch(`/api/webapp/bootstrap${tgParam}`, { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(`پاسخ ناموفق از سرور (${res.status})`);
+        }
         const data = await res.json();
 
         allCategories = data.categories || [];
@@ -994,9 +1082,26 @@
         if (data.user) {
           userWalletBalance = data.user.wallet_balance_irr || 0;
           isUserWholesale = data.user.is_wholesale || false;
+
+          const topBal = document.getElementById('top-wallet-balance');
+          if (topBal) topBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
+
+          const topRole = document.getElementById('top-customer-badge');
+          if (topRole) {
+            if (isUserWholesale) {
+              topRole.className = 'customer-badge wholesale';
+              topRole.innerHTML = '<span>💼 همکار / عمده‌فروش</span>';
+            } else {
+              topRole.className = 'customer-badge retail';
+              topRole.innerHTML = '<span>👤 مشتری عادی</span>';
+            }
+          }
+
           if (userWalletBalance > 0) {
-            document.getElementById('wallet-box').style.display = 'block';
-            document.getElementById('wallet-balance-display').textContent = `${userWalletBalance.toLocaleString()} تومان`;
+            const wBox = document.getElementById('wallet-box');
+            if (wBox) wBox.style.display = 'block';
+            const wBal = document.getElementById('wallet-balance-display');
+            if (wBal) wBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
           }
         }
 
@@ -1006,7 +1111,8 @@
 
         if (tgUser) {
           const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
-          if (fullName) document.getElementById('cust-name').value = fullName;
+          const nameInput = document.getElementById('cust-name');
+          if (fullName && nameInput) nameInput.value = fullName;
         }
 
         renderCategories();
@@ -1017,6 +1123,20 @@
       } catch (err) {
         console.error('Failed to bootstrap app:', err);
         showToast('خطا در دریافت اطلاعات فروشگاه', '❌');
+        const grid = document.getElementById('products-grid');
+        if (grid) {
+          grid.innerHTML = `
+            <div style="grid-column: span 2; text-align: center; padding: 3rem 1rem;">
+              <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">⚠️</div>
+              <div style="font-size: 1rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.35rem;">عدم برقراری ارتباط با سرور</div>
+              <div style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1.25rem;">${err.message || 'لطفاً وضعیت اتصال سرور را بررسی فرمایید.'}</div>
+              <button class="btn-checkout" style="padding: 0.55rem 1.5rem; margin: 0 auto; display: inline-flex;" onclick="init()">
+                <span>🔄</span>
+                <span>تلاش مجدد</span>
+              </button>
+            </div>
+          `;
+        }
       }
     }
 
@@ -1034,10 +1154,14 @@
 
     function renderBrands() {
       const container = document.getElementById('brand-pills');
+      const parent = document.getElementById('brand-filter-container');
+      if (!container) return;
       if (!allBrands || allBrands.length === 0) {
+        if (parent) parent.style.display = 'none';
         container.style.display = 'none';
         return;
       }
+      if (parent) parent.style.display = 'block';
       container.style.display = 'flex';
       container.innerHTML = `<div class="brand-pill ${selectedBrand === '' ? 'active' : ''}" onclick="filterBrand('')">همه برندها</div>`;
       allBrands.forEach(b => {
@@ -1051,10 +1175,14 @@
 
     function renderTags() {
       const container = document.getElementById('tag-pills');
+      const parent = document.getElementById('tag-filter-container');
+      if (!container) return;
       if (!allTags || allTags.length === 0) {
+        if (parent) parent.style.display = 'none';
         container.style.display = 'none';
         return;
       }
+      if (parent) parent.style.display = 'block';
       container.style.display = 'flex';
       container.innerHTML = `<div class="tag-pill ${selectedTag === '' ? 'active' : ''}" onclick="filterTag('')">همه برچسب‌ها</div>`;
       allTags.forEach(t => {
@@ -1145,9 +1273,9 @@
           if (p.min_price_irr && p.max_price_irr) {
             priceLabel = (p.min_price_irr === p.max_price_irr)
               ? formatPrice(p.min_price_irr)
-              : `${formatPrice(p.min_price_irr)} تا ${formatPrice(p.max_price_irr)}`;
+              : `از ${formatPrice(p.min_price_irr)} تا ${formatPrice(p.max_price_irr)}`;
           } else {
-            priceLabel = 'متغیر';
+            priceLabel = 'دارای چند مدل مختلف';
           }
 
           return `
@@ -1158,6 +1286,7 @@
                   ${imageHtml}
                 </div>
                 <div class="prod-title">${p.title}</div>
+                <div style="font-size: 0.72rem; color: #c084fc; font-weight: 600; margin-top: 0.25rem;">⚙️ دارای تنوع مدل</div>
               </div>
               <div>
                 <div class="prod-price">${priceLabel}</div>
@@ -1165,7 +1294,7 @@
                 <div class="prod-actions">
                   <button class="btn-add-cart" onclick="openVariationPicker(${p.id})">
                     <span>⚙️</span>
-                    <span>انتخاب مدل</span>
+                    <span>انتخاب مدل / سایز</span>
                   </button>
                 </div>
               </div>
@@ -1708,7 +1837,11 @@
       }
     }
 
-    window.addEventListener('DOMContentLoaded', init);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
   </script>
 </body>
 </html>

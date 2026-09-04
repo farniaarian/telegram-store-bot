@@ -67,8 +67,65 @@ async def init_db():
     from app.models.shipping import ShippingMethod
     from sqlalchemy.future import select
 
+    def _run_migrations(connection):
+        from sqlalchemy import inspect, text
+        inspector = inspect(connection)
+        existing_tables = inspector.get_table_names()
+
+        migrations = {
+            "products": [
+                ("brand", "VARCHAR(128)"),
+                ("tags", "VARCHAR(255)"),
+                ("product_type", "VARCHAR(32) DEFAULT 'simple'"),
+                ("attributes_definition", "TEXT"),
+                ("custom_margin_percent", "FLOAT"),
+                ("custom_fixed_fee", "BIGINT"),
+                ("wholesale_price_usd", "FLOAT"),
+                ("wholesale_price_irr", "BIGINT"),
+                ("min_wholesale_quantity", "INTEGER DEFAULT 1"),
+                ("wc_product_id", "INTEGER"),
+                ("wc_sku", "VARCHAR(64)"),
+                ("wc_sync_at", "DATETIME"),
+            ],
+            "users": [
+                ("wallet_balance_irr", "BIGINT DEFAULT 0"),
+                ("customer_type", "VARCHAR(32) DEFAULT 'RETAIL'"),
+                ("referral_code", "VARCHAR(32)"),
+                ("referrer_id", "INTEGER"),
+            ],
+            "orders": [
+                ("wallet_paid_amount_irr", "BIGINT DEFAULT 0"),
+                ("coupon_id", "INTEGER"),
+                ("coupon_code", "VARCHAR(64)"),
+                ("discount_amount_irr", "BIGINT DEFAULT 0"),
+                ("is_wholesale", "BOOLEAN DEFAULT 0"),
+                ("currency", "VARCHAR(8) DEFAULT 'IRT'"),
+                ("payment_gateway_type", "VARCHAR(32) DEFAULT 'IRANIAN_CARD'"),
+                ("payment_account_identifier", "VARCHAR(255)"),
+                ("total_amount_currency", "FLOAT DEFAULT 0.0"),
+            ],
+            "product_variations": [
+                ("wholesale_price_usd", "FLOAT"),
+                ("wholesale_price_irr", "BIGINT"),
+                ("min_wholesale_quantity", "INTEGER DEFAULT 1"),
+                ("custom_margin_percent", "FLOAT"),
+                ("custom_fixed_fee", "BIGINT"),
+            ]
+        }
+
+        for table_name, columns in migrations.items():
+            if table_name in existing_tables:
+                existing_cols = {col["name"] for col in inspector.get_columns(table_name)}
+                for col_name, col_type in columns:
+                    if col_name not in existing_cols:
+                        try:
+                            connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type}"))
+                        except Exception:
+                            pass
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(_run_migrations)
 
     # Seed default shipping methods if table is empty
     async with get_session_context() as session:
