@@ -29,7 +29,11 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
         # Initialize DB
         await init_db()
         async with get_session_context() as session:
-            await session.execute(delete(BankCard))
+            for model in [OrderItem, Order, Product, Category, User, BankCard]:
+                try:
+                    await session.execute(delete(model))
+                except Exception:
+                    pass
             await session.commit()
 
     async def asyncTearDown(self):
