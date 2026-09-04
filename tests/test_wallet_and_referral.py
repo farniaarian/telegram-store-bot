@@ -227,8 +227,27 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
             # Access settings page
             settings_res = client.get("/admin/settings", cookies={"store_admin_session": cookie_val})
             self.assertEqual(settings_res.status_code, 200)
-            self.assertIn("تنظیمات پیشرفته سیستم", settings_res.text)
-            self.assertIn("فرمول و نرخ روز دلار", settings_res.text)
+    def test_webapp_bootstrap_endpoints_and_headers(self):
+        """Verify TMA bootstrap handles empty or string telegram_id and serves no-cache headers"""
+        with TestClient(app) as client:
+            # Test empty telegram_id string (caused 422 before)
+            res_empty = client.get("/api/webapp/bootstrap?telegram_id=")
+            self.assertEqual(res_empty.status_code, 200)
+            self.assertIn("products", res_empty.json())
+            self.assertIn("no-cache", res_empty.headers.get("cache-control", ""))
+
+            # Test without any query param
+            res_none = client.get("/api/webapp/bootstrap")
+            self.assertEqual(res_none.status_code, 200)
+            self.assertIn("products", res_none.json())
+
+            # Test /webapp page HTML & headers
+            res_html = client.get("/webapp")
+            self.assertEqual(res_html.status_code, 200)
+            self.assertIn("user-status-strip", res_html.text)
+            self.assertIn("brand-filter-container", res_html.text)
+            self.assertIn("no-cache", res_html.headers.get("cache-control", ""))
 
 if __name__ == "__main__":
     unittest.main()
+

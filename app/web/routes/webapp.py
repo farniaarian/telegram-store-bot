@@ -55,18 +55,28 @@ class WebAppOrderCreateRequest(BaseModel):
 @router.get("/webapp", response_class=HTMLResponse)
 async def webapp_page(request: Request):
     """Serve the Telegram Mini App SPA"""
-    return templates.TemplateResponse(
+    response = templates.TemplateResponse(
         request=request,
         name="webapp.html",
         context={"request": request, "bot_username": "StoreBot"}
     )
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 
 @router.get("/api/webapp/bootstrap")
 async def webapp_bootstrap(
-    telegram_id: Optional[int] = None,
+    telegram_id: Optional[str] = None,
     db: AsyncSession = Depends(get_db)
 ):
     """Fetch initial data for Telegram Mini App: categories, products, brands, tags, shipping methods, user wallet & role"""
+    clean_tg_id = None
+    if telegram_id:
+        try:
+            clean_tg_id = int(str(telegram_id).strip())
+        except (ValueError, TypeError):
+            clean_tg_id = None
     # Categories
     cat_res = await db.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.name))
     categories = [
@@ -167,8 +177,8 @@ async def webapp_bootstrap(
         "customer_type": "RETAIL",
         "is_wholesale": False
     }
-    if telegram_id and telegram_id > 0:
-        u_res = await db.execute(select(User).where(User.telegram_id == telegram_id))
+    if clean_tg_id and clean_tg_id > 0:
+        u_res = await db.execute(select(User).where(User.telegram_id == clean_tg_id))
         user_obj = u_res.scalar_one_or_none()
         if user_obj:
             user_info = {
@@ -177,7 +187,7 @@ async def webapp_bootstrap(
                 "is_wholesale": (user_obj.customer_type == CustomerType.WHOLESALE.value)
             }
 
-    return JSONResponse({
+    response = JSONResponse({
         "categories": categories,
         "brands": sorted(list(brands_set)),
         "tags": sorted(list(tags_set)),
@@ -189,6 +199,10 @@ async def webapp_bootstrap(
         "active_gateways": active_gateways,
         "user": user_info
     })
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 
 @router.post("/api/webapp/order")
 async def webapp_create_order(

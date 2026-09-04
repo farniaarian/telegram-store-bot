@@ -1,16 +1,25 @@
-from app.models.user import User
-from app.models.product import Category, Product
+from app.models.user import User, CustomerType
+from app.models.wallet import WalletTransaction, WalletTransactionType
+from app.models.coupon import Coupon
+from app.models.product import Category, Product, ProductVariation
 from app.models.card import BankCard
 from app.models.order import Order, OrderItem, OrderStatus
+from app.models.shipping import ShippingMethod
 from app.models.setting import AppSetting
 
 __all__ = [
     "User",
+    "CustomerType",
+    "WalletTransaction",
+    "WalletTransactionType",
+    "Coupon",
     "Category",
     "Product",
+    "ProductVariation",
     "BankCard",
     "Order",
     "OrderItem",
     "OrderStatus",
+    "ShippingMethod",
     "AppSetting",
 ]
