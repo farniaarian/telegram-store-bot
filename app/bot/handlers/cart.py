@@ -1,5 +1,5 @@
 import logging
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.fsm.context import FSMContext
@@ -14,8 +14,8 @@ from app.bot.keyboards.inline import get_cart_keyboard
 logger = logging.getLogger("store_bot.cart")
 router = Router(name="cart_router")
 
-async def get_cart_details(cart_data: Dict[str, int]) -> Tuple[List[dict], int]:
-    """Resolves product details and calculates total price for current cart (supports variations)"""
+async def get_cart_details(cart_data: Dict[str, int], user_telegram_id: Optional[int] = None) -> Tuple[List[dict], int]:
+    """Resolves product details and calculates total price for current cart (supports variations & wholesale)"""
     items = []
     total_amount = 0
 
@@ -23,6 +23,13 @@ async def get_cart_details(cart_data: Dict[str, int]) -> Tuple[List[dict], int]:
         return items, total_amount
 
     async with get_session_context() as session:
+        is_user_wholesale = False
+        if user_telegram_id:
+            u_res = await session.execute(select(User).where(User.telegram_id == user_telegram_id))
+            user = u_res.scalar_one_or_none()
+            if user and user.customer_type == "WHOLESALE":
+                is_user_wholesale = True
+
         for cart_key, qty in cart_data.items():
             if qty <= 0:
                 continue
@@ -38,12 +45,18 @@ async def get_cart_details(cart_data: Dict[str, int]) -> Tuple[List[dict], int]:
                 var = await session.get(ProductVariation, var_id)
                 if not var or not var.is_active:
                     continue
-                unit_price = var.current_price_irr
+                min_q = var.min_wholesale_quantity or 1
+                ws_price = var.wholesale_price_irr
+                is_ws = (is_user_wholesale or qty >= min_q) and (ws_price is not None and ws_price > 0)
+                unit_price = ws_price if is_ws else var.current_price_irr
                 title = f"{prod.title} ({var.title})"
                 max_stock = var.stock_quantity
                 var_title = var.title
             else:
-                unit_price = prod.current_price_irr
+                min_q = prod.min_wholesale_quantity or 1
+                ws_price = prod.wholesale_price_irr
+                is_ws = (is_user_wholesale or qty >= min_q) and (ws_price is not None and ws_price > 0)
+                unit_price = ws_price if is_ws else prod.current_price_irr
                 title = prod.title
                 max_stock = prod.stock_quantity
                 var_title = None
@@ -59,7 +72,8 @@ async def get_cart_details(cart_data: Dict[str, int]) -> Tuple[List[dict], int]:
                 "unit_price": unit_price,
                 "quantity": qty,
                 "total_price": subtotal,
-                "max_stock": max_stock
+                "max_stock": max_stock,
+                "is_wholesale": is_ws
             })
     return items, total_amount
 

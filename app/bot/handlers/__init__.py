@@ -6,6 +6,7 @@ from app.bot.handlers.checkout import router as checkout_router
 from app.bot.handlers.my_orders import router as my_orders_router
 from app.bot.handlers.admin import router as admin_router
 from app.bot.handlers.group_approval import router as group_approval_router
+from app.bot.handlers.wallet_referral import router as wallet_referral_router
 
 _handlers_registered = False
 
@@ -18,6 +19,7 @@ def register_all_handlers(dp: Dispatcher):
     dp.include_router(start_router)
     dp.include_router(admin_router)
     dp.include_router(group_approval_router)
+    dp.include_router(wallet_referral_router)
     dp.include_router(catalog_router)
     dp.include_router(cart_router)
     dp.include_router(checkout_router)

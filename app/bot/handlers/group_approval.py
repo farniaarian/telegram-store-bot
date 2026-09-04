@@ -62,6 +62,56 @@ async def cb_approve_receipt(query: CallbackQuery):
         order.approved_at = datetime.utcnow()
         await session.commit()
 
+        # Referral reward calculation (Item 11)
+        if order.user and order.user.referrer_id:
+            try:
+                from sqlalchemy import func
+                from app.models.wallet import WalletTransaction, WalletTransactionType
+                from app.services.currency import get_setting_value
+
+                count_res = await session.execute(
+                    select(func.count(Order.id)).where(
+                        Order.user_id == order.user.id,
+                        Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value, OrderStatus.DELIVERED.value])
+                    )
+                )
+                approved_count = count_res.scalar() or 0
+
+                n_pct = float(await get_setting_value(session, "referral_reward_percent", str(settings.DEFAULT_REFERRAL_REWARD_PERCENT)))
+                m_lim = int(await get_setting_value(session, "referral_order_limit", str(settings.DEFAULT_REFERRAL_ORDER_LIMIT)))
+
+                if approved_count <= m_lim:
+                    reward_irr = int(order.items_total_irr * (n_pct / 100.0))
+                    if reward_irr > 0:
+                        referrer = await session.get(User, order.user.referrer_id)
+                        if referrer:
+                            referrer.wallet_balance_irr = (referrer.wallet_balance_irr or 0) + reward_irr
+                            w_tx = WalletTransaction(
+                                user_id=referrer.id,
+                                amount_irr=reward_irr,
+                                balance_after_irr=referrer.wallet_balance_irr,
+                                tx_type=WalletTransactionType.AFFILIATE_REWARD.value,
+                                order_id=order.id,
+                                description=f"پاداش معرفی ({n_pct}٪ از سفارش {order.order_number})"
+                            )
+                            session.add(w_tx)
+                            await session.commit()
+
+                            if referrer.telegram_id:
+                                try:
+                                    ref_text = (
+                                        f"🎁 <b>پاداش زیرمجموعه‌گیری به کیف پول شما واریز شد!</b>\n"
+                                        f"━━━━━━━━━━━━━━━━━━━\n"
+                                        f"یکی از دوستان دعوت‌شده توسط شما خریدی به مبلغ {order.items_total_irr:,.0f} تومان انجام داد.\n"
+                                        f"💰 مبلغ <b>{reward_irr:,.0f} تومان</b> ({n_pct}٪) به کیف پول شما افزوده شد.\n"
+                                        f"💳 موجودی جدید کیف پول: <b>{referrer.wallet_balance_irr:,.0f} تومان</b>"
+                                    )
+                                    await query.bot.send_message(chat_id=referrer.telegram_id, text=ref_text, parse_mode="HTML")
+                                except Exception as e:
+                                    logger.warning(f"Failed to notify referrer: {e}")
+            except Exception as e:
+                logger.error(f"Error calculating referral reward: {e}")
+
         # Bi-directional sync with WooCommerce
         try:
             from app.services.woocommerce import update_wc_order_status
@@ -242,3 +292,112 @@ async def cb_mark_shipped_by_member(query: CallbackQuery):
                 logger.warning(f"Failed to notify customer about shipment: {e}")
 
     await query.answer("✅ ثبت شد! سفارش به عنوان ارسال شده علامت‌گذاری گردید.")
+
+@router.callback_query(F.data.startswith("adm_user_role:"))
+async def cb_adm_user_role(query: CallbackQuery):
+    """Toggle customer type between RETAIL and WHOLESALE from supergroup topic"""
+    user_id = int(query.data.split(":")[1])
+    async with get_session_context() as session:
+        user = await session.get(User, user_id)
+        if not user:
+            await query.answer("کاربر یافت نشد!", show_alert=True)
+            return
+
+        new_role = "WHOLESALE" if user.customer_type == "RETAIL" else "RETAIL"
+        user.customer_type = new_role
+        await session.commit()
+
+        role_name = "عمده‌فروش / همکار" if new_role == "WHOLESALE" else "مشتری عادی"
+        await query.answer(f"سطح کاربر به «{role_name}» تغییر یافت.", show_alert=True)
+
+        if user.telegram_id:
+            try:
+                notify_txt = (
+                    f"🔔 <b>بروزرسانی سطح حساب کاربری</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━\n"
+                    f"کاربر گرامی، سطح حساب شما توسط مدیریت فروشگاه به <b>«{role_name}»</b> تغییر یافت.\n"
+                )
+                if new_role == "WHOLESALE":
+                    notify_txt += "از این پس قیمت‌های عمده‌فروشی برای شما در ربات و مینی‌اپ اعمال خواهد شد. ✨"
+                await query.bot.send_message(chat_id=user.telegram_id, text=notify_txt, parse_mode="HTML")
+            except Exception:
+                pass
+
+@router.callback_query(F.data.startswith("adm_user_wallet:"))
+async def cb_adm_user_wallet(query: CallbackQuery):
+    """Charge user wallet from supergroup topic"""
+    user_id = int(query.data.split(":")[1])
+    async with get_session_context() as session:
+        user = await session.get(User, user_id)
+        if not user:
+            await query.answer("کاربر یافت نشد!", show_alert=True)
+            return
+
+        charge_amount = 200000
+        user.wallet_balance_irr = (user.wallet_balance_irr or 0) + charge_amount
+        from app.models.wallet import WalletTransaction, WalletTransactionType
+        tx = WalletTransaction(
+            user_id=user.id,
+            amount_irr=charge_amount,
+            balance_after_irr=user.wallet_balance_irr,
+            tx_type=WalletTransactionType.DEPOSIT.value,
+            description=f"شارژ هدیه توسط مدیریت در تاپیک اعضا ({query.from_user.full_name})"
+        )
+        session.add(tx)
+        await session.commit()
+
+        await query.answer(f"مبلغ {charge_amount:,.0f} تومان به کیف پول افزوده شد.\nموجودی جدید: {user.wallet_balance_irr:,.0f} تومان", show_alert=True)
+
+        if user.telegram_id:
+            try:
+                await query.bot.send_message(
+                    chat_id=user.telegram_id,
+                    text=f"🎁 <b>شارژ هدیه از سوی مدیریت فروشگاه!</b>\n\nمبلغ <b>{charge_amount:,.0f} تومان</b> به کیف پول شما اضافه شد.\n💳 موجودی فعلی: <b>{user.wallet_balance_irr:,.0f} تومان</b>",
+                    parse_mode="HTML"
+                )
+            except Exception:
+                pass
+
+@router.callback_query(F.data.startswith("adm_user_toggle:"))
+async def cb_adm_user_toggle(query: CallbackQuery):
+    """Block / Unblock user from supergroup topic"""
+    user_id = int(query.data.split(":")[1])
+    async with get_session_context() as session:
+        user = await session.get(User, user_id)
+        if not user:
+            await query.answer("کاربر یافت نشد!", show_alert=True)
+            return
+
+        user.is_blocked = not user.is_blocked
+        await session.commit()
+        status_txt = "مسدود شد 🚫" if user.is_blocked else "فعال شد 🟢"
+        await query.answer(f"وضعیت کاربر: {status_txt}", show_alert=True)
+
+@router.callback_query(F.data.startswith("adm_user_info:"))
+async def cb_adm_user_info(query: CallbackQuery):
+    """Show details of user from supergroup topic"""
+    user_id = int(query.data.split(":")[1])
+    async with get_session_context() as session:
+        user = await session.get(User, user_id)
+        if not user:
+            await query.answer("کاربر یافت نشد!", show_alert=True)
+            return
+
+        from sqlalchemy import func
+        orders_res = await session.execute(
+            select(func.count(Order.id), func.coalesce(func.sum(Order.total_amount_irr), 0))
+            .where(Order.user_id == user.id, Order.status == OrderStatus.APPROVED.value)
+        )
+        order_count, total_spent = orders_res.one()
+
+        info = (
+            f"👤 کاربر #{user.id}\n"
+            f"نام: {user.full_name}\n"
+            f"شماره: {user.phone_number or 'ثبت نشده'}\n"
+            f"کیف پول: {user.wallet_balance_irr:,.0f} تومان\n"
+            f"سفارشات موفق: {order_count} عدد\n"
+            f"مجموع خرید: {int(total_spent):,.0f} تومان\n"
+            f"نوع حساب: {'عمده‌فروش' if user.customer_type == 'WHOLESALE' else 'عادی'}"
+        )
+        await query.answer(info, show_alert=True)
+

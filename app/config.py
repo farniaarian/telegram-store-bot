@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     TOPIC_INVENTORY_ID: int = 0
     TOPIC_ACTIVE_ORDERS_ID: int = 0
     TOPIC_BACKUPS_ID: int = 0
+    TOPIC_USERS_ID: int = 0
+
+    # Affiliate & Referral Settings
+    DEFAULT_REFERRAL_REWARD_PERCENT: float = 5.0
+    DEFAULT_REFERRAL_ORDER_LIMIT: int = 1
 
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/store.db"
@@ -64,6 +69,10 @@ class Settings(BaseSettings):
             if x.isdigit():
                 ids.append(int(x))
         return ids
+
+    @property
+    def ADMIN_IDS_RAW(self) -> str:
+        return self.ADMIN_IDS
 
     @property
     def clean_webapp_url(self) -> str:

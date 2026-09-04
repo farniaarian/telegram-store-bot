@@ -1,7 +1,11 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, BigInteger, String, Boolean, DateTime
+from sqlalchemy import Column, Integer, BigInteger, String, Boolean, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 from app.database import Base
+
+class CustomerType:
+    RETAIL = "RETAIL"         # مشتری عادی
+    WHOLESALE = "WHOLESALE"   # همکار / عمده‌فروش
 
 class User(Base):
     __tablename__ = "users"
@@ -15,10 +19,31 @@ class User(Base):
     postal_code = Column(String(32), nullable=True)
     preferred_currency = Column(String(8), default="IRT", nullable=False) # "IRT", "USD", "EUR"
     is_blocked = Column(Boolean, default=False)
+
+    # Wallet balance in Tomans
+    wallet_balance_irr = Column(BigInteger, default=0, nullable=False)
+
+    # Customer classification: RETAIL vs WHOLESALE
+    customer_type = Column(String(32), default=CustomerType.RETAIL, nullable=False)
+
+    # Referral & Affiliate
+    referral_code = Column(String(32), unique=True, index=True, nullable=True)
+    referrer_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     orders = relationship("Order", back_populates="user", cascade="all, delete-orphan")
+    wallet_transactions = relationship("WalletTransaction", back_populates="user", cascade="all, delete-orphan")
+    referrer = relationship("User", remote_side=[id], backref="referrals")
+
+    @property
+    def is_wholesale(self) -> bool:
+        return self.customer_type == CustomerType.WHOLESALE
+
+    @property
+    def formatted_wallet_balance(self) -> str:
+        return f"{self.wallet_balance_irr:,.0f} تومان"
 
     def __repr__(self):
-        return f"<User(id={self.id}, telegram_id={self.telegram_id}, username={self.username})>"
+        return f"<User(id={self.id}, telegram_id={self.telegram_id}, type={self.customer_type}, wallet={self.wallet_balance_irr})>"

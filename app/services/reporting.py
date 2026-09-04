@@ -33,6 +33,7 @@ async def get_supergroup_config(session: AsyncSession) -> Dict[str, int]:
         "topic_inventory_id": await _get("topic_inventory_id", settings.TOPIC_INVENTORY_ID),
         "topic_active_orders_id": await _get("topic_active_orders_id", settings.TOPIC_ACTIVE_ORDERS_ID),
         "topic_backups_id": await _get("topic_backups_id", settings.TOPIC_BACKUPS_ID),
+        "topic_users_id": await _get("topic_users_id", settings.TOPIC_USERS_ID),
     }
 
 async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str, int]:
@@ -53,6 +54,7 @@ async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str,
         ("topic_inventory_id", "⚠️ هشدار موجودی و انبار", conf["topic_inventory_id"]),
         ("topic_active_orders_id", "🚚 سفارش‌های فعال و ارسال", conf["topic_active_orders_id"]),
         ("topic_backups_id", "💾 بکاپ‌های پایگاه داده", conf.get("topic_backups_id")),
+        ("topic_users_id", "👤 اعضای جدید و مدیریت کاربران", conf.get("topic_users_id")),
     ]
 
     for key, topic_name, current_val in topics_to_create:
@@ -513,3 +515,57 @@ async def update_active_order_shipped(bot: Bot, session: AsyncSession, order: Or
         logger.info(f"Active order card #{order.id} marked as shipped by {shipped_by_name}")
     except Exception as e:
         logger.warning(f"Failed to update active order message in topic: {e}")
+
+async def send_new_user_alert(bot: Bot, user, session: AsyncSession, referrer=None):
+    """
+    Send an immediate report to the dedicated Supergroup topic when a new user starts the bot.
+    Includes interactive management buttons: wallet charge, customer type toggle, and details.
+    """
+    conf = await get_supergroup_config(session)
+    supergroup_id = conf["supergroup_id"]
+    topic_id = conf.get("topic_users_id") or conf.get("topic_orders_id")
+
+    if not supergroup_id or supergroup_id == 0 or not topic_id:
+        return
+
+    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+
+    cust_type_fa = "🛒 خریدار عادی" if getattr(user, "customer_type", "RETAIL") == "RETAIL" else "🏢 عمده‌فروش / همکار"
+    ref_info = f"@{referrer.username} (ID: {referrer.telegram_id})" if (referrer and getattr(referrer, 'username', None)) else ("دارد" if referrer else "ندارد (مستقیم)")
+    wallet_str = getattr(user, "formatted_wallet_balance", f"{getattr(user, 'wallet_balance_irr', 0):,.0f} تومان")
+
+    text = (
+        f"👤 <b>#عضو_جدید در ربات ثبت شد:</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"• <b>نام و مشخصات:</b> {user.full_name or 'نامشخص'}\n"
+        f"• <b>نام کاربری:</b> @{user.username or 'ندارد'}\n"
+        f"• <b>شناسه تلگرام:</b> <code>{user.telegram_id}</code>\n"
+        f"• <b>سطح مشتری:</b> {cust_type_fa}\n"
+        f"• <b>موجودی کیف پول:</b> {wallet_str}\n"
+        f"• <b>معرف:</b> {ref_info}\n"
+        f"• <b>ارز انتخابی:</b> {user.preferred_currency}\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"⚙️ <i>از دکمه‌های زیر می‌توانید حساب این کاربر را مدیریت فرمایید:</i>"
+    )
+
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="💰 شارژ کیف پول", callback_data=f"adm_user_wallet:{user.id}"),
+            InlineKeyboardButton(text="👥 تغییر نوع (عادی/عمده)", callback_data=f"adm_user_role:{user.id}")
+        ],
+        [
+            InlineKeyboardButton(text="🚫 مسدود / فعال", callback_data=f"adm_user_toggle:{user.id}"),
+            InlineKeyboardButton(text="📋 جزئیات و سفارشات", callback_data=f"adm_user_info:{user.id}")
+        ]
+    ])
+
+    try:
+        await bot.send_message(
+            chat_id=supergroup_id,
+            message_thread_id=topic_id,
+            text=text,
+            reply_markup=kb,
+            parse_mode="HTML"
+        )
+    except Exception as e:
+        logger.warning(f"Failed to send new user alert to topic {topic_id}: {e}")

@@ -141,12 +141,16 @@
       pointer-events: none;
     }
 
-    /* Category Filter Pills */
+    /* Filter Scrolls */
+    .filter-section {
+      margin-top: 0.4rem;
+    }
+
     .category-scroll {
       display: flex;
-      gap: 0.5rem;
+      gap: 0.45rem;
       overflow-x: auto;
-      padding: 0.65rem 1rem;
+      padding: 0.4rem 1rem;
       scrollbar-width: none;
     }
 
@@ -165,6 +169,9 @@
       color: var(--text-muted);
       cursor: pointer;
       transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
     }
 
     .cat-pill.active {
@@ -174,12 +181,49 @@
       box-shadow: 0 2px 10px var(--primary-glow);
     }
 
+    .brand-pill {
+      white-space: nowrap;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      color: #bae6fd;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .brand-pill.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+
+    .tag-pill {
+      white-space: nowrap;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      background: rgba(168, 85, 247, 0.08);
+      border: 1px solid rgba(168, 85, 247, 0.2);
+      color: #e9d5ff;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tag-pill.active {
+      background: #7e22ce;
+      color: #ffffff;
+      border-color: #c084fc;
+    }
+
     /* Product Grid */
     .products-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 0.75rem;
-      padding: 0.5rem 1rem;
+      padding: 0.75rem 1rem;
     }
 
     .prod-card {
@@ -249,16 +293,18 @@
     }
 
     .prod-price {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 800;
       color: #38bdf8;
-      margin-bottom: 0.25rem;
+      margin-bottom: 0.15rem;
     }
 
-    .prod-alt-price {
-      font-size: 0.7rem;
-      color: var(--text-dim);
-      margin-bottom: 0.5rem;
+    .prod-wholesale-badge {
+      font-size: 0.68rem;
+      color: #f59e0b;
+      margin-bottom: 0.35rem;
+      display: block;
+      font-weight: 600;
     }
 
     .prod-actions {
@@ -366,33 +412,36 @@
     }
 
     .btn-checkout {
-      background: linear-gradient(135deg, #10b981, #059669);
+      background: linear-gradient(135deg, var(--primary), var(--accent));
       color: #fff;
       border: none;
       padding: 0.6rem 1.25rem;
-      border-radius: 12px;
+      border-radius: var(--radius-sm);
       font-size: 0.85rem;
-      font-weight: 800;
+      font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 0.4rem;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      gap: 0.5rem;
+      box-shadow: 0 2px 10px var(--primary-glow);
     }
 
-    /* Modal / Drawer Bottom Sheet */
+    /* Drawers & Modals */
     .drawer-overlay {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0, 0, 0, 0.7);
-      backdrop-filter: blur(8px);
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
       z-index: 200;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
     }
 
     .drawer-overlay.active {
@@ -401,19 +450,14 @@
     }
 
     .drawer-content {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      max-height: 90vh;
       background: #0f172a;
       border-top: 1px solid var(--card-border);
       border-radius: 24px 24px 0 0;
-      z-index: 201;
       padding: 1.25rem 1.25rem 2rem;
+      max-height: 88vh;
       overflow-y: auto;
       transform: translateY(100%);
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .drawer-overlay.active .drawer-content {
@@ -421,34 +465,40 @@
     }
 
     .drawer-handle {
-      width: 44px;
+      width: 40px;
       height: 4px;
       background: rgba(255, 255, 255, 0.2);
-      border-radius: 99px;
+      border-radius: 999px;
       margin: 0 auto 1rem;
     }
 
     .drawer-title {
-      font-size: 1.1rem;
-      font-weight: 800;
-      margin-bottom: 1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-bottom: 1.25rem;
+      font-size: 1.1rem;
+      font-weight: 800;
     }
 
     .drawer-close {
-      background: none;
+      background: rgba(255, 255, 255, 0.08);
       border: none;
       color: var(--text-dim);
-      font-size: 1.5rem;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
       cursor: pointer;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .cart-item-row {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       padding: 0.65rem 0;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     }
@@ -456,6 +506,7 @@
     .cart-item-info strong {
       font-size: 0.85rem;
       display: block;
+      margin-bottom: 0.2rem;
     }
 
     .cart-item-info span {
@@ -463,12 +514,11 @@
       color: var(--text-dim);
     }
 
-    /* Form inputs */
     .form-label {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 600;
       color: var(--text-muted);
-      margin-bottom: 0.3rem;
+      margin-bottom: 0.35rem;
       display: block;
     }
 
@@ -477,7 +527,7 @@
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--card-border);
       border-radius: var(--radius-sm);
-      padding: 0.6rem 0.85rem;
+      padding: 0.65rem 0.85rem;
       color: var(--text);
       font-size: 0.85rem;
       margin-bottom: 0.75rem;
@@ -488,49 +538,43 @@
       border-color: var(--primary);
     }
 
-    /* Shipping & Gateway Options */
     .option-card {
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--card-border);
       border-radius: var(--radius-sm);
       padding: 0.65rem 0.85rem;
       margin-bottom: 0.5rem;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       cursor: pointer;
       transition: all 0.2s ease;
     }
 
     .option-card.selected {
-      background: rgba(56, 189, 248, 0.12);
       border-color: var(--primary);
-      box-shadow: 0 0 10px var(--primary-glow);
+      background: rgba(56, 189, 248, 0.08);
     }
 
-    /* Bank / Account Box */
+    /* Bank Card Box */
     .bank-card-box {
-      background: linear-gradient(135deg, #1e293b, #0f172a);
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.9));
       border: 1px solid rgba(56, 189, 248, 0.3);
-      border-radius: 16px;
+      border-radius: var(--radius);
       padding: 1.25rem;
       margin: 1rem 0;
       text-align: center;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     }
 
     .card-number-display {
-      font-size: 1.15rem;
-      font-weight: 900;
-      letter-spacing: 1.5px;
+      font-family: monospace;
+      font-size: 1.25rem;
+      letter-spacing: 2px;
+      font-weight: 800;
       color: #38bdf8;
-      margin: 0.75rem 0;
-      cursor: pointer;
-      display: inline-block;
-      padding: 0.4rem 0.85rem;
-      background: rgba(0,0,0,0.3);
-      border-radius: 8px;
-      word-break: break-all;
+      margin: 0.75rem 0 0.25rem;
+      direction: ltr;
+      user-select: all;
     }
 
     .card-copy-hint {
@@ -538,43 +582,62 @@
       color: var(--text-dim);
     }
 
+    /* Variation Picker Modal */
+    .variation-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .variation-item:hover, .variation-item:active {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
     /* Toast */
     .tma-toast {
       position: fixed;
-      top: 20px;
+      top: 16px;
       left: 50%;
       transform: translateX(-50%) translateY(-100px);
       background: rgba(15, 23, 42, 0.95);
-      border: 1px solid var(--primary);
-      color: #fff;
-      padding: 0.65rem 1.25rem;
-      border-radius: 99px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.5);
-      z-index: 999;
-      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      padding: 0.6rem 1.25rem;
+      border-radius: 999px;
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .tma-toast.show {
       transform: translateX(-50%) translateY(0);
+      opacity: 1;
     }
   </style>
 </head>
 <body>
 
-  <!-- App Header -->
+  <!-- Top Sticky Header -->
   <header class="app-header">
     <div class="header-top">
       <div class="store-brand">
         <span>🐾</span>
-        <span>maneli.pet</span>
+        <span id="store-title">maneli.pet</span>
       </div>
-
-      <!-- Currency Switcher -->
       <div class="currency-switcher">
         <button class="curr-btn active" id="btn-curr-irt" onclick="setCurrency('IRT')">تومان</button>
         <button class="curr-btn" id="btn-curr-usd" onclick="setCurrency('USD')">USD $</button>
@@ -586,12 +649,18 @@
       <input type="text" id="search-box" class="search-input" placeholder="جستجوی غذای خشک، کنسرو، رویال کنین، رفلکس، تشویقی..." oninput="handleSearch(this.value)">
       <span class="search-icon">🔍</span>
     </div>
-  </header>
 
-  <!-- Category Filter Bar -->
-  <div class="category-scroll" id="cat-pills">
-    <div class="cat-pill active" onclick="filterCategory(0)">همه کالاها</div>
-  </div>
+    <!-- Category Filter Bar -->
+    <div class="category-scroll" id="cat-pills">
+      <div class="cat-pill active" onclick="filterCategory(0)">همه دسته‌ها</div>
+    </div>
+
+    <!-- Brand Filter Bar (Item 6) -->
+    <div class="category-scroll" id="brand-pills" style="display: none; padding-top: 0.15rem;"></div>
+
+    <!-- Tag Filter Bar (Item 6) -->
+    <div class="category-scroll" id="tag-pills" style="display: none; padding-top: 0.15rem;"></div>
+  </header>
 
   <!-- Product Grid -->
   <main class="products-grid" id="products-grid">
@@ -623,6 +692,30 @@
 
       <!-- Items List -->
       <div id="drawer-items-list" style="margin-bottom: 1rem;"></div>
+
+      <!-- Coupon Code Section (Item 10) -->
+      <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 0.75rem; margin-bottom: 1rem;">
+        <label class="form-label" style="margin-bottom: 0.35rem;">🎟 کد تخفیف دارید؟</label>
+        <div style="display: flex; gap: 0.5rem;">
+          <input type="text" id="coupon-input" class="form-input" placeholder="مثال: OFF50" style="margin-bottom: 0; text-transform: uppercase;">
+          <button type="button" class="btn-checkout" style="padding: 0.5rem 0.85rem; font-size: 0.78rem;" onclick="applyCoupon()">اعمال</button>
+        </div>
+        <div id="coupon-feedback" style="font-size: 0.75rem; margin-top: 0.35rem;"></div>
+      </div>
+
+      <!-- User Wallet Box (Item 0) -->
+      <div id="wallet-box" style="display: none; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: var(--radius-sm); padding: 0.75rem; margin-bottom: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div style="font-size: 0.82rem; font-weight: 700; color: #10b981;">💰 موجودی کیف پول شما:</div>
+            <div style="font-size: 0.95rem; font-weight: 800; color: #34d399;" id="wallet-balance-display">۰ تومان</div>
+          </div>
+          <label style="display: flex; align-items: center; gap: 0.4rem; cursor: pointer; background: rgba(16, 185, 129, 0.15); padding: 0.35rem 0.65rem; border-radius: 8px;">
+            <input type="checkbox" id="chk-use-wallet" onchange="toggleWalletUsage(this.checked)" style="accent-color: #10b981; width: 16px; height: 16px;">
+            <span style="font-size: 0.78rem; font-weight: 700; color: #ffffff;">استفاده از کیف پول</span>
+          </label>
+        </div>
+      </div>
 
       <!-- Shipping Method Selection -->
       <div style="margin-bottom: 1rem;">
@@ -677,12 +770,20 @@
           <span>مجموع اقلام:</span>
           <span id="summary-items-total">۰</span>
         </div>
+        <div id="summary-discount-row" style="display: none; justify-content: space-between; margin-bottom: 0.35rem; color: #4ade80;">
+          <span>تخفیف کوپن:</span>
+          <span id="summary-discount-val">۰</span>
+        </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; color: var(--text-muted);">
           <span>کرایه حمل:</span>
           <span id="summary-shipping-cost">۰</span>
         </div>
+        <div id="summary-wallet-row" style="display: none; justify-content: space-between; margin-bottom: 0.35rem; color: #34d399;">
+          <span>پرداخت از کیف پول:</span>
+          <span id="summary-wallet-val">۰</span>
+        </div>
         <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 1rem; color: #38bdf8; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 0.5rem; margin-top: 0.5rem;">
-          <span>مبلغ نهایی قابل پرداخت:</span>
+          <span id="summary-final-title">مبلغ نهایی پرداخت:</span>
           <span id="summary-grand-total">۰</span>
         </div>
       </div>
@@ -690,6 +791,21 @@
       <button id="btn-submit-order" class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;" onclick="submitOrder()">
         <span>ثبت سفارش و دریافت اطلاعات پرداخت</span>
       </button>
+    </div>
+  </div>
+
+  <!-- Variation Selection Modal (Item 2) -->
+  <div class="drawer-overlay" id="variation-picker-modal">
+    <div class="drawer-content">
+      <div class="drawer-handle"></div>
+      <div class="drawer-title">
+        <span id="var-picker-title">انتخاب مدل کالا</span>
+        <button class="drawer-close" onclick="closeVariationPicker()">&times;</button>
+      </div>
+      <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1rem;">
+        لطفاً نوع، وزن یا سایز مورد نظر خود را جهت افزودن به سبد انتخاب نمایید:
+      </p>
+      <div id="var-picker-items"></div>
     </div>
   </div>
 
@@ -730,6 +846,25 @@
     </div>
   </div>
 
+  <!-- Wallet Success Modal (Item 0) -->
+  <div class="drawer-overlay" id="wallet-success-modal">
+    <div class="drawer-content" style="text-align: center;">
+      <div class="drawer-handle"></div>
+      <div style="font-size: 3rem; margin: 0.5rem 0;">🎉</div>
+      <h3 style="font-size: 1.15rem; color: #10b981; margin-bottom: 0.5rem;">سفارش با موفقیت ثبت شد!</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;" id="wallet-success-msg">
+        کل هزینه فاکتور از موجودی کیف پول شما کسر گردید و نیازی به بارگذاری فیش نمی‌باشد.
+      </p>
+      <div style="background: rgba(255,255,255,0.04); padding: 0.85rem; border-radius: 12px; margin-bottom: 1.25rem;">
+        <span style="font-size: 0.8rem; color: var(--text-dim);">شماره سفارش:</span>
+        <strong style="font-size: 1rem; color: #38bdf8; display: block; margin-top: 0.25rem;" id="wallet-success-ordnum">ORD-0000</strong>
+      </div>
+      <button class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;" onclick="finishWalletOrder()">
+        <span>بستن و بازگشت</span>
+      </button>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div class="tma-toast" id="toast">
     <span id="toast-icon">✨</span>
@@ -749,18 +884,25 @@
     // State
     let allProducts = [];
     let allCategories = [];
+    let allBrands = [];
+    let allTags = [];
     let shippingMethods = [];
     let selectedCatId = 0;
+    let selectedBrand = '';
+    let selectedTag = '';
     let selectedShippingId = null;
-    let selectedCurrency = 'IRT'; // 'IRT', 'USD', 'EUR'
-    let selectedGateway = 'IRANIAN_CARD'; // 'IRANIAN_CARD', 'PAYPAL', 'VISA', 'MASTERCARD'
+    let selectedCurrency = 'IRT';
+    let selectedGateway = 'IRANIAN_CARD';
     let usdRate = 93000;
     let eurRate = 100000;
     let searchQuery = '';
-    let cart = {}; // { prodId: qty }
+    let userWalletBalance = 0;
+    let isUserWholesale = false;
+    let useWallet = false;
+    let appliedCoupon = null; // { code, discount_amount }
+    let cart = {}; // key: "pId_vId" -> { productId, variationId, quantity, title, unitPriceIrr, unitPriceUsd, stock }
     let currentOrderId = null;
 
-    // Toast helper
     function showToast(msg, icon = '✨') {
       const toast = document.getElementById('toast');
       document.getElementById('toast-msg').textContent = msg;
@@ -769,7 +911,6 @@
       setTimeout(() => toast.classList.remove('show'), 2500);
     }
 
-    // Haptic feedback helper
     function haptic(type = 'light') {
       try {
         if (tg?.HapticFeedback) {
@@ -780,7 +921,6 @@
       } catch (e) {}
     }
 
-    // Currency Switcher
     function setCurrency(curr) {
       selectedCurrency = curr;
       document.querySelectorAll('.curr-btn').forEach(btn => btn.classList.remove('active'));
@@ -813,14 +953,14 @@
       haptic('light');
     }
 
-    // Price formatting in active currency (includes global profit margin and fees)
-    function formatPrice(tomanPrice) {
+    function formatPrice(tomanPrice, usdPrice) {
       if (selectedCurrency === 'USD') {
-        return `$${(tomanPrice / (usdRate || 1)).toFixed(2)}`;
+        const val = usdPrice || (tomanPrice / (usdRate || 1));
+        return `$${Number(val).toFixed(2)}`;
       } else if (selectedCurrency === 'EUR') {
-        return `€${(tomanPrice / (eurRate || 1)).toFixed(2)}`;
+        const val = (tomanPrice / (eurRate || 1));
+        return `€${Number(val).toFixed(2)}`;
       } else {
-        // IRT (تومان)
         return `${Math.round(tomanPrice).toLocaleString()} تومان`;
       }
     }
@@ -838,27 +978,40 @@
     // Bootstrap app
     async function init() {
       try {
-        const res = await fetch('/api/webapp/bootstrap');
+        const tgUser = tg?.initDataUnsafe?.user;
+        const tgId = tgUser?.id || '';
+        const res = await fetch(`/api/webapp/bootstrap?telegram_id=${tgId}`);
         const data = await res.json();
 
         allCategories = data.categories || [];
         allProducts = data.products || [];
+        allBrands = data.brands || [];
+        allTags = data.tags || [];
         shippingMethods = data.shipping_methods || [];
         usdRate = data.usd_rate || 93000;
         eurRate = data.eur_rate || Math.round(usdRate * 1.08);
+
+        if (data.user) {
+          userWalletBalance = data.user.wallet_balance_irr || 0;
+          isUserWholesale = data.user.is_wholesale || false;
+          if (userWalletBalance > 0) {
+            document.getElementById('wallet-box').style.display = 'block';
+            document.getElementById('wallet-balance-display').textContent = `${userWalletBalance.toLocaleString()} تومان`;
+          }
+        }
 
         if (shippingMethods.length > 0) {
           selectedShippingId = shippingMethods[0].id;
         }
 
-        // Prefill customer name from Telegram WebApp user
-        if (tg?.initDataUnsafe?.user) {
-          const u = tg.initDataUnsafe.user;
-          const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ');
+        if (tgUser) {
+          const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
           if (fullName) document.getElementById('cust-name').value = fullName;
         }
 
         renderCategories();
+        renderBrands();
+        renderTags();
         renderProducts();
         renderShippingMethods();
       } catch (err) {
@@ -869,7 +1022,7 @@
 
     function renderCategories() {
       const container = document.getElementById('cat-pills');
-      container.innerHTML = `<div class="cat-pill ${selectedCatId === 0 ? 'active' : ''}" onclick="filterCategory(0)">همه کالاها</div>`;
+      container.innerHTML = `<div class="cat-pill ${selectedCatId === 0 ? 'active' : ''}" onclick="filterCategory(0)">همه دسته‌ها</div>`;
       allCategories.forEach(c => {
         const div = document.createElement('div');
         div.className = `cat-pill ${selectedCatId === c.id ? 'active' : ''}`;
@@ -879,10 +1032,58 @@
       });
     }
 
+    function renderBrands() {
+      const container = document.getElementById('brand-pills');
+      if (!allBrands || allBrands.length === 0) {
+        container.style.display = 'none';
+        return;
+      }
+      container.style.display = 'flex';
+      container.innerHTML = `<div class="brand-pill ${selectedBrand === '' ? 'active' : ''}" onclick="filterBrand('')">همه برندها</div>`;
+      allBrands.forEach(b => {
+        const div = document.createElement('div');
+        div.className = `brand-pill ${selectedBrand === b ? 'active' : ''}`;
+        div.textContent = b;
+        div.onclick = () => filterBrand(b);
+        container.appendChild(div);
+      });
+    }
+
+    function renderTags() {
+      const container = document.getElementById('tag-pills');
+      if (!allTags || allTags.length === 0) {
+        container.style.display = 'none';
+        return;
+      }
+      container.style.display = 'flex';
+      container.innerHTML = `<div class="tag-pill ${selectedTag === '' ? 'active' : ''}" onclick="filterTag('')">همه برچسب‌ها</div>`;
+      allTags.forEach(t => {
+        const div = document.createElement('div');
+        div.className = `tag-pill ${selectedTag === t ? 'active' : ''}`;
+        div.textContent = '#' + t;
+        div.onclick = () => filterTag(t);
+        container.appendChild(div);
+      });
+    }
+
     function filterCategory(catId) {
       selectedCatId = catId;
       haptic('light');
       renderCategories();
+      renderProducts();
+    }
+
+    function filterBrand(brand) {
+      selectedBrand = (selectedBrand === brand) ? '' : brand;
+      haptic('light');
+      renderBrands();
+      renderProducts();
+    }
+
+    function filterTag(tag) {
+      selectedTag = (selectedTag === tag) ? '' : tag;
+      haptic('light');
+      renderTags();
       renderProducts();
     }
 
@@ -899,6 +1100,14 @@
         filtered = filtered.filter(p => p.category_id === selectedCatId);
       }
 
+      if (selectedBrand) {
+        filtered = filtered.filter(p => p.brand === selectedBrand);
+      }
+
+      if (selectedTag) {
+        filtered = filtered.filter(p => p.tags && p.tags.toLowerCase().includes(selectedTag.toLowerCase()));
+      }
+
       if (searchQuery) {
         filtered = filtered.filter(p => {
           const matchTitle = (p.title || '').toLowerCase().includes(searchQuery);
@@ -912,25 +1121,70 @@
       if (filtered.length === 0) {
         grid.innerHTML = `
           <div style="grid-column: span 2; text-align: center; color: var(--text-dim); padding: 3rem;">
-            🔍 کالایی مطابق با فیلتر یافت نشد.
+            🔍 کالایی مطابق با فیلترها یافت نشد.
           </div>
         `;
         return;
       }
 
       grid.innerHTML = filtered.map(p => {
-        const inCart = cart[p.id] || 0;
         const brandHtml = p.brand ? `<div class="prod-brand-badge">${p.brand}</div>` : '';
-        const priceStr = formatPrice(p.current_price_irr, p.base_price_usd);
-        const altPriceStr = selectedCurrency !== 'IRT' ? `${Math.round(p.current_price_irr).toLocaleString()} تومان` : (p.base_price_usd ? `$${p.base_price_usd.toFixed(2)}` : '');
+        const imageHtml = p.image_url 
+          ? `<img src="${p.image_url}" alt="${p.title}" loading="lazy">` 
+          : `<span class="prod-image-fallback">📦</span>`;
+
+        // Wholesale badge info
+        let wholesaleHtml = '';
+        if (p.wholesale_price_irr && p.wholesale_price_irr > 0) {
+          wholesaleHtml = `<span class="prod-wholesale-badge">عمده: ${formatPrice(p.wholesale_price_irr, p.wholesale_price_usd)} (حداقل ${p.min_wholesale_quantity || 5} عدد)</span>`;
+        }
+
+        // Variable Product handling
+        if (p.is_variable) {
+          let priceLabel = '';
+          if (p.min_price_irr && p.max_price_irr) {
+            priceLabel = (p.min_price_irr === p.max_price_irr)
+              ? formatPrice(p.min_price_irr)
+              : `${formatPrice(p.min_price_irr)} تا ${formatPrice(p.max_price_irr)}`;
+          } else {
+            priceLabel = 'متغیر';
+          }
+
+          return `
+            <div class="prod-card">
+              <div>
+                <div class="prod-image-wrap">
+                  ${brandHtml}
+                  ${imageHtml}
+                </div>
+                <div class="prod-title">${p.title}</div>
+              </div>
+              <div>
+                <div class="prod-price">${priceLabel}</div>
+                ${wholesaleHtml}
+                <div class="prod-actions">
+                  <button class="btn-add-cart" onclick="openVariationPicker(${p.id})">
+                    <span>⚙️</span>
+                    <span>انتخاب مدل</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // Simple Product handling
+        const cartKey = `${p.id}_0`;
+        const inCart = cart[cartKey] ? cart[cartKey].quantity : 0;
         const isOutOfStock = p.stock_quantity <= 0;
+        const priceStr = isUserWholesale && p.wholesale_price_irr ? formatPrice(p.wholesale_price_irr, p.wholesale_price_usd) : formatPrice(p.current_price_irr, p.base_price_usd);
 
         let actionsHtml = '';
         if (isOutOfStock) {
           actionsHtml = `<button class="btn-add-cart" disabled>ناموجود</button>`;
         } else if (inCart === 0) {
           actionsHtml = `
-            <button class="btn-add-cart" onclick="addToCart(${p.id})">
+            <button class="btn-add-cart" onclick="addSimpleToCart(${p.id})">
               <span>➕</span>
               <span>خرید</span>
             </button>
@@ -938,16 +1192,12 @@
         } else {
           actionsHtml = `
             <div class="qty-stepper">
-              <button class="stepper-btn" onclick="addToCart(${p.id})">+</button>
+              <button class="stepper-btn" onclick="addSimpleToCart(${p.id})">+</button>
               <span class="stepper-qty">${inCart}</span>
-              <button class="stepper-btn" onclick="removeFromCart(${p.id})">-</button>
+              <button class="stepper-btn" onclick="removeSimpleFromCart(${p.id})">-</button>
             </div>
           `;
         }
-
-        const imageHtml = p.image_url 
-          ? `<img src="${p.image_url}" alt="${p.title}" loading="lazy">` 
-          : `<span class="prod-image-fallback">📦</span>`;
 
         return `
           <div class="prod-card">
@@ -960,7 +1210,7 @@
             </div>
             <div>
               <div class="prod-price">${priceStr}</div>
-              <div class="prod-alt-price">${altPriceStr}</div>
+              ${wholesaleHtml}
               <div class="prod-actions">
                 ${actionsHtml}
               </div>
@@ -970,44 +1220,200 @@
       }).join('');
     }
 
-    function addToCart(prodId) {
+    // Add / remove simple product
+    function addSimpleToCart(prodId) {
       const prod = allProducts.find(p => p.id === prodId);
       if (!prod) return;
-
-      const current = cart[prodId] || 0;
+      const key = `${prodId}_0`;
+      const current = cart[key] ? cart[key].quantity : 0;
       if (current >= prod.stock_quantity) {
         showToast('حداکثر موجودی انتخاب شده است', '⚠️');
         return;
       }
-
-      cart[prodId] = current + 1;
+      cart[key] = {
+        productId: prod.id,
+        variationId: null,
+        quantity: current + 1,
+        title: prod.title,
+        unitPriceIrr: prod.current_price_irr,
+        wholesalePriceIrr: prod.wholesale_price_irr,
+        minWholesaleQty: prod.min_wholesale_quantity || 5,
+        unitPriceUsd: prod.base_price_usd,
+        stock: prod.stock_quantity
+      };
       haptic('light');
       updateCartUI();
       renderProducts();
     }
 
-    function removeFromCart(prodId) {
-      const current = cart[prodId] || 0;
-      if (current <= 1) {
-        delete cart[prodId];
+    function removeSimpleFromCart(prodId) {
+      const key = `${prodId}_0`;
+      if (!cart[key]) return;
+      if (cart[key].quantity <= 1) {
+        delete cart[key];
       } else {
-        cart[prodId] = current - 1;
+        cart[key].quantity -= 1;
       }
       haptic('light');
       updateCartUI();
       renderProducts();
+    }
+
+    // Variation Picker modal
+    function openVariationPicker(prodId) {
+      const prod = allProducts.find(p => p.id === prodId);
+      if (!prod) return;
+      document.getElementById('var-picker-title').textContent = `مدل‌های «${prod.title}»`;
+      const container = document.getElementById('var-picker-items');
+      container.innerHTML = '';
+
+      if (!prod.variations || prod.variations.length === 0) {
+        container.innerHTML = '<div style="color: var(--text-dim); text-align: center; padding: 1rem;">مدلی یافت نشد.</div>';
+      } else {
+        prod.variations.forEach(v => {
+          const key = `${prod.id}_${v.id}`;
+          const currentQty = cart[key] ? cart[key].quantity : 0;
+          const priceStr = formatPrice(v.current_price_irr, v.base_price_usd);
+          const wsStr = v.wholesale_price_irr ? `<small style="color:#f59e0b; display:block;">عمده: ${formatPrice(v.wholesale_price_irr, v.wholesale_price_usd)}</small>` : '';
+          
+          const div = document.createElement('div');
+          div.className = 'variation-item';
+          div.innerHTML = `
+            <div>
+              <strong style="font-size: 0.88rem;">${v.title}</strong>
+              <div style="font-size: 0.8rem; color: #38bdf8; margin-top: 2px;">${priceStr}</div>
+              ${wsStr}
+            </div>
+            <div>
+              ${v.stock_quantity <= 0 
+                ? '<span style="color: var(--text-dim); font-size: 0.75rem;">ناموجود</span>'
+                : `<button class="btn-checkout" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;" onclick="addVariationToCart(${prod.id}, ${v.id})">
+                    ${currentQty > 0 ? `➕ (${currentQty})` : 'خرید'}
+                   </button>`
+              }
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      }
+
+      document.getElementById('variation-picker-modal').classList.add('active');
+      haptic('medium');
+    }
+
+    function closeVariationPicker() {
+      document.getElementById('variation-picker-modal').classList.remove('active');
+    }
+
+    function addVariationToCart(prodId, varId) {
+      const prod = allProducts.find(p => p.id === prodId);
+      if (!prod) return;
+      const v = prod.variations.find(x => x.id === varId);
+      if (!v) return;
+
+      const key = `${prodId}_${varId}`;
+      const current = cart[key] ? cart[key].quantity : 0;
+      if (current >= v.stock_quantity) {
+        showToast('حداکثر موجودی انتخاب شده است', '⚠️');
+        return;
+      }
+
+      cart[key] = {
+        productId: prod.id,
+        variationId: v.id,
+        quantity: current + 1,
+        title: `${prod.title} (${v.title})`,
+        unitPriceIrr: v.current_price_irr,
+        wholesalePriceIrr: v.wholesale_price_irr,
+        minWholesaleQty: v.min_wholesale_quantity || 5,
+        unitPriceUsd: v.base_price_usd,
+        stock: v.stock_quantity
+      };
+
+      haptic('light');
+      updateCartUI();
+      openVariationPicker(prodId); // refresh count
+      showToast(`«${v.title}» به سبد اضافه شد`, '✅');
+    }
+
+    function changeCartKeyQty(key, delta) {
+      if (!cart[key]) return;
+      const item = cart[key];
+      if (delta > 0) {
+        if (item.quantity >= item.stock) {
+          showToast('حداکثر موجودی انتخاب شده است', '⚠️');
+          return;
+        }
+        item.quantity += 1;
+      } else {
+        if (item.quantity <= 1) {
+          delete cart[key];
+        } else {
+          item.quantity -= 1;
+        }
+      }
+      haptic('light');
+      updateCartUI();
+      renderProducts();
+    }
+
+    // Toggle wallet usage in checkout
+    function toggleWalletUsage(checked) {
+      useWallet = checked;
+      haptic('light');
+      renderDrawerCart();
+    }
+
+    // Coupon code validation (Item 10)
+    async function applyCoupon() {
+      const codeInput = document.getElementById('coupon-input');
+      const code = codeInput.value.trim().toUpperCase();
+      const feedback = document.getElementById('coupon-feedback');
+      if (!code) {
+        feedback.innerHTML = '<span style="color: #f87171;">لطفاً کد تخفیف را وارد کنید</span>';
+        return;
+      }
+
+      // Calculate current raw cart total
+      let rawTotal = 0;
+      for (const item of Object.values(cart)) {
+        const isWs = (isUserWholesale || item.quantity >= item.minWholesaleQty) && (item.wholesalePriceIrr > 0);
+        const price = isWs ? item.wholesalePriceIrr : item.unitPriceIrr;
+        rawTotal += price * item.quantity;
+      }
+
+      try {
+        const res = await fetch(`/api/coupon/validate?code=${encodeURIComponent(code)}&cart_total=${rawTotal}`);
+        const data = await res.json();
+        if (data.valid) {
+          appliedCoupon = {
+            code: data.code,
+            discount_amount: data.discount_amount,
+            title: data.title
+          };
+          feedback.innerHTML = `<span style="color: #4ade80;">✅ کد تخفیف با موفقیت اعمال شد (${data.discount_amount.toLocaleString()} تومان تخفیف)</span>`;
+          haptic('success');
+          renderDrawerCart();
+        } else {
+          appliedCoupon = null;
+          feedback.innerHTML = `<span style="color: #f87171;">❌ ${data.message}</span>`;
+          haptic('error');
+          renderDrawerCart();
+        }
+      } catch (err) {
+        feedback.innerHTML = '<span style="color: #f87171;">خطا در بررسی کد تخفیف</span>';
+      }
     }
 
     function updateCartUI() {
       let totalQty = 0;
       let totalToman = 0;
 
-      for (const [pId, qty] of Object.entries(cart)) {
-        const prod = allProducts.find(p => p.id === parseInt(pId));
-        if (prod) {
-          totalQty += qty;
-          totalToman += prod.current_price_irr * qty;
-        }
+      for (const item of Object.values(cart)) {
+        totalQty += item.quantity;
+        const isWs = (isUserWholesale || item.quantity >= item.minWholesaleQty) && (item.wholesalePriceIrr > 0);
+        const price = isWs ? item.wholesalePriceIrr : item.unitPriceIrr;
+        totalToman += price * item.quantity;
       }
 
       const cartBar = document.getElementById('cart-bar');
@@ -1061,36 +1467,68 @@
       let itemsHtml = '';
       let itemsTotalToman = 0;
 
-      for (const [pId, qty] of Object.entries(cart)) {
-        const prod = allProducts.find(p => p.id === parseInt(pId));
-        if (prod) {
-          const subtotalToman = prod.current_price_irr * qty;
-          itemsTotalToman += subtotalToman;
-          itemsHtml += `
-            <div class="cart-item-row">
-              <div class="cart-item-info">
-                <strong>${prod.title}</strong>
-                <span>${qty} × ${formatPrice(prod.current_price_irr, prod.base_price_usd)}</span>
-              </div>
-              <div class="qty-stepper" style="width: 80px;">
-                <button class="stepper-btn" onclick="addToCart(${prod.id})">+</button>
-                <span class="stepper-qty">${qty}</span>
-                <button class="stepper-btn" onclick="removeFromCart(${prod.id})">-</button>
-              </div>
+      for (const [key, item] of Object.entries(cart)) {
+        const isWs = (isUserWholesale || item.quantity >= item.minWholesaleQty) && (item.wholesalePriceIrr > 0);
+        const unitPrice = isWs ? item.wholesalePriceIrr : item.unitPriceIrr;
+        const subtotal = unitPrice * item.quantity;
+        itemsTotalToman += subtotal;
+
+        itemsHtml += `
+          <div class="cart-item-row">
+            <div class="cart-item-info">
+              <strong>${item.title}</strong>
+              <span>${item.quantity} × ${formatPrice(unitPrice, item.unitPriceUsd)} ${isWs ? '<b style="color:#f59e0b;">(عمده)</b>' : ''}</span>
             </div>
-          `;
-        }
+            <div class="qty-stepper" style="width: 80px;">
+              <button class="stepper-btn" onclick="changeCartKeyQty('${key}', 1)">+</button>
+              <span class="stepper-qty">${item.quantity}</span>
+              <button class="stepper-btn" onclick="changeCartKeyQty('${key}', -1)">-</button>
+            </div>
+          </div>
+        `;
       }
 
       list.innerHTML = itemsHtml || '<p style="color: var(--text-dim); text-align: center;">سبد خرید خالی است.</p>';
 
       const chosenMethod = shippingMethods.find(s => s.id === selectedShippingId);
       const shippingCostToman = chosenMethod ? chosenMethod.cost_irr : 0;
-      const grandTotalToman = itemsTotalToman + shippingCostToman;
+
+      let discountToman = 0;
+      if (appliedCoupon && appliedCoupon.discount_amount > 0) {
+        discountToman = Math.min(itemsTotalToman, appliedCoupon.discount_amount);
+        document.getElementById('summary-discount-row').style.display = 'flex';
+        document.getElementById('summary-discount-val').textContent = `-${formatAmount(discountToman)}`;
+      } else {
+        document.getElementById('summary-discount-row').style.display = 'none';
+      }
+
+      const totalAfterDiscount = Math.max(0, itemsTotalToman - discountToman);
+      const fullBillToman = totalAfterDiscount + shippingCostToman;
+
+      let walletDeductToman = 0;
+      if (useWallet && userWalletBalance > 0) {
+        walletDeductToman = Math.min(userWalletBalance, fullBillToman);
+        document.getElementById('summary-wallet-row').style.display = 'flex';
+        document.getElementById('summary-wallet-val').textContent = `-${formatAmount(walletDeductToman)}`;
+      } else {
+        document.getElementById('summary-wallet-row').style.display = 'none';
+      }
+
+      const remainingToPay = fullBillToman - walletDeductToman;
 
       document.getElementById('summary-items-total').textContent = formatAmount(itemsTotalToman);
       document.getElementById('summary-shipping-cost').textContent = shippingCostToman === 0 ? 'رایگان' : formatAmount(shippingCostToman);
-      document.getElementById('summary-grand-total').textContent = formatAmount(grandTotalToman);
+      
+      const submitBtn = document.getElementById('btn-submit-order');
+      if (remainingToPay === 0 && walletDeductToman > 0) {
+        document.getElementById('summary-final-title').textContent = 'پرداخت کامل با کیف پول:';
+        document.getElementById('summary-grand-total').textContent = '۰ تومان (تکمیل شده)';
+        submitBtn.innerHTML = '<span>✅ پرداخت و ثبت نهایی از کیف پول</span>';
+      } else {
+        document.getElementById('summary-final-title').textContent = 'مبلغ قابل پرداخت:';
+        document.getElementById('summary-grand-total').textContent = formatAmount(remainingToPay);
+        submitBtn.innerHTML = '<span>ثبت سفارش و دریافت اطلاعات پرداخت</span>';
+      }
     }
 
     // Submit order to API
@@ -1114,8 +1552,12 @@
       }
 
       const items = [];
-      for (const [pId, qty] of Object.entries(cart)) {
-        items.push({ product_id: parseInt(pId), quantity: qty });
+      for (const item of Object.values(cart)) {
+        items.push({
+          product_id: item.productId,
+          variation_id: item.variationId,
+          quantity: item.quantity
+        });
       }
 
       if (items.length === 0) {
@@ -1138,6 +1580,8 @@
           shipping_method_id: selectedShippingId,
           currency: selectedCurrency,
           gateway_type: selectedGateway,
+          use_wallet: useWallet,
+          coupon_code: appliedCoupon ? appliedCoupon.code : null,
           items: items
         };
 
@@ -1153,9 +1597,20 @@
         }
 
         currentOrderId = data.order_id;
-        document.getElementById('upload-order-id').value = currentOrderId;
 
-        // Populate Payment Modal
+        // If 100% paid by wallet (Item 0)
+        if (data.paid_by_wallet) {
+          cart = {};
+          updateCartUI();
+          closeCartDrawer();
+          document.getElementById('wallet-success-ordnum').textContent = data.order_number;
+          document.getElementById('wallet-success-modal').classList.add('active');
+          haptic('success');
+          return;
+        }
+
+        // Otherwise, open payment modal for remaining amount
+        document.getElementById('upload-order-id').value = currentOrderId;
         const card = data.bank_card;
         document.getElementById('pay-gw-badge').textContent = card.gateway_title || card.gateway_type;
         document.getElementById('pay-bank-name').textContent = card.bank_name || '';
@@ -1164,21 +1619,18 @@
         document.getElementById('pay-iban').textContent = card.iban ? `شبا / سوئیفت: ${card.iban}` : '';
         document.getElementById('pay-instructions').textContent = card.instructions ? `راهنما: ${card.instructions}` : '';
 
-        // Display Final Amount in chosen currency
         if (data.currency === 'USD') {
           document.getElementById('pay-final-amount').textContent = `$${data.currency_amount.toFixed(2)} USD`;
         } else if (data.currency === 'EUR') {
           document.getElementById('pay-final-amount').textContent = `€${data.currency_amount.toFixed(2)} EUR`;
         } else {
-          document.getElementById('pay-final-amount').textContent = `${Number(data.final_total).toLocaleString()} تومان`;
+          document.getElementById('pay-final-amount').textContent = `${Number(data.remaining_to_pay).toLocaleString()} تومان`;
         }
 
-        // Clear cart
         cart = {};
         updateCartUI();
         closeCartDrawer();
 
-        // Open Payment Modal
         document.getElementById('payment-modal').classList.add('active');
         haptic('success');
         showToast('سفارش ثبت شد! لطفاً واریز را انجام دهید', '✅');
@@ -1188,15 +1640,20 @@
         haptic('error');
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'ثبت سفارش و دریافت اطلاعات پرداخت';
+        renderDrawerCart();
       }
+    }
+
+    function finishWalletOrder() {
+      document.getElementById('wallet-success-modal').classList.remove('active');
+      if (tg?.close) tg.close();
     }
 
     function copyCardNumber() {
       const cardNum = document.getElementById('pay-card-num').textContent.replace(/\s+/g, '');
       if (navigator.clipboard) {
         navigator.clipboard.writeText(cardNum).then(() => {
-          showToast('شماره یا ایمیل کپی شد! 📋', '✅');
+          showToast('شماره کارت کپی شد! 📋', '✅');
           haptic('light');
         });
       } else {

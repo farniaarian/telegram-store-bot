@@ -62,6 +62,8 @@ async def init_db():
     import app.models.card
     import app.models.setting
     import app.models.shipping
+    import app.models.wallet
+    import app.models.coupon
     from app.models.shipping import ShippingMethod
     from sqlalchemy.future import select
 

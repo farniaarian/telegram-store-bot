@@ -1,8 +1,9 @@
 import enum
 from datetime import datetime
-from sqlalchemy import Column, Integer, BigInteger, String, Text, DateTime, ForeignKey, Enum, Float
+from sqlalchemy import Column, Integer, BigInteger, String, Text, DateTime, ForeignKey, Enum, Float, Boolean
 from sqlalchemy.orm import relationship
 from app.database import Base
+from app.models.coupon import Coupon
 
 class OrderStatus(str, enum.Enum):
     PENDING_PAYMENT = "PENDING_PAYMENT"     # در انتظار پرداخت و ارسال فیش
@@ -33,11 +34,20 @@ class Order(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     bank_card_id = Column(Integer, ForeignKey("bank_cards.id", ondelete="SET NULL"), nullable=True)
 
-    total_amount_irr = Column(BigInteger, nullable=False, default=0) # Final total (items + shipping)
+    total_amount_irr = Column(BigInteger, nullable=False, default=0) # Final total (items + shipping - discount - wallet)
     items_total_irr = Column(BigInteger, nullable=False, default=0)  # Total of products only
     shipping_cost_irr = Column(BigInteger, nullable=False, default=0) # Shipping cost
     shipping_method_id = Column(Integer, ForeignKey("shipping_methods.id", ondelete="SET NULL"), nullable=True)
     shipping_method_title = Column(String(128), nullable=True)
+
+    # Wallet & Discount Coupon
+    wallet_paid_amount_irr = Column(BigInteger, default=0, nullable=False)
+    coupon_id = Column(Integer, ForeignKey("coupons.id", ondelete="SET NULL"), nullable=True)
+    coupon_code = Column(String(64), nullable=True)
+    discount_amount_irr = Column(BigInteger, default=0, nullable=False)
+
+    # Wholesale order flag
+    is_wholesale = Column(Boolean, default=False, nullable=False)
 
     # Multi-currency & Payment Gateway fields
     currency = Column(String(8), default="IRT", nullable=False)               # "IRT", "USD", "EUR"
@@ -79,6 +89,7 @@ class Order(Base):
     user = relationship("User", back_populates="orders")
     bank_card = relationship("BankCard", back_populates="orders")
     shipping_method = relationship("ShippingMethod")
+    coupon = relationship("Coupon")
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
 
     def __repr__(self):
@@ -97,6 +108,7 @@ class OrderItem(Base):
     quantity = Column(Integer, default=1, nullable=False)
     unit_price_irr = Column(BigInteger, nullable=False, default=0)
     total_price_irr = Column(BigInteger, nullable=False, default=0)
+    is_wholesale_price = Column(Boolean, default=False, nullable=False)
 
     order = relationship("Order", back_populates="items")
     product = relationship("Product", back_populates="order_items")

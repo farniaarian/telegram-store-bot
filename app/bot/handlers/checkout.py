@@ -3,16 +3,18 @@ import uuid
 import logging
 from datetime import datetime
 from aiogram import Router, F
-from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove
+from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.future import select
 
 from app.config import settings
 from app.database import get_session_context
-from app.models.user import User
+from app.models.user import User, CustomerType
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.product import Product
 from app.models.shipping import ShippingMethod
+from app.models.wallet import WalletTransaction, WalletTransactionType
+from app.models.coupon import Coupon
 from app.bot.states import CheckoutStates
 from app.bot.handlers.cart import get_cart_details
 from app.bot.keyboards.inline import get_shipping_methods_keyboard, get_international_gateways_keyboard
@@ -247,6 +249,10 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
             await state.clear()
             return
 
+        u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
+        user = u_res.scalar_one_or_none()
+        wallet_balance = user.wallet_balance_irr if user else 0
+
     await state.update_data(
         assigned_card_id=card.id,
         payment_gateway_type="IRANIAN_CARD",
@@ -278,8 +284,187 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
         "۲. سپس <b>تصویر فیش یا اسکرین‌شات رسید واریزی</b> را همینجا بفرستید.\n"
         "<i>(عکس فیش واضح و شماره پیگیری واریز خوانا باشد)</i>"
     )
-    await query.message.answer(payment_instruction)
+
+    kb_rows = []
+    if wallet_balance > 0:
+        kb_rows.append([InlineKeyboardButton(text=f"💰 پرداخت با کیف پول (موجودی: {wallet_balance:,.0f} ت)", callback_data="checkout_pay_wallet")])
+    kb_rows.append([InlineKeyboardButton(text="🎟 ثبت کد تخفیف", callback_data="checkout_apply_coupon")])
+
+    await query.message.answer(payment_instruction, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
     await query.answer()
+
+@router.callback_query(F.data == "checkout_pay_wallet")
+async def cb_checkout_pay_wallet(query: CallbackQuery, state: FSMContext):
+    """Pay full or partial order from user wallet without needing bank card receipt"""
+    data = await state.get_data()
+    cart = data.get("cart", {})
+    items, items_total = await get_cart_details(cart, user_telegram_id=query.from_user.id)
+    if not items:
+        await query.answer("سبد خرید شما خالی است!", show_alert=True)
+        return
+
+    final_total = data.get("final_total", items_total)
+
+    async with get_session_context() as session:
+        u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
+        user = u_res.scalar_one_or_none()
+        if not user or (user.wallet_balance_irr or 0) <= 0:
+            await query.answer("موجودی کیف پول شما صفر است.", show_alert=True)
+            return
+
+        wallet_balance = user.wallet_balance_irr or 0
+
+        # Full payment scenario
+        if wallet_balance >= final_total:
+            user.wallet_balance_irr -= final_total
+            order_num = f"ORD-{datetime.utcnow().strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+
+            new_order = Order(
+                order_number=order_num,
+                user_id=user.id,
+                bank_card_id=None,
+                currency="IRT",
+                payment_gateway_type="WALLET",
+                payment_account_identifier="کیف پول کاربر",
+                total_amount_currency=0.0,
+                total_amount_irr=final_total,
+                items_total_irr=items_total,
+                discount_amount_irr=data.get("discount_amount", 0),
+                coupon_id=data.get("coupon_id"),
+                coupon_code=data.get("coupon_code"),
+                wallet_paid_amount_irr=final_total,
+                shipping_cost_irr=data.get("shipping_cost", 0),
+                shipping_method_id=data.get("shipping_method_id"),
+                shipping_method_title=data.get("shipping_method_title"),
+                status=OrderStatus.PENDING_APPROVAL.value,
+                is_wholesale=any(it.get("is_wholesale") for it in items),
+                shipping_full_name=data.get("shipping_name") or user.full_name,
+                shipping_phone=data.get("shipping_phone") or user.phone_number,
+                shipping_address=data.get("shipping_address") or user.address,
+                shipping_postal_code=data.get("shipping_postal_code") or user.postal_code,
+            )
+            session.add(new_order)
+            await session.flush()
+
+            w_tx = WalletTransaction(
+                user_id=user.id,
+                amount_irr=-final_total,
+                balance_after_irr=user.wallet_balance_irr,
+                tx_type=WalletTransactionType.ORDER_PAYMENT.value,
+                order_id=new_order.id,
+                description=f"پرداخت کامل سفارش {order_num} از کیف پول"
+            )
+            session.add(w_tx)
+
+            for it in items:
+                session.add(OrderItem(
+                    order_id=new_order.id,
+                    product_id=it["product_id"],
+                    variation_id=it.get("variation_id"),
+                    variation_title=it.get("variation_title"),
+                    product_title=it["title"],
+                    quantity=it["quantity"],
+                    unit_price_irr=it["unit_price"],
+                    total_price_irr=it["total_price"],
+                    is_wholesale_price=it.get("is_wholesale", False)
+                ))
+
+            await session.commit()
+            order_id = new_order.id
+
+            try:
+                await send_new_order_alert(query.bot, session, order_id)
+            except Exception as e:
+                logger.warning(f"Failed to alert supergroup of wallet order: {e}")
+
+            await state.clear()
+            success_msg = (
+                f"🎉 <b>سفارش شما با موفقیت ثبت و پرداخت شد!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━\n"
+                f"🔖 <b>شماره سفارش:</b> <code>{order_num}</code>\n"
+                f"💰 <b>مبلغ پرداخت‌شده از کیف پول:</b> {final_total:,.0f} تومان\n"
+                f"💳 <b>موجودی باقیمانده کیف پول:</b> {user.wallet_balance_irr:,.0f} تومان\n\n"
+                f"✅ سفارش شما بدون نیاز به ارسال فیش بانکی تایید اولیه گردید و جهت ارسال به انبار تحویل داده شد."
+            )
+            await query.message.answer(success_msg, parse_mode="HTML")
+            await query.answer()
+            return
+
+        # Partial payment scenario
+        wallet_deduct = wallet_balance
+        user.wallet_balance_irr = 0
+        remaining_to_pay = final_total - wallet_deduct
+
+        w_tx = WalletTransaction(
+            user_id=user.id,
+            amount_irr=-wallet_deduct,
+            balance_after_irr=0,
+            tx_type=WalletTransactionType.ORDER_PAYMENT.value,
+            description=f"پرداخت بخشی از سفارش با کیف پول"
+        )
+        session.add(w_tx)
+        await session.commit()
+
+        await state.update_data(
+            wallet_paid_amount=wallet_deduct,
+            final_total=remaining_to_pay
+        )
+
+        await query.answer(f"مبلغ {wallet_deduct:,.0f} تومان از کیف پول کسر شد.", show_alert=True)
+        await query.message.answer(
+            f"💰 <b>کسر از کیف پول:</b> مبلغ <b>{wallet_deduct:,.0f} تومان</b> از موجودی شما کسر شد.\n"
+            f"مابقی مبلغ: <b>{remaining_to_pay:,.0f} تومان</b> می‌باشد که لطفاً به شماره کارت بالا واریز و فیش را بفرستید."
+        )
+
+@router.callback_query(F.data == "checkout_apply_coupon")
+async def cb_checkout_apply_coupon(query: CallbackQuery, state: FSMContext):
+    """Prompt user to enter discount coupon code"""
+    await state.set_state(CheckoutStates.waiting_for_coupon_code)
+    await query.message.answer("🎟 لطفاً <b>کد تخفیف</b> خود را تایپ و ارسال فرمایید:")
+    await query.answer()
+
+@router.message(CheckoutStates.waiting_for_coupon_code)
+async def process_coupon_code(message: Message, state: FSMContext):
+    """Validate discount coupon code and update order totals"""
+    code = message.text.strip().upper()
+    data = await state.get_data()
+    cart = data.get("cart", {})
+    items, items_total = await get_cart_details(cart, user_telegram_id=message.from_user.id)
+    shipping_cost = data.get("shipping_cost", 0)
+
+    async with get_session_context() as session:
+        c_res = await session.execute(select(Coupon).where(Coupon.code == code))
+        coupon = c_res.scalar_one_or_none()
+
+        if not coupon or not coupon.is_valid():
+            await message.answer("❌ کد تخفیف وارد شده معتبر یا فعال نیست. لطفاً کد دیگری بفرستید یا برای ادامه فیش واریز را ارسال نمایید.")
+            return
+
+        discount = coupon.calculate_discount(items_total)
+        if discount <= 0:
+            await message.answer(f"❌ حداقل مبلغ سفارش برای استفاده از این کد {coupon.min_order_amount_irr:,.0f} تومان است.")
+            return
+
+        coupon.used_count += 1
+        await session.commit()
+
+    total_after_disc = max(0, items_total - discount)
+    final_total = total_after_disc + shipping_cost
+
+    await state.update_data(
+        coupon_id=coupon.id,
+        coupon_code=coupon.code,
+        discount_amount=discount,
+        final_total=final_total
+    )
+    await state.set_state(CheckoutStates.waiting_for_receipt_photo)
+
+    await message.answer(
+        f"✅ <b>کد تخفیف «{coupon.code}» با موفقیت اعمال شد!</b>\n"
+        f"🎁 مبلغ تخفیف: <b>{discount:,.0f} تومان</b>\n"
+        f"💰 مبلغ نهایی جدید قابل پرداخت: <b>{final_total:,.0f} تومان</b>\n\n"
+        f"لطفاً مبلغ فوق را واریز و عکس فیش را بفرستید (یا از دکمه پرداخت با کیف پول استفاده فرمایید)."
+    )
 
 @router.callback_query(CheckoutStates.waiting_for_payment_gateway, F.data.startswith("gw_choice:"))
 async def process_international_gateway_choice(query: CallbackQuery, state: FSMContext):
@@ -415,6 +600,11 @@ async def process_receipt_upload(message: Message, state: FSMContext):
             total_amount_currency=data.get("currency_amount", 0.0),
             total_amount_irr=final_amount,
             items_total_irr=items_amount,
+            discount_amount_irr=data.get("discount_amount", 0),
+            coupon_id=data.get("coupon_id"),
+            coupon_code=data.get("coupon_code"),
+            wallet_paid_amount_irr=data.get("wallet_paid_amount", 0),
+            is_wholesale=any(it.get("is_wholesale") for it in items),
             shipping_cost_irr=ship_cost,
             shipping_method_id=data.get("shipping_method_id"),
             shipping_method_title=data.get("shipping_method_title"),
@@ -439,7 +629,8 @@ async def process_receipt_upload(message: Message, state: FSMContext):
                 product_title=it["title"],
                 quantity=it["quantity"],
                 unit_price_irr=it["unit_price"],
-                total_price_irr=it["total_price"]
+                total_price_irr=it["total_price"],
+                is_wholesale_price=it.get("is_wholesale", False)
             )
             session.add(order_item)
 

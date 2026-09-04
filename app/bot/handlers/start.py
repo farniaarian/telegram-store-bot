@@ -1,12 +1,13 @@
 import logging
 from aiogram import Router, F
-from aiogram.filters import CommandStart, Command
+from aiogram.filters import CommandStart, Command, CommandObject
 from aiogram.types import Message, CallbackQuery
 from sqlalchemy.future import select
 
 from app.config import settings
 from app.database import get_session_context
 from app.models.user import User
+from app.services.reporting import send_new_user_alert
 from app.bot.keyboards.reply import get_main_reply_keyboard, get_admin_reply_keyboard
 from app.bot.keyboards.inline import get_categories_keyboard
 from app.models.product import Category
@@ -15,38 +16,61 @@ from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 logger = logging.getLogger("store_bot.start")
 router = Router(name="start_router")
 
-async def register_or_update_user(msg: Message) -> User:
-    """Ensure user is registered in the database"""
+async def register_or_update_user(msg: Message, ref_code: str = None) -> tuple[User, bool]:
+    """Ensure user is registered in the database, handle referral attribution, and send topic alert"""
     tg_user = msg.from_user
     if not tg_user:
-        return None
+        return None, False
 
+    is_new = False
+    referrer = None
     async with get_session_context() as session:
         result = await session.execute(
             select(User).where(User.telegram_id == tg_user.id)
         )
         user = result.scalar_one_or_none()
         if not user:
+            is_new = True
+            referrer_id = None
+            if ref_code and ref_code.startswith("ref_"):
+                ref_id_str = ref_code[4:]
+                if ref_id_str.isdigit():
+                    ref_q = await session.execute(
+                        select(User).where((User.telegram_id == int(ref_id_str)) | (User.id == int(ref_id_str)))
+                    )
+                    referrer = ref_q.scalar_one_or_none()
+                    if referrer and referrer.telegram_id != tg_user.id:
+                        referrer_id = referrer.id
+
             user = User(
                 telegram_id=tg_user.id,
                 username=tg_user.username,
                 full_name=tg_user.full_name or "کاربر عزیز",
+                referrer_id=referrer_id,
+                wallet_balance_irr=0
             )
             session.add(user)
             await session.commit()
-            logger.info(f"Registered new customer #{tg_user.id} (@{tg_user.username})")
+            logger.info(f"Registered new customer #{tg_user.id} (@{tg_user.username}), referrer: {referrer_id}")
+
+            # Send immediate alert to dedicated supergroup topic (Item 8)
+            try:
+                await send_new_user_alert(msg.bot, user, session, referrer=referrer)
+            except Exception as e:
+                logger.warning(f"Failed to send new user alert: {e}")
         else:
             # Update info if changed
             if user.username != tg_user.username or user.full_name != tg_user.full_name:
                 user.username = tg_user.username
                 user.full_name = tg_user.full_name
                 await session.commit()
-        return user
+        return user, is_new
 
 @router.message(CommandStart())
-async def cmd_start(message: Message):
-    """Handle /start command with distinct Admin vs Customer experiences"""
-    await register_or_update_user(message)
+async def cmd_start(message: Message, command: CommandObject = None):
+    """Handle /start command with referral attribution and distinct Admin vs Customer experiences"""
+    ref_code = command.args if command else None
+    user, is_new = await register_or_update_user(message, ref_code)
     from app.bot.handlers.admin import check_is_admin, show_admin_panel
     is_admin = await check_is_admin(message.from_user.id)
 

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}مدیریت کدهای تخفیف | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}🏷{% endblock %}
+{% block header_title %}مدیریت کوپن‌ها و کدهای تخفیف{% endblock %}
+
+{% block header_actions %}
+  <button class="btn btn-primary" onclick="openModal('add-coupon-modal')">
+    <span>➕</span>
+    <span>ایجاد کد تخفیف جدید</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+<div class="glass-card">
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+    <h3 style="font-size: 1.15rem; font-weight: 700;">لیست کوپن‌های فعال و منقضی ({{ coupons|length }} کد)</h3>
+    <div style="display: flex; gap: 0.5rem;">
+      <span class="badge badge-success">🟢 فعال: {{ coupons|selectattr('is_active')|list|length }}</span>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>کد تخفیف</th>
+          <th>نوع تخفیف</th>
+          <th>میزان تخفیف</th>
+          <th>سقف تخفیف</th>
+          <th>حداقل خرید</th>
+          <th>دفعات استفاده</th>
+          <th>مهلت انقضا</th>
+          <th>وضعیت</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in coupons %}
+        <tr>
+          <td>
+            <strong style="font-family: monospace; font-size: 1.05rem; letter-spacing: 1px; color: #38bdf8;">{{ c.code }}</strong>
+          </td>
+          <td>
+            {% if c.discount_type == 'PERCENTAGE' %}
+              <span class="badge badge-primary">٪ درصدی</span>
+            {% else %}
+              <span class="badge badge-secondary">💰 مبلغ ثابت</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.discount_type == 'PERCENTAGE' %}
+              <strong style="color: #4ade80;">{{ c.discount_value|int }}٪</strong>
+            {% else %}
+              <strong style="color: #4ade80;">{{ "{:,.0f}".format(c.discount_value) }} تومان</strong>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.max_discount_amount_irr %}
+              {{ "{:,.0f}".format(c.max_discount_amount_irr) }} تومان
+            {% else %}
+              <span style="color: var(--text-dim);">بدون سقف</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.min_order_amount_irr %}
+              {{ "{:,.0f}".format(c.min_order_amount_irr) }} تومان
+            {% else %}
+              <span style="color: var(--text-dim);">هر مبلغی</span>
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ c.used_count }}</strong>
+            {% if c.max_uses %}
+              / {{ c.max_uses }}
+            {% else %}
+              بار (نامحدود)
+            {% endif %}
+          </td>
+          <td>
+            {% if c.expires_at %}
+              {{ c.expires_at.strftime('%Y/%m/%d') }}
+            {% else %}
+              <span style="color: var(--text-dim);">همیشگی</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.is_active %}
+              <span class="badge badge-success">فعال</span>
+            {% else %}
+              <span class="badge badge-danger">غیرفعال</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display: flex; gap: 0.35rem;">
+              <form method="POST" action="/admin/coupons/{{ c.id }}/toggle" style="display: inline;">
+                <button type="submit" class="btn btn-secondary btn-sm">{% if c.is_active %}غیرفعال{% else %}فعال{% endif %}</button>
+              </form>
+              <form method="POST" action="/admin/coupons/{{ c.id }}/delete" onsubmit="return confirm('آیا از حذف این کد تخفیف اطمینان دارید؟')" style="display: inline;">
+                <button type="submit" class="btn btn-danger btn-sm">حذف</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">
+            هنوز هیچ کد تخفیفی ثبت نشده است. روی «ایجاد کد تخفیف جدید» کلیک کنید.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Coupon Modal -->
+<div id="add-coupon-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 550px;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem;">ایجاد کد تخفیف جدید</h3>
+      <button class="modal-close" onclick="closeModal('add-coupon-modal')">&times;</button>
+    </div>
+    <form method="POST" action="/admin/coupons/add">
+      <div class="form-group">
+        <label class="form-label">کد تخفیف (لاتین، بزرگ)</label>
+        <input type="text" name="code" class="form-control" placeholder="مثال: OFF20 یا WELCOME" style="text-transform: uppercase;" required>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">نوع تخفیف</label>
+          <select name="discount_type" class="form-control" id="coupon-type" onchange="updateCouponInputs()">
+            <option value="PERCENTAGE">درصدی (٪)</option>
+            <option value="FIXED_TOMAN">مبلغ ثابت (تومان)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" id="val-label">درصد تخفیف (٪)</label>
+          <input type="number" step="1" name="discount_value" class="form-control" placeholder="مثال: 15" required>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group" id="cap-group">
+          <label class="form-label">حداکثر سقف تخفیف (تومان)</label>
+          <input type="number" name="max_discount_amount_irr" class="form-control" placeholder="مثال: 150000 (اختیاری)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">حداقل مبلغ سفارش (تومان)</label>
+          <input type="number" name="min_order_amount_irr" class="form-control" placeholder="مثال: 500000 (اختیاری)">
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">حداکثر دفعات استفاده کلی</label>
+          <input type="number" name="max_uses" class="form-control" placeholder="مثال: 100 (اختیاری)">
+        </div>
+        <div class="form-group">
+          <label class="form-label">تاریخ انقضا</label>
+          <input type="date" name="expires_at_str" class="form-control">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ثبت و فعال‌سازی کد تخفیف</button>
+    </form>
+  </div>
+</div>
+
+<script>
+function updateCouponInputs() {
+  var type = document.getElementById('coupon-type').value;
+  var valLabel = document.getElementById('val-label');
+  var capGroup = document.getElementById('cap-group');
+  if (type === 'PERCENTAGE') {
+    valLabel.textContent = 'درصد تخفیف (٪)';
+    capGroup.style.display = 'block';
+  } else {
+    valLabel.textContent = 'مبلغ تخفیف (تومان)';
+    capGroup.style.display = 'none';
+  }
+}
+</script>
+{% endblock %}
