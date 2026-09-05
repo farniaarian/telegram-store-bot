@@ -179,15 +179,15 @@ async def export_users_excel(
     user_stats = []
     async for partition in res.partitions(100):
         for u in partition:
-        orders_count = len(u.orders)
-        approved_orders = [o for o in u.orders if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]]
-        total_spend_irr = sum(o.total_amount_irr for o in approved_orders)
-        user_stats.append({
-            "user": u,
-            "orders_count": orders_count,
-            "total_spend_irr": total_spend_irr,
-            "referral_count": 0
-        })
+            orders_count = len(u.orders)
+            approved_orders = [o for o in u.orders if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]]
+            total_spend_irr = sum(o.total_amount_irr for o in approved_orders)
+            user_stats.append({
+                "user": u,
+                "orders_count": orders_count,
+                "total_spend_irr": total_spend_irr,
+                "referral_count": 0
+            })
 
     excel_bytes = export_users_to_excel(user_stats)
     filename = f"users_report_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
