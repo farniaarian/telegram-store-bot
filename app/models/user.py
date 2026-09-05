@@ -1,10 +1,11 @@
+import enum
 from datetime import datetime
 from sqlalchemy import Column, Integer, BigInteger, String, Boolean, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 from app.database import Base
 from app.models.wallet import WalletTransaction
 
-class CustomerType:
+class CustomerType(str, enum.Enum):
     RETAIL = "RETAIL"         # مشتری عادی
     WHOLESALE = "WHOLESALE"   # همکار / عمده‌فروش
 

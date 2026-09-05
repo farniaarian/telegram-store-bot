@@ -1740,9 +1740,17 @@
           body: JSON.stringify(payload)
         });
 
-        const data = await res.json();
+        let data = {};
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          data = await res.json();
+        } else {
+          const rawText = await res.text().catch(() => '');
+          throw new Error(rawText || `پاسخ ناموفق از سرور (${res.status})`);
+        }
+
         if (!res.ok || !data.success) {
-          throw new Error(data.detail || 'خطا در ثبت سفارش');
+          throw new Error(data.detail || data.message || `خطا در ثبت سفارش (${res.status})`);
         }
 
         currentOrderId = data.order_id;
@@ -1836,9 +1844,18 @@
           method: 'POST',
           body: formData
         });
-        const data = await res.json();
+
+        let data = {};
+        const contentType = res.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          data = await res.json();
+        } else {
+          const rawText = await res.text().catch(() => '');
+          throw new Error(rawText || `پاسخ ناموفق از سرور (${res.status})`);
+        }
+
         if (!res.ok || !data.success) {
-          throw new Error(data.detail || 'خطا در ارسال فیش');
+          throw new Error(data.detail || data.message || `خطا در ارسال فیش (${res.status})`);
         }
 
         haptic('success');
