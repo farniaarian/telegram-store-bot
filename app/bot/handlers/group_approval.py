@@ -16,6 +16,7 @@ from app.services.reporting import (
     send_active_order_card,
     update_active_order_shipped
 )
+from app.services.order_followup import send_order_followup_to_customer
 
 logger = logging.getLogger("store_bot.approval")
 router = Router(name="group_approval_router")
@@ -139,19 +140,15 @@ async def cb_approve_receipt(query: CallbackQuery):
             await send_low_stock_alert(query.bot, session, prod)
 
         # Notify customer in private chat
-        if order.user and order.user.telegram_id:
-            try:
-                customer_msg = (
-                    f"🎉 <b>سفارش شما تایید شد!</b>\n"
-                    f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
-                    f"💰 <b>مبلغ:</b> {order.total_amount_irr:,.0f} تومان\n\n"
-                    f"فیش واریزی شما توسط بخش مالی تایید شد. کالاها در حال آماده‌سازی و ارسال به آدرس شما می‌باشند.\n"
-                    f"از خرید شما متشکریم! ✨"
-                )
-                await query.bot.send_message(chat_id=order.user.telegram_id, text=customer_msg)
-            except Exception as e:
-                logger.warning(f"Failed to notify customer about order approval: {e}")
+        try:
+            await send_order_followup_to_customer(
+                bot=query.bot,
+                session=session,
+                order_id=order.id,
+                new_status=OrderStatus.APPROVED.value
+            )
+        except Exception as e:
+            logger.warning(f"Failed to notify customer about order approval: {e}")
 
     await query.answer("✅ فیش واریزی با موفقیت تایید و موجودی انبار کسر شد.")
     
@@ -211,18 +208,16 @@ async def cb_reject_receipt(query: CallbackQuery):
         )
 
         # Notify customer
-        if order.user and order.user.telegram_id:
-            try:
-                customer_msg = (
-                    f"❌ <b>عدم تایید فیش پرداختی</b>\n"
-                    f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"سفارش شماره <code>{order.order_number}</code>\n\n"
-                    f"فیش واریزی ارسال‌شده برای این سفارش مورد تایید بخش مالی قرار نگرفت.\n"
-                    f"در صورتی که واریز را انجام داده‌اید، لطفاً جهت بررسی با پشتیبانی تماس بگیرید."
-                )
-                await query.bot.send_message(chat_id=order.user.telegram_id, text=customer_msg)
-            except Exception as e:
-                logger.warning(f"Failed to notify customer about order rejection: {e}")
+        try:
+            await send_order_followup_to_customer(
+                bot=query.bot,
+                session=session,
+                order_id=order.id,
+                new_status=OrderStatus.REJECTED.value,
+                extra_data={"reason": order.reject_reason}
+            )
+        except Exception as e:
+            logger.warning(f"Failed to notify customer about order rejection: {e}")
 
     await query.answer("❌ فیش واریزی رد شد و به مشتری اطلاع داده شد.")
 
@@ -278,18 +273,15 @@ async def cb_mark_shipped_by_member(query: CallbackQuery):
         )
 
         # Notify Customer
-        if order.user and order.user.telegram_id:
-            try:
-                customer_msg = (
-                    f"🚚 <b>سفارش شما تحویل پست/پیک گردید!</b>\n"
-                    f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
-                    f"📦 اقلام سفارش شما بسته‌بندی شده و به مقصد ارسال گردید.\n"
-                    f"با تشکر از خرید شما! ✨"
-                )
-                await query.bot.send_message(chat_id=order.user.telegram_id, text=customer_msg)
-            except Exception as e:
-                logger.warning(f"Failed to notify customer about shipment: {e}")
+        try:
+            await send_order_followup_to_customer(
+                bot=query.bot,
+                session=session,
+                order_id=order.id,
+                new_status=OrderStatus.SHIPPED.value
+            )
+        except Exception as e:
+            logger.warning(f"Failed to notify customer about shipment: {e}")
 
     await query.answer("✅ ثبت شد! سفارش به عنوان ارسال شده علامت‌گذاری گردید.")
 
