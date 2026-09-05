@@ -156,6 +156,9 @@ DATABASE_URL=sqlite+aiosqlite:///./data/store.db
 # یا دیتابیس PostgreSQL (در صورت تمایل):
 # DATABASE_URL=postgresql+asyncpg://store_user:store_password@postgres:5432/store_db
 
+# کشینگ و تسریع سرور با Redis:
+REDIS_URL=redis://redis:6379/0
+
 # ===============================================
 # ۴. وب‌پنل مدیریت و مینی‌اپ تلگرام (TMA)
 # ===============================================

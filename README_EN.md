@@ -250,6 +250,7 @@ Topic IDs are persisted in database settings and can be modified in `/admin/sett
 | `TOPIC_INVENTORY_ID`| `0` | Low stock alert forum topic ID (0 = auto-create) |
 | `TOPIC_ACTIVE_ORDERS_ID`| `0` | Active orders & packaging topic ID (0 = auto-create) |
 | `DATABASE_URL` | `sqlite+aiosqlite:///./data/store.db` | SQLAlchemy connection string (SQLite or PostgreSQL) |
+| `REDIS_URL` | `redis://redis:6379/0` | Redis connection URL for caching |
 | `WEB_HOST` | `0.0.0.0` | Bind host for FastAPI ASGI server |
 | `WEB_PORT` | `8000` | Bind port for Web Panel and Mini App |
 | `WEBAPP_URL` | `http://localhost:8000` | Public HTTPS domain URL for Telegram Mini App |
