@@ -191,5 +191,52 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(v1.wc_variation_id, 9901)
                     self.assertEqual(v2.wc_variation_id, 9902)
 
+    async def test_webapp_bootstrap_with_null_variations_and_brands(self):
+        """Test webapp_bootstrap handles None variation values and returns brands/tags safely"""
+        from app.web.routes.webapp import webapp_bootstrap
+        import json
+
+        async with get_session_context() as session:
+            # Create a variable product with None current_price_irr and None stock_quantity
+            prod = Product(
+                title="غذای گربه رویال کنین مدل هیربال",
+                product_type="variable",
+                stock_quantity=0,
+                is_active=True
+            )
+            session.add(prod)
+            await session.flush()
+
+            var_null = ProductVariation(
+                product_id=prod.id,
+                title="۴۰۰ گرم",
+                base_price_usd=None,
+                current_price_irr=None,
+                stock_quantity=None,
+                is_active=True
+            )
+            session.add(var_null)
+            await session.commit()
+
+            # Execute webapp_bootstrap
+            resp = await webapp_bootstrap(telegram_id="99999", db=session)
+            self.assertEqual(resp.status_code, 200)
+
+            data = json.loads(resp.body.decode("utf-8"))
+            self.assertIn("categories", data)
+            self.assertIn("products", data)
+            self.assertIn("brands", data)
+            self.assertIn("tags", data)
+            self.assertIn("رویال کنین", data["brands"])
+            self.assertTrue(len(data["brands"]) > 0)
+            self.assertTrue(len(data["tags"]) > 0)
+
+            # Check that the product was parsed without 500
+            p_dict = next(p for p in data["products"] if p["id"] == prod.id)
+            self.assertEqual(p_dict["min_price_irr"], 0)
+            self.assertEqual(p_dict["max_price_irr"], 0)
+            self.assertEqual(p_dict["total_stock"], 0)
+            self.assertEqual(p_dict["brand"], "رویال کنین")
+
 if __name__ == "__main__":
     unittest.main()

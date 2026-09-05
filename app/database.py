@@ -28,8 +28,23 @@ AsyncSessionLocal = async_sessionmaker(
 
 Base = declarative_base()
 
+_db_initialized = False
+
+async def ensure_db_ready():
+    global _db_initialized
+    if not _db_initialized:
+        try:
+            await init_db()
+            _db_initialized = True
+        except Exception as e:
+            import logging
+            logging.getLogger("store_bot.database").warning(f"ensure_db_ready encountered error: {e}")
+
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Dependency for FastAPI routes"""
+    global _db_initialized
+    if not _db_initialized:
+        await ensure_db_ready()
     async with AsyncSessionLocal() as session:
         try:
             yield session
@@ -55,6 +70,8 @@ async def get_session_context() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db():
     """Create tables on startup and seed initial defaults"""
+    global _db_initialized
+    _db_initialized = True
     # Import all models to register with Base
     import app.models.user
     import app.models.product
@@ -86,12 +103,23 @@ async def init_db():
                 ("wc_product_id", "INTEGER"),
                 ("wc_sku", "VARCHAR(64)"),
                 ("wc_sync_at", "DATETIME"),
+                ("base_price_usd", "FLOAT"),
+                ("fixed_price_irr", "BIGINT"),
+                ("current_price_irr", "BIGINT DEFAULT 0"),
+                ("stock_quantity", "INTEGER DEFAULT 0"),
+                ("low_stock_threshold", "INTEGER DEFAULT 3"),
+                ("image_url", "VARCHAR(500)"),
+                ("is_active", "BOOLEAN DEFAULT 1"),
             ],
             "users": [
                 ("wallet_balance_irr", "BIGINT DEFAULT 0"),
                 ("customer_type", "VARCHAR(32) DEFAULT 'RETAIL'"),
                 ("referral_code", "VARCHAR(32)"),
                 ("referrer_id", "INTEGER"),
+                ("preferred_currency", "VARCHAR(8) DEFAULT 'IRT'"),
+                ("is_blocked", "BOOLEAN DEFAULT 0"),
+                ("address", "VARCHAR(500)"),
+                ("postal_code", "VARCHAR(32)"),
             ],
             "orders": [
                 ("wallet_paid_amount_irr", "BIGINT DEFAULT 0"),
@@ -110,6 +138,21 @@ async def init_db():
                 ("min_wholesale_quantity", "INTEGER DEFAULT 1"),
                 ("custom_margin_percent", "FLOAT"),
                 ("custom_fixed_fee", "BIGINT"),
+                ("wc_variation_id", "INTEGER"),
+                ("sku", "VARCHAR(64)"),
+                ("attributes_json", "TEXT"),
+                ("base_price_usd", "FLOAT"),
+                ("fixed_price_irr", "BIGINT"),
+                ("current_price_irr", "BIGINT DEFAULT 0"),
+                ("stock_quantity", "INTEGER DEFAULT 0"),
+                ("is_active", "BOOLEAN DEFAULT 1"),
+            ],
+            "bank_cards": [
+                ("gateway_type", "VARCHAR(32) DEFAULT 'IRANIAN_CARD'"),
+                ("currency", "VARCHAR(8) DEFAULT 'IRT'"),
+                ("instructions", "TEXT"),
+                ("usage_count", "INTEGER DEFAULT 0"),
+                ("last_used_at", "DATETIME"),
             ]
         }
 
