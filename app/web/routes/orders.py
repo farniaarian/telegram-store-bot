@@ -111,7 +111,7 @@ async def export_orders_excel(
 
     # Prevent Memory Leak/OOM on large exports using yield_per and chunking
     query = query.execution_options(yield_per=1000)
-    res = await db.stream(query)
+    res = await db.stream_scalars(query)
     
     orders = []
     async for partition in res.partitions(100):

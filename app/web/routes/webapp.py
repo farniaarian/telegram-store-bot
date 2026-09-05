@@ -88,7 +88,7 @@ async def webapp_bootstrap(
 ):
     """Fetch initial data for Telegram Mini App: categories, products, brands, tags, shipping methods, user wallet & role"""
     clean_tg_id = None
-    if tg_user and 'id' in tg_user:
+    if isinstance(tg_user, dict) and 'id' in tg_user:
         clean_tg_id = int(tg_user['id'])
     elif telegram_id:
         try:
@@ -361,7 +361,7 @@ async def webapp_update_profile(
     tg_user: Optional[dict] = Depends(get_current_webapp_user)
 ):
     """Save or update user contact & shipping info from Telegram Mini App Profile tab"""
-    effective_tg_id = tg_user['id'] if tg_user and 'id' in tg_user else payload.telegram_id
+    effective_tg_id = tg_user['id'] if isinstance(tg_user, dict) and 'id' in tg_user else payload.telegram_id
     if not effective_tg_id or effective_tg_id <= 0:
         raise HTTPException(status_code=400, detail="شناسه تلگرام نامعتبر است")
 
@@ -375,7 +375,7 @@ async def webapp_update_profile(
     if not user:
         user = User(
             telegram_id=effective_tg_id,
-            username=tg_user.get('username') if tg_user else payload.username,
+            username=tg_user.get('username') if isinstance(tg_user, dict) else payload.username,
             full_name=payload.full_name,
             phone_number=payload.phone_number,
             address=payload.address,
@@ -428,7 +428,7 @@ async def webapp_get_orders(
 ):
     """Retrieve customer's order history and statuses for Telegram Mini App"""
     clean_tg_id = None
-    if tg_user and 'id' in tg_user:
+    if isinstance(tg_user, dict) and 'id' in tg_user:
         clean_tg_id = int(tg_user['id'])
     elif telegram_id:
         try:
@@ -546,7 +546,7 @@ async def webapp_create_order(
             raise HTTPException(status_code=400, detail=err_msg)
 
         # Find or create User
-        effective_tg_id = tg_user['id'] if tg_user and 'id' in tg_user else (payload.telegram_id or 0)
+        effective_tg_id = tg_user['id'] if isinstance(tg_user, dict) and 'id' in tg_user else (payload.telegram_id or 0)
         clean_phone = (payload.phone or "").strip()
         user = None
         if effective_tg_id > 0:
@@ -589,7 +589,7 @@ async def webapp_create_order(
 
             user = User(
                 telegram_id=assigned_tg_id,
-                username=tg_user.get('username') if tg_user else payload.username,
+                username=tg_user.get('username') if isinstance(tg_user, dict) else payload.username,
                 full_name=payload.customer_name,
                 phone_number=clean_phone,
                 address=payload.address,
@@ -858,7 +858,7 @@ async def webapp_upload_receipt(
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
 
-    if tg_user and 'id' in tg_user:
+    if isinstance(tg_user, dict) and 'id' in tg_user:
         if order.telegram_id != tg_user['id']:
             raise HTTPException(status_code=403, detail="عدم دسترسی به این سفارش")
 

@@ -174,7 +174,7 @@ async def export_users_excel(
         query = query.where(User.wallet_balance_irr > 0)
 
     query = query.execution_options(yield_per=1000)
-    res = await db.stream(query)
+    res = await db.stream_scalars(query)
 
     user_stats = []
     async for partition in res.partitions(100):

@@ -68,7 +68,7 @@ async def export_cards_excel(
         query = select(BankCard).where(BankCard.gateway_type == category).order_by(BankCard.id)
 
     query = query.execution_options(yield_per=1000)
-    res = await db.stream(query)
+    res = await db.stream_scalars(query)
     
     cards = []
     async for partition in res.partitions(100):

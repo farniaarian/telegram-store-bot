@@ -359,7 +359,7 @@ async def export_products_excel(
         )
 
     query = select(Product).options(selectinload(Product.category), selectinload(Product.variations)).order_by(desc(Product.id)).execution_options(yield_per=1000)
-    result = await db.stream(query)
+    result = await db.stream_scalars(query)
     
     products = []
     async for partition in result.partitions(100):
