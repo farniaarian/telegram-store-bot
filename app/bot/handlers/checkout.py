@@ -533,6 +533,81 @@ async def process_international_gateway_choice(query: CallbackQuery, state: FSMC
 async def process_receipt_upload(message: Message, state: FSMContext):
     """Receive and save the payment receipt photo"""
     data = await state.get_data()
+    existing_order_id = data.get("order_id")
+
+    # If this is a payment receipt for an existing pending order (from bot tracking or TMA)
+    if existing_order_id:
+        if message.photo:
+            photo_obj = message.photo[-1]
+            file_id = photo_obj.file_id
+        elif message.document and message.document.mime_type and message.document.mime_type.startswith("image/"):
+            file_id = message.document.file_id
+        else:
+            await message.answer("لطفاً فیش واریزی را به صورت <b>عکس</b> ارسال فرمایید.")
+            return
+
+        async with get_session_context() as session:
+            o_res = await session.execute(
+                select(Order).options(selectinload(Order.user)).where(Order.id == existing_order_id)
+            )
+            order = o_res.scalar_one_or_none()
+            if not order:
+                await message.answer("سفارش مورد نظر یافت نشد یا منقضی شده است.")
+                await state.clear()
+                return
+
+            file_info = await message.bot.get_file(file_id)
+            ext = os.path.splitext(file_info.file_path or ".jpg")[1]
+            local_filename = f"{order.order_number}{ext}"
+            local_path = str(settings.UPLOAD_DIR / "receipts" / local_filename)
+
+            try:
+                await message.bot.download_file(file_info.file_path, destination=local_path)
+            except Exception as e:
+                logger.error(f"Failed to download receipt file: {e}")
+                local_path = None
+
+            order.receipt_image_url = local_path
+            order.receipt_telegram_file_id = file_id
+            order.status = OrderStatus.PENDING_APPROVAL.value
+            await session.commit()
+            order_id = order.id
+            order_num = order.order_number
+            order_total = order.total_amount_irr
+            cust_name = order.shipping_full_name or (order.user.full_name if order.user else "مشتری")
+
+        # Post notifications
+        async with get_session_context() as session:
+            await send_receipt_for_approval(message.bot, session, order_id)
+
+        for admin_id in settings.admin_ids:
+            if admin_id:
+                try:
+                    await message.bot.send_message(
+                        chat_id=admin_id,
+                        text=(
+                            f"🔔 <b>فیش واریزی برای سفارش معلق ثبت شد!</b>\n"
+                            f"شماره سفارش: <code>{order_num}</code>\n"
+                            f"مبلغ: {order_total:,.0f} تومان\n"
+                            f"مشتری: {cust_name}\n"
+                            f"جهت تایید فیش به تاپیک فیش‌های واریزی در سوپرگروه مراجعه فرمایید."
+                        ),
+                        parse_mode="HTML"
+                    )
+                except Exception as e:
+                    logger.warning(f"Could not notify admin {admin_id}: {e}")
+
+        await state.clear()
+        await message.answer(
+            f"🎉 <b>فیش واریزی شما برای سفارش <code>{order_num}</code> با موفقیت ثبت شد!</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "رسید پرداختی شما به بخش مالی ارسال گردید.\n"
+            "به محض تایید، سفارش شما آماده‌سازی و ارسال خواهد شد.\n\n"
+            "از صبوری و حسن اعتماد شما سپاسگزاریم. 🌸",
+            parse_mode="HTML"
+        )
+        return
+
     cart = data.get("cart", {})
     items, total_amount = await get_cart_details(cart)
     card_id = data.get("assigned_card_id")

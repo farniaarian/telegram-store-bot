@@ -1,6 +1,7 @@
 import logging
 from aiogram import Router, F
-from aiogram.types import Message
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.fsm.context import FSMContext
 from sqlalchemy.future import select
 from sqlalchemy import desc
 from sqlalchemy.orm import selectinload
@@ -9,13 +10,15 @@ import jdatetime
 from app.database import get_session_context
 from app.models.user import User
 from app.models.order import Order, OrderStatus
+from app.models.card import BankCard
+from app.bot.states import CheckoutStates
 
 logger = logging.getLogger("store_bot.my_orders")
 router = Router(name="my_orders_router")
 
 @router.message(F.text.in_(["📦 پیگیری سفارش‌ها", "📦 پیگیری سفارش‌های من", "پیگیری سفارش", "پیگیری سفارشات"]))
 async def show_my_orders(message: Message):
-    """List recent orders placed by this customer"""
+    """List recent orders placed by this customer with interactive actions"""
     async with get_session_context() as session:
         user_res = await session.execute(
             select(User).where(User.telegram_id == message.from_user.id)
@@ -35,7 +38,7 @@ async def show_my_orders(message: Message):
             .options(selectinload(Order.items))
             .where(Order.user_id == user.id)
             .order_by(desc(Order.created_at))
-            .limit(10)
+            .limit(6)
         )
         orders = orders_res.scalars().all()
 
@@ -48,21 +51,94 @@ async def show_my_orders(message: Message):
             )
             return
 
-        lines = ["📦 <b>لیست آخرین سفارش‌های شما:</b>\n━━━━━━━━━━━━━━━━━━━"]
+        await message.answer(
+            f"📦 <b>لیست {len(orders)} سفارش اخیر شما:</b>\n"
+            f"<i>برای سفارش‌های در انتظار پرداخت، می‌توانید مستقیماً فیش واریزی خود را ارسال فرمایید.</i>",
+            parse_mode="HTML"
+        )
+
         for o in orders:
             j_date = jdatetime.datetime.fromgregorian(datetime=o.created_at).strftime("%Y/%m/%d - %H:%M")
-            status_badge = OrderStatus(o.status).fa_title
+            status_badge = OrderStatus(o.status).fa_title if o.status in OrderStatus.__members__ else o.status
             items_summary = ", ".join([f"{it.product_title} (×{it.quantity})" for it in o.items])
 
-            lines.append(
-                f"🔖 <b>شماره سفارش:</b> <code>{o.order_number}</code>\n"
-                f"🗓 <b>تاریخ ثبت:</b> {j_date}\n"
-                f"🛍 <b>اقلام:</b> {items_summary[:60]}\n"
-                f"💰 <b>مبلغ کل:</b> <b>{o.total_amount_irr:,.0f} تومان</b>\n"
-                f"🚦 <b>وضعیت:</b> {status_badge}\n"
-            )
-            if o.reject_reason and o.status == OrderStatus.REJECTED.value:
-                lines.append(f"⚠️ <i>علت رد سفارش: {o.reject_reason}</i>\n")
-            lines.append("───────────────────")
+            card_lines = [
+                f"🔖 <b>شماره سفارش:</b> <code>{o.order_number}</code>",
+                f"🗓 <b>تاریخ ثبت:</b> {j_date}",
+                f"🛍 <b>اقلام:</b> {items_summary}",
+                f"💰 <b>مبلغ نهایی:</b> <b>{o.total_amount_irr:,.0f} تومان</b>",
+                f"🚦 <b>وضعیت:</b> {status_badge}"
+            ]
 
-        await message.answer("\n".join(lines), parse_mode="HTML")
+            if o.tracking_code and o.status == OrderStatus.SHIPPED.value:
+                card_lines.append(f"📮 <b>کد رهگیری پستی:</b> <code>{o.tracking_code}</code>")
+                card_lines.append(f"🔗 <a href=\"https://tracking.post.ir/?id={o.tracking_code}\">رهگیری آنلاین مرسوله در سامانه پست</a>")
+
+            if o.reject_reason and o.status == OrderStatus.REJECTED.value:
+                card_lines.append(f"⚠️ <i>علت رد فیش: {o.reject_reason}</i>")
+
+            kb = None
+            if o.status == OrderStatus.PENDING_PAYMENT.value:
+                card_lines.append("⚠️ <i>این سفارش در انتظار پرداخت است. جهت تکمیل سفارش دکمه زیر را لمس کنید:</i>")
+                kb = InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(text="💳 پرداخت و ارسال فیش واریزی 📤", callback_data=f"pay_order:{o.id}")]
+                ])
+
+            await message.answer(
+                "\n".join(card_lines),
+                reply_markup=kb,
+                parse_mode="HTML",
+                disable_web_page_preview=True
+            )
+
+@router.callback_query(F.data.startswith("pay_order:"))
+async def cb_pay_order(query: CallbackQuery, state: FSMContext):
+    """Initiate payment and receipt upload for a pending order"""
+    order_id = int(query.data.split(":")[1])
+    async with get_session_context() as session:
+        o_res = await session.execute(
+            select(Order).options(selectinload(Order.bank_card)).where(Order.id == order_id)
+        )
+        order = o_res.scalar_one_or_none()
+        if not order:
+            await query.answer("سفارش یافت نشد!", show_alert=True)
+            return
+
+        if order.status != OrderStatus.PENDING_PAYMENT.value:
+            await query.answer("این سفارش در انتظار پرداخت نمی‌باشد.", show_alert=True)
+            return
+
+        # Find assigned bank card or default active card
+        card = order.bank_card
+        if not card:
+            c_res = await session.execute(
+                select(BankCard).where(BankCard.is_active.is_(True)).order_by(BankCard.usage_count.asc())
+            )
+            card = c_res.scalars().first()
+
+        card_info = ""
+        if card:
+            card_info = (
+                f"💳 <b>شماره کارت بانکی:</b>\n<code>{card.formatted_card_number}</code>\n"
+                f"👤 <b>نام صاحب حساب:</b> {card.cardholder_name}\n"
+                f"🏦 <b>بانک عامل:</b> {card.bank_name}\n"
+            )
+            if card.iban:
+                card_info += f"🔢 <b>شماره شبا:</b> <code>{card.iban}</code>\n"
+            if card.instructions:
+                card_info += f"ℹ️ <i>{card.instructions}</i>\n"
+
+        msg_text = (
+            f"🧾 <b>اطلاعات پرداخت سفارش شماره <code>{order.order_number}</code>:</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━\n"
+            f"💰 <b>مبلغ قابل پرداخت:</b> <b>{order.total_amount_irr:,.0f} تومان</b>\n\n"
+            f"{card_info}\n"
+            f"📸 <b>لطفاً تصویر فیش واریزی یا اسکرین‌شات رسید تراکنش خود را ارسال فرمایید:</b>\n"
+            f"<i>(عکس یا فایل تصویری رسید را در همین گفتگو ارسال نمایید)</i>"
+        )
+
+        await query.message.answer(msg_text, parse_mode="HTML")
+        await state.set_state(CheckoutStates.waiting_for_receipt_photo)
+        await state.update_data(order_id=order.id)
+        await query.answer()
+

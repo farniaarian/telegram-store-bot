@@ -323,5 +323,98 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(u.get("postal_code"), "1985712345")
             self.assertEqual(u.get("preferred_currency"), "USD")
 
+    async def test_webapp_order_tracking(self):
+        """Test webapp_get_orders retrieves customer's order history with tracking code and bank card info"""
+        from app.web.routes.webapp import webapp_get_orders
+        from app.models.card import BankCard
+        import json
+
+        async with get_session_context() as session:
+            # 1. Create active bank card
+            card = BankCard(
+                bank_name="بانک سامان",
+                cardholder_name="فروشگاه مانلی",
+                card_number="6219861012345678",
+                gateway_type="IRANIAN_CARD",
+                is_active=True
+            )
+            session.add(card)
+
+            # 2. Create user
+            user = User(telegram_id=555444333, full_name="خریدار محترم")
+            session.add(user)
+            await session.flush()
+
+            # 3. Create pending payment order
+            o1 = Order(
+                order_number="ORD-PENDING-01",
+                user_id=user.id,
+                bank_card_id=card.id,
+                total_amount_irr=1500000,
+                status=OrderStatus.PENDING_PAYMENT.value,
+                shipping_method_title="پست پیشتاز"
+            )
+            session.add(o1)
+            await session.flush()
+
+            it1 = OrderItem(
+                order_id=o1.id,
+                product_id=1,
+                product_title="قلاده سگ",
+                quantity=1,
+                unit_price_irr=1500000,
+                total_price_irr=1500000
+            )
+            session.add(it1)
+
+            # 4. Create shipped order with postal tracking code
+            o2 = Order(
+                order_number="ORD-SHIPPED-02",
+                user_id=user.id,
+                total_amount_irr=2800000,
+                status=OrderStatus.SHIPPED.value,
+                tracking_code="198765432100012345678911",
+                shipping_method_title="پست پیشتاز"
+            )
+            session.add(o2)
+            await session.flush()
+
+            it2 = OrderItem(
+                order_id=o2.id,
+                product_id=2,
+                product_title="تشویقی گربه",
+                quantity=2,
+                unit_price_irr=1400000,
+                total_price_irr=2800000
+            )
+            session.add(it2)
+            await session.commit()
+
+            # 5. Query webapp_get_orders
+            resp = await webapp_get_orders(telegram_id="555444333", db=session)
+            self.assertEqual(resp.status_code, 200)
+
+            data = json.loads(resp.body.decode("utf-8"))
+            self.assertTrue(data.get("success"))
+            orders = data.get("orders", [])
+            self.assertEqual(len(orders), 2)
+
+            # Check shipped order (should be first or present)
+            shipped = next((o for o in orders if o["order_number"] == "ORD-SHIPPED-02"), None)
+            self.assertIsNotNone(shipped)
+            self.assertEqual(shipped["tracking_code"], "198765432100012345678911")
+            self.assertEqual(shipped["status"], OrderStatus.SHIPPED.value)
+            self.assertEqual(len(shipped["items"]), 1)
+            self.assertEqual(shipped["items"][0]["product_title"], "تشویقی گربه")
+
+            # Check pending order
+            pending = next((o for o in orders if o["order_number"] == "ORD-PENDING-01"), None)
+            self.assertIsNotNone(pending)
+            self.assertEqual(pending["status"], OrderStatus.PENDING_PAYMENT.value)
+            self.assertIsNotNone(pending["bank_card"])
+            self.assertEqual(pending["bank_card"]["bank_name"], "بانک سامان")
+            self.assertEqual(pending["bank_card"]["cardholder_name"], "فروشگاه مانلی")
+
 if __name__ == "__main__":
     unittest.main()
+

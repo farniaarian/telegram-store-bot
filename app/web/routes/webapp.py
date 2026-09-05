@@ -8,9 +8,11 @@ from fastapi import APIRouter, Depends, Request, Form, File, UploadFile, HTTPExc
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
+from sqlalchemy import desc
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
+import jdatetime
 
 from app.config import settings
 from app.database import get_db
@@ -379,6 +381,105 @@ async def webapp_update_profile(
             "is_wholesale": (str(c_type) == str(CustomerType.WHOLESALE))
         }
     })
+
+@router.get("/api/webapp/orders")
+async def webapp_get_orders(
+    telegram_id: Optional[str] = None,
+    db: AsyncSession = Depends(get_db)
+):
+    """Retrieve customer's order history and statuses for Telegram Mini App"""
+    clean_tg_id = None
+    if telegram_id:
+        try:
+            clean_tg_id = int(telegram_id)
+        except (ValueError, TypeError):
+            clean_tg_id = None
+
+    if not clean_tg_id or clean_tg_id <= 0:
+        return JSONResponse({"success": True, "orders": []})
+
+    u_res = await db.execute(select(User).where(User.telegram_id == clean_tg_id))
+    user = u_res.scalar_one_or_none()
+    if not user:
+        return JSONResponse({"success": True, "orders": []})
+
+    orders_res = await db.execute(
+        select(Order)
+        .options(selectinload(Order.items), selectinload(Order.bank_card))
+        .where(Order.user_id == user.id)
+        .order_by(desc(Order.created_at))
+        .limit(20)
+    )
+    orders = orders_res.scalars().all()
+
+    # Get active bank card fallback if pending order needs card details
+    c_res = await db.execute(
+        select(BankCard).where(BankCard.is_active.is_(True)).order_by(BankCard.usage_count.asc())
+    )
+    active_card = c_res.scalars().first()
+
+    order_list = []
+    for o in orders:
+        j_date = ""
+        if o.created_at:
+            try:
+                j_date = jdatetime.datetime.fromgregorian(datetime=o.created_at).strftime("%Y/%m/%d %H:%M")
+            except Exception:
+                j_date = str(o.created_at)[:16]
+
+        st_title = OrderStatus(o.status).fa_title if o.status in OrderStatus.__members__ else o.status
+
+        # Card details for payment if PENDING_PAYMENT
+        card_info = None
+        if o.status == OrderStatus.PENDING_PAYMENT.value:
+            card_obj = o.bank_card or active_card
+            if card_obj:
+                card_info = {
+                    "gateway_type": card_obj.gateway_type,
+                    "gateway_title": card_obj.gateway_title_fa,
+                    "bank_name": card_obj.bank_name,
+                    "cardholder_name": card_obj.cardholder_name,
+                    "card_number": card_obj.formatted_card_number,
+                    "raw_number": card_obj.card_number,
+                    "iban": card_obj.iban,
+                    "instructions": card_obj.instructions
+                }
+
+        items_data = []
+        for it in o.items:
+            items_data.append({
+                "product_title": it.product_title,
+                "variation_title": it.variation_title or "",
+                "quantity": it.quantity,
+                "unit_price_irr": it.unit_price_irr,
+                "total_price_irr": it.total_price_irr
+            })
+
+        order_list.append({
+            "id": o.id,
+            "order_number": o.order_number,
+            "status": o.status,
+            "status_title": st_title,
+            "total_amount_irr": o.total_amount_irr,
+            "items_total_irr": o.items_total_irr,
+            "shipping_cost_irr": o.shipping_cost_irr,
+            "shipping_method_title": o.shipping_method_title or "ارسال عادی",
+            "discount_amount_irr": o.discount_amount_irr,
+            "wallet_paid_amount_irr": o.wallet_paid_amount_irr,
+            "currency": o.currency,
+            "total_amount_currency": o.total_amount_currency,
+            "created_at": j_date,
+            "reject_reason": o.reject_reason,
+            "tracking_code": getattr(o, "tracking_code", None),
+            "shipping_full_name": o.shipping_full_name or "",
+            "shipping_phone": o.shipping_phone or "",
+            "shipping_address": o.shipping_address or "",
+            "shipping_postal_code": o.shipping_postal_code or "",
+            "items": items_data,
+            "bank_card": card_info
+        })
+
+    return JSONResponse({"success": True, "orders": order_list})
 
 @router.post("/api/webapp/order")
 async def webapp_create_order(

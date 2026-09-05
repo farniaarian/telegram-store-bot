@@ -131,6 +131,7 @@ async def init_db():
                 ("payment_gateway_type", "VARCHAR(32) DEFAULT 'IRANIAN_CARD'"),
                 ("payment_account_identifier", "VARCHAR(255)"),
                 ("total_amount_currency", "FLOAT DEFAULT 0.0"),
+                ("tracking_code", "VARCHAR(128)"),
             ],
             "product_variations": [
                 ("wholesale_price_usd", "FLOAT"),
