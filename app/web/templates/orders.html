@@ -8,12 +8,28 @@
 <div class="glass-card" style="margin-bottom: 2rem;">
   <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
     <h3 style="font-size: 1.15rem; font-weight: 700;">سفارشات ثبت‌شده ({{ orders|length }} مورد)</h3>
-    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-      <a href="/admin/orders" class="btn btn-secondary btn-sm {% if not current_filter %}active{% endif %}">همه</a>
-      <a href="/admin/orders?status=PENDING_APPROVAL" class="btn btn-secondary btn-sm {% if current_filter == 'PENDING_APPROVAL' %}active{% endif %}">⏳ منتظر تایید فیش</a>
-      <a href="/admin/orders?status=APPROVED" class="btn btn-secondary btn-sm {% if current_filter == 'APPROVED' %}active{% endif %}">✅ تایید شده</a>
-      <a href="/admin/orders?status=SHIPPED" class="btn btn-secondary btn-sm {% if current_filter == 'SHIPPED' %}active{% endif %}">🚚 ارسال شده</a>
-      <a href="/admin/orders?status=REJECTED" class="btn btn-secondary btn-sm {% if current_filter == 'REJECTED' %}active{% endif %}">❌ رد شده</a>
+    <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+      <a href="/admin/orders" class="btn btn-secondary btn-sm {% if not current_filter %}active{% endif %}">
+        همه {% if counts %}<span class="badge" style="background: rgba(255,255,255,0.15); margin-right: 0.3rem;">{{ counts.all }}</span>{% endif %}
+      </a>
+      <a href="/admin/orders?status=PENDING_PAYMENT" class="btn btn-secondary btn-sm {% if current_filter == 'PENDING_PAYMENT' %}active{% endif %}">
+        ⏳ در انتظار پرداخت {% if counts %}<span class="badge" style="background: rgba(245, 158, 11, 0.25); color: #fbbf24; margin-right: 0.3rem;">{{ counts.PENDING_PAYMENT }}</span>{% endif %}
+      </a>
+      <a href="/admin/orders?status=PENDING_APPROVAL" class="btn btn-secondary btn-sm {% if current_filter == 'PENDING_APPROVAL' %}active{% endif %}">
+        🧾 منتظر بررسی فیش {% if counts %}<span class="badge" style="background: rgba(56, 189, 248, 0.25); color: #38bdf8; margin-right: 0.3rem;">{{ counts.PENDING_APPROVAL }}</span>{% endif %}
+      </a>
+      <a href="/admin/orders?status=APPROVED" class="btn btn-secondary btn-sm {% if current_filter == 'APPROVED' %}active{% endif %}">
+        ✅ تایید شده {% if counts %}<span class="badge" style="background: rgba(16, 185, 129, 0.25); color: #34d399; margin-right: 0.3rem;">{{ counts.APPROVED }}</span>{% endif %}
+      </a>
+      <a href="/admin/orders?status=SHIPPED" class="btn btn-secondary btn-sm {% if current_filter == 'SHIPPED' %}active{% endif %}">
+        🚚 ارسال شده {% if counts %}<span class="badge" style="background: rgba(99, 102, 241, 0.25); color: #818cf8; margin-right: 0.3rem;">{{ counts.SHIPPED }}</span>{% endif %}
+      </a>
+      <a href="/admin/orders?status=REJECTED" class="btn btn-secondary btn-sm {% if current_filter == 'REJECTED' %}active{% endif %}">
+        ❌ رد شده {% if counts %}<span class="badge" style="background: rgba(239, 68, 68, 0.25); color: #f87171; margin-right: 0.3rem;">{{ counts.REJECTED }}</span>{% endif %}
+      </a>
+      <a href="/admin/orders?status=CANCELLED" class="btn btn-secondary btn-sm {% if current_filter == 'CANCELLED' %}active{% endif %}">
+        🚫 لغو شده {% if counts %}<span class="badge" style="background: rgba(156, 163, 175, 0.25); color: #9ca3af; margin-right: 0.3rem;">{{ counts.CANCELLED }}</span>{% endif %}
+      </a>
     </div>
   </div>
 
@@ -28,8 +44,8 @@
           <th>کارت اختصاص یافته</th>
           <th>تصویر فیش</th>
           <th>وضعیت</th>
-          <th>تاریخ</th>
-          <th>عملیات مالی</th>
+          <th>تاریخ ثبت</th>
+          <th>عملیات مالی و ویرایش</th>
         </tr>
       </thead>
       <tbody>
@@ -38,18 +54,21 @@
           <td>
             <code style="font-weight: 800; color: #818cf8;">{{ o.order_number }}</code>
             {% if o.approved_by %}
-              <div style="font-size: 0.7rem; color: var(--text-dim); margin-top: 0.2rem;">توسط: {{ o.approved_by }}</div>
+              <div style="font-size: 0.7rem; color: var(--text-dim); margin-top: 0.2rem;">تایید: {{ o.approved_by }}</div>
+            {% endif %}
+            {% if o.shipped_by %}
+              <div style="font-size: 0.7rem; color: var(--text-dim); margin-top: 0.1rem;">ارسال: {{ o.shipped_by }}</div>
             {% endif %}
           </td>
           <td>
-            <strong>{{ o.shipping_full_name }}</strong>
-            <div style="font-size: 0.78rem; color: var(--accent-cyan);">📞 {{ o.shipping_phone }}</div>
-            <div style="font-size: 0.75rem; color: var(--text-dim); max-width: 220px;">📍 {{ o.shipping_address }} (کد پستی: {{ o.shipping_postal_code or '-' }})</div>
+            <strong>{{ o.shipping_full_name or (o.user.full_name if o.user else 'نامشخص') }}</strong>
+            <div style="font-size: 0.78rem; color: var(--accent-cyan);">📞 {{ o.shipping_phone or (o.user.phone_number if o.user else '-') }}</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim); max-width: 220px;">📍 {{ o.shipping_address or '-' }} (کد پستی: {{ o.shipping_postal_code or '-' }})</div>
           </td>
           <td>
             <div style="font-size: 0.8rem; line-height: 1.5;">
               {% for it in o.items %}
-                <div>▫️ {{ it.product_title }} (×{{ it.quantity }})</div>
+                <div>▫️ {{ it.product_title }}{% if it.variation_title %} <small style="color: var(--text-dim);">({{ it.variation_title }})</small>{% endif %} (×{{ it.quantity }})</div>
               {% endfor %}
             </div>
           </td>
@@ -86,45 +105,194 @@
                 <span>مشاهده فیش</span>
               </button>
             {% else %}
-              <span style="color: var(--text-dim); font-size: 0.8rem;">فیش آپلود نشده</span>
+              <span style="color: var(--text-dim); font-size: 0.78rem;">فیش آپلود نشده</span>
             {% endif %}
           </td>
           <td>
-            {% if o.status == 'APPROVED' %}
-              <span class="badge badge-success">✅ تایید شده</span>
+            {% if o.status == 'PENDING_PAYMENT' %}
+              <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">⏳ در انتظار واریز</span>
             {% elif o.status == 'PENDING_APPROVAL' %}
-              <span class="badge badge-warning">⏳ در انتظار بررسی</span>
-            {% elif o.status == 'REJECTED' %}
-              <span class="badge badge-danger">❌ رد شده</span>
+              <span class="badge badge-warning">🧾 منتظر بررسی فیش</span>
+            {% elif o.status == 'APPROVED' %}
+              <span class="badge badge-success">✅ تایید شده</span>
             {% elif o.status == 'SHIPPED' %}
               <span class="badge badge-primary">🚚 ارسال شده</span>
+            {% elif o.status == 'REJECTED' %}
+              <span class="badge badge-danger">❌ رد شده</span>
+            {% elif o.status == 'CANCELLED' %}
+              <span class="badge badge-secondary">🚫 لغو شده</span>
             {% else %}
               <span class="badge badge-secondary">{{ o.status }}</span>
             {% endif %}
-          </td>
-          <td style="font-size: 0.78rem; color: var(--text-muted);">{{ o.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-          <td>
-            {% if o.status == 'PENDING_APPROVAL' %}
-              <div style="display: flex; gap: 0.35rem;">
-                <button class="btn btn-success btn-sm" onclick="approveOrder({{ o.id }})">✅ تایید فیش</button>
-                <button class="btn btn-danger btn-sm" onclick="rejectOrder({{ o.id }})">❌ رد</button>
-              </div>
-            {% elif o.status == 'APPROVED' %}
-              <form method="POST" action="/admin/orders/{{ o.id }}/ship">
-                <button type="submit" class="btn btn-primary btn-sm">🚚 علامت‌گذاری به عنوان ارسال شده</button>
-              </form>
-            {% else %}
-              <span style="color: var(--text-dim); font-size: 0.75rem;">تکمیل شده</span>
+
+            {% if o.tracking_code %}
+              <div style="font-size: 0.72rem; color: #34d399; margin-top: 0.25rem;">📮 کد: <code>{{ o.tracking_code }}</code></div>
             {% endif %}
+            {% if o.reject_reason %}
+              <div style="font-size: 0.7rem; color: #f87171; margin-top: 0.2rem;" title="{{ o.reject_reason }}">علت: {{ o.reject_reason[:24] }}{% if o.reject_reason|length > 24 %}...{% endif %}</div>
+            {% endif %}
+          </td>
+          <td style="font-size: 0.78rem; color: var(--text-muted);">
+            {% if o.created_at %}{{ o.created_at.strftime('%Y-%m-%d %H:%M') }}{% else %}-{% endif %}
+          </td>
+          <td>
+            <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+              <div style="display: flex; gap: 0.35rem;">
+                <button class="btn btn-secondary btn-sm" style="flex: 1; padding: 0.35rem 0.5rem;" onclick="openEditOrderModal({{ o.id }}, '{{ o.order_number }}', '{{ (o.shipping_full_name or '')|replace('\'', '\\\'') }}', '{{ o.status }}', '{{ (o.tracking_code or '')|replace('\'', '\\\'') }}', '{{ (o.reject_reason or '')|replace('\'', '\\\'') }}')">
+                  <span>✏️</span>
+                  <span>ویرایش</span>
+                </button>
+                {% if o.status == 'PENDING_APPROVAL' %}
+                  <button class="btn btn-success btn-sm" style="padding: 0.35rem 0.5rem;" onclick="approveOrder({{ o.id }})" title="تایید سریع فیش">✅</button>
+                  <button class="btn btn-danger btn-sm" style="padding: 0.35rem 0.5rem;" onclick="rejectOrder({{ o.id }})" title="رد فیش">❌</button>
+                {% elif o.status == 'APPROVED' %}
+                  <form method="POST" action="/admin/orders/{{ o.id }}/ship" style="display: inline;">
+                    <button type="submit" class="btn btn-primary btn-sm" style="padding: 0.35rem 0.5rem;" title="ارسال سفارش">🚚</button>
+                  </form>
+                {% endif %}
+              </div>
+            </div>
           </td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="9" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">سفارشی با این فیلتر یافت نشد.</td>
+          <td colspan="9" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">سفارشی با این وضعیت یا فیلتر یافت نشد.</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
+
+<!-- Edit Order Modal -->
+<div id="edit-order-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 540px;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; color: #fff;">✏️ ویرایش و تغییر وضعیت سفارش</h3>
+      <button class="modal-close" onclick="closeModal('edit-order-modal')">&times;</button>
+    </div>
+
+    <form id="edit-order-form" onsubmit="handleEditOrderSubmit(event)">
+      <input type="hidden" id="edit-order-id" value="">
+
+      <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.3rem;">
+          <span style="color: var(--text-dim);">شماره سفارش:</span>
+          <strong id="edit-order-num" style="color: #818cf8; font-family: monospace;">-</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+          <span style="color: var(--text-dim);">نام مشتری:</span>
+          <span id="edit-order-customer" style="color: #fff; font-weight: 600;">-</span>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label" for="edit-order-status">وضعیت سفارش</label>
+        <select id="edit-order-status" class="form-control" onchange="onStatusChangeInModal(this.value)">
+          <option value="PENDING_PAYMENT">⏳ در انتظار واریز و ارسال فیش (PENDING_PAYMENT)</option>
+          <option value="PENDING_APPROVAL">🧾 فیش ارسال شده - در انتظار بررسی (PENDING_APPROVAL)</option>
+          <option value="APPROVED">✅ تایید شده - در حال پردازش و انبارداری (APPROVED)</option>
+          <option value="SHIPPED">🚚 تحویل پست / پیک شده (SHIPPED)</option>
+          <option value="REJECTED">❌ فیش یا سفارش رد شده (REJECTED)</option>
+          <option value="CANCELLED">🚫 لغو شده (CANCELLED)</option>
+        </select>
+        <small class="form-help">با انتخاب «تایید شده»، در صورت لزوم موجودی انبار به طور خودکار کسر می‌گردد.</small>
+      </div>
+
+      <div class="form-group" id="tracking-group" style="margin-bottom: 1rem;">
+        <label class="form-label" for="edit-order-tracking">کد رهگیری مرسوله پستی / پیک</label>
+        <input type="text" id="edit-order-tracking" class="form-control" placeholder="مثال: 198765432100012345678911" dir="ltr" style="text-align: left; font-family: monospace;">
+        <small class="form-help">این کد در پیگیری سفارش مینی‌اپ و پیام ارسالی به تلگرام مشتری قرار می‌گیرد.</small>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label" for="edit-order-note">یادداشت ادمین / علت رد یا تغییر</label>
+        <textarea id="edit-order-note" class="form-control" rows="2" placeholder="توضیحات اختیاری، علت رد یا پیام تکمیلی..."></textarea>
+      </div>
+
+      <div style="margin-bottom: 1.5rem; background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 0.75rem 1rem;">
+        <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 0.85rem; color: #e0f2fe; margin: 0;">
+          <input type="checkbox" id="edit-order-notify" checked style="width: 1.1rem; height: 1.1rem; accent-color: var(--accent-cyan);">
+          <span>ارسال پیام اطلاع‌رسانی وضعیت جدید به تلگرام مشتری 📩</span>
+        </label>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('edit-order-modal')">انصراف</button>
+        <button type="submit" id="btn-save-order-edit" class="btn btn-primary">
+          <span>💾</span>
+          <span>ذخیره تغییرات</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openEditOrderModal(orderId, orderNum, customerName, currentStatus, trackingCode, rejectReason) {
+  document.getElementById('edit-order-id').value = orderId;
+  document.getElementById('edit-order-num').textContent = orderNum;
+  document.getElementById('edit-order-customer').textContent = customerName || 'نامشخص';
+  document.getElementById('edit-order-status').value = currentStatus || 'PENDING_APPROVAL';
+  document.getElementById('edit-order-tracking').value = trackingCode || '';
+  document.getElementById('edit-order-note').value = rejectReason || '';
+  document.getElementById('edit-order-notify').checked = true;
+
+  onStatusChangeInModal(currentStatus);
+  document.getElementById('edit-order-modal').classList.add('active');
+}
+
+function onStatusChangeInModal(statusVal) {
+  const trackingGroup = document.getElementById('tracking-group');
+  if (statusVal === 'SHIPPED') {
+    trackingGroup.style.background = 'rgba(16, 185, 129, 0.08)';
+    trackingGroup.style.padding = '0.5rem';
+    trackingGroup.style.borderRadius = '8px';
+  } else {
+    trackingGroup.style.background = 'transparent';
+    trackingGroup.style.padding = '0';
+  }
+}
+
+async function handleEditOrderSubmit(e) {
+  e.preventDefault();
+  const orderId = document.getElementById('edit-order-id').value;
+  const status = document.getElementById('edit-order-status').value;
+  const trackingCode = document.getElementById('edit-order-tracking').value;
+  const note = document.getElementById('edit-order-note').value;
+  const notifyCustomer = document.getElementById('edit-order-notify').checked;
+
+  const btn = document.getElementById('btn-save-order-edit');
+  btn.disabled = true;
+  btn.innerHTML = '<span>⏳ در حال ذخیره...</span>';
+
+  try {
+    const res = await fetch(`/admin/api/orders/${orderId}/edit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        status: status,
+        tracking_code: trackingCode,
+        admin_note: note,
+        notify_customer: notifyCustomer
+      })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast('سفارش با موفقیت به‌روزرسانی شد.', 'success');
+      closeModal('edit-order-modal');
+      setTimeout(() => location.reload(), 700);
+    } else {
+      showToast(data.detail || 'خطا در ویرایش سفارش', 'danger');
+      btn.disabled = false;
+      btn.innerHTML = '<span>💾</span><span>ذخیره تغییرات</span>';
+    }
+  } catch (err) {
+    showToast('خطا در اتصال به سرور', 'danger');
+    btn.disabled = false;
+    btn.innerHTML = '<span>💾</span><span>ذخیره تغییرات</span>';
+  }
+}
+</script>
 {% endblock %}
+
