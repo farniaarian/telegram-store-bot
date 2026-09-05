@@ -168,6 +168,16 @@ async def init_db():
                         except Exception:
                             pass
 
+        # Sanitize any NULLs in users table to prevent NoneType comparisons and template crashes
+        if "users" in existing_tables:
+            try:
+                connection.execute(text("UPDATE users SET wallet_balance_irr = 0 WHERE wallet_balance_irr IS NULL"))
+                connection.execute(text("UPDATE users SET customer_type = 'RETAIL' WHERE customer_type IS NULL"))
+                connection.execute(text("UPDATE users SET preferred_currency = 'IRT' WHERE preferred_currency IS NULL"))
+                connection.execute(text("UPDATE users SET is_blocked = 0 WHERE is_blocked IS NULL"))
+            except Exception:
+                pass
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await conn.run_sync(_run_migrations)

@@ -6,7 +6,7 @@ from sqlalchemy.future import select
 
 from app.config import settings
 from app.database import get_session_context
-from app.models.user import User
+from app.models.user import User, CustomerType
 from app.services.reporting import send_new_user_alert
 from app.bot.keyboards.reply import get_main_reply_keyboard, get_admin_reply_keyboard
 from app.bot.keyboards.inline import get_categories_keyboard
@@ -47,6 +47,9 @@ async def register_or_update_user(msg: Message, ref_code: str = None) -> tuple[U
                 username=tg_user.username,
                 full_name=tg_user.full_name or "کاربر عزیز",
                 referrer_id=referrer_id,
+                customer_type=CustomerType.RETAIL.value,
+                preferred_currency="IRT",
+                is_blocked=False,
                 wallet_balance_irr=0
             )
             session.add(user)

@@ -240,16 +240,17 @@ async def api_adjust_user_wallet(
     if not user:
         raise HTTPException(status_code=404, detail="کاربر یافت نشد")
 
+    current_bal = user.wallet_balance_irr or 0
     action = payload.action.lower()
     if action == "deposit":
-        user.wallet_balance_irr += payload.amount
+        user.wallet_balance_irr = current_bal + payload.amount
         tx_type = WalletTransactionType.DEPOSIT.value
         amount_signed = payload.amount
         default_desc = f"شارژ دستی توسط ادمین ({admin})"
     elif action == "withdraw":
-        if user.wallet_balance_irr < payload.amount:
+        if current_bal < payload.amount:
             raise HTTPException(status_code=400, detail="موجودی کیف پول کاربر کمتر از مبلغ کسر درخواستی است")
-        user.wallet_balance_irr -= payload.amount
+        user.wallet_balance_irr = current_bal - payload.amount
         tx_type = WalletTransactionType.WITHDRAW.value
         amount_signed = -payload.amount
         default_desc = f"کسر موجودی توسط ادمین ({admin})"
@@ -394,5 +395,8 @@ async def api_send_user_message(
             "message": "پیام با موفقیت به تلگرام کاربر ارسال شد."
         })
     except Exception as e:
-        logger.error(f"Failed to send direct message to user {user.telegram_id}: {e}")
-        raise HTTPException(status_code=500, detail=f"خطا در ارسال پیام تلگرام: {str(e)}")
+        logger.warning(f"Failed to send direct message to user {user.telegram_id}: {e}")
+        return JSONResponse({
+            "success": False,
+            "detail": f"ارسال پیام ناموفق بود (احتمالاً کاربر ربات را بلاک کرده یا توکن ربات فعال نیست): {str(e)}"
+        }, status_code=400)
