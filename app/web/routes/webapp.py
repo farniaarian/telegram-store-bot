@@ -17,6 +17,8 @@ import jdatetime
 
 from app.config import settings
 from app.database import get_db
+from app.web.auth import get_current_webapp_user
+from app.utils.security import is_valid_image
 from app.models.product import Category, Product, ProductVariation
 from app.models.shipping import ShippingMethod
 from app.models.card import BankCard
@@ -81,11 +83,14 @@ async def webapp_page(request: Request):
 @router.get("/api/webapp/bootstrap")
 async def webapp_bootstrap(
     telegram_id: Optional[str] = None,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
 ):
     """Fetch initial data for Telegram Mini App: categories, products, brands, tags, shipping methods, user wallet & role"""
     clean_tg_id = None
-    if telegram_id:
+    if tg_user and 'id' in tg_user:
+        clean_tg_id = int(tg_user['id'])
+    elif telegram_id:
         try:
             clean_tg_id = int(str(telegram_id).strip())
         except (ValueError, TypeError):
@@ -323,13 +328,15 @@ async def webapp_bootstrap(
 @router.post("/api/webapp/profile")
 async def webapp_update_profile(
     payload: WebAppProfileUpdateRequest,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
 ):
     """Save or update user contact & shipping info from Telegram Mini App Profile tab"""
-    if not payload.telegram_id or payload.telegram_id <= 0:
+    effective_tg_id = tg_user['id'] if tg_user and 'id' in tg_user else payload.telegram_id
+    if not effective_tg_id or effective_tg_id <= 0:
         raise HTTPException(status_code=400, detail="شناسه تلگرام نامعتبر است")
 
-    u_res = await db.execute(select(User).where(User.telegram_id == payload.telegram_id))
+    u_res = await db.execute(select(User).where(User.telegram_id == effective_tg_id))
     user = u_res.scalar_one_or_none()
 
     curr = (payload.preferred_currency or "IRT").upper()
@@ -338,8 +345,8 @@ async def webapp_update_profile(
 
     if not user:
         user = User(
-            telegram_id=payload.telegram_id,
-            username=payload.username,
+            telegram_id=effective_tg_id,
+            username=tg_user.get('username') if tg_user else payload.username,
             full_name=payload.full_name,
             phone_number=payload.phone_number,
             address=payload.address,
@@ -387,11 +394,14 @@ async def webapp_update_profile(
 @router.get("/api/webapp/orders")
 async def webapp_get_orders(
     telegram_id: Optional[str] = None,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
 ):
     """Retrieve customer's order history and statuses for Telegram Mini App"""
     clean_tg_id = None
-    if telegram_id:
+    if tg_user and 'id' in tg_user:
+        clean_tg_id = int(tg_user['id'])
+    elif telegram_id:
         try:
             clean_tg_id = int(telegram_id)
         except (ValueError, TypeError):
@@ -492,7 +502,8 @@ async def webapp_get_orders(
 @router.post("/api/webapp/order")
 async def webapp_create_order(
     payload: WebAppOrderCreateRequest,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
 ):
     """Create order from Telegram Mini App, support wallet payment and coupons"""
     if not payload.items:
@@ -506,18 +517,18 @@ async def webapp_create_order(
             raise HTTPException(status_code=400, detail=err_msg)
 
         # Find or create User
-        tg_id = payload.telegram_id or 0
+        effective_tg_id = tg_user['id'] if tg_user and 'id' in tg_user else (payload.telegram_id or 0)
         clean_phone = (payload.phone or "").strip()
         user = None
-        if tg_id > 0:
-            u_res = await db.execute(select(User).where(User.telegram_id == tg_id))
+        if effective_tg_id > 0:
+            u_res = await db.execute(select(User).where(User.telegram_id == effective_tg_id))
             user = u_res.scalar_one_or_none()
 
         if not user and clean_phone:
             u_res = await db.execute(select(User).where(User.phone_number == clean_phone))
             user = u_res.scalar_one_or_none()
-            if user and tg_id > 0 and (not user.telegram_id or user.telegram_id <= 0):
-                user.telegram_id = tg_id
+            if user and effective_tg_id > 0 and (not user.telegram_id or user.telegram_id <= 0):
+                user.telegram_id = effective_tg_id
 
         referrer_id = None
         if payload.referrer_code and payload.referrer_code.strip():
@@ -537,19 +548,19 @@ async def webapp_create_order(
                 )
                 found_ref = ref_q.scalar_one_or_none()
 
-            if found_ref and (not tg_id or found_ref.telegram_id != tg_id):
+            if found_ref and (not effective_tg_id or found_ref.telegram_id != effective_tg_id):
                 referrer_id = found_ref.id
 
         if not user:
-            if tg_id > 0:
-                assigned_tg_id = tg_id
+            if effective_tg_id > 0:
+                assigned_tg_id = effective_tg_id
             else:
                 seed = f"guest_{clean_phone}_{uuid.uuid4().hex}"
                 assigned_tg_id = -int(hashlib.md5(seed.encode()).hexdigest()[:12], 16)
 
             user = User(
                 telegram_id=assigned_tg_id,
-                username=payload.username,
+                username=tg_user.get('username') if tg_user else payload.username,
                 full_name=payload.customer_name,
                 phone_number=clean_phone,
                 address=payload.address,
@@ -581,8 +592,8 @@ async def webapp_create_order(
                 user.is_blocked = False
             if not user.referrer_id and referrer_id and user.id != referrer_id:
                 user.referrer_id = referrer_id
-            if tg_id > 0 and (not user.telegram_id or user.telegram_id <= 0):
-                user.telegram_id = tg_id
+            if effective_tg_id > 0 and (not user.telegram_id or user.telegram_id <= 0):
+                user.telegram_id = effective_tg_id
 
         is_user_wholesale = (str(user.customer_type).upper() == CustomerType.WHOLESALE.value)
 
@@ -810,22 +821,36 @@ async def webapp_create_order(
 async def webapp_upload_receipt(
     order_id: int = Form(...),
     receipt: UploadFile = File(...),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
 ):
     """Upload payment receipt for order created via Mini App"""
     order = await db.get(Order, order_id)
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
 
+    if tg_user and 'id' in tg_user:
+        if order.telegram_id != tg_user['id']:
+            raise HTTPException(status_code=403, detail="عدم دسترسی به این سفارش")
+
+    content = await receipt.read()
+    if not is_valid_image(content):
+        raise HTTPException(status_code=400, detail="فایل نامعتبر است. فقط تصاویر قابل قبول هستند.")
+
+    # Reset cursor for future reads if needed, though we write 'content' directly below
+    await receipt.seek(0)
+
     # Save receipt image
-    ext = os.path.splitext(receipt.filename)[1] or ".jpg"
+    ext = os.path.splitext(receipt.filename)[1].lower()
+    if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
+        ext = ".jpg"
+        
     unique_name = f"receipt_{uuid.uuid4().hex[:10]}{ext}"
     receipt_dir = settings.UPLOAD_DIR / "receipts"
     receipt_dir.mkdir(parents=True, exist_ok=True)
     save_path = receipt_dir / unique_name
 
     async with aiofiles.open(save_path, "wb") as f:
-        content = await receipt.read()
         await f.write(content)
 
     order.receipt_image_url = str(save_path)

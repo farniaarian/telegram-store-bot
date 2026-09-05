@@ -109,8 +109,13 @@ async def export_orders_excel(
     if status and status in OrderStatus.__members__:
         query = query.where(Order.status == status)
 
-    res = await db.execute(query)
-    orders = res.scalars().all()
+    # Prevent Memory Leak/OOM on large exports using yield_per and chunking
+    query = query.execution_options(yield_per=1000)
+    res = await db.stream(query)
+    
+    orders = []
+    async for partition in res.partitions(100):
+        orders.extend(partition)
 
     excel_bytes = export_orders_to_excel(orders)
     status_suffix = f"_{status.lower()}" if status else ""

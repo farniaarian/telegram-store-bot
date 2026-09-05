@@ -173,11 +173,12 @@ async def export_users_excel(
     if has_wallet == "1":
         query = query.where(User.wallet_balance_irr > 0)
 
-    res = await db.execute(query)
-    users = res.scalars().all()
+    query = query.execution_options(yield_per=1000)
+    res = await db.stream(query)
 
     user_stats = []
-    for u in users:
+    async for partition in res.partitions(100):
+        for u in partition:
         orders_count = len(u.orders)
         approved_orders = [o for o in u.orders if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]]
         total_spend_irr = sum(o.total_amount_irr for o in approved_orders)

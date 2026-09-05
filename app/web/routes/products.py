@@ -358,12 +358,12 @@ async def export_products_excel(
             detail="شما دسترسی لازم برای دریافت خروجی اکسل محصولات را ندارید."
         )
 
-    result = await db.execute(
-        select(Product)
-        .options(selectinload(Product.category), selectinload(Product.variations))
-        .order_by(desc(Product.id))
-    )
-    products = result.scalars().all()
+    query = select(Product).options(selectinload(Product.category), selectinload(Product.variations)).order_by(desc(Product.id)).execution_options(yield_per=1000)
+    result = await db.stream(query)
+    
+    products = []
+    async for partition in result.partitions(100):
+        products.extend(partition)
 
     excel_bytes = export_products_to_excel(products)
     filename = f"products_catalog_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"

@@ -1582,7 +1582,11 @@
       `;
 
       try {
-        const res = await fetch(`/api/webapp/orders?telegram_id=${tgId}`, { cache: 'no-store' });
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        const res = await fetch(`/api/webapp/orders?telegram_id=${tgId}`, {
+          cache: 'no-store',
+          headers: { 'Authorization': `tma ${initData}` }
+        });
         if (!res.ok) throw new Error(`پاسخ ناموفق از سرور (${res.status})`);
         const data = await res.json();
         userOrdersList = data.orders || [];
@@ -1921,9 +1925,13 @@
       saveBtn.innerHTML = '<span>⏳</span><span>در حال ذخیره...</span>';
 
       try {
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
         const res = await fetch('/api/webapp/profile', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `tma ${initData}`
+          },
           body: JSON.stringify({
             telegram_id: tgId,
             full_name: fullName,
@@ -1979,7 +1987,11 @@
         const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
         const effectiveInitId = (tgUser && tgUser.id) ? tgUser.id : (queryTgId ? parseInt(queryTgId, 10) : null);
         const tgParam = (effectiveInitId && !isNaN(effectiveInitId) && effectiveInitId > 0) ? `?telegram_id=${effectiveInitId}` : '';
-        const res = await fetch(`/api/webapp/bootstrap${tgParam}`, { cache: 'no-store' });
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        const res = await fetch(`/api/webapp/bootstrap${tgParam}`, {
+          cache: 'no-store',
+          headers: { 'Authorization': `tma ${initData}` }
+        });
         if (!res.ok) {
           throw new Error(`پاسخ ناموفق از سرور (${res.status})`);
         }
@@ -2768,9 +2780,13 @@
           items: items
         };
 
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
         const res = await fetch('/api/webapp/order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `tma ${initData}`
+          },
           body: JSON.stringify(payload)
         });
 
@@ -2874,8 +2890,12 @@
       formData.append('receipt', fileInput.files[0]);
 
       try {
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
         const res = await fetch('/api/webapp/upload-receipt', {
           method: 'POST',
+          headers: {
+            'Authorization': `tma ${initData}`
+          },
           body: formData
         });
 

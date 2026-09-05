@@ -67,8 +67,12 @@ async def export_cards_excel(
     if category and category != "ALL":
         query = select(BankCard).where(BankCard.gateway_type == category).order_by(BankCard.id)
 
-    res = await db.execute(query)
-    cards = res.scalars().all()
+    query = query.execution_options(yield_per=1000)
+    res = await db.stream(query)
+    
+    cards = []
+    async for partition in res.partitions(100):
+        cards.extend(partition)
 
     excel_bytes = export_cards_to_excel(cards)
     suffix = f"_{category.lower()}" if category and category != "ALL" else ""

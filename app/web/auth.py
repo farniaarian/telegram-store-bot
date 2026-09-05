@@ -3,10 +3,11 @@ import hmac
 import hashlib
 from datetime import datetime, timedelta
 from typing import Optional, Callable
-from fastapi import Request, HTTPException, status, Depends
+from fastapi import Request, HTTPException, status, Depends, Header
 from jose import jwt, JWTError
 from sqlalchemy.future import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from urllib.parse import parse_qsl
 
 from app.config import settings
 from app.database import get_db, get_session_context
@@ -14,6 +15,7 @@ from app.models.admin_user import AdminUser, AdminRole
 
 ALGORITHM = "HS256"
 COOKIE_NAME = "store_admin_session"
+ACCESS_TOKEN_EXPIRE_DAYS = 7
 ACCESS_TOKEN_EXPIRE_DAYS = 7
 
 
@@ -120,3 +122,58 @@ async def require_developer(admin: AdminUser = Depends(require_admin)) -> AdminU
             detail="دسترسی به این بخش صرفاً مخصوص مدیر ارشد و توسعه‌دهنده (Developer) است."
         )
     return admin
+
+
+def validate_webapp_init_data(init_data: str, bot_token: str) -> Optional[dict]:
+    """
+    Validate Telegram Mini App initData signature using bot_token.
+    Returns parsed dictionary of user data if valid, None otherwise.
+    """
+    try:
+        if not init_data:
+            return None
+            
+        parsed_data = dict(parse_qsl(init_data))
+        if 'hash' not in parsed_data:
+            return None
+            
+        hash_val = parsed_data.pop('hash')
+        data_check_string = '\n'.join(
+            f"{k}={v}" for k, v in sorted(parsed_data.items())
+        )
+        
+        secret_key = hmac.new(b"WebAppData", bot_token.encode('utf-8'), hashlib.sha256).digest()
+        calculated_hash = hmac.new(secret_key, data_check_string.encode('utf-8'), hashlib.sha256).hexdigest()
+        
+        if hmac.compare_digest(calculated_hash, hash_val):
+            import json
+            if 'user' in parsed_data:
+                parsed_data['user'] = json.loads(parsed_data['user'])
+            return parsed_data
+        return None
+    except Exception as e:
+        return None
+
+
+async def get_current_webapp_user(
+    authorization: Optional[str] = Header(None)
+) -> Optional[dict]:
+    """
+    Extracts and validates Telegram initData from the Authorization header (Format: 'tma <initData>').
+    Returns a dictionary containing the validated initData, specifically 'user' object.
+    Raises 401 if invalid or missing (unless guest logic is used elsewhere).
+    """
+    if not authorization or not authorization.startswith("tma "):
+        return None
+        
+    init_data = authorization[4:].strip()
+    validated_data = validate_webapp_init_data(init_data, settings.BOT_TOKEN)
+    
+    if not validated_data or 'user' not in validated_data:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="احراز هویت مینی‌اپ نامعتبر است (Invalid Telegram WebApp Signature)."
+        )
+        
+    return validated_data['user']
+

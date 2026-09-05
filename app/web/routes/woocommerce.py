@@ -16,6 +16,10 @@ from app.services.woocommerce import (
     get_wc_config, test_wc_connection, sync_products_from_wc,
     push_prices_to_wc, handle_wc_webhook
 )
+from app.config import settings
+import hmac
+import hashlib
+import base64
 
 logger = logging.getLogger("store_bot.routes.woocommerce")
 router = APIRouter(tags=["WooCommerce"])
@@ -28,6 +32,7 @@ async def receive_wc_webhook(
     request: Request,
     x_wc_webhook_topic: Optional[str] = Header(None),
     x_wc_webhook_id: Optional[str] = Header(None),
+    x_wc_webhook_signature: Optional[str] = Header(None),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -38,9 +43,24 @@ async def receive_wc_webhook(
     logger.info(f"Incoming WC webhook. Topic: {topic}, ID: {x_wc_webhook_id}")
 
     try:
+        raw_body = await request.body()
         payload = await request.json()
     except Exception:
-        payload = {}
+        return JSONResponse(content={"received": False, "error": "Invalid JSON"}, status_code=400)
+
+    secret = settings.WOOCOMMERCE_WEBHOOK_SECRET
+    if secret:
+        if not x_wc_webhook_signature:
+            logger.warning("WooCommerce webhook missing signature.")
+            return JSONResponse(content={"received": False, "error": "Missing signature"}, status_code=401)
+        
+        expected_sig = base64.b64encode(
+            hmac.new(secret.encode('utf-8'), raw_body, hashlib.sha256).digest()
+        ).decode('utf-8')
+        
+        if not hmac.compare_digest(expected_sig, x_wc_webhook_signature):
+            logger.warning("WooCommerce webhook signature mismatch.")
+            return JSONResponse(content={"received": False, "error": "Invalid signature"}, status_code=401)
 
     res = await handle_wc_webhook(topic, payload, db)
     return JSONResponse(content={"received": True, "result": res})

@@ -34,6 +34,9 @@ async def lifespan(app: FastAPI):
     # 1. Initialize Database
     await init_db()
     logger.info("Database initialized successfully.")
+    
+    if settings.SECRET_KEY == "supersecretkey-change-me-in-production-123456789":
+        logger.warning("!!! SECURITY WARNING: Using default SECRET_KEY. Change this in .env for production to prevent session forgery !!!")
 
     # 2. Register Bot Handlers
     register_all_handlers(dp)

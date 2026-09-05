@@ -10,12 +10,16 @@ from app.config import settings
 from app.database import get_db
 from app.models.admin_user import AdminUser, AdminRole
 from app.web.auth import create_access_token, COOKIE_NAME, get_current_admin, verify_password, hash_password
+import time
+import asyncio
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 router = APIRouter()
 
+# In-memory store for brute-force mitigation: {ip_address: (attempts, lockout_until)}
+_failed_logins = {}
 
 @router.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request, db: AsyncSession = Depends(get_db)):
@@ -32,6 +36,22 @@ async def process_login(
     password: str = Form(...),
     db: AsyncSession = Depends(get_db)
 ):
+    client_ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    
+    # Check rate limit (Max 5 attempts, lockout for 15 minutes)
+    if client_ip in _failed_logins:
+        attempts, lockout_until = _failed_logins[client_ip]
+        if lockout_until and now < lockout_until:
+            return templates.TemplateResponse(
+                request=request,
+                name="login.html",
+                context={"error": "دسترسی شما به دلیل تلاش‌های ناموفق مکرر مسدود شده است. لطفاً ۱۵ دقیقه دیگر تلاش کنید."},
+                status_code=429
+            )
+        if lockout_until and now > lockout_until:
+            del _failed_logins[client_ip]
+
     clean_user = username.strip()
     
     # 1. Check DB for matching AdminUser
@@ -66,7 +86,12 @@ async def process_login(
         await db.commit()
         authenticated = True
 
+        authenticated = True
+
     if authenticated and admin:
+        if client_ip in _failed_logins:
+            del _failed_logins[client_ip]
+            
         token = create_access_token({"sub": admin.username, "admin_id": admin.id, "role": admin.role})
         target_path = "/admin/dashboard"
         if not admin.has_permission("dashboard"):
@@ -90,6 +115,19 @@ async def process_login(
             samesite="lax"
         )
         return resp
+
+        return resp
+
+    # Failed login handling
+    attempts, _ = _failed_logins.get(client_ip, (0, None))
+    attempts += 1
+    if attempts >= 5:
+        _failed_logins[client_ip] = (attempts, now + 900)  # 15 minutes lockout
+    else:
+        _failed_logins[client_ip] = (attempts, None)
+        
+    # Small delay to deter timing attacks and rapid brute-force
+    await asyncio.sleep(1)
 
     return templates.TemplateResponse(
         request=request,
