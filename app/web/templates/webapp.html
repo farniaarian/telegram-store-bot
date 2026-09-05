@@ -264,6 +264,221 @@
       border: 1px solid rgba(245, 158, 11, 0.3);
     }
 
+    /* Segmented Navigation Tabs */
+    .nav-segmented-tabs {
+      display: flex;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .nav-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .nav-tab-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #ffffff;
+      box-shadow: 0 2px 8px var(--primary-glow);
+    }
+
+    /* Filter Accordion */
+    .filter-accordion-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 0.4rem 0.75rem;
+      margin: 0.35rem 0 0 0;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+
+    .filter-accordion-header:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .accordion-left {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .active-filter-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 0.1rem 0.45rem;
+      margin-right: 0.25rem;
+    }
+
+    .accordion-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-clear-filters {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+      border-radius: 999px;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .accordion-arrow {
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      display: inline-block;
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .accordion-arrow.open {
+      transform: rotate(180deg);
+    }
+
+    .filter-accordion-body {
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+
+    .filter-accordion-body.open {
+      max-height: 250px;
+      opacity: 1;
+      padding-bottom: 0.35rem;
+    }
+
+    /* Profile View */
+    .profile-container {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      max-width: 600px;
+      margin: 0 auto;
+      padding-bottom: 6rem;
+    }
+
+    .profile-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    }
+
+    .profile-header-card {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.8));
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .user-avatar-placeholder {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 0 15px var(--primary-glow);
+    }
+
+    .wallet-banner-card {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(5, 150, 105, 0.08));
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .currency-select-group {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    .currency-option-btn {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.35rem;
+      text-align: center;
+      cursor: pointer;
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      font-weight: 700;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .currency-option-btn.selected {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.2));
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 0 10px var(--primary-glow);
+    }
+
+    .btn-primary-action {
+      width: 100%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #ffffff;
+      border: none;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      box-shadow: 0 4px 15px var(--primary-glow);
+      transition: all 0.2s ease;
+      margin-top: 0.5rem;
+    }
+
+    .btn-primary-action:active {
+      transform: scale(0.98);
+    }
+
     .filter-label-row {
       display: flex;
       align-items: center;
@@ -695,68 +910,157 @@
         <span>🐾</span>
         <span id="store-title">maneli.pet</span>
       </div>
-      <div class="currency-switcher">
-        <button class="curr-btn active" id="btn-curr-irt" onclick="setCurrency('IRT')">تومان</button>
-        <button class="curr-btn" id="btn-curr-usd" onclick="setCurrency('USD')">USD $</button>
-        <button class="curr-btn" id="btn-curr-eur" onclick="setCurrency('EUR')">EUR €</button>
+      <!-- Dual Tab Navigation Switcher -->
+      <div class="nav-segmented-tabs">
+        <button type="button" class="nav-tab-btn active" id="tab-btn-shop" onclick="switchMainTab('shop')">
+          <span>🛍️</span>
+          <span>فروشگاه</span>
+        </button>
+        <button type="button" class="nav-tab-btn" id="tab-btn-profile" onclick="switchMainTab('profile')">
+          <span>👤</span>
+          <span>حساب من</span>
+        </button>
       </div>
     </div>
 
-    <!-- User Status & Wallet Strip (Item 0 & 9) -->
-    <div class="user-status-strip" id="user-status-strip">
-      <div class="wallet-badge" onclick="openCartDrawer()" title="مشاهده موجودی کیف پول">
-        <span>💰</span>
-        <span style="font-size: 0.72rem; color: var(--text-dim);">موجودی کیف پول:</span>
-        <strong id="top-wallet-balance" style="color: #34d399; font-size: 0.8rem;">۰ تومان</strong>
+    <!-- Search & Filters Section (Only on Shop Tab) -->
+    <div id="search-filter-section">
+      <div class="search-container">
+        <input type="text" id="search-box" class="search-input" placeholder="جستجوی غذای خشک، کنسرو، رویال کنین، رفلکس، تشویقی..." oninput="handleSearch(this.value)">
+        <span class="search-icon">🔍</span>
       </div>
-      <div id="top-customer-badge" class="customer-badge retail">
-        <span>👤 مشتری عادی</span>
-      </div>
-    </div>
 
-    <div class="search-container">
-      <input type="text" id="search-box" class="search-input" placeholder="جستجوی غذای خشک، کنسرو، رویال کنین، رفلکس، تشویقی..." oninput="handleSearch(this.value)">
-      <span class="search-icon">🔍</span>
-    </div>
-
-    <!-- Category Filter Bar -->
-    <div class="filter-label-row">
-      <span>📁</span>
-      <span>دسته‌بندی‌ها:</span>
-    </div>
-    <div class="category-scroll" id="cat-pills">
-      <div class="cat-pill active" onclick="filterCategory(0)">همه دسته‌ها</div>
-    </div>
-
-    <!-- Brand Filter Bar (Item 6) -->
-    <div id="brand-filter-container">
-      <div class="filter-label-row">
-        <span>🏢</span>
-        <span>برندها:</span>
+      <!-- Category Filter Bar (Compact 1-Row Scroll) -->
+      <div class="category-scroll" id="cat-pills" style="padding-top: 0.35rem; padding-bottom: 0.2rem;">
+        <div class="cat-pill active" onclick="filterCategory(0)">همه دسته‌ها</div>
       </div>
-      <div class="category-scroll" id="brand-pills" style="padding-top: 0.15rem;">
-        <div class="brand-pill active" onclick="filterBrand('')">همه برندها</div>
-      </div>
-    </div>
 
-    <!-- Tag Filter Bar (Item 6) -->
-    <div id="tag-filter-container">
-      <div class="filter-label-row">
-        <span>#️⃣</span>
-        <span>برچسب‌ها:</span>
+      <!-- Collapsible Accordion for Brands & Tags -->
+      <div class="filter-accordion-header" onclick="toggleFiltersAccordion()">
+        <div class="accordion-left">
+          <span>🌪️</span>
+          <span>فیلتر پیشرفته (برند و برچسب)</span>
+          <span class="active-filter-badge" id="active-filter-badge" style="display: none;">۰</span>
+        </div>
+        <div class="accordion-right">
+          <button type="button" class="btn-clear-filters" id="btn-clear-filters" onclick="event.stopPropagation(); clearAllFilters()" style="display: none;">✕ حذف فیلترها</button>
+          <span class="accordion-arrow" id="accordion-arrow">▼</span>
+        </div>
       </div>
-      <div class="category-scroll" id="tag-pills" style="padding-top: 0.15rem;">
-        <div class="tag-pill active" onclick="filterTag('')">همه برچسب‌ها</div>
+
+      <div class="filter-accordion-body" id="filter-accordion-body">
+        <!-- Brand Filter Bar -->
+        <div id="brand-filter-container">
+          <div class="filter-label-row">
+            <span>🏢</span>
+            <span>برندها:</span>
+          </div>
+          <div class="category-scroll" id="brand-pills" style="padding-top: 0.15rem;">
+            <div class="brand-pill active" onclick="filterBrand('')">همه برندها</div>
+          </div>
+        </div>
+
+        <!-- Tag Filter Bar -->
+        <div id="tag-filter-container">
+          <div class="filter-label-row">
+            <span>#️⃣</span>
+            <span>برچسب‌ها:</span>
+          </div>
+          <div class="category-scroll" id="tag-pills" style="padding-top: 0.15rem;">
+            <div class="tag-pill active" onclick="filterTag('')">همه برچسب‌ها</div>
+          </div>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- Product Grid -->
+  <!-- Product Grid (Shop View) -->
   <main class="products-grid" id="products-grid">
     <div style="grid-column: span 2; text-align: center; color: var(--text-dim); padding: 3rem;">
       در حال بارگذاری کاتالوگ...
     </div>
   </main>
+
+  <!-- User Profile View -->
+  <section class="profile-container" id="view-profile" style="display: none;">
+    <!-- Profile Header / Identity Card -->
+    <div class="profile-card profile-header-card">
+      <div class="user-avatar-placeholder" id="profile-avatar">🐾</div>
+      <div style="flex: 1;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem;">
+          <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin: 0;" id="profile-display-name">کاربر گرامی</h3>
+          <span id="profile-customer-badge" class="customer-badge retail">👤 مشتری عادی</span>
+        </div>
+        <div style="font-size: 0.74rem; color: var(--text-dim);" id="profile-display-tgid">شناسه تلگرام: -</div>
+        <div style="font-size: 0.72rem; color: #38bdf8; margin-top: 0.2rem;" id="profile-role-hint">قیمت‌های عادی خرده‌فروشی اعمال شده است.</div>
+      </div>
+    </div>
+
+    <!-- Wallet Card -->
+    <div class="profile-card wallet-banner-card">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <div style="font-size: 0.8rem; font-weight: 700; color: #10b981; margin-bottom: 0.2rem;">💰 موجودی کیف پول شما:</div>
+          <div style="font-size: 1.35rem; font-weight: 900; color: #34d399;" id="profile-wallet-balance">۰ تومان</div>
+        </div>
+        <span style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700;">فعال</span>
+      </div>
+      <p style="font-size: 0.74rem; color: var(--text-dim); margin-top: 0.6rem; margin-bottom: 0; line-height: 1.4;">
+        💡 موجودی این کیف پول در هنگام ثبت سفارش در مینی‌اپ یا ربات تلگرام، به صورت خودکار از مبلغ کل فاکتور کسر می‌شود.
+      </p>
+    </div>
+
+    <!-- Preferred Currency Card -->
+    <div class="profile-card">
+      <div style="font-size: 0.85rem; font-weight: 700; margin-bottom: 0.2rem;">🌐 واحد پولی نمایش قیمت‌ها:</div>
+      <div style="font-size: 0.73rem; color: var(--text-dim); margin-bottom: 0.6rem;">ارز پیش‌فرض مورد نظر خود برای نمایش قیمت کالاها را انتخاب کنید:</div>
+      <div class="currency-select-group">
+        <div class="currency-option-btn selected" data-curr="IRT" onclick="setCurrency('IRT')">
+          <div style="font-size: 1.1rem;">🇮🇷</div>
+          <div>تومان (IRT)</div>
+        </div>
+        <div class="currency-option-btn" data-curr="USD" onclick="setCurrency('USD')">
+          <div style="font-size: 1.1rem;">💵</div>
+          <div>دلار ($ USD)</div>
+        </div>
+        <div class="currency-option-btn" data-curr="EUR" onclick="setCurrency('EUR')">
+          <div style="font-size: 1.1rem;">💶</div>
+          <div>یورو (€ EUR)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Contact & Shipping Information Form -->
+    <div class="profile-card">
+      <div style="font-size: 0.88rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">📍 مشخصات گیرنده و نشانی ارسال:</div>
+      <div style="font-size: 0.74rem; color: var(--text-dim); margin-bottom: 0.85rem;">این مشخصات در سرور ذخیره شده و در تسویه سبد خرید به صورت خودکار پر می‌شود:</div>
+
+      <div class="form-group" style="margin-bottom: 0.75rem;">
+        <label class="form-label" for="profile-full-name" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">👤 نام و نام خانوادگی:</label>
+        <input type="text" id="profile-full-name" class="form-input" placeholder="مثال: آریان فر">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0.75rem;">
+        <label class="form-label" for="profile-phone" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">📱 شماره تلفن همراه:</label>
+        <input type="tel" id="profile-phone" class="form-input" placeholder="مثال: 09123456789" dir="ltr" style="text-align: right;">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0.75rem;">
+        <label class="form-label" for="profile-address" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">📍 نشانی دقیق پستی (جهت ارسال سفارشات):</label>
+        <textarea id="profile-address" class="form-input" rows="3" placeholder="استان، شهر، خیابان، پلاک، واحد"></textarea>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label" for="profile-postal-code" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">📮 کد پستی (۱۰ رقمی):</label>
+        <input type="text" id="profile-postal-code" class="form-input" placeholder="کد پستی ده‌رقمی" dir="ltr" style="text-align: right;">
+      </div>
+
+      <button type="button" id="btn-save-profile" class="btn-primary-action" onclick="saveUserProfile()">
+        <span>💾</span>
+        <span>ذخیره و بروزرسانی اطلاعات حساب</span>
+      </button>
+    </div>
+  </section>
 
   <!-- Floating Cart Bar -->
   <div class="cart-bar hidden" id="cart-bar">
@@ -991,6 +1295,7 @@
     let appliedCoupon = null; // { code, discount_amount }
     let cart = {}; // key: "pId_vId" -> { productId, variationId, quantity, title, unitPriceIrr, unitPriceUsd, stock }
     let currentOrderId = null;
+    let userProfile = null;
 
     function showToast(msg, icon = '✨') {
       const toast = document.getElementById('toast');
@@ -1010,12 +1315,81 @@
       } catch (e) {}
     }
 
-    function setCurrency(curr) {
+    function switchMainTab(tab) {
+      const shopTabBtn = document.getElementById('tab-btn-shop');
+      const profileTabBtn = document.getElementById('tab-btn-profile');
+      const shopView = document.getElementById('products-grid');
+      const profileView = document.getElementById('view-profile');
+      const searchRow = document.getElementById('search-filter-section');
+
+      if (tab === 'shop') {
+        if (shopTabBtn) shopTabBtn.classList.add('active');
+        if (profileTabBtn) profileTabBtn.classList.remove('active');
+        if (shopView) shopView.style.display = 'grid';
+        if (profileView) profileView.style.display = 'none';
+        if (searchRow) searchRow.style.display = 'block';
+      } else {
+        if (profileTabBtn) profileTabBtn.classList.add('active');
+        if (shopTabBtn) shopTabBtn.classList.remove('active');
+        if (shopView) shopView.style.display = 'none';
+        if (profileView) profileView.style.display = 'flex';
+        if (searchRow) searchRow.style.display = 'none';
+      }
+      haptic('medium');
+    }
+
+    function toggleFiltersAccordion() {
+      const body = document.getElementById('filter-accordion-body');
+      const arrow = document.getElementById('accordion-arrow');
+      if (!body) return;
+      const isOpen = body.classList.contains('open');
+      if (isOpen) {
+        body.classList.remove('open');
+        if (arrow) arrow.classList.remove('open');
+      } else {
+        body.classList.add('open');
+        if (arrow) arrow.classList.add('open');
+      }
+      haptic('light');
+    }
+
+    function updateFilterBadge() {
+      let count = 0;
+      if (selectedBrand) count++;
+      if (selectedTag) count++;
+      const badge = document.getElementById('active-filter-badge');
+      const clearBtn = document.getElementById('btn-clear-filters');
+      if (badge) {
+        if (count > 0) {
+          badge.textContent = `${count} فیلتر فعال`;
+          badge.style.display = 'inline-block';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+      if (clearBtn) {
+        clearBtn.style.display = count > 0 ? 'inline-block' : 'none';
+      }
+    }
+
+    function clearAllFilters() {
+      selectedBrand = '';
+      selectedTag = '';
+      updateFilterBadge();
+      renderBrands();
+      renderTags();
+      renderProducts();
+      haptic('light');
+      showToast('فیلترها پاک شدند', '🧹');
+    }
+
+    function setCurrency(curr, doHaptic = true) {
       selectedCurrency = curr;
-      document.querySelectorAll('.curr-btn').forEach(btn => btn.classList.remove('active'));
-      if (curr === 'IRT') document.getElementById('btn-curr-irt').classList.add('active');
-      else if (curr === 'USD') document.getElementById('btn-curr-usd').classList.add('active');
-      else if (curr === 'EUR') document.getElementById('btn-curr-eur').classList.add('active');
+      document.querySelectorAll('.curr-btn, .currency-option-btn').forEach(btn => {
+        const c = btn.getAttribute('data-curr') || (btn.id === 'btn-curr-irt' ? 'IRT' : btn.id === 'btn-curr-usd' ? 'USD' : 'EUR');
+        btn.classList.toggle('active', c === curr);
+        btn.classList.toggle('selected', c === curr);
+      });
 
       const intlDiv = document.getElementById('intl-gateway-container');
       if (curr === 'IRT') {
@@ -1027,7 +1401,7 @@
         selectGateway('PAYPAL');
       }
 
-      haptic('medium');
+      if (doHaptic) haptic('medium');
       renderProducts();
       renderShippingMethods();
       updateCartUI();
@@ -1064,6 +1438,75 @@
       }
     }
 
+    async function saveUserProfile() {
+      const saveBtn = document.getElementById('btn-save-profile');
+      const fullName = (document.getElementById('profile-full-name')?.value || '').trim();
+      const phone = (document.getElementById('profile-phone')?.value || '').trim();
+      const address = (document.getElementById('profile-address')?.value || '').trim();
+      const postalCode = (document.getElementById('profile-postal-code')?.value || '').trim();
+
+      const tgUser = tg?.initDataUnsafe?.user;
+      const tgId = tgUser?.id || (userProfile && userProfile.telegram_id) || 0;
+
+      if (!tgId) {
+        showToast('شناسه کاربری تلگرام یافت نشد', '⚠️');
+        return;
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<span>⏳</span><span>در حال ذخیره...</span>';
+
+      try {
+        const res = await fetch('/api/webapp/profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            telegram_id: tgId,
+            full_name: fullName,
+            phone_number: phone,
+            address: address,
+            postal_code: postalCode,
+            preferred_currency: selectedCurrency,
+            username: tgUser?.username || ''
+          })
+        });
+
+        let data = {};
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          data = await res.json();
+        } else {
+          throw new Error(`خطا در ارتباط با سرور (${res.status})`);
+        }
+
+        if (!res.ok || !data.success) {
+          throw new Error(data.detail || data.message || 'خطا در ذخیره اطلاعات');
+        }
+
+        userProfile = data.user;
+        const custName = document.getElementById('cust-name');
+        const custPhone = document.getElementById('cust-phone');
+        const custAddress = document.getElementById('cust-address');
+        const custPostal = document.getElementById('cust-postal');
+        if (custName) custName.value = fullName;
+        if (custPhone) custPhone.value = phone;
+        if (custAddress) custAddress.value = address;
+        if (custPostal) custPostal.value = postalCode;
+
+        const pDispName = document.getElementById('profile-display-name');
+        if (pDispName && fullName) pDispName.textContent = fullName;
+
+        haptic('success');
+        showToast('اطلاعات حساب کاربری شما ذخیره شد ✅', '💾');
+      } catch (err) {
+        haptic('error');
+        showToast(err.message, '❌');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<span>💾</span><span>ذخیره و بروزرسانی اطلاعات حساب</span>';
+      }
+    }
+
     // Bootstrap app
     async function init() {
       try {
@@ -1084,21 +1527,56 @@
         eurRate = data.eur_rate || Math.round(usdRate * 1.08);
 
         if (data.user) {
+          userProfile = data.user;
           userWalletBalance = data.user.wallet_balance_irr || 0;
           isUserWholesale = data.user.is_wholesale || false;
 
-          const topBal = document.getElementById('top-wallet-balance');
-          if (topBal) topBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
+          // Populate Profile Tab
+          const pName = document.getElementById('profile-full-name');
+          const pPhone = document.getElementById('profile-phone');
+          const pAddr = document.getElementById('profile-address');
+          const pPost = document.getElementById('profile-postal-code');
+          const pBal = document.getElementById('profile-wallet-balance');
+          const pDispName = document.getElementById('profile-display-name');
+          const pDispTgId = document.getElementById('profile-display-tgid');
+          const pBadge = document.getElementById('profile-customer-badge');
+          const pRoleHint = document.getElementById('profile-role-hint');
 
-          const topRole = document.getElementById('top-customer-badge');
-          if (topRole) {
+          const tgFullName = tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : '';
+          const resolvedName = data.user.full_name || tgFullName || '';
+
+          if (pName) pName.value = resolvedName;
+          if (pPhone) pPhone.value = data.user.phone_number || '';
+          if (pAddr) pAddr.value = data.user.address || '';
+          if (pPost) pPost.value = data.user.postal_code || '';
+          if (pBal) pBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
+          if (pDispName) pDispName.textContent = resolvedName || (tgUser?.username ? `@${tgUser.username}` : 'کاربر گرامی');
+          if (pDispTgId) pDispTgId.textContent = tgUser?.id ? `شناسه تلگرام: ${tgUser.id}` : (data.user.telegram_id ? `شناسه تلگرام: ${data.user.telegram_id}` : '');
+
+          if (pBadge) {
             if (isUserWholesale) {
-              topRole.className = 'customer-badge wholesale';
-              topRole.innerHTML = '<span>💼 همکار / عمده‌فروش</span>';
+              pBadge.className = 'customer-badge wholesale';
+              pBadge.innerHTML = '<span>💼 مشتری همکار / عمده</span>';
+              if (pRoleHint) pRoleHint.textContent = '🎉 تخفیف‌ها و نرخ‌های همکاری برای حساب شما فعال است.';
             } else {
-              topRole.className = 'customer-badge retail';
-              topRole.innerHTML = '<span>👤 مشتری عادی</span>';
+              pBadge.className = 'customer-badge retail';
+              pBadge.innerHTML = '<span>👤 مشتری عادی</span>';
+              if (pRoleHint) pRoleHint.textContent = 'قیمت‌های عادی خرده‌فروشی اعمال شده است.';
             }
+          }
+
+          // Sync with checkout drawer
+          const custName = document.getElementById('cust-name');
+          const custPhone = document.getElementById('cust-phone');
+          const custAddress = document.getElementById('cust-address');
+          const custPostal = document.getElementById('cust-postal');
+          if (custName && resolvedName) custName.value = resolvedName;
+          if (custPhone && data.user.phone_number) custPhone.value = data.user.phone_number;
+          if (custAddress && data.user.address) custAddress.value = data.user.address;
+          if (custPostal && data.user.postal_code) custPostal.value = data.user.postal_code;
+
+          if (data.user.preferred_currency) {
+            setCurrency(data.user.preferred_currency, false);
           }
 
           if (userWalletBalance > 0) {
@@ -1113,10 +1591,10 @@
           selectedShippingId = shippingMethods[0].id;
         }
 
-        if (tgUser) {
+        if (tgUser && (!userProfile || !userProfile.full_name)) {
           const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
           const nameInput = document.getElementById('cust-name');
-          if (fullName && nameInput) nameInput.value = fullName;
+          if (fullName && nameInput && !nameInput.value) nameInput.value = fullName;
         }
 
         renderCategories();
@@ -1214,6 +1692,7 @@
       selectedBrand = (selectedBrand === brand) ? '' : brand;
       haptic('light');
       renderBrands();
+      updateFilterBadge();
       renderProducts();
     }
 
@@ -1221,6 +1700,7 @@
       selectedTag = (selectedTag === tag) ? '' : tag;
       haptic('light');
       renderTags();
+      updateFilterBadge();
       renderProducts();
     }
 

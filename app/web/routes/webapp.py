@@ -52,6 +52,15 @@ class WebAppOrderCreateRequest(BaseModel):
     coupon_code: Optional[str] = None
     items: List[WebAppCartItem]
 
+class WebAppProfileUpdateRequest(BaseModel):
+    telegram_id: int
+    full_name: Optional[str] = None
+    phone_number: Optional[str] = None
+    address: Optional[str] = None
+    postal_code: Optional[str] = None
+    preferred_currency: Optional[str] = "IRT"
+    username: Optional[str] = None
+
 @router.get("/webapp", response_class=HTMLResponse)
 async def webapp_page(request: Request):
     """Serve the Telegram Mini App SPA"""
@@ -258,11 +267,17 @@ async def webapp_bootstrap(
     except Exception as e:
         logger.warning(f"Error querying bank card gateways: {e}")
 
-    # User Profile (Wallet & Wholesale status)
+    # User Profile (Wallet, Wholesale status, and Saved Shipping details)
     user_info = {
         "wallet_balance_irr": 0,
         "customer_type": "RETAIL",
-        "is_wholesale": False
+        "is_wholesale": False,
+        "full_name": "",
+        "phone_number": "",
+        "address": "",
+        "postal_code": "",
+        "preferred_currency": "IRT",
+        "username": ""
     }
     if clean_tg_id and clean_tg_id > 0:
         try:
@@ -272,8 +287,14 @@ async def webapp_bootstrap(
                 c_type = getattr(user_obj, "customer_type", "RETAIL") or "RETAIL"
                 user_info = {
                     "wallet_balance_irr": getattr(user_obj, "wallet_balance_irr", 0) or 0,
-                    "customer_type": c_type,
-                    "is_wholesale": (str(c_type) == str(CustomerType.WHOLESALE))
+                    "customer_type": str(c_type),
+                    "is_wholesale": (str(c_type) == str(CustomerType.WHOLESALE)),
+                    "full_name": getattr(user_obj, "full_name", "") or "",
+                    "phone_number": getattr(user_obj, "phone_number", "") or "",
+                    "address": getattr(user_obj, "address", "") or "",
+                    "postal_code": getattr(user_obj, "postal_code", "") or "",
+                    "preferred_currency": getattr(user_obj, "preferred_currency", "IRT") or "IRT",
+                    "username": getattr(user_obj, "username", "") or ""
                 }
         except Exception as e:
             logger.warning(f"Error loading user profile for tg_id {clean_tg_id}: {e}")
@@ -294,6 +315,70 @@ async def webapp_bootstrap(
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
+
+@router.post("/api/webapp/profile")
+async def webapp_update_profile(
+    payload: WebAppProfileUpdateRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    """Save or update user contact & shipping info from Telegram Mini App Profile tab"""
+    if not payload.telegram_id or payload.telegram_id <= 0:
+        raise HTTPException(status_code=400, detail="شناسه تلگرام نامعتبر است")
+
+    u_res = await db.execute(select(User).where(User.telegram_id == payload.telegram_id))
+    user = u_res.scalar_one_or_none()
+
+    curr = (payload.preferred_currency or "IRT").upper()
+    if curr not in ["IRT", "USD", "EUR"]:
+        curr = "IRT"
+
+    if not user:
+        user = User(
+            telegram_id=payload.telegram_id,
+            username=payload.username,
+            full_name=payload.full_name,
+            phone_number=payload.phone_number,
+            address=payload.address,
+            postal_code=payload.postal_code,
+            preferred_currency=curr,
+            customer_type=str(CustomerType.RETAIL),
+            wallet_balance_irr=0
+        )
+        db.add(user)
+    else:
+        if payload.full_name is not None:
+            user.full_name = payload.full_name.strip()
+        if payload.phone_number is not None:
+            user.phone_number = payload.phone_number.strip()
+        if payload.address is not None:
+            user.address = payload.address.strip()
+        if payload.postal_code is not None:
+            user.postal_code = payload.postal_code.strip()
+        if payload.preferred_currency is not None:
+            user.preferred_currency = curr
+        if payload.username and not user.username:
+            user.username = payload.username
+
+    await db.commit()
+    await db.refresh(user)
+
+    c_type = getattr(user, "customer_type", "RETAIL") or "RETAIL"
+    return JSONResponse({
+        "success": True,
+        "message": "اطلاعات با موفقیت ذخیره شد",
+        "user": {
+            "telegram_id": user.telegram_id,
+            "username": user.username or "",
+            "full_name": user.full_name or "",
+            "phone_number": user.phone_number or "",
+            "address": user.address or "",
+            "postal_code": user.postal_code or "",
+            "preferred_currency": user.preferred_currency or "IRT",
+            "wallet_balance_irr": user.wallet_balance_irr or 0,
+            "customer_type": str(c_type),
+            "is_wholesale": (str(c_type) == str(CustomerType.WHOLESALE))
+        }
+    })
 
 @router.post("/api/webapp/order")
 async def webapp_create_order(

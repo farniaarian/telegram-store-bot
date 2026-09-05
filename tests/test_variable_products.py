@@ -286,5 +286,42 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(user_obj.telegram_id, 987654321)
             self.assertEqual(user_obj.full_name, "Arian.F")
 
+    async def test_webapp_profile_update_and_bootstrap(self):
+        """Test webapp_update_profile saves user details and webapp_bootstrap returns full profile"""
+        from app.web.routes.webapp import webapp_update_profile, WebAppProfileUpdateRequest, webapp_bootstrap
+        import json
+
+        async with get_session_context() as session:
+            # Update/create profile
+            req = WebAppProfileUpdateRequest(
+                telegram_id=777888999,
+                full_name="سارا احمدی",
+                phone_number="09191234567",
+                address="تهران، ولنجک، کوچه بیستم، پلاک ۵",
+                postal_code="1985712345",
+                preferred_currency="USD",
+                username="sara_a"
+            )
+
+            resp = await webapp_update_profile(payload=req, db=session)
+            self.assertEqual(resp.status_code, 200)
+
+            data = json.loads(resp.body.decode("utf-8"))
+            self.assertTrue(data.get("success"))
+            self.assertEqual(data["user"]["full_name"], "سارا احمدی")
+            self.assertEqual(data["user"]["preferred_currency"], "USD")
+
+            # Bootstrap check
+            boot_resp = await webapp_bootstrap(telegram_id="777888999", db=session)
+            self.assertEqual(boot_resp.status_code, 200)
+
+            boot_data = json.loads(boot_resp.body.decode("utf-8"))
+            u = boot_data.get("user", {})
+            self.assertEqual(u.get("full_name"), "سارا احمدی")
+            self.assertEqual(u.get("phone_number"), "09191234567")
+            self.assertEqual(u.get("address"), "تهران، ولنجک، کوچه بیستم، پلاک ۵")
+            self.assertEqual(u.get("postal_code"), "1985712345")
+            self.assertEqual(u.get("preferred_currency"), "USD")
+
 if __name__ == "__main__":
     unittest.main()
