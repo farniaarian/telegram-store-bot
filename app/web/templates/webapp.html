@@ -55,51 +55,96 @@
       position: sticky;
       top: 0;
       z-index: 100;
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      background: rgba(9, 13, 22, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: rgba(9, 13, 22, 0.92);
       border-bottom: 1px solid var(--card-border);
-      padding: 0.75rem 1rem;
+      padding: 0.65rem 0.85rem 0.5rem;
     }
 
     .header-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 0.6rem;
+      margin-bottom: 0.5rem;
     }
 
     .store-brand {
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      font-size: 1.1rem;
+      user-select: none;
+    }
+
+    .brand-icon-box {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(99, 102, 241, 0.22));
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand-text-col {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-title {
+      font-size: 0.98rem;
       font-weight: 800;
+      letter-spacing: -0.01em;
       background: linear-gradient(135deg, #38bdf8, #818cf8);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
+    .brand-sub {
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 1px;
+    }
+
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+      box-shadow: 0 0 5px #10b981;
+    }
+
     /* Currency Switcher */
     .currency-switcher {
       display: flex;
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--card-border);
       border-radius: 999px;
       padding: 2px;
       gap: 2px;
+      flex-shrink: 0;
     }
 
     .curr-btn {
       background: none;
       border: none;
-      color: var(--text-dim);
-      padding: 0.25rem 0.6rem;
+      color: var(--text-muted);
+      padding: 0.2rem 0.55rem;
       border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .curr-btn.active {
@@ -265,34 +310,63 @@
     }
 
     /* Segmented Navigation Tabs */
+    .header-nav-bar {
+      width: 100%;
+      margin-bottom: 0.45rem;
+    }
+
     .nav-segmented-tabs {
-      display: flex;
-      background: rgba(255, 255, 255, 0.08);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--card-border);
-      border-radius: 999px;
+      border-radius: 12px;
       padding: 3px;
       gap: 3px;
     }
 
     .nav-tab-btn {
       background: transparent;
-      border: none;
+      border: 1px solid transparent;
       color: var(--text-dim);
-      padding: 0.35rem 0.8rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
+      padding: 0.35rem 0.2rem;
+      height: 35px;
+      border-radius: 9px;
+      font-size: 0.77rem;
       font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 0.35rem;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      justify-content: center;
+      gap: 0.3rem;
+      white-space: nowrap;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      user-select: none;
+    }
+
+    .nav-tab-btn:hover {
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .nav-tab-btn:active {
+      transform: scale(0.97);
     }
 
     .nav-tab-btn.active {
-      background: linear-gradient(135deg, var(--primary), var(--accent));
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(99, 102, 241, 0.22));
+      border-color: rgba(56, 189, 248, 0.4);
       color: #ffffff;
-      box-shadow: 0 2px 8px var(--primary-glow);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25), 0 0 10px rgba(56, 189, 248, 0.2);
+    }
+
+    .nav-tab-btn .tab-icon {
+      font-size: 0.88rem;
+      line-height: 1;
+    }
+
+    .nav-tab-btn .tab-label {
+      line-height: 1;
     }
 
     /* Filter Accordion */
@@ -994,25 +1068,38 @@
   <header class="app-header">
     <div class="header-top">
       <div class="store-brand">
-        <span>🐾</span>
-        <span id="store-title">maneli.pet</span>
+        <div class="brand-icon-box">🐾</div>
+        <div class="brand-text-col">
+          <span id="store-title" class="brand-title">maneli.pet</span>
+          <span class="brand-sub"><span class="status-dot"></span>پت‌شاپ آنلاین</span>
+        </div>
       </div>
-      <!-- Navigation Switcher (Shop / Orders / Profile) -->
-      <div class="nav-segmented-tabs">
-        <button type="button" class="nav-tab-btn active" id="tab-btn-shop" onclick="switchMainTab('shop')">
-          <span>🛍️</span>
-          <span>فروشگاه</span>
-        </button>
-        <button type="button" class="nav-tab-btn" id="tab-btn-orders" onclick="switchMainTab('orders')">
-          <span>📦</span>
-          <span>سفارشات</span>
-        </button>
-        <button type="button" class="nav-tab-btn" id="tab-btn-profile" onclick="switchMainTab('profile')">
-          <span>👤</span>
-          <span>حساب من</span>
-        </button>
+
+      <!-- Currency Switcher -->
+      <div class="currency-switcher">
+        <button type="button" class="curr-btn active" data-curr="IRT" onclick="setCurrency('IRT')">تومان</button>
+        <button type="button" class="curr-btn" data-curr="USD" onclick="setCurrency('USD')">$</button>
+        <button type="button" class="curr-btn" data-curr="EUR" onclick="setCurrency('EUR')">€</button>
       </div>
     </div>
+
+    <!-- Navigation Switcher (Shop / Orders / Profile) -->
+    <nav class="header-nav-bar" aria-label="بخش‌های اصلی فروشگاه">
+      <div class="nav-segmented-tabs">
+        <button type="button" class="nav-tab-btn active" id="tab-btn-shop" onclick="switchMainTab('shop')">
+          <span class="tab-icon">🛍️</span>
+          <span class="tab-label">فروشگاه</span>
+        </button>
+        <button type="button" class="nav-tab-btn" id="tab-btn-orders" onclick="switchMainTab('orders')">
+          <span class="tab-icon">📦</span>
+          <span class="tab-label">سفارشات</span>
+        </button>
+        <button type="button" class="nav-tab-btn" id="tab-btn-profile" onclick="switchMainTab('profile')">
+          <span class="tab-icon">👤</span>
+          <span class="tab-label">حساب من</span>
+        </button>
+      </div>
+    </nav>
 
     <!-- Search & Filters Section (Only on Shop Tab) -->
     <div id="search-filter-section">

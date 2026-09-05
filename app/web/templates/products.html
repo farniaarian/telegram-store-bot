@@ -140,6 +140,9 @@
           <td>
             {% if not current_admin or current_admin.has_permission('products') %}
             <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openEditProductModal({{ p.id }})" title="ویرایش کالا">
+                <span>✏️ ویرایش</span>
+              </button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="openVariationModal({{ p.id }}, '{{ p.title|replace("'", "\\'") }}', {{ p.variations_dict|tojson }})">
                 <span>⚙️ تنوع‌ها</span>
               </button>
@@ -370,6 +373,135 @@
   </div>
 </div>
 
+<!-- Edit Product Modal -->
+<div id="edit-product-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 720px; max-height: 90vh; overflow-y: auto;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem;">✏️ ویرایش مشخصات کالا</h3>
+      <button class="modal-close" onclick="closeModal('edit-product-modal')">&times;</button>
+    </div>
+    <form id="edit-prod-form" method="POST" action="" enctype="multipart/form-data">
+      <div class="form-group">
+        <label class="form-label">نام محصول <span style="color: #f87171;">*</span></label>
+        <input type="text" name="title" id="edit_title" class="form-control" required>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">نوع محصول</label>
+          <select name="product_type" id="edit_product_type" class="form-control">
+            <option value="simple">ساده (تک قیمت و مدل واحد)</option>
+            <option value="variable">متغیر (دارای وزن، طعم، رنگ یا سایزهای مختلف)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">دسته‌بندی</label>
+          <select name="category_id" id="edit_category_id" class="form-control">
+            <option value="">بدون دسته‌بندی</option>
+            {% for cat in categories %}
+              <option value="{{ cat.id }}">{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">برند کالا</label>
+          <input type="text" name="brand" id="edit_brand" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">برچسب‌ها (با کاما یا ویرگول جدا کنید)</label>
+          <input type="text" name="tags" id="edit_tags" class="form-control">
+        </div>
+      </div>
+
+      <!-- Pricing Section (Simple) -->
+      <div style="background: rgba(255,255,255,0.02); padding: 1rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 1rem;">
+        <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #38bdf8;">💵 قیمت‌گذاری تک‌فروشی</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label">قیمت پایه دلاری ($)</label>
+            <input type="number" step="0.01" name="base_price_usd" id="edit_base_price_usd" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">یا قیمت ثابت نهایی (تومان)</label>
+            <input type="number" name="fixed_price_irr" id="edit_fixed_price_irr" class="form-control">
+          </div>
+        </div>
+      </div>
+
+      <!-- Wholesale Pricing Section -->
+      <div style="background: rgba(245, 158, 11, 0.05); padding: 1rem; border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.15); margin-bottom: 1rem;">
+        <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #f59e0b;">🏬 قیمت‌گذاری عمده‌فروشی</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label">قیمت دلاری عمده ($)</label>
+            <input type="number" step="0.01" name="wholesale_price_usd" id="edit_wholesale_price_usd" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">یا قیمت تومانی عمده</label>
+            <input type="number" name="wholesale_price_irr" id="edit_wholesale_price_irr" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">حداقل تعداد خرید عمده</label>
+            <input type="number" name="min_wholesale_quantity" id="edit_min_wholesale_quantity" class="form-control" min="1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Profit Margin -->
+      <div style="background: rgba(168, 85, 247, 0.05); padding: 1rem; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.15); margin-bottom: 1rem;">
+        <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #c084fc;">📈 تنظیم حاشیه سود اختصاصی این کالا</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label">درصد سود اختصاصی (%)</label>
+            <input type="number" step="0.1" name="custom_margin_percent" id="edit_custom_margin_percent" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">کارمزد ثابت اختصاصی (تومان)</label>
+            <input type="number" name="custom_fixed_fee" id="edit_custom_fixed_fee" class="form-control">
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">موجودی انبار</label>
+          <input type="number" name="stock_quantity" id="edit_stock_quantity" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">آستانه هشدار کسری</label>
+          <input type="number" name="low_stock_threshold" id="edit_low_stock_threshold" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">وضعیت کالا</label>
+          <select name="is_active" id="edit_is_active" class="form-control">
+            <option value="true">فعال (در حال فروش)</option>
+            <option value="false">غیرفعال (مخفی)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">تصویر محصول</label>
+        <div id="edit_img_preview" style="margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.75rem;"></div>
+        <input type="file" name="image" class="form-control" accept="image/*">
+        <small style="color: var(--text-dim); font-size: 0.75rem;">در صورتی که قصد تغییر تصویر را ندارید، این فیلد را خالی بگذارید.</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">توضیحات کامل محصول</label>
+        <textarea name="description" id="edit_description" class="form-control" rows="3" placeholder="توضیحات و مشخصات محصول..."></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+        💾 ذخیره تغییرات کالا
+      </button>
+    </form>
+  </div>
+</div>
+
 <!-- Manage Variations Modal (Existing Product) -->
 <div id="variation-modal" class="modal-backdrop">
   <div class="modal-content" style="max-width: 720px; max-height: 90vh; overflow-y: auto;">
@@ -560,6 +692,52 @@ async function quickPostProductToChannel(prodId, prodTitle) {
     btn.disabled = false;
     btn.innerHTML = orig;
     showToast(`خطای شبکه: ${e.message}`, 'error');
+  }
+}
+
+async function openEditProductModal(productId) {
+  try {
+    const res = await fetch(`/admin/products/${productId}/data`);
+    if (!res.ok) {
+      showToast('خطا در دریافت اطلاعات محصول', 'error');
+      return;
+    }
+    const data = await res.json();
+
+    document.getElementById('edit-prod-form').action = `/admin/products/${productId}/edit`;
+    document.getElementById('edit_title').value = data.title || '';
+    document.getElementById('edit_brand').value = data.brand || '';
+    document.getElementById('edit_tags').value = data.tags || '';
+    document.getElementById('edit_category_id').value = data.category_id || '';
+    document.getElementById('edit_product_type').value = data.product_type || 'simple';
+    document.getElementById('edit_base_price_usd').value = data.base_price_usd !== null && data.base_price_usd !== undefined ? data.base_price_usd : '';
+    document.getElementById('edit_fixed_price_irr').value = data.fixed_price_irr !== null && data.fixed_price_irr !== undefined ? data.fixed_price_irr : '';
+    document.getElementById('edit_wholesale_price_usd').value = data.wholesale_price_usd !== null && data.wholesale_price_usd !== undefined ? data.wholesale_price_usd : '';
+    document.getElementById('edit_wholesale_price_irr').value = data.wholesale_price_irr !== null && data.wholesale_price_irr !== undefined ? data.wholesale_price_irr : '';
+    document.getElementById('edit_min_wholesale_quantity').value = data.min_wholesale_quantity || 1;
+    document.getElementById('edit_custom_margin_percent').value = data.custom_margin_percent !== null && data.custom_margin_percent !== undefined ? data.custom_margin_percent : '';
+    document.getElementById('edit_custom_fixed_fee').value = data.custom_fixed_fee !== null && data.custom_fixed_fee !== undefined ? data.custom_fixed_fee : '';
+    document.getElementById('edit_stock_quantity').value = data.stock_quantity !== undefined ? data.stock_quantity : 0;
+    document.getElementById('edit_low_stock_threshold').value = data.low_stock_threshold !== undefined ? data.low_stock_threshold : 3;
+    document.getElementById('edit_description').value = data.description || '';
+    document.getElementById('edit_is_active').value = data.is_active ? 'true' : 'false';
+
+    const imgPreview = document.getElementById('edit_img_preview');
+    if (data.image_url) {
+      let imgSrc = data.image_url.startsWith('http') ? data.image_url : '/uploads/products/' + data.image_url.split('/').pop();
+      imgPreview.innerHTML = `
+        <img src="${imgSrc}" style="width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-color);" onerror="this.style.display='none'">
+        <span style="font-size: 0.78rem; color: var(--text-dim);">تصویر فعلی کالا (برای تغییر، فایل جدید انتخاب کنید)</span>
+      `;
+      imgPreview.style.display = 'flex';
+    } else {
+      imgPreview.innerHTML = '<span style="font-size: 0.78rem; color: var(--text-dim);">این کالا فاقد تصویر است.</span>';
+      imgPreview.style.display = 'block';
+    }
+
+    openModal('edit-product-modal');
+  } catch (e) {
+    showToast('خطا: ' + e.message, 'error');
   }
 }
 </script>

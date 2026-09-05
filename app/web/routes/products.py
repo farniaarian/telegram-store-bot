@@ -580,3 +580,144 @@ async def delete_product(
         await db.delete(prod)
         await db.commit()
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
+
+@router.get("/products/{product_id}/data")
+async def get_product_data(
+    product_id: int,
+    admin: AdminUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    if not (admin.has_permission("products") or admin.has_permission("products_view")):
+        raise HTTPException(status_code=403, detail="دسترسی غیرمجاز")
+
+    res = await db.execute(
+        select(Product)
+        .options(selectinload(Product.category), selectinload(Product.variations))
+        .where(Product.id == product_id)
+    )
+    prod = res.scalar_one_or_none()
+    if not prod:
+        raise HTTPException(status_code=404, detail="محصول یافت نشد")
+
+    return JSONResponse({
+        "id": prod.id,
+        "title": prod.title,
+        "brand": prod.brand or "",
+        "tags": prod.tags or "",
+        "category_id": prod.category_id,
+        "product_type": prod.product_type,
+        "base_price_usd": prod.base_price_usd,
+        "fixed_price_irr": prod.fixed_price_irr,
+        "current_price_irr": prod.current_price_irr,
+        "custom_margin_percent": prod.custom_margin_percent,
+        "custom_fixed_fee": prod.custom_fixed_fee,
+        "wholesale_price_usd": prod.wholesale_price_usd,
+        "wholesale_price_irr": prod.wholesale_price_irr,
+        "min_wholesale_quantity": prod.min_wholesale_quantity,
+        "stock_quantity": prod.stock_quantity,
+        "low_stock_threshold": prod.low_stock_threshold,
+        "description": prod.description or "",
+        "image_url": prod.image_url or "",
+        "is_active": prod.is_active,
+        "variations": prod.variations_dict
+    })
+
+@router.post("/products/{product_id}/edit")
+async def edit_product(
+    product_id: int,
+    title: str = Form(...),
+    brand: Optional[str] = Form(None),
+    tags: Optional[str] = Form(None),
+    category_id: Optional[int] = Form(None),
+    product_type: str = Form("simple"),
+    base_price_usd: Optional[float] = Form(None),
+    fixed_price_irr: Optional[int] = Form(None),
+    custom_margin_percent: Optional[float] = Form(None),
+    custom_fixed_fee: Optional[int] = Form(None),
+    wholesale_price_usd: Optional[float] = Form(None),
+    wholesale_price_irr: Optional[int] = Form(None),
+    min_wholesale_quantity: int = Form(1),
+    stock_quantity: int = Form(10),
+    low_stock_threshold: int = Form(3),
+    description: Optional[str] = Form(None),
+    is_active: str = Form("true"),
+    image: Optional[UploadFile] = File(None),
+    admin: AdminUser = Depends(require_permission("products")),
+    db: AsyncSession = Depends(get_db)
+):
+    prod = await db.get(Product, product_id)
+    if not prod:
+        raise HTTPException(status_code=404, detail="محصول یافت نشد")
+
+    # Handle image upload if provided
+    if image and image.filename:
+        ext = os.path.splitext(image.filename)[1] or ".jpg"
+        unique_name = f"prod_{uuid.uuid4().hex[:8]}{ext}"
+        save_path = settings.UPLOAD_DIR / "products" / unique_name
+        async with aiofiles.open(save_path, "wb") as f:
+            content = await image.read()
+            await f.write(content)
+        prod.image_url = str(save_path)
+
+    usd_rate, global_margin, global_fee = await get_pricing_config(db)
+    margin_mode = await get_setting_value(db, "margin_mode", "MARKUP")
+
+    p_margin = custom_margin_percent if custom_margin_percent is not None else global_margin
+    p_fee = float(custom_fixed_fee) if custom_fixed_fee is not None else global_fee
+
+    # Calculate retail price
+    if fixed_price_irr and fixed_price_irr > 0:
+        current_price = fixed_price_irr
+    elif base_price_usd and base_price_usd > 0:
+        current_price = compute_toman_price(
+            usd_price=base_price_usd,
+            dollar_rate=usd_rate,
+            margin_percent=p_margin,
+            fixed_fee=p_fee,
+            margin_mode=margin_mode
+        )
+    else:
+        current_price = 0
+
+    # Calculate wholesale price
+    final_wholesale_irr = wholesale_price_irr
+    if not final_wholesale_irr and wholesale_price_usd and wholesale_price_usd > 0:
+        final_wholesale_irr = compute_toman_price(
+            usd_price=wholesale_price_usd,
+            dollar_rate=usd_rate,
+            margin_percent=min(p_margin, 5.0),
+            fixed_fee=0,
+            margin_mode=margin_mode
+        )
+
+    prod.title = title.strip()
+    prod.brand = brand.strip() if brand and brand.strip() else None
+    prod.tags = tags.strip() if tags and tags.strip() else None
+    prod.category_id = category_id if category_id and category_id > 0 else None
+    prod.product_type = product_type
+    prod.base_price_usd = base_price_usd if base_price_usd and base_price_usd > 0 else None
+    prod.fixed_price_irr = fixed_price_irr if fixed_price_irr and fixed_price_irr > 0 else None
+    prod.current_price_irr = current_price
+    prod.custom_margin_percent = custom_margin_percent
+    prod.custom_fixed_fee = custom_fixed_fee
+    prod.wholesale_price_usd = wholesale_price_usd
+    prod.wholesale_price_irr = final_wholesale_irr
+    prod.min_wholesale_quantity = max(1, min_wholesale_quantity)
+    prod.stock_quantity = max(0, stock_quantity)
+    prod.low_stock_threshold = max(1, low_stock_threshold)
+    prod.description = description
+    prod.is_active = (str(is_active).lower() in ["true", "1", "on"])
+
+    await db.commit()
+
+    # Bi-directional sync: push updated product to WooCommerce
+    try:
+        from app.services.woocommerce import get_wc_config, push_product_to_wc
+        wc_conf = await get_wc_config(db)
+        if wc_conf.get("enabled"):
+            await push_product_to_wc(db, prod)
+    except Exception:
+        pass
+
+    return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
+
