@@ -143,7 +143,7 @@
           </td>
           <td>
             <strong id="balance-cell-{{ u.id }}" style="color: #34d399; font-size: 0.95rem;">
-              {{ "{:,.0f}".format(u.wallet_balance_irr) }} تومان
+              {{ "{:,.0f}".format(u.wallet_balance_irr or 0) }} تومان
             </strong>
           </td>
           <td>
@@ -151,7 +151,7 @@
           </td>
           <td>
             <strong style="color: #e2e8f0; font-size: 0.9rem;">
-              {{ "{:,.0f}".format(item.total_spend_irr) }} تومان
+              {{ "{:,.0f}".format(item.total_spend_irr or 0) }} تومان
             </strong>
           </td>
           <td>
@@ -171,28 +171,50 @@
           <td>
             <div style="display: flex; gap: 0.35rem; align-items: center;">
               <!-- View details modal trigger -->
-              <button class="btn btn-secondary btn-sm" onclick="openUserDetails({{ u.id }})" title="مشاهده پرونده کامل کاربر">
+              <button class="btn btn-secondary btn-sm"
+                      onclick="openUserDetails({{ u.id }})"
+                      title="مشاهده پرونده کامل کاربر">
                 <span>👁</span>
                 <span>جزئیات</span>
               </button>
 
               <!-- Wallet charge trigger -->
-              <button class="btn btn-secondary btn-sm" onclick="openWalletModal({{ u.id }}, '{{ u.full_name or u.username or 'کاربر' }}', {{ u.wallet_balance_irr }})" title="شارژ یا کسر کیف پول" style="color: #34d399;">
+              <button class="btn btn-secondary btn-sm"
+                      id="btn-wallet-{{ u.id }}"
+                      data-user-id="{{ u.id }}"
+                      data-user-name="{{ (u.full_name or u.username or 'کاربر')|e }}"
+                      data-user-bal="{{ u.wallet_balance_irr or 0 }}"
+                      onclick="openWalletModal(this.dataset.userId, this.dataset.userName, this.dataset.userBal)"
+                      title="شارژ یا کسر کیف پول" style="color: #34d399;">
                 <span>💰</span>
               </button>
 
               <!-- Role switch toggle -->
-              <button class="btn btn-secondary btn-sm" onclick="toggleUserRole({{ u.id }}, '{{ u.customer_type }}')" title="تغییر سطح مشتری به عادی یا عمده‌فروش">
+              <button class="btn btn-secondary btn-sm"
+                      id="btn-role-{{ u.id }}"
+                      data-user-id="{{ u.id }}"
+                      data-user-role="{{ u.customer_type or 'RETAIL' }}"
+                      onclick="toggleUserRole(this.dataset.userId, this.dataset.userRole)"
+                      title="تغییر سطح مشتری به عادی یا عمده‌فروش">
                 <span>🔄</span>
               </button>
 
               <!-- Toggle block -->
-              <button class="btn btn-secondary btn-sm" id="btn-block-{{ u.id }}" onclick="toggleUserBlock({{ u.id }})" title="مسدود یا فعال‌سازی کاربر" style="color: {% if u.is_blocked %}#34d399{% else %}#ef4444{% endif %};">
+              <button class="btn btn-secondary btn-sm"
+                      id="btn-block-{{ u.id }}"
+                      data-user-id="{{ u.id }}"
+                      onclick="toggleUserBlock(this.dataset.userId)"
+                      title="مسدود یا فعال‌سازی کاربر"
+                      style="color: {% if u.is_blocked %}#34d399{% else %}#ef4444{% endif %};">
                 <span>{% if u.is_blocked %}🔓{% else %}🔒{% endif %}</span>
               </button>
 
               <!-- Direct message trigger -->
-              <button class="btn btn-secondary btn-sm" onclick="openMessageModal({{ u.id }}, '{{ u.full_name or u.username or 'کاربر' }}')" title="ارسال پیام تلگرامی به کاربر">
+              <button class="btn btn-secondary btn-sm"
+                      data-user-id="{{ u.id }}"
+                      data-user-name="{{ (u.full_name or u.username or 'کاربر')|e }}"
+                      onclick="openMessageModal(this.dataset.userId, this.dataset.userName)"
+                      title="ارسال پیام تلگرامی به کاربر">
                 <span>📩</span>
               </button>
             </div>
@@ -569,7 +591,7 @@
   // Open Quick Message Modal
   function openMessageModal(userId, userName) {
     document.getElementById('qm-user-id').value = userId;
-    document.getElementById('qm-user-name').textContent = userName;
+    document.getElementById('qm-user-name').textContent = userName || 'کاربر';
     document.getElementById('qm-text').value = '';
     openModal('quick-msg-modal');
   }
@@ -639,8 +661,9 @@
   // Open Wallet Adjust Modal
   function openWalletModal(userId, userName, currentBal) {
     document.getElementById('wa-user-id').value = userId;
-    document.getElementById('wa-user-name').textContent = userName;
-    document.getElementById('wa-current-bal').textContent = `${Number(currentBal).toLocaleString()} تومان`;
+    document.getElementById('wa-user-name').textContent = userName || 'کاربر';
+    const numBal = parseInt(currentBal) || 0;
+    document.getElementById('wa-current-bal').textContent = `${numBal.toLocaleString()} تومان`;
     document.getElementById('wa-amount').value = '';
     document.getElementById('wa-desc').value = '';
     openModal('wallet-adjust-modal');
@@ -677,9 +700,11 @@
       showToast(`کیف پول کاربر بروزرسانی شد: ${data.formatted_balance} ✅`, 'success');
       closeModal('wallet-adjust-modal');
 
-      // Update table cell
+      // Update table cell and button dataset
       const cell = document.getElementById(`balance-cell-${userId}`);
       if (cell) cell.textContent = data.formatted_balance;
+      const wBtn = document.getElementById(`btn-wallet-${userId}`);
+      if (wBtn) wBtn.dataset.userBal = data.new_balance;
 
     } catch (err) {
       showToast(err.message, 'danger');
@@ -719,11 +744,10 @@
         }
       }
 
-      // Update button onclick
-      const row = document.getElementById(`user-row-${userId}`);
-      if (row) {
-        const roleBtn = row.querySelector('button[title*="تغییر سطح"]');
-        if (roleBtn) roleBtn.setAttribute('onclick', `toggleUserRole(${userId}, '${newRole}')`);
+      // Update role button dataset
+      const roleBtn = document.getElementById(`btn-role-${userId}`);
+      if (roleBtn) {
+        roleBtn.dataset.userRole = newRole;
       }
 
     } catch (err) {

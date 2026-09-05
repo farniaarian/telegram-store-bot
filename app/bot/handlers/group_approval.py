@@ -72,7 +72,7 @@ async def cb_approve_receipt(query: CallbackQuery):
                 count_res = await session.execute(
                     select(func.count(Order.id)).where(
                         Order.user_id == order.user.id,
-                        Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value, OrderStatus.DELIVERED.value])
+                        Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value])
                     )
                 )
                 approved_count = count_res.scalar() or 0

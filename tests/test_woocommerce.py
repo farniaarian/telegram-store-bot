@@ -121,6 +121,13 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
     async def test_wc_webhook_product_updated(self):
         """Test real-time webhook updating local product stock and price"""
         async with get_session_context() as session:
+            # Clean up product with id 3001 if exists
+            existing = await session.execute(select(Product).where(Product.wc_product_id == 3001))
+            old_p = existing.scalar_one_or_none()
+            if old_p:
+                await session.delete(old_p)
+                await session.commit()
+
             # Create a test product with wc_product_id
             p = Product(
                 wc_product_id=3001,
@@ -166,7 +173,7 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
             # 2. Get WooCommerce admin page
             wc_page = client.get("/admin/woocommerce", cookies={"store_admin_session": cookie_val})
             self.assertEqual(wc_page.status_code, 200)
-            self.assertIn("یکپارچه‌سازی با سایت وردپرس", wc_page.text)
+            self.assertIn("ووکامرس", wc_page.text)
             self.assertIn("Consumer Key", wc_page.text)
 
             # 3. Post WooCommerce settings

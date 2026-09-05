@@ -251,7 +251,7 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
 
         u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
         user = u_res.scalar_one_or_none()
-        wallet_balance = user.wallet_balance_irr if user else 0
+        wallet_balance = (user.wallet_balance_irr or 0) if user else 0
 
     await state.update_data(
         assigned_card_id=card.id,
@@ -651,7 +651,11 @@ async def process_receipt_upload(message: Message, state: FSMContext):
             user = User(
                 telegram_id=message.from_user.id,
                 username=message.from_user.username,
-                full_name=data.get("shipping_name")
+                full_name=data.get("shipping_name"),
+                customer_type=CustomerType.RETAIL.value,
+                preferred_currency="IRT",
+                is_blocked=False,
+                wallet_balance_irr=0
             )
             session.add(user)
             await session.flush()

@@ -52,6 +52,7 @@ class WebAppOrderCreateRequest(BaseModel):
     gateway_type: Optional[str] = "IRANIAN_CARD"
     use_wallet: Optional[bool] = False
     coupon_code: Optional[str] = None
+    referrer_code: Optional[str] = None
     items: List[WebAppCartItem]
 
 class WebAppProfileUpdateRequest(BaseModel):
@@ -503,6 +504,20 @@ async def webapp_create_order(
         u_res = await db.execute(select(User).where(User.telegram_id == tg_id))
         user = u_res.scalar_one_or_none()
 
+    referrer_id = None
+    if payload.referrer_code and payload.referrer_code.strip():
+        ref_raw = payload.referrer_code.strip()
+        if ref_raw.startswith("ref_"):
+            ref_raw = ref_raw[4:]
+        if ref_raw.isdigit():
+            ref_int = int(ref_raw)
+            ref_q = await db.execute(
+                select(User).where((User.telegram_id == ref_int) | (User.id == ref_int))
+            )
+            found_ref = ref_q.scalar_one_or_none()
+            if found_ref and (not tg_id or found_ref.telegram_id != tg_id):
+                referrer_id = found_ref.id
+
     if not user:
         user = User(
             telegram_id=tg_id if tg_id > 0 else None,
@@ -513,6 +528,8 @@ async def webapp_create_order(
             postal_code=payload.postal_code,
             preferred_currency=(payload.currency or "IRT").upper(),
             customer_type=str(CustomerType.RETAIL),
+            referrer_id=referrer_id,
+            is_blocked=False,
             wallet_balance_irr=0
         )
         db.add(user)
@@ -523,6 +540,14 @@ async def webapp_create_order(
         user.address = payload.address
         user.postal_code = payload.postal_code
         user.preferred_currency = (payload.currency or "IRT").upper()
+        if user.customer_type is None:
+            user.customer_type = str(CustomerType.RETAIL)
+        if user.wallet_balance_irr is None:
+            user.wallet_balance_irr = 0
+        if user.is_blocked is None:
+            user.is_blocked = False
+        if not user.referrer_id and referrer_id:
+            user.referrer_id = referrer_id
 
     is_user_wholesale = (str(user.customer_type) == str(CustomerType.WHOLESALE))
 
@@ -575,11 +600,13 @@ async def webapp_create_order(
     # Resolve shipping method
     shipping_cost = 0
     shipping_title = "ارسال عادی"
+    resolved_shipping_id = None
     if payload.shipping_method_id:
         ship_method = await db.get(ShippingMethod, payload.shipping_method_id)
         if ship_method and ship_method.is_active:
             shipping_cost = ship_method.cost_irr
             shipping_title = ship_method.title
+            resolved_shipping_id = ship_method.id
 
     # Apply Coupon if present
     coupon_id = None
@@ -602,9 +629,10 @@ async def webapp_create_order(
 
     # Wallet payment deduction
     wallet_paid = 0
-    if payload.use_wallet and user.wallet_balance_irr > 0:
-        wallet_paid = min(user.wallet_balance_irr, final_bill_irr)
-        user.wallet_balance_irr -= wallet_paid
+    current_wallet = user.wallet_balance_irr or 0
+    if payload.use_wallet and current_wallet > 0:
+        wallet_paid = min(current_wallet, final_bill_irr)
+        user.wallet_balance_irr = current_wallet - wallet_paid
 
     remaining_to_pay_irr = final_bill_irr - wallet_paid
     is_fully_paid_by_wallet = (remaining_to_pay_irr == 0 and wallet_paid > 0)
@@ -645,7 +673,7 @@ async def webapp_create_order(
         coupon_code=coupon_code,
         wallet_paid_amount_irr=wallet_paid,
         shipping_cost_irr=shipping_cost,
-        shipping_method_id=payload.shipping_method_id,
+        shipping_method_id=resolved_shipping_id,
         shipping_method_title=shipping_title,
         total_amount_irr=final_bill_irr,
         is_wholesale=order_has_wholesale,

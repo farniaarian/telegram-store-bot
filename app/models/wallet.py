@@ -2,6 +2,7 @@ import enum
 from datetime import datetime
 from sqlalchemy import Column, Integer, BigInteger, String, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
+from sqlalchemy.ext.hybrid import hybrid_property
 from app.database import Base
 
 class WalletTransactionType(str, enum.Enum):
@@ -41,9 +42,17 @@ class WalletTransaction(Base):
             kwargs["transaction_type"] = kwargs.pop("tx_type")
         super().__init__(*args, **kwargs)
 
-    @property
+    @hybrid_property
     def tx_type(self) -> str:
         return self.transaction_type
+
+    @tx_type.setter
+    def tx_type(self, value):
+        self.transaction_type = value
+
+    @tx_type.expression
+    def tx_type(cls):
+        return cls.transaction_type
 
     def __repr__(self):
         return f"<WalletTransaction(id={self.id}, user_id={self.user_id}, amount={self.amount_irr})>"
