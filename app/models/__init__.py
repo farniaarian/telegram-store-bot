@@ -6,6 +6,7 @@ from app.models.card import BankCard
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.shipping import ShippingMethod
 from app.models.setting import AppSetting
+from app.models.broadcast import BroadcastLog
 
 __all__ = [
     "User",
@@ -22,4 +23,5 @@ __all__ = [
     "OrderStatus",
     "ShippingMethod",
     "AppSetting",
+    "BroadcastLog",
 ]

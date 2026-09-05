@@ -1,0 +1,599 @@
+{% extends "base.html" %}
+
+{% block title %}ارسال پیام و اطلاع‌رسانی | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}📢{% endblock %}
+{% block header_title %}مرکز ارسال پیام و اطلاع‌رسانی به کاربران{% endblock %}
+
+{% block content %}
+<style>
+  .audience-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .audience-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+  .audience-card:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(99, 102, 241, 0.4);
+    transform: translateY(-2px);
+  }
+  .audience-card.active {
+    background: rgba(99, 102, 241, 0.15);
+    border-color: #818cf8;
+    box-shadow: 0 0 15px rgba(99, 102, 241, 0.25);
+  }
+  .audience-card input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+  }
+  .audience-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .audience-badge {
+    font-size: 0.72rem;
+    color: var(--accent-cyan);
+    font-weight: 600;
+  }
+
+  /* Telegram Chat Preview Emulator */
+  .tg-preview-container {
+    background: #0f172a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    position: sticky;
+    top: 1.5rem;
+    background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+  .tg-bubble {
+    background: #1e293b;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px 12px 2px 12px;
+    padding: 0.75rem;
+    max-width: 100%;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    position: relative;
+    word-break: break-word;
+  }
+  .tg-preview-img {
+    width: 100%;
+    max-height: 220px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 0.6rem;
+    display: none;
+  }
+  .tg-preview-text {
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    min-height: 40px;
+  }
+  .tg-preview-time {
+    text-align: left;
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    margin-top: 0.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.3rem;
+  }
+  .tg-preview-btn {
+    display: none;
+    margin-top: 0.6rem;
+    background: #2563eb;
+    color: #fff;
+    text-align: center;
+    padding: 0.55rem;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  .tg-preview-btn:hover {
+    background: #1d4ed8;
+  }
+
+  .format-toolbar {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.4rem;
+  }
+  .format-btn {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text-muted);
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .format-btn:hover {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+  }
+  .user-picker-result {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    background: #111827;
+    margin-top: 0.4rem;
+    display: none;
+  }
+  .user-picker-item {
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    cursor: pointer;
+    font-size: 0.82rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .user-picker-item:hover {
+    background: rgba(99, 102, 241, 0.2);
+  }
+</style>
+
+<div style="display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start; margin-bottom: 2rem;">
+  <!-- Left/Main: Message Composer Form -->
+  <div class="glass-card">
+    <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem;">
+      <span>✍️</span>
+      <span>ایجاد و ارسال اطلاعیه / پیام جدید</span>
+    </h3>
+
+    <form id="broadcast-form" onsubmit="handleBroadcastSubmit(event)">
+      <!-- Step 1: Target Audience Selection -->
+      <div style="margin-bottom: 1.25rem;">
+        <label class="form-label" style="font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin-bottom: 0.6rem;">
+          ۱. انتخاب مخاطبان هدف:
+        </label>
+        
+        <div class="audience-grid">
+          <label class="audience-card active" onclick="selectAudience('ALL', this)">
+            <input type="radio" name="target_type_radio" value="ALL" checked>
+            <div class="audience-title"><span>📢</span> همگانی</div>
+            <div class="audience-badge">همه کاربران ({{ counts.ALL }} نفر)</div>
+          </label>
+
+          <label class="audience-card" onclick="selectAudience('RETAIL', this)">
+            <input type="radio" name="target_type_radio" value="RETAIL">
+            <div class="audience-title"><span>👤</span> مشتریان عادی</div>
+            <div class="audience-badge">{{ counts.RETAIL }} نفر</div>
+          </label>
+
+          <label class="audience-card" onclick="selectAudience('WHOLESALE', this)">
+            <input type="radio" name="target_type_radio" value="WHOLESALE">
+            <div class="audience-title"><span>💼</span> عمده / همکار</div>
+            <div class="audience-badge">{{ counts.WHOLESALE }} نفر</div>
+          </label>
+
+          <label class="audience-card" onclick="selectAudience('HAS_ORDERS', this)">
+            <input type="radio" name="target_type_radio" value="HAS_ORDERS">
+            <div class="audience-title"><span>🛍️</span> خریداران قبلی</div>
+            <div class="audience-badge">{{ counts.HAS_ORDERS }} نفر با سفارش</div>
+          </label>
+
+          <label class="audience-card" onclick="selectAudience('HAS_WALLET', this)">
+            <input type="radio" name="target_type_radio" value="HAS_WALLET">
+            <div class="audience-title"><span>💰</span> دارای کیف پول</div>
+            <div class="audience-badge">{{ counts.HAS_WALLET }} نفر موجودی‌دار</div>
+          </label>
+
+          <label class="audience-card" onclick="selectAudience('DIRECT_USER', this)">
+            <input type="radio" name="target_type_radio" value="DIRECT_USER">
+            <div class="audience-title"><span>🎯</span> کاربر انتخابی</div>
+            <div class="audience-badge">پیام خصوصی تلگرام</div>
+          </label>
+        </div>
+
+        <input type="hidden" id="selected-target-type" name="target_type" value="ALL">
+        <input type="hidden" id="selected-target-user-id" name="target_user_id" value="">
+
+        <!-- Specific User Selector Container -->
+        <div id="user-picker-container" style="display: none; background: rgba(99, 102, 241, 0.06); border: 1px dashed rgba(99, 102, 241, 0.3); border-radius: 8px; padding: 0.85rem; margin-top: 0.6rem;">
+          <label class="form-label" style="font-size: 0.8rem; color: #a5b4fc;">جستجو و انتخاب کاربر مقصد:</label>
+          <input type="text" id="user-search-input" class="form-control" placeholder="جستجو بر اساس نام، نام کاربری، شناسه عددی تلگرام یا شماره موبایل..." oninput="handleUserSearch(this.value)">
+          <div id="user-picker-results" class="user-picker-result"></div>
+          <div id="selected-user-badge" style="display: none; margin-top: 0.5rem; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 6px; padding: 0.4rem 0.75rem; font-size: 0.82rem; color: #34d399; justify-content: space-between; align-items: center;">
+            <span id="selected-user-name">-</span>
+            <button type="button" onclick="clearSelectedUser()" style="background: none; border: none; color: #f87171; cursor: pointer; font-size: 0.9rem;">✕ حذف</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Message Content & Formatting -->
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+          <label class="form-label" style="font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin: 0;">
+            ۲. متن پیام (پشتیبانی از HTML):
+          </label>
+          <span style="font-size: 0.72rem; color: var(--text-dim);" id="char-counter">۰ کاراکتر</span>
+        </div>
+
+        <div class="format-toolbar">
+          <button type="button" class="format-btn" onclick="wrapFormat('b')"><b>B</b> بولد</button>
+          <button type="button" class="format-btn" onclick="wrapFormat('i')"><i>I</i> ایتالیک</button>
+          <button type="button" class="format-btn" onclick="wrapFormat('code')"><code>&lt;&gt;</code> کد</button>
+          <button type="button" class="format-btn" onclick="insertLink()">🔗 لینک</button>
+          <button type="button" class="format-btn" onclick="insertEmoji('🐾')">🐾</button>
+          <button type="button" class="format-btn" onclick="insertEmoji('🛍️')">🛍️</button>
+          <button type="button" class="format-btn" onclick="insertEmoji('🎁')">🎁</button>
+          <button type="button" class="format-btn" onclick="insertEmoji('🔥')">🔥</button>
+          <button type="button" class="format-btn" onclick="insertEmoji('⚡')">⚡</button>
+          <button type="button" class="format-btn" onclick="insertEmoji('🌹')">🌹</button>
+        </div>
+
+        <textarea id="message-text" name="message_text" class="form-control" rows="6" placeholder="متن اطلاعیه یا پیام خود را اینجا بنویسید..." required oninput="updateLivePreview()"></textarea>
+      </div>
+
+      <!-- Step 3: Optional Image Banner -->
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <label class="form-label" style="font-size: 0.86rem; color: var(--text-muted);">
+          📸 تصویر یا بنر اطلاعیه (اختیاری):
+        </label>
+        <input type="file" id="photo-file" name="photo" class="form-control" accept="image/jpeg,image/png,image/webp" onchange="handlePhotoSelect(this)">
+        <small class="form-help">در صورت انتخاب تصویر، پیام به همراه تصویر و به صورت کپشن ارسال خواهد شد.</small>
+      </div>
+
+      <!-- Step 4: Optional Action Button -->
+      <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 0.85rem; margin-bottom: 1.5rem;">
+        <label class="form-label" style="font-size: 0.86rem; color: #a5b4fc; margin-bottom: 0.6rem;">
+          🔘 دکمه شیشه‌ای درون پیام (اینلاین کیبورد - اختیاری):
+        </label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div>
+            <label class="form-label" style="font-size: 0.75rem;">عنوان دکمه:</label>
+            <input type="text" id="btn-text-input" name="button_text" class="form-control" placeholder="مثال: 🛍️ مشاهده تخفیف‌ها" oninput="updateLivePreview()">
+          </div>
+          <div>
+            <label class="form-label" style="font-size: 0.75rem;">آدرس لینک (URL):</label>
+            <input type="url" id="btn-url-input" name="button_url" class="form-control" placeholder="مثال: https://t.me/manelipet_bot" dir="ltr" style="text-align: left;" oninput="updateLivePreview()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Actions -->
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 1.25rem;">
+        <div style="font-size: 0.82rem; color: var(--text-dim);" id="recipient-summary-badge">
+          🎯 مقصد: <b>همگانی ({{ counts.ALL }} کاربر)</b>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem;">
+          <button type="button" class="btn btn-secondary" onclick="resetBroadcastForm()">پاک کردن فرم</button>
+          <button type="submit" id="btn-send-broadcast" class="btn btn-primary" style="padding: 0.6rem 1.5rem;">
+            <span>🚀</span>
+            <span>شروع ارسال پیام</span>
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Right/Side: Telegram Live Chat Preview -->
+  <div>
+    <div class="tg-preview-container">
+      <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.6rem;">
+        <span style="font-size: 1.2rem;">📱</span>
+        <div>
+          <div style="font-size: 0.88rem; font-weight: 700; color: #fff;">پیش‌نمایش در تلگرام</div>
+          <div style="font-size: 0.7rem; color: var(--accent-cyan);">شبیه‌ساز پیام دریافتی کاربر</div>
+        </div>
+      </div>
+
+      <div class="tg-bubble">
+        <img id="preview-img" class="tg-preview-img" src="" alt="بنر">
+        <div id="preview-text" class="tg-preview-text">متن پیام شما در اینجا پیش‌نمایش داده می‌شود...</div>
+        <a id="preview-btn" class="tg-preview-btn" href="#" target="_blank">دکمه شیشه‌ای</a>
+        <div class="tg-preview-time">
+          <span id="preview-time-str">16:45</span>
+          <span style="color: #38bdf8;">✓✓</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Broadcast History Table -->
+<div class="glass-card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; gap: 0.5rem;">
+    <h3 style="font-size: 1.15rem; font-weight: 700;">سوابق اطلاعیه‌ها و پیام‌های ارسالی اخیر ({{ logs|length }} مورد)</h3>
+    <button class="btn btn-secondary btn-sm" onclick="location.reload()">
+      <span>🔄</span>
+      <span>بروزرسانی سوابق</span>
+    </button>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>ردیف</th>
+          <th>تاریخ و ساعت</th>
+          <th>مخاطب هدف</th>
+          <th>خلاصه پیام</th>
+          <th>تصویر</th>
+          <th>دکمه لینک</th>
+          <th>آمار ارسال</th>
+          <th>ارسال‌کننده</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in logs %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td style="font-size: 0.78rem; color: var(--text-muted);">{{ l.created_at }}</td>
+          <td>
+            <span class="badge badge-primary">{{ l.target_title }}</span>
+          </td>
+          <td>
+            <div style="font-size: 0.82rem; max-width: 280px; cursor: pointer;" onclick="alert('متن کامل پیام:\n\n' + {{ l.full_message|tojson }})">
+              {{ l.message_snippet }}
+            </div>
+          </td>
+          <td>
+            {% if l.has_photo and l.photo_url %}
+              <button class="btn btn-secondary btn-sm" style="padding: 0.2rem 0.5rem;" onclick="viewReceipt('{{ l.photo_url }}', 'بنر اطلاعیه')">🖼 عکس</button>
+            {% else %}
+              <span style="color: var(--text-dim); font-size: 0.75rem;">-</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if l.button_text %}
+              <span class="badge badge-secondary" style="font-size: 0.72rem;">{{ l.button_text }}</span>
+            {% else %}
+              <span style="color: var(--text-dim); font-size: 0.75rem;">-</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="font-size: 0.8rem;">
+              <span style="color: #34d399; font-weight: 700;">✓ {{ l.sent_count }}</span>
+              {% if l.failed_count and l.failed_count > 0 %}
+                <span style="color: #f87171; margin-right: 0.4rem;">✕ {{ l.failed_count }}</span>
+              {% endif %}
+              <span style="color: var(--text-dim); font-size: 0.7rem; margin-right: 0.2rem;">/ {{ l.total_recipients }}</span>
+            </div>
+          </td>
+          <td style="font-size: 0.78rem; color: var(--text-dim);">{{ l.sender_admin or 'ادمین' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">هنوز هیچ پیام یا اطلاعیه‌ای ارسال نشده است.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let searchTimeout = null;
+
+function selectAudience(targetType, cardEl) {
+  document.querySelectorAll('.audience-card').forEach(c => c.classList.remove('active'));
+  cardEl.classList.add('active');
+  document.getElementById('selected-target-type').value = targetType;
+
+  const userPicker = document.getElementById('user-picker-container');
+  const summaryBadge = document.getElementById('recipient-summary-badge');
+
+  if (targetType === 'DIRECT_USER') {
+    userPicker.style.display = 'block';
+    summaryBadge.innerHTML = '🎯 مقصد: <b>پیام خصوصی به کاربر انتخابی</b>';
+  } else {
+    userPicker.style.display = 'none';
+    const cardTitle = cardEl.querySelector('.audience-title').textContent.trim();
+    const cardBadge = cardEl.querySelector('.audience-badge').textContent.trim();
+    summaryBadge.innerHTML = `🎯 مقصد: <b>${cardTitle} (${cardBadge})</b>`;
+  }
+}
+
+function handleUserSearch(query) {
+  clearTimeout(searchTimeout);
+  const container = document.getElementById('user-picker-results');
+
+  searchTimeout = setTimeout(async () => {
+    try {
+      const res = await fetch(`/admin/api/broadcast/users-search?q=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      if (data.success && data.users) {
+        if (data.users.length === 0) {
+          container.innerHTML = '<div style="padding: 0.75rem; color: var(--text-dim); text-align: center;">کاربری یافت نشد.</div>';
+        } else {
+          container.innerHTML = data.users.map(u => `
+            <div class="user-picker-item" onclick="chooseUser(${u.id}, '${u.full_name}', '${u.telegram_id}')">
+              <div>
+                <strong>${u.full_name}</strong>
+                <span style="font-size: 0.74rem; color: var(--text-dim); margin-right: 0.4rem;">${u.username}</span>
+                <span class="badge ${u.role === 'همکار' ? 'badge-warning' : 'badge-secondary'}" style="font-size: 0.68rem; margin-right: 0.4rem;">${u.role}</span>
+              </div>
+              <div style="font-size: 0.72rem; color: #818cf8; font-family: monospace;">ID: ${u.telegram_id}</div>
+            </div>
+          `).join('');
+        }
+        container.style.display = 'block';
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }, 300);
+}
+
+function chooseUser(id, name, tgId) {
+  document.getElementById('selected-target-user-id').value = id;
+  document.getElementById('user-search-input').value = '';
+  document.getElementById('user-picker-results').style.display = 'none';
+
+  const badge = document.getElementById('selected-user-badge');
+  document.getElementById('selected-user-name').textContent = `کاربر انتخاب‌شده: ${name} (ID: ${tgId})`;
+  badge.style.display = 'flex';
+
+  document.getElementById('recipient-summary-badge').innerHTML = `🎯 مقصد: <b>کاربر ${name} (${tgId})</b>`;
+}
+
+function clearSelectedUser() {
+  document.getElementById('selected-target-user-id').value = '';
+  document.getElementById('selected-user-badge').style.display = 'none';
+  document.getElementById('recipient-summary-badge').innerHTML = '🎯 مقصد: <b>پیام خصوصی (هیچ کاربری انتخاب نشده)</b>';
+}
+
+function wrapFormat(tag) {
+  const ta = document.getElementById('message-text');
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const selectedText = ta.value.substring(start, end);
+  const replacement = `<${tag}>${selectedText || 'متن'}</${tag}>`;
+  ta.value = ta.value.substring(0, start) + replacement + ta.value.substring(end);
+  ta.focus();
+  updateLivePreview();
+}
+
+function insertLink() {
+  const url = prompt('لطفاً آدرس اینترنتی (URL) را وارد نمایید:', 'https://');
+  if (!url) return;
+  const ta = document.getElementById('message-text');
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  const selectedText = ta.value.substring(start, end) || 'اینجا کلیک کنید';
+  const replacement = `<a href="${url}">${selectedText}</a>`;
+  ta.value = ta.value.substring(0, start) + replacement + ta.value.substring(end);
+  ta.focus();
+  updateLivePreview();
+}
+
+function insertEmoji(emoji) {
+  const ta = document.getElementById('message-text');
+  const start = ta.selectionStart;
+  const end = ta.selectionEnd;
+  ta.value = ta.value.substring(0, start) + emoji + ta.value.substring(end);
+  ta.focus();
+  updateLivePreview();
+}
+
+function updateLivePreview() {
+  const ta = document.getElementById('message-text');
+  const rawText = ta.value;
+  document.getElementById('char-counter').textContent = `${rawText.length} کاراکتر`;
+
+  const previewText = document.getElementById('preview-text');
+  if (rawText.trim()) {
+    previewText.innerHTML = rawText;
+  } else {
+    previewText.innerHTML = '<span style="color: var(--text-dim);">متن پیام شما در اینجا پیش‌نمایش داده می‌شود...</span>';
+  }
+
+  // Update Button Preview
+  const btnText = document.getElementById('btn-text-input').value.trim();
+  const btnUrl = document.getElementById('btn-url-input').value.trim();
+  const previewBtn = document.getElementById('preview-btn');
+
+  if (btnText) {
+    previewBtn.textContent = btnText;
+    previewBtn.href = btnUrl || '#';
+    previewBtn.style.display = 'block';
+  } else {
+    previewBtn.style.display = 'none';
+  }
+
+  // Update Time Preview
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, '0');
+  const mins = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById('preview-time-str').textContent = `${hours}:${mins}`;
+}
+
+function handlePhotoSelect(input) {
+  const previewImg = document.getElementById('preview-img');
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      previewImg.src = e.target.result;
+      previewImg.style.display = 'block';
+    }
+    reader.readAsDataURL(input.files[0]);
+  } else {
+    previewImg.style.display = 'none';
+    previewImg.src = '';
+  }
+}
+
+function resetBroadcastForm() {
+  if (!confirm('آیا از پاک کردن مقادیر فرم اطمینان دارید؟')) return;
+  document.getElementById('broadcast-form').reset();
+  selectAudience('ALL', document.querySelector('.audience-card'));
+  document.getElementById('preview-img').style.display = 'none';
+  document.getElementById('preview-btn').style.display = 'none';
+  updateLivePreview();
+}
+
+async function handleBroadcastSubmit(e) {
+  e.preventDefault();
+  const form = document.getElementById('broadcast-form');
+  const formData = new FormData(form);
+
+  const targetType = document.getElementById('selected-target-type').value;
+  const targetUserId = document.getElementById('selected-target-user-id').value;
+
+  if (targetType === 'DIRECT_USER' && !targetUserId) {
+    showToast('لطفاً ابتدا کاربر مقصد را انتخاب فرمایید.', 'warning');
+    return;
+  }
+
+  if (!confirm('آیا از ارسال این پیام به مخاطبان انتخاب‌شده اطمینان دارید؟')) return;
+
+  const btn = document.getElementById('btn-send-broadcast');
+  btn.disabled = true;
+  btn.innerHTML = '<span>⏳ در حال ارسال پیام‌ها...</span>';
+
+  try {
+    const res = await fetch('/admin/api/broadcast/send', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast(data.message, 'success');
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      showToast(data.detail || 'خطا در ارسال پیام', 'danger');
+      btn.disabled = false;
+      btn.innerHTML = '<span>🚀</span><span>شروع ارسال پیام</span>';
+    }
+  } catch (err) {
+    showToast('خطا در ارتباط با سرور', 'danger');
+    btn.disabled = false;
+    btn.innerHTML = '<span>🚀</span><span>شروع ارسال پیام</span>';
+  }
+}
+
+// Initial setup
+document.addEventListener('DOMContentLoaded', () => {
+  updateLivePreview();
+});
+</script>
+{% endblock %}
