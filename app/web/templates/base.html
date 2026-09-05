@@ -58,6 +58,13 @@
         </a>
         {% endif %}
 
+        {% if not current_admin or current_admin.has_permission('channel') %}
+        <a href="/admin/channel" class="nav-link {% if active_page == 'channel' %}active{% endif %}">
+          <span>📣</span>
+          <span>کانال تلگرام و ویترین</span>
+        </a>
+        {% endif %}
+
         {% if not current_admin or current_admin.has_permission('cards') %}
         <a href="/admin/cards" class="nav-link {% if active_page == 'cards' %}active{% endif %}">
           <span>💳</span>

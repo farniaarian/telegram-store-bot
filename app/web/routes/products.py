@@ -201,7 +201,27 @@ async def add_product(
     except Exception:
         pass
 
+    # Auto-post newly added product to Telegram Channel if enabled
+    try:
+        from app.services.channel import auto_post_product_if_enabled
+        from app.bot.bot_instance import bot
+        await auto_post_product_if_enabled(bot, db, new_prod.id)
+    except Exception:
+        pass
+
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
+
+@router.post("/products/{product_id}/post-channel")
+async def api_post_product_channel(
+    product_id: int,
+    admin: AdminUser = Depends(require_permission("channel")),
+    db: AsyncSession = Depends(get_db)
+):
+    """Post product to Telegram channel from products table"""
+    from app.services.channel import send_product_to_channel
+    from app.bot.bot_instance import bot
+    res = await send_product_to_channel(bot, db, product_id)
+    return JSONResponse(res)
 
 @router.post("/products/{product_id}/variations/add")
 async def add_product_variation(

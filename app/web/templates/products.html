@@ -143,6 +143,11 @@
               <button type="button" class="btn btn-secondary btn-sm" onclick="openVariationModal({{ p.id }}, '{{ p.title|replace("'", "\\'") }}', {{ p.variations_dict|tojson }})">
                 <span>⚙️ تنوع‌ها</span>
               </button>
+              {% if not current_admin or current_admin.has_permission('channel') %}
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-prod-chan-{{ p.id }}" onclick="quickPostProductToChannel({{ p.id }}, '{{ p.title|replace("'", "\\'") }}')" title="ارسال این کالا به کانال تلگرام">
+                <span>📢 کانال</span>
+              </button>
+              {% endif %}
               <form method="POST" action="/admin/products/{{ p.id }}/toggle" style="display: inline;">
                 <button type="submit" class="btn btn-secondary btn-sm">{% if p.is_active %}غیرفعال{% else %}فعال{% endif %}</button>
               </form>
@@ -526,6 +531,36 @@ function openVariationModal(prodId, prodTitle, variations) {
   }
 
   openModal('variation-modal');
+}
+
+async function quickPostProductToChannel(prodId, prodTitle) {
+  const btn = document.getElementById(`btn-prod-chan-${prodId}`);
+  if (!btn) return;
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '⏳';
+
+  try {
+    const res = await fetch(`/admin/products/${prodId}/post-channel`, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+    });
+    const data = await res.json();
+    if (data.success) {
+      btn.innerHTML = '✅';
+      btn.style.color = '#34d399';
+      showToast(`محصول «${prodTitle}» به کانال تلگرام ارسال شد.`, 'success');
+      setTimeout(() => { btn.disabled = false; btn.innerHTML = orig; btn.style.color = ''; }, 3000);
+    } else {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+      showToast(data.error || 'خطا در ارسال به کانال.', 'error');
+    }
+  } catch (e) {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+    showToast(`خطای شبکه: ${e.message}`, 'error');
+  }
 }
 </script>
 {% endblock %}

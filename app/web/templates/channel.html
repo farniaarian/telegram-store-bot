@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+
+{% block title %}اتصال کانال تلگرام و ویترین محصولات | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}📢{% endblock %}
+{% block header_title %}اتصال کانال تلگرام و انتشار کاتالوگ محصولات{% endblock %}
+
+{% block header_actions %}
+  <button class="btn btn-primary" onclick="triggerBatchPost()">
+    <span>🚀</span>
+    <span>انتشار همگانی همه کالاهای فعال</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+<!-- Notifications -->
+{% if msg %}
+<div class="glass-card" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.35); color: #34d399; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">
+  <span>✅</span>
+  <span>{{ msg }}</span>
+</div>
+{% endif %}
+
+{% if error %}
+<div class="glass-card" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #f87171; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">
+  <span>⚠️</span>
+  <span>{{ error }}</span>
+</div>
+{% endif %}
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+  <!-- Card 1: Channel Settings Form -->
+  <div class="glass-card">
+    <div style="margin-bottom: 1.25rem;">
+      <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">⚙️ تنظیمات کانال تلگرام</h3>
+      <p style="font-size: 0.85rem; color: var(--text-dim); line-height: 1.5;">
+        برای انتشار خودکار محصولات، ابتدا ربات فروشگاه را در کانال خود <strong>ادمین (Administrator)</strong> با دسترسی ارسال پیام (Post Messages) قرار دهید.
+      </p>
+    </div>
+
+    <form method="POST" action="/admin/channel/settings">
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label">شناسه یا آیدی عمومی کانال (Channel ID or @Username) *</label>
+        <input 
+          type="text" 
+          name="channel_id" 
+          id="channel-id-input"
+          class="form-input" 
+          placeholder="مثال: @manelipet_channel یا 1001234567890-" 
+          value="{{ conf.channel_id }}" 
+          required 
+          dir="ltr"
+          style="text-align: left; font-family: monospace;">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; background: rgba(56, 189, 248, 0.08); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid rgba(56, 189, 248, 0.25);">
+          <input type="checkbox" name="auto_post" value="true" {% if conf.auto_post %}checked{% endif %} style="width: 18px; height: 18px; cursor: pointer;">
+          <div>
+            <div style="font-weight: 600; color: #f8fafc; font-size: 0.9rem;">انتشار خودکار محصولات جدید در کانال</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">به محض افزودن کالا در پنل مدیریت یا ووکامرس، بدون معطلی در کانال پست می‌شود.</div>
+          </div>
+        </label>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div class="form-group">
+          <label class="form-label">یوزرنیم ربات (جهت لینک‌ها)</label>
+          <input 
+            type="text" 
+            name="bot_username" 
+            class="form-input" 
+            placeholder="مثال: ManeliPetBot" 
+            value="{{ conf.bot_username }}" 
+            dir="ltr"
+            style="text-align: left; font-family: monospace;">
+        </div>
+        <div class="form-group">
+          <label class="form-label">نام کوتاه مینی‌اپ در بات‌فادر</label>
+          <input 
+            type="text" 
+            name="app_short_name" 
+            class="form-input" 
+            placeholder="پیش‌فرض: app" 
+            value="{{ conf.app_short_name }}" 
+            dir="ltr"
+            style="text-align: left; font-family: monospace;">
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <button type="submit" class="btn btn-primary" style="flex: 1;">ذخیره تنظیمات کانال</button>
+        <button type="button" class="btn btn-secondary" onclick="testConnection()">
+          <span>🔍</span>
+          <span>تست اتصال به کانال</span>
+        </button>
+      </div>
+    </form>
+
+    <!-- Connection Test Results Box -->
+    <div id="test-result-box" style="display: none; margin-top: 1rem; padding: 0.85rem; border-radius: var(--radius-sm); font-size: 0.85rem;"></div>
+  </div>
+
+  <!-- Card 2: Live Simulated Post Preview -->
+  <div class="glass-card" style="border-right: 4px solid #38bdf8;">
+    <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.2rem;">👁️ پیش‌نمایش نحوه نمایش پست در تلگرام</h3>
+        <p style="font-size: 0.78rem; color: var(--text-dim);">هشتگ‌بندی تفکیک‌شده، بدون قیمت، با لینک مستقیم به مینی‌اپ</p>
+      </div>
+      <span class="badge badge-success" style="font-size: 0.75rem;">🛡️ بدون درج قیمت</span>
+    </div>
+
+    <!-- Telegram Mockup Bubble -->
+    <div style="background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 1rem; max-width: 440px; margin: 0 auto; box-shadow: 0 10px 25px rgba(0,0,0,0.4);">
+      <!-- Mock Image -->
+      <div style="width: 100%; height: 180px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(56, 189, 248, 0.3)); border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 0.85rem; border: 1px solid rgba(255, 255, 255, 0.08); overflow: hidden;">
+        {% if products and products[0].image_url %}
+          <img src="{% if products[0].image_url.startswith('http') %}{{ products[0].image_url }}{% else %}/uploads/products/{{ products[0].image_url.split('/')[-1] }}{% endif %}" style="width: 100%; height: 100%; object-fit: cover;" alt="تصویر کالا">
+        {% else %}
+          <div style="font-size: 3rem;">📦</div>
+        {% endif %}
+      </div>
+
+      <!-- Mock Text Body -->
+      <div style="font-size: 0.85rem; line-height: 1.6; color: #f1f5f9; white-space: pre-line; word-break: break-word;">
+        {{ sample_preview | safe if sample_preview else '🐾 <b>غذای خشک گربه رویال کنین</b>\n━━━━━━━━━━━━━━━━━━━\nغذای کامل و متعادل برای گربه‌های بالغ داخل خانه...\n\n📁 <b>دسته‌بندی:</b> #دسته_غذای_گربه\n🏷️ <b>برند:</b> #برند_Royal_Canin\n🔖 <b>برچسب‌ها:</b> #پرمیوم #حمایتی\n━━━━━━━━━━━━━━━━━━━\n🛍️ <b>ثبت سفارش و خرید آنلاین:</b>\n👇 جهت مشاهده و ثبت سفارش مستقیم در مینی‌اپ کلیک کنید:\n🔗 <a href="#">ورود به مینی‌اپ فروشگاه</a>' }}
+      </div>
+
+      <!-- Mock Inline Keyboard -->
+      <div style="margin-top: 0.85rem; display: flex; flex-direction: column; gap: 0.4rem;">
+        <button type="button" class="btn" style="width: 100%; background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; font-size: 0.82rem; padding: 0.5rem; display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <span>🛍️</span>
+          <span>ثبت سفارش در مینی‌اپ</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Products Table with Instant Post Buttons -->
+<div class="glass-card">
+  <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">📦 لیست کالاها و انتشار تک‌کلیک به کانال</h3>
+      <p style="font-size: 0.85rem; color: var(--text-dim);">
+        می‌توانید هر کالایی را به صورت تکی یا دسته‌ای با فشردن دکمه «📢 ارسال به کانال» منتشر نمایید.
+      </p>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>تصویر</th>
+          <th>عنوان کالا</th>
+          <th>دسته‌بندی</th>
+          <th>برند</th>
+          <th>موجودی</th>
+          <th>وضعیت</th>
+          <th>عملیات انتشار به کانال</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr id="row-prod-{{ p.id }}">
+          <td>
+            {% if p.image_url %}
+              <img src="{% if p.image_url.startswith('http') %}{{ p.image_url }}{% else %}/uploads/products/{{ p.image_url.split('/')[-1] }}{% endif %}" class="prod-thumb" alt="{{ p.title }}">
+            {% else %}
+              <div class="prod-thumb" style="display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">📦</div>
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ p.title }}</strong>
+            {% if p.tags %}
+              <div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px;">تگ‌ها: {{ p.tags }}</div>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.category %}
+              <span class="badge badge-secondary">{{ p.category.name }}</span>
+            {% else %}
+              <span style="color: var(--text-dim); font-size: 0.8rem;">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.brand %}
+              <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.3);">{{ p.brand }}</span>
+            {% else %}
+              <span style="color: var(--text-dim); font-size: 0.8rem;">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.is_variable %}
+              <span class="badge badge-success">{{ p.total_stock }} عدد</span>
+            {% elif p.stock_quantity == 0 %}
+              <span class="badge badge-danger">ناموجود</span>
+            {% else %}
+              <span class="badge badge-success">{{ p.stock_quantity }} عدد</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if p.is_active %}
+              <span class="badge badge-success">فعال</span>
+            {% else %}
+              <span class="badge badge-danger">غیرفعال</span>
+            {% endif %}
+          </td>
+          <td>
+            <button 
+              type="button" 
+              class="btn btn-secondary btn-sm" 
+              id="btn-post-{{ p.id }}"
+              onclick="postProductToChannel({{ p.id }}, '{{ p.title|replace("'", "\\'") }}')">
+              <span>📢</span>
+              <span>ارسال به کانال</span>
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">
+            هیچ محصولی در فروشگاه ثبت نشده است.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  async function testConnection() {
+    const channelInput = document.getElementById('channel-id-input');
+    const resBox = document.getElementById('test-result-box');
+    const chId = channelInput.value.trim();
+
+    if (!chId) {
+      alert('لطفاً ابتدا شناسه یا یوزرنیم کانال را وارد فرمایید.');
+      return;
+    }
+
+    resBox.style.display = 'block';
+    resBox.style.background = 'rgba(245, 158, 11, 0.15)';
+    resBox.style.border = '1px solid rgba(245, 158, 11, 0.35)';
+    resBox.style.color = '#fbbf24';
+    resBox.innerHTML = '⏳ در حال بررسی اتصال و دسترسی‌های ربات در کانال...';
+
+    try {
+      const formData = new FormData();
+      formData.append('channel_id', chId);
+
+      const resp = await fetch('/admin/channel/test', {
+        method: 'POST',
+        body: formData
+      });
+      const data = await resp.json();
+
+      if (data.success) {
+        resBox.style.background = 'rgba(16, 185, 129, 0.15)';
+        resBox.style.border = '1px solid rgba(16, 185, 129, 0.35)';
+        resBox.style.color = '#34d399';
+        resBox.innerHTML = `
+          ✅ <strong>اتصال با موفقیت برقرار شد!</strong><br>
+          📢 نام کانال: <b>${data.channel_title}</b> (${data.channel_username})<br>
+          🤖 وضعیت ربات: <span class="badge badge-success">${data.bot_status}</span>
+        `;
+      } else {
+        resBox.style.background = 'rgba(239, 68, 68, 0.15)';
+        resBox.style.border = '1px solid rgba(239, 68, 68, 0.35)';
+        resBox.style.color = '#f87171';
+        resBox.innerHTML = `❌ <strong>خطا:</strong> ${data.error}<br><small>اطمینان حاصل کنید ربات در کانال ادمین با دسترسی ارسال پیام است.</small>`;
+      }
+    } catch (e) {
+      resBox.style.background = 'rgba(239, 68, 68, 0.15)';
+      resBox.style.border = '1px solid rgba(239, 68, 68, 0.35)';
+      resBox.style.color = '#f87171';
+      resBox.innerHTML = `❌ خطا در شبکه: ${e.message}`;
+    }
+  }
+
+  async function postProductToChannel(productId, productTitle) {
+    const btn = document.getElementById(`btn-post-${productId}`);
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '⏳ در حال ارسال...';
+
+    try {
+      const resp = await fetch(`/admin/channel/post/${productId}`, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        }
+      });
+      const data = await resp.json();
+
+      if (data.success) {
+        btn.innerHTML = '✅ منتشر شد';
+        btn.style.color = '#34d399';
+        showToast(`محصول «${productTitle}» با موفقیت در کانال منتشر گردید.`, 'success');
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+          btn.style.color = '';
+        }, 3000);
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+        showToast(data.error || 'خطا در ارسال محصول به کانال.', 'error');
+      }
+    } catch (e) {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+      showToast(`خطای شبکه: ${e.message}`, 'error');
+    }
+  }
+
+  async function triggerBatchPost() {
+    if (!confirm('آیا مطمئن هستید که می‌خواهید تمام کالاهای فعال را در کانال منتشر کنید؟\nبرای جلوگیری از مسدودی تلگرام، کالاها با مکث زمان‌بندی‌شده ارسال می‌شوند.')) {
+      return;
+    }
+
+    showToast('🚀 انتشار دسته‌ای محصولات به کانال آغاز شد...', 'info');
+
+    try {
+      const resp = await fetch('/admin/channel/batch-post', {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        }
+      });
+      const data = await resp.json();
+
+      if (data.success) {
+        showToast(data.message, 'success');
+      } else {
+        showToast(data.error || 'خطا در انتشار دسته‌ای.', 'error');
+      }
+    } catch (e) {
+      showToast(`خطا: ${e.message}`, 'error');
+    }
+  }
+</script>
+{% endblock %}

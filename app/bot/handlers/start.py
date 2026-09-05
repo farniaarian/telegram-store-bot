@@ -82,6 +82,31 @@ async def cmd_start(message: Message, command: CommandObject = None):
         await show_admin_panel(message)
         return
 
+    # Handle direct product deep link (e.g. /start prod_12)
+    if ref_code and ref_code.startswith("prod_"):
+        try:
+            prod_id = int(ref_code.replace("prod_", ""))
+            async with get_session_context() as session:
+                from app.models.product import Product
+                p_res = await session.execute(select(Product).where(Product.id == prod_id))
+                prod = p_res.scalar_one_or_none()
+                if prod:
+                    web_url = f"{settings.clean_webapp_url}?prod={prod.id}"
+                    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+                    btn = InlineKeyboardButton(text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ", web_app=WebAppInfo(url=web_url)) if is_https else InlineKeyboardButton(text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ", url=web_url)
+                    prod_kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
+
+                    caption = (
+                        f"🐾 <b>{prod.title}</b>\n"
+                        f"━━━━━━━━━━━━━━━━━━━\n"
+                        f"{prod.description[:250] if prod.description else ''}\n\n"
+                        f"👇 برای مشاهده جزییات، انتخاب تنوع و خرید دکمه زیر را لمس کنید:"
+                    )
+                    await message.answer(caption, reply_markup=prod_kb, parse_mode="HTML")
+                    return
+        except Exception as e:
+            logger.warning(f"Error handling product deep link: {e}")
+
     welcome_text = (
         f"سلام <b>{message.from_user.first_name}</b> عزیز! 👋\n"
         f"به پت‌شاپ آنلاین <b>maneli.pet</b> خوش آمدید! 🐾\n\n"

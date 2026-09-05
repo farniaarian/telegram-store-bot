@@ -1,0 +1,179 @@
+import asyncio
+import logging
+from pathlib import Path
+from typing import Optional
+from fastapi import APIRouter, Request, Depends, Form, HTTPException, status
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.future import select
+from sqlalchemy.orm import selectinload
+from sqlalchemy import desc
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import get_db
+from app.bot.bot_instance import bot
+from app.models.admin_user import AdminUser
+from app.models.product import Product
+from app.web.auth import require_permission
+from app.config import settings
+from app.services.channel import (
+    get_channel_config,
+    set_channel_config,
+    test_channel_access,
+    send_product_to_channel,
+    format_channel_product_post
+)
+
+logger = logging.getLogger("store_bot.routes.channel")
+router = APIRouter()
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
+
+@router.get("/channel", response_class=HTMLResponse)
+async def channel_settings_page(
+    request: Request,
+    admin: AdminUser = Depends(require_permission("channel")),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Telegram Channel Catalog & Showcase Management page.
+    Accessible to both Developer and Store Manager.
+    """
+    conf = await get_channel_config(db)
+
+    # If bot_username is empty in settings, attempt to auto-detect
+    if not conf["bot_username"]:
+        try:
+            bot_info = await bot.get_me()
+            conf["bot_username"] = bot_info.username or ""
+        except Exception:
+            pass
+
+    # Fetch active products for manual publishing table
+    prods_res = await db.execute(
+        select(Product)
+        .options(selectinload(Product.category), selectinload(Product.variations))
+        .order_by(desc(Product.id))
+        .limit(100)
+    )
+    products = prods_res.scalars().all()
+
+    # Generate sample preview post using the first product or a placeholder
+    sample_preview = ""
+    sample_url = ""
+    if products:
+        sample_p = products[0]
+        sample_preview, _, sample_url = format_channel_product_post(
+            product=sample_p,
+            bot_username=conf["bot_username"],
+            app_short_name=conf["app_short_name"],
+            webapp_url=settings.clean_webapp_url
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="channel.html",
+        context={
+            "active_page": "channel",
+            "current_admin": admin,
+            "conf": conf,
+            "products": products,
+            "sample_preview": sample_preview,
+            "sample_url": sample_url,
+            "webapp_url": settings.clean_webapp_url,
+            "msg": request.query_params.get("msg"),
+            "error": request.query_params.get("error")
+        }
+    )
+
+
+@router.post("/channel/settings")
+async def save_channel_settings(
+    channel_id: str = Form(...),
+    auto_post: Optional[str] = Form(None),
+    bot_username: str = Form(""),
+    app_short_name: str = Form("app"),
+    admin: AdminUser = Depends(require_permission("channel")),
+    db: AsyncSession = Depends(get_db)
+):
+    """Save Telegram Channel configuration into AppSetting."""
+    is_auto = bool(auto_post)
+    await set_channel_config(
+        session=db,
+        channel_id=channel_id.strip(),
+        auto_post=is_auto,
+        bot_username=bot_username.strip(),
+        app_short_name=app_short_name.strip() or "app"
+    )
+
+    return RedirectResponse(url="/admin/channel?msg=تنظیمات کانال با موفقیت ذخیره گردید.", status_code=status.HTTP_302_FOUND)
+
+
+@router.post("/channel/test")
+async def test_channel_connection(
+    channel_id: str = Form(...),
+    admin: AdminUser = Depends(require_permission("channel"))
+):
+    """AJAX endpoint to test bot admin rights in target channel."""
+    result = await test_channel_access(bot=bot, channel_id=channel_id)
+    return JSONResponse(result)
+
+
+@router.post("/channel/post/{product_id}")
+async def post_single_product_to_channel(
+    product_id: int,
+    request: Request,
+    admin: AdminUser = Depends(require_permission("channel")),
+    db: AsyncSession = Depends(get_db)
+):
+    """Publish an individual product to the connected Telegram channel."""
+    result = await send_product_to_channel(bot=bot, session=db, product_id=product_id)
+
+    # If requested via AJAX
+    if request.headers.get("x-requested-with") == "XMLHttpRequest" or "application/json" in request.headers.get("accept", ""):
+        return JSONResponse(result)
+
+    if result.get("success"):
+        return RedirectResponse(url=f"/admin/channel?msg=محصول با موفقیت در کانال منتشر شد.", status_code=status.HTTP_302_FOUND)
+    else:
+        err = result.get("error", "خطا در ارسال محصول به کانال.")
+        return RedirectResponse(url=f"/admin/channel?error={err}", status_code=status.HTTP_302_FOUND)
+
+
+@router.post("/channel/batch-post")
+async def batch_post_active_products(
+    admin: AdminUser = Depends(require_permission("channel")),
+    db: AsyncSession = Depends(get_db)
+):
+    """Publish all active products to the channel with rate limiting."""
+    res = await db.execute(
+        select(Product.id)
+        .where(Product.is_active.is_(True))
+        .order_by(Product.id.asc())
+    )
+    product_ids = res.scalars().all()
+
+    if not product_ids:
+        return JSONResponse({"success": False, "error": "هیچ محصول فعالی برای انتشار یافت نشد."})
+
+    success_count = 0
+    failed_count = 0
+
+    for pid in product_ids:
+        post_res = await send_product_to_channel(bot=bot, session=db, product_id=pid)
+        if post_res.get("success"):
+            success_count += 1
+        else:
+            failed_count += 1
+        # Anti-flood sleep
+        await asyncio.sleep(0.6)
+
+    return JSONResponse({
+        "success": True,
+        "total": len(product_ids),
+        "success_count": success_count,
+        "failed_count": failed_count,
+        "message": f"{success_count} محصول با موفقیت در کانال منتشر شدند. (خطا: {failed_count})"
+    })
