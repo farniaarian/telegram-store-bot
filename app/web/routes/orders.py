@@ -17,6 +17,7 @@ from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
 from app.services.inventory import deduct_order_inventory
 from app.services.reporting import update_receipt_status_in_group, send_low_stock_alert, send_active_order_card
+from app.services.order_followup import send_order_followup_to_customer
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -27,6 +28,17 @@ class OrderEditRequest(BaseModel):
     status: str
     tracking_code: Optional[str] = None
     admin_note: Optional[str] = None
+    notify_customer: bool = True
+
+class DispatchTrackingRequest(BaseModel):
+    delivery_type: str = "POST"
+    tracking_code: Optional[str] = None
+    courier_phone: Optional[str] = None
+    courier_name: Optional[str] = None
+    pickup_address: Optional[str] = None
+    pickup_hours: Optional[str] = None
+    shipping_note: Optional[str] = None
+    new_status: str = "SHIPPED"
     notify_customer: bool = True
 
 @router.get("/orders", response_class=HTMLResponse)
@@ -62,6 +74,7 @@ async def orders_list(
         "PENDING_PAYMENT": status_counts_raw.get(OrderStatus.PENDING_PAYMENT.value, 0),
         "PENDING_APPROVAL": status_counts_raw.get(OrderStatus.PENDING_APPROVAL.value, 0),
         "APPROVED": status_counts_raw.get(OrderStatus.APPROVED.value, 0),
+        "PROCESSING": status_counts_raw.get(OrderStatus.PROCESSING.value, 0),
         "SHIPPED": status_counts_raw.get(OrderStatus.SHIPPED.value, 0),
         "REJECTED": status_counts_raw.get(OrderStatus.REJECTED.value, 0),
         "CANCELLED": status_counts_raw.get(OrderStatus.CANCELLED.value, 0),
@@ -172,56 +185,15 @@ async def api_edit_order(
         pass
 
     # Notify Customer in Telegram
-    if payload.notify_customer and order.user and order.user.telegram_id:
+    if payload.notify_customer:
         try:
-            tg_msg = ""
-            if new_status == OrderStatus.APPROVED.value:
-                tg_msg = (
-                    f"🎉 <b>سفارش شما تایید شد!</b>\n"
-                    f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
-                    f"💰 <b>مبلغ:</b> {order.total_amount_irr:,.0f} تومان\n\n"
-                    f"سفارش شما تایید گردید و مرسوله در حال آماده‌سازی و بسته‌بندی است. ✨"
-                )
-            elif new_status == OrderStatus.SHIPPED.value:
-                post_link = f"\n🔗 <a href='https://tracking.post.ir/?id={order.tracking_code}'>رهگیری مرسوله در سامانه پست</a>" if order.tracking_code else ""
-                tr_info = f"\n📮 <b>کد رهگیری پستی:</b> <code>{order.tracking_code}</code>{post_link}" if order.tracking_code else ""
-                tg_msg = (
-                    f"🚚 <b>سفارش شما تحویل پست / پیک گردید!</b>\n"
-                    f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>"
-                    f"{tr_info}\n\n"
-                    f"مرسوله به مقصد آدرس شما ارسال شد. با تشکر از خرید شما! 🌹"
-                )
-            elif new_status == OrderStatus.REJECTED.value:
-                reason_txt = f"\nعلت: {payload.admin_note}" if payload.admin_note else ""
-                tg_msg = (
-                    f"❌ <b>عدم تایید فیش / سفارش</b>\n"
-                    f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>"
-                    f"{reason_txt}\n\n"
-                    f"در صورت نیاز لطفاً با پشتیبانی فروشگاه در ارتباط باشید."
-                )
-            elif new_status == OrderStatus.CANCELLED.value:
-                reason_txt = f"\nعلت: {payload.admin_note}" if payload.admin_note else ""
-                tg_msg = (
-                    f"🚫 <b>سفارش شما لغو گردید</b>\n"
-                    f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>"
-                    f"{reason_txt}\n\n"
-                    f"جهت هرگونه پیگیری می‌توانید با پشتیبانی هماهنگ فرمایید."
-                )
-            elif new_status == OrderStatus.PENDING_PAYMENT.value:
-                tg_msg = (
-                    f"⏳ <b>وضعیت سفارش: در انتظار پرداخت</b>\n"
-                    f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
-                    f"💰 <b>مبلغ قابل پرداخت:</b> {order.total_amount_irr:,.0f} تومان\n\n"
-                    f"لطفاً پس از واریز، فیش خود را از طریق بخش پیگیری سفارشات ارسال فرمایید."
-                )
-
-            if tg_msg:
-                await bot.send_message(chat_id=order.user.telegram_id, text=tg_msg, parse_mode="HTML")
+            await send_order_followup_to_customer(
+                bot=bot,
+                session=db,
+                order_id=order.id,
+                new_status=new_status,
+                extra_data={"reason": payload.admin_note}
+            )
         except Exception:
             pass
 
@@ -240,7 +212,7 @@ async def api_approve_order(
 ):
     res = await db.execute(
         select(Order)
-        .options(selectinload(Order.user), selectinload(Order.bank_card))
+        .options(selectinload(Order.user), selectinload(Order.bank_card), selectinload(Order.items))
         .where(Order.id == order_id)
     )
     order = res.scalar_one_or_none()
@@ -289,18 +261,10 @@ async def api_approve_order(
             pass
 
     # Notify Customer in Telegram
-    if order.user and order.user.telegram_id:
-        try:
-            msg = (
-                f"🎉 <b>سفارش شما تایید شد!</b>\n"
-                f"━━━━━━━━━━━━━━━━━━━\n"
-                f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
-                f"💰 <b>مبلغ:</b> {order.total_amount_irr:,.0f} تومان\n\n"
-                f"فیش واریزی شما تایید گردید و مرسوله در حال بسته‌بندی است. ✨"
-            )
-            await bot.send_message(chat_id=order.user.telegram_id, text=msg)
-        except Exception:
-            pass
+    try:
+        await send_order_followup_to_customer(bot, db, order.id, OrderStatus.APPROVED.value)
+    except Exception:
+        pass
 
     return JSONResponse({"success": True})
 
@@ -314,7 +278,7 @@ async def api_reject_order(
     reason = payload.get("reason", "فیش نامعتبر")
     res = await db.execute(
         select(Order)
-        .options(selectinload(Order.user), selectinload(Order.bank_card))
+        .options(selectinload(Order.user), selectinload(Order.bank_card), selectinload(Order.items))
         .where(Order.id == order_id)
     )
     order = res.scalar_one_or_none()
@@ -347,18 +311,10 @@ async def api_reject_order(
         pass
 
     # Notify Customer
-    if order.user and order.user.telegram_id:
-        try:
-            msg = (
-                f"❌ <b>عدم تایید فیش پرداختی</b>\n"
-                f"━━━━━━━━━━━━━━━━━━━\n"
-                f"سفارش شماره <code>{order.order_number}</code>\n"
-                f"علت: {reason}\n\n"
-                f"در صورت نیاز لطفاً با پشتیبانی در ارتباط باشید."
-            )
-            await bot.send_message(chat_id=order.user.telegram_id, text=msg)
-        except Exception:
-            pass
+    try:
+        await send_order_followup_to_customer(bot, db, order.id, OrderStatus.REJECTED.value, {"reason": reason})
+    except Exception:
+        pass
 
     return JSONResponse({"success": True})
 
@@ -368,9 +324,18 @@ async def mark_order_shipped(
     admin: AdminUser = Depends(require_permission("orders_edit_shipping")),
     db: AsyncSession = Depends(get_db)
 ):
-    order = await db.get(Order, order_id)
+    res = await db.execute(
+        select(Order)
+        .options(selectinload(Order.user), selectinload(Order.items))
+        .where(Order.id == order_id)
+    )
+    order = res.scalar_one_or_none()
     if order:
+        admin_display = admin.full_name or admin.username
         order.status = OrderStatus.SHIPPED.value
+        order.shipped_by = f"وب‌پنل ({admin_display})"
+        if not order.shipped_at:
+            order.shipped_at = datetime.utcnow()
         await db.commit()
 
         # Sync order status to WooCommerce
@@ -381,15 +346,101 @@ async def mark_order_shipped(
             pass
 
         # Notify customer
-        if order.user and order.user.telegram_id:
-            try:
-                msg = (
-                    f"🚚 <b>سفارش شما تحویل پست گردید!</b>\n"
-                    f"شماره سفارش: <code>{order.order_number}</code>\n"
-                    f"مرسوله به مقصد آدرس شما ارسال شد. کد رهگیری پستی به زودی ارسال خواهد شد."
-                )
-                await bot.send_message(chat_id=order.user.telegram_id, text=msg)
-            except Exception:
-                pass
+        try:
+            await send_order_followup_to_customer(bot, db, order.id, OrderStatus.SHIPPED.value)
+        except Exception:
+            pass
 
     return RedirectResponse("/admin/orders", status_code=status.HTTP_302_FOUND)
+
+@router.post("/api/orders/{order_id}/dispatch-tracking")
+async def api_dispatch_tracking(
+    order_id: int,
+    payload: DispatchTrackingRequest,
+    admin: AdminUser = Depends(require_permission("orders_edit_shipping")),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Update tracking/courier/in-person pickup details, optionally transition status
+    to SHIPPED/PROCESSING, and dispatch rich Telegram follow-up notification to customer.
+    Allowed for: DEVELOPER, STORE_MANAGER, FULFILLMENT.
+    """
+    res = await db.execute(
+        select(Order)
+        .options(selectinload(Order.user), selectinload(Order.items))
+        .where(Order.id == order_id)
+    )
+    order = res.scalar_one_or_none()
+    if not order:
+        raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+
+    admin_display = admin.full_name or admin.username
+
+    # Update delivery info
+    order.delivery_type = (payload.delivery_type or "POST").upper()
+    if payload.tracking_code is not None:
+        order.tracking_code = payload.tracking_code.strip() or None
+    if payload.courier_phone is not None:
+        order.courier_phone = payload.courier_phone.strip() or None
+    if payload.courier_name is not None:
+        order.courier_name = payload.courier_name.strip() or None
+    if payload.pickup_address is not None:
+        order.pickup_address = payload.pickup_address.strip() or None
+    if payload.pickup_hours is not None:
+        order.pickup_hours = payload.pickup_hours.strip() or None
+    if payload.shipping_note is not None:
+        order.shipping_note = payload.shipping_note.strip() or None
+
+    # Handle status transition
+    status_changed = False
+    target_status = (payload.new_status or "NO_CHANGE").upper()
+    if target_status != "NO_CHANGE" and target_status in OrderStatus.__members__:
+        order.status = target_status
+        status_changed = True
+        if target_status == OrderStatus.SHIPPED.value:
+            order.shipped_by = f"وب‌پنل ({admin_display})"
+            if not order.shipped_at:
+                order.shipped_at = datetime.utcnow()
+
+    await db.commit()
+
+    # Sync to WooCommerce if status changed
+    if status_changed:
+        try:
+            from app.services.woocommerce import update_wc_order_status
+            await update_wc_order_status(db, order.id, order.status)
+        except Exception:
+            pass
+
+        # Update Supergroup topic
+        try:
+            await update_receipt_status_in_group(
+                bot=bot,
+                session=db,
+                order=order,
+                new_status=OrderStatus(order.status),
+                admin_name=f"وب‌پنل ({admin_display})"
+            )
+        except Exception:
+            pass
+
+    # Notify customer in Telegram
+    sent_notification = False
+    if payload.notify_customer:
+        sent_notification = await send_order_followup_to_customer(
+            bot=bot,
+            session=db,
+            order_id=order.id,
+            new_status=order.status
+        )
+
+    return JSONResponse({
+        "success": True,
+        "message": f"اطلاعات تحویل برای سفارش {order.order_number} ثبت گردید.",
+        "order_number": order.order_number,
+        "status": order.status,
+        "delivery_type": order.delivery_type,
+        "tracking_code": order.tracking_code,
+        "courier_phone": order.courier_phone,
+        "notification_sent": sent_notification
+    })

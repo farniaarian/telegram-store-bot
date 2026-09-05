@@ -70,9 +70,34 @@ async def show_my_orders(message: Message):
                 f"🚦 <b>وضعیت:</b> {status_badge}"
             ]
 
-            if o.tracking_code and o.status == OrderStatus.SHIPPED.value:
-                card_lines.append(f"📮 <b>کد رهگیری پستی:</b> <code>{o.tracking_code}</code>")
-                card_lines.append(f"🔗 <a href=\"https://tracking.post.ir/?id={o.tracking_code}\">رهگیری آنلاین مرسوله در سامانه پست</a>")
+            deliv_type = getattr(o, "delivery_type", "POST") or "POST"
+            deliv_type = deliv_type.upper()
+
+            if o.status == OrderStatus.SHIPPED.value:
+                if deliv_type == "COURIER":
+                    card_lines.append("🛵 <b>روش ارسال: پیک موتوری</b>")
+                    if o.courier_name:
+                        card_lines.append(f"👤 <b>پیک / سفیر:</b> {o.courier_name}")
+                    if o.courier_phone:
+                        card_lines.append(f"📞 <b>تلفن تماس راننده:</b> <code>{o.courier_phone}</code>")
+                    if o.shipping_note:
+                        card_lines.append(f"⏱ <b>توضیحات:</b> {o.shipping_note}")
+                elif deliv_type == "IN_PERSON":
+                    card_lines.append("🏪 <b>روش تحویل: مراجعه حضوری</b>")
+                    if o.pickup_address:
+                        card_lines.append(f"📍 <b>آدرس:</b> {o.pickup_address}")
+                    if o.pickup_hours:
+                        card_lines.append(f"🕒 <b>ساعات مراجعه:</b> {o.pickup_hours}")
+                    if o.courier_phone:
+                        card_lines.append(f"📞 <b>تلفن هماهنگی:</b> <code>{o.courier_phone}</code>")
+                    if o.shipping_note:
+                        card_lines.append(f"📝 <b>توضیحات:</b> {o.shipping_note}")
+                else:
+                    if o.tracking_code:
+                        card_lines.append(f"📮 <b>کد رهگیری پستی:</b> <code>{o.tracking_code}</code>")
+                        card_lines.append(f"🔗 <a href=\"https://tracking.post.ir/?id={o.tracking_code}\">رهگیری آنلاین مرسوله در سامانه پست</a>")
+                    if o.shipping_note:
+                        card_lines.append(f"📝 <b>توضیحات ارسال:</b> {o.shipping_note}")
 
             if o.reject_reason and o.status == OrderStatus.REJECTED.value:
                 card_lines.append(f"⚠️ <i>علت رد فیش: {o.reject_reason}</i>")

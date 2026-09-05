@@ -21,6 +21,9 @@
       <a href="/admin/orders?status=APPROVED" class="btn btn-secondary btn-sm {% if current_filter == 'APPROVED' %}active{% endif %}">
         ✅ تایید شده {% if counts %}<span class="badge" style="background: rgba(16, 185, 129, 0.25); color: #34d399; margin-right: 0.3rem;">{{ counts.APPROVED }}</span>{% endif %}
       </a>
+      <a href="/admin/orders?status=PROCESSING" class="btn btn-secondary btn-sm {% if current_filter == 'PROCESSING' %}active{% endif %}">
+        📦 در حال پردازش {% if counts %}<span class="badge" style="background: rgba(168, 85, 247, 0.25); color: #c084fc; margin-right: 0.3rem;">{{ counts.PROCESSING }}</span>{% endif %}
+      </a>
       <a href="/admin/orders?status=SHIPPED" class="btn btn-secondary btn-sm {% if current_filter == 'SHIPPED' %}active{% endif %}">
         🚚 ارسال شده {% if counts %}<span class="badge" style="background: rgba(99, 102, 241, 0.25); color: #818cf8; margin-right: 0.3rem;">{{ counts.SHIPPED }}</span>{% endif %}
       </a>
@@ -115,6 +118,8 @@
               <span class="badge badge-warning">🧾 منتظر بررسی فیش</span>
             {% elif o.status == 'APPROVED' %}
               <span class="badge badge-success">✅ تایید شده</span>
+            {% elif o.status == 'PROCESSING' %}
+              <span class="badge" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3);">📦 در حال پردازش</span>
             {% elif o.status == 'SHIPPED' %}
               <span class="badge badge-primary">🚚 ارسال شده</span>
             {% elif o.status == 'REJECTED' %}
@@ -125,8 +130,12 @@
               <span class="badge badge-secondary">{{ o.status }}</span>
             {% endif %}
 
-            {% if o.tracking_code %}
-              <div style="font-size: 0.72rem; color: #34d399; margin-top: 0.25rem;">📮 کد: <code>{{ o.tracking_code }}</code></div>
+            {% if o.delivery_type == 'COURIER' and o.courier_phone %}
+              <div style="font-size: 0.72rem; color: #fbbf24; margin-top: 0.25rem;">🛵 پیک: <code>{{ o.courier_phone }}</code>{% if o.courier_name %} <small style="color: var(--text-dim);">({{ o.courier_name }})</small>{% endif %}</div>
+            {% elif o.delivery_type == 'IN_PERSON' %}
+              <div style="font-size: 0.72rem; color: #38bdf8; margin-top: 0.25rem;">🏪 تحویل حضوری{% if o.pickup_hours %} <small style="color: var(--text-dim);">({{ o.pickup_hours }})</small>{% endif %}</div>
+            {% elif o.tracking_code %}
+              <div style="font-size: 0.72rem; color: #34d399; margin-top: 0.25rem;">📮 کد پست: <code>{{ o.tracking_code }}</code></div>
             {% endif %}
             {% if o.reject_reason %}
               <div style="font-size: 0.7rem; color: #f87171; margin-top: 0.2rem;" title="{{ o.reject_reason }}">علت: {{ o.reject_reason[:24] }}{% if o.reject_reason|length > 24 %}...{% endif %}</div>
@@ -137,19 +146,23 @@
           </td>
           <td>
             <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-              <div style="display: flex; gap: 0.35rem;">
+              <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
                 {% if not current_admin or current_admin.has_permission('orders_edit_shipping') %}
-                <button class="btn btn-secondary btn-sm" style="flex: 1; padding: 0.35rem 0.5rem;" onclick="openEditOrderModal({{ o.id }}, '{{ o.order_number }}', '{{ (o.shipping_full_name or '')|replace('\'', '\\\'') }}', '{{ o.status }}', '{{ (o.tracking_code or '')|replace('\'', '\\\'') }}', '{{ (o.reject_reason or '')|replace('\'', '\\\'') }}')">
+                <button class="btn btn-secondary btn-sm" style="flex: 1; min-width: 65px; padding: 0.35rem 0.4rem;" onclick="openEditOrderModal({{ o.id }}, '{{ o.order_number }}', '{{ (o.shipping_full_name or '')|replace('\'', '\\\'') }}', '{{ o.status }}', '{{ (o.tracking_code or '')|replace('\'', '\\\'') }}', '{{ (o.reject_reason or '')|replace('\'', '\\\'') }}')">
                   <span>✏️</span>
                   <span>ویرایش</span>
+                </button>
+                <button class="btn btn-primary btn-sm" style="flex: 1; min-width: 95px; padding: 0.35rem 0.4rem; background: linear-gradient(135deg, #6366f1, #3b82f6); border: none;" onclick="openDispatchModal({{ o.id }}, '{{ o.order_number }}', '{{ (o.shipping_full_name or (o.user.full_name if o.user else ''))|replace('\'', '\\\'') }}', '{{ (o.shipping_phone or (o.user.phone_number if o.user else ''))|replace('\'', '\\\'') }}', '{{ (o.shipping_address or '')|replace('\'', '\\\'') }}', '{{ o.status }}', '{{ o.delivery_type or 'POST' }}', '{{ (o.tracking_code or '')|replace('\'', '\\\'') }}', '{{ (o.courier_phone or '')|replace('\'', '\\\'') }}', '{{ (o.courier_name or '')|replace('\'', '\\\'') }}', '{{ (o.pickup_address or '')|replace('\'', '\\\'') }}', '{{ (o.pickup_hours or '')|replace('\'', '\\\'') }}', '{{ (o.shipping_note or '')|replace('\'', '\\\'') }}')" title="ثبت مشخصات تحویل / کد رهگیری / پیک و ارسال پیام به مشتری">
+                  <span>🚚</span>
+                  <span>ارسال و رهگیری</span>
                 </button>
                 {% endif %}
                 {% if (not current_admin or current_admin.has_permission('receipts')) and o.status == 'PENDING_APPROVAL' %}
                   <button class="btn btn-success btn-sm" style="padding: 0.35rem 0.5rem;" onclick="approveOrder({{ o.id }})" title="تایید سریع فیش">✅</button>
                   <button class="btn btn-danger btn-sm" style="padding: 0.35rem 0.5rem;" onclick="rejectOrder({{ o.id }})" title="رد فیش">❌</button>
-                {% elif (not current_admin or current_admin.has_permission('orders_edit_shipping')) and o.status == 'APPROVED' %}
+                {% elif (not current_admin or current_admin.has_permission('orders_edit_shipping')) and (o.status == 'APPROVED' or o.status == 'PROCESSING') %}
                   <form method="POST" action="/admin/orders/{{ o.id }}/ship" style="display: inline;">
-                    <button type="submit" class="btn btn-primary btn-sm" style="padding: 0.35rem 0.5rem;" title="ارسال سفارش">🚚</button>
+                    <button type="submit" class="btn btn-primary btn-sm" style="padding: 0.35rem 0.5rem;" title="ارسال سریع سفارش">🚚</button>
                   </form>
                 {% endif %}
               </div>
@@ -193,7 +206,8 @@
         <select id="edit-order-status" class="form-control" onchange="onStatusChangeInModal(this.value)">
           <option value="PENDING_PAYMENT">⏳ در انتظار واریز و ارسال فیش (PENDING_PAYMENT)</option>
           <option value="PENDING_APPROVAL">🧾 فیش ارسال شده - در انتظار بررسی (PENDING_APPROVAL)</option>
-          <option value="APPROVED">✅ تایید شده - در حال پردازش و انبارداری (APPROVED)</option>
+          <option value="APPROVED">✅ تایید شده - در صف پردازش و انبارداری (APPROVED)</option>
+          <option value="PROCESSING">📦 در حال بسته‌بندی و آماده‌سازی انبار (PROCESSING)</option>
           <option value="SHIPPED">🚚 تحویل پست / پیک شده (SHIPPED)</option>
           <option value="REJECTED">❌ فیش یا سفارش رد شده (REJECTED)</option>
           <option value="CANCELLED">🚫 لغو شده (CANCELLED)</option>
@@ -224,6 +238,137 @@
         <button type="submit" id="btn-save-order-edit" class="btn btn-primary">
           <span>💾</span>
           <span>ذخیره تغییرات</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Dispatch & Delivery Tracking Modal -->
+<div id="dispatch-tracking-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 600px;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; color: #fff;">🚚 ثبت مشخصات تحویل و ارسال به مشتری</h3>
+      <button class="modal-close" onclick="closeModal('dispatch-tracking-modal')">&times;</button>
+    </div>
+
+    <form id="dispatch-tracking-form" onsubmit="handleDispatchSubmit(event)">
+      <input type="hidden" id="dispatch-order-id" value="">
+
+      <!-- Order Summary Bar -->
+      <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.35rem;">
+          <span style="color: var(--text-dim);">شماره فاکتور:</span>
+          <strong id="dispatch-order-num" style="color: #818cf8; font-family: monospace;">-</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.35rem;">
+          <span style="color: var(--text-dim);">نام و تماس خریدار:</span>
+          <span style="color: #fff; font-weight: 600;"><span id="dispatch-customer-name">-</span> (<span id="dispatch-customer-phone" dir="ltr" style="color: #38bdf8;">-</span>)</span>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-dim);">
+          <span>📍 مقصد: </span><span id="dispatch-customer-addr" style="color: #e2e8f0;">-</span>
+        </div>
+      </div>
+
+      <!-- Delivery Method Pills -->
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <label class="form-label" style="font-weight: 700; margin-bottom: 0.5rem; display: block;">روش ارسال / تحویل مرسوله</label>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;" id="delivery-type-tabs">
+          <button type="button" class="btn btn-secondary btn-sm dispatch-tab-btn active" onclick="switchDispatchTab('POST')" id="tab-btn-POST" style="padding: 0.6rem 0.4rem; text-align: center; border-radius: 8px;">
+            <div style="font-size: 1.1rem; margin-bottom: 0.2rem;">📮</div>
+            <div style="font-weight: 700; font-size: 0.8rem;">پست / تیپاکس</div>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm dispatch-tab-btn" onclick="switchDispatchTab('COURIER')" id="tab-btn-COURIER" style="padding: 0.6rem 0.4rem; text-align: center; border-radius: 8px;">
+            <div style="font-size: 1.1rem; margin-bottom: 0.2rem;">🛵</div>
+            <div style="font-weight: 700; font-size: 0.8rem;">پیک موتوری</div>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm dispatch-tab-btn" onclick="switchDispatchTab('IN_PERSON')" id="tab-btn-IN_PERSON" style="padding: 0.6rem 0.4rem; text-align: center; border-radius: 8px;">
+            <div style="font-size: 1.1rem; margin-bottom: 0.2rem;">🏪</div>
+            <div style="font-weight: 700; font-size: 0.8rem;">تحویل حضوری</div>
+          </button>
+        </div>
+        <input type="hidden" id="dispatch-delivery-type" value="POST">
+      </div>
+
+      <!-- Tab 1: POST Fields -->
+      <div id="dispatch-fields-POST" class="dispatch-fields-group">
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" for="dispatch-tracking-code">کد رهگیری پستی (۲۴ رقمی یا کد تیپاکس)</label>
+          <div style="display: flex; gap: 0.5rem;">
+            <input type="text" id="dispatch-tracking-code" class="form-control" placeholder="مثال: 198765432100012345678911" dir="ltr" style="text-align: left; font-family: monospace; font-size: 0.9rem;" oninput="updateDispatchPreview()">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="testPostTrackingLink()" style="white-space: nowrap;">تست لینک پست 🔗</button>
+          </div>
+          <small class="form-help">دکمه شیشه‌ای رهگیری آنلاین به همراه لینک مستقیم سامانه پست برای خریدار ارسال می‌شود.</small>
+        </div>
+      </div>
+
+      <!-- Tab 2: COURIER Fields -->
+      <div id="dispatch-fields-COURIER" class="dispatch-fields-group" style="display: none;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
+          <div class="form-group">
+            <label class="form-label" for="dispatch-courier-phone">شماره تماس راننده / پیک</label>
+            <input type="tel" id="dispatch-courier-phone" class="form-control" placeholder="0912..." dir="ltr" style="text-align: left; font-family: monospace;" oninput="updateDispatchPreview()">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="dispatch-courier-name">نام راننده یا شرکت پیک</label>
+            <input type="text" id="dispatch-courier-name" class="form-control" placeholder="مثال: آقای رضایی (الوپیک / اسنپ‌باکس)" oninput="updateDispatchPreview()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: IN_PERSON Fields -->
+      <div id="dispatch-fields-IN_PERSON" class="dispatch-fields-group" style="display: none;">
+        <div class="form-group" style="margin-bottom: 0.75rem;">
+          <label class="form-label" for="dispatch-pickup-address">آدرس و لوکیشن محل تحویل حضوری</label>
+          <textarea id="dispatch-pickup-address" class="form-control" rows="2" placeholder="آدرس دقیق فروشگاه / انبار جهت مراجعه مشتری..." oninput="updateDispatchPreview()"></textarea>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
+          <div class="form-group">
+            <label class="form-label" for="dispatch-pickup-hours">ساعات و روزهای تحویل</label>
+            <input type="text" id="dispatch-pickup-hours" class="form-control" placeholder="مثال: شنبه تا چهارشنبه ۱۰ الی ۱۹" oninput="updateDispatchPreview()">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="dispatch-pickup-phone">تلفن هماهنگی تحویل</label>
+            <input type="tel" id="dispatch-pickup-phone" class="form-control" placeholder="021..." dir="ltr" style="text-align: left; font-family: monospace;" oninput="updateDispatchPreview()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Common Shipping Note -->
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label" for="dispatch-shipping-note">توضیحات تکمیلی یا زمان تقریبی تحویل (اختیاری)</label>
+        <input type="text" id="dispatch-shipping-note" class="form-control" placeholder="مثال: تحویل تا ۲ ساعت آینده، لطفاً تلفن خود را پاسخگو باشید." oninput="updateDispatchPreview()">
+      </div>
+
+      <!-- Status change select -->
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label" for="dispatch-status-action">تغییر وضعیت سفارش پس از ثبت</label>
+        <select id="dispatch-status-action" class="form-control">
+          <option value="SHIPPED" selected>🚚 تغییر به: ارسال شده / تحویل داده شده (SHIPPED)</option>
+          <option value="PROCESSING">📦 تغییر به: در حال پردازش و بسته‌بندی (PROCESSING)</option>
+          <option value="NO_CHANGE">عدم تغییر وضعیت فعلی</option>
+        </select>
+      </div>
+
+      <!-- Telegram Notification Checkbox -->
+      <div style="margin-bottom: 1rem; background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 0.75rem 1rem;">
+        <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 0.85rem; color: #e0f2fe; margin: 0;">
+          <input type="checkbox" id="dispatch-notify" checked style="width: 1.1rem; height: 1.1rem; accent-color: var(--accent-cyan);" onchange="updateDispatchPreview()">
+          <span>ارسال نوتیفیکیشن تلگرام با جزئیات رهگیری به خریدار 📩</span>
+        </label>
+      </div>
+
+      <!-- Live Telegram Message Preview Bubble -->
+      <div style="margin-bottom: 1.25rem;">
+        <div style="font-size: 0.75rem; color: var(--text-dim); margin-bottom: 0.35rem;">پیش‌نمایش پیام تلگرام مشتری:</div>
+        <div id="dispatch-preview-bubble" style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 0.75rem; font-size: 0.82rem; line-height: 1.6; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; white-space: pre-line;"></div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('dispatch-tracking-modal')">انصراف</button>
+        <button type="submit" id="btn-save-dispatch" class="btn btn-primary" style="background: linear-gradient(135deg, #6366f1, #3b82f6); border: none;">
+          <span>🚀</span>
+          <span>ثبت و ارسال به مشتری</span>
         </button>
       </div>
     </form>
@@ -293,6 +438,175 @@ async function handleEditOrderSubmit(e) {
     showToast('خطا در اتصال به سرور', 'danger');
     btn.disabled = false;
     btn.innerHTML = '<span>💾</span><span>ذخیره تغییرات</span>';
+  }
+}
+
+// Dispatch & Tracking Modal Functions
+function openDispatchModal(orderId, orderNum, customerName, customerPhone, customerAddr, currentStatus, deliveryType, trackingCode, courierPhone, courierName, pickupAddr, pickupHours, shippingNote) {
+  document.getElementById('dispatch-order-id').value = orderId;
+  document.getElementById('dispatch-order-num').textContent = orderNum;
+  document.getElementById('dispatch-customer-name').textContent = customerName || 'نامشخص';
+  document.getElementById('dispatch-customer-phone').textContent = customerPhone || '-';
+  document.getElementById('dispatch-customer-addr').textContent = customerAddr || 'نامشخص';
+
+  document.getElementById('dispatch-tracking-code').value = trackingCode || '';
+  document.getElementById('dispatch-courier-phone').value = courierPhone || '';
+  document.getElementById('dispatch-courier-name').value = courierName || '';
+  document.getElementById('dispatch-pickup-address').value = pickupAddr || '';
+  document.getElementById('dispatch-pickup-hours').value = pickupHours || '';
+  document.getElementById('dispatch-pickup-phone').value = (deliveryType === 'IN_PERSON' ? courierPhone : '') || '';
+  document.getElementById('dispatch-shipping-note').value = shippingNote || '';
+  document.getElementById('dispatch-notify').checked = true;
+
+  // Set default target status
+  const statusSel = document.getElementById('dispatch-status-action');
+  if (currentStatus === 'SHIPPED') {
+    statusSel.value = 'NO_CHANGE';
+  } else {
+    statusSel.value = 'SHIPPED';
+  }
+
+  const dType = deliveryType || 'POST';
+  switchDispatchTab(dType);
+  updateDispatchPreview();
+  document.getElementById('dispatch-tracking-modal').classList.add('active');
+}
+
+function switchDispatchTab(type) {
+  document.getElementById('dispatch-delivery-type').value = type;
+
+  // Update tabs style
+  const types = ['POST', 'COURIER', 'IN_PERSON'];
+  types.forEach(t => {
+    const btn = document.getElementById(`tab-btn-${t}`);
+    const grp = document.getElementById(`dispatch-fields-${t}`);
+    if (t === type) {
+      if (btn) {
+        btn.classList.add('active');
+        btn.style.borderColor = 'var(--accent-cyan)';
+        btn.style.background = 'rgba(56, 189, 248, 0.15)';
+      }
+      if (grp) grp.style.display = 'block';
+    } else {
+      if (btn) {
+        btn.classList.remove('active');
+        btn.style.borderColor = 'transparent';
+        btn.style.background = 'rgba(255, 255, 255, 0.05)';
+      }
+      if (grp) grp.style.display = 'none';
+    }
+  });
+
+  updateDispatchPreview();
+}
+
+function updateDispatchPreview() {
+  const type = document.getElementById('dispatch-delivery-type').value;
+  const orderNum = document.getElementById('dispatch-order-num').textContent;
+  const note = document.getElementById('dispatch-shipping-note').value.trim();
+  const willNotify = document.getElementById('dispatch-notify').checked;
+  const previewBox = document.getElementById('dispatch-preview-bubble');
+
+  if (!willNotify) {
+    previewBox.innerHTML = '<span style="color: var(--text-dim);"><i>ارسال نوتیفیکیشن تلگرام غیرفعال است (پیامی برای کاربر ارسال نخواهد شد).</i></span>';
+    return;
+  }
+
+  let text = '';
+  if (type === 'COURIER') {
+    const phone = document.getElementById('dispatch-courier-phone').value.trim();
+    const name = document.getElementById('dispatch-courier-name').value.trim();
+    text = `🛵 <b>سفارش شما تحویل پیک موتوری شد!</b>\n` +
+           `━━━━━━━━━━━━━━━━━━━━\n` +
+           `🔖 <b>شماره سفارش:</b> <code>${orderNum}</code>\n\n` +
+           (name ? `👤 <b>سفیر / پیک:</b> ${name}\n` : '') +
+           (phone ? `📞 <b>شماره تماس راننده:</b> <code>${phone}</code>\n` : '') +
+           (note ? `⏱ <b>توضیحات:</b> ${note}\n` : '') +
+           `\nلطفاً در زمان تحویل در دسترس باشید. با تشکر! 🌹`;
+  } else if (type === 'IN_PERSON') {
+    const addr = document.getElementById('dispatch-pickup-address').value.trim();
+    const hours = document.getElementById('dispatch-pickup-hours').value.trim();
+    const phone = document.getElementById('dispatch-pickup-phone').value.trim();
+    text = `🏪 <b>سفارش شما آماده تحویل حضوری است!</b>\n` +
+           `━━━━━━━━━━━━━━━━━━━━\n` +
+           `🔖 <b>شماره سفارش:</b> <code>${orderNum}</code>\n\n` +
+           (addr ? `📍 <b>آدرس تحویل:</b> ${addr}\n` : '') +
+           (hours ? `🕒 <b>ساعات مراجعه:</b> ${hours}\n` : '') +
+           (phone ? `📞 <b>تلفن هماهنگی:</b> <code>${phone}</code>\n` : '') +
+           (note ? `📝 <b>یادداشت:</b> ${note}\n` : '') +
+           `\n🔑 <b>شماره فاکتور جهت تحویل:</b> <code>${orderNum}</code>`;
+  } else {
+    const code = document.getElementById('dispatch-tracking-code').value.trim();
+    text = `🚚 <b>سفارش شما تحویل اداره پست / تیپاکس شد!</b>\n` +
+           `━━━━━━━━━━━━━━━━━━━━\n` +
+           `🔖 <b>شماره سفارش:</b> <code>${orderNum}</code>\n\n` +
+           (code ? `📮 <b>کد رهگیری پستی (۲۴ رقمی):</b>\n<code>${code}</code>\n🔗 سامانه رهگیری آنلاین شرکت ملی پست\n` : '') +
+           (note ? `📝 <b>توضیحات ارسال:</b> ${note}\n` : '') +
+           `\nبا تشکر از اعتماد و خرید شما! 🌹`;
+  }
+
+  previewBox.innerHTML = text.replace(/\n/g, '<br>');
+}
+
+function testPostTrackingLink() {
+  const code = document.getElementById('dispatch-tracking-code').value.trim();
+  if (!code) {
+    showToast('لطفاً ابتدا کد رهگیری را وارد کنید.', 'warning');
+    return;
+  }
+  window.open(`https://tracking.post.ir/?id=${encodeURIComponent(code)}`, '_blank');
+}
+
+async function handleDispatchSubmit(e) {
+  e.preventDefault();
+  const orderId = document.getElementById('dispatch-order-id').value;
+  const type = document.getElementById('dispatch-delivery-type').value;
+  const newStatus = document.getElementById('dispatch-status-action').value;
+  const notify = document.getElementById('dispatch-notify').checked;
+  const note = document.getElementById('dispatch-shipping-note').value.trim();
+
+  let payload = {
+    delivery_type: type,
+    new_status: newStatus,
+    notify_customer: notify,
+    shipping_note: note
+  };
+
+  if (type === 'POST') {
+    payload.tracking_code = document.getElementById('dispatch-tracking-code').value.trim();
+  } else if (type === 'COURIER') {
+    payload.courier_phone = document.getElementById('dispatch-courier-phone').value.trim();
+    payload.courier_name = document.getElementById('dispatch-courier-name').value.trim();
+  } else if (type === 'IN_PERSON') {
+    payload.pickup_address = document.getElementById('dispatch-pickup-address').value.trim();
+    payload.pickup_hours = document.getElementById('dispatch-pickup-hours').value.trim();
+    payload.courier_phone = document.getElementById('dispatch-pickup-phone').value.trim();
+  }
+
+  const btn = document.getElementById('btn-save-dispatch');
+  btn.disabled = true;
+  btn.innerHTML = '<span>⏳ در حال ثبت و ارسال...</span>';
+
+  try {
+    const res = await fetch(`/admin/api/orders/${orderId}/dispatch-tracking`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast(data.message || 'مشخصات تحویل با موفقیت ثبت و ارسال شد.', 'success');
+      closeModal('dispatch-tracking-modal');
+      setTimeout(() => location.reload(), 700);
+    } else {
+      showToast(data.detail || 'خطا در ثبت اطلاعات ارسال', 'danger');
+      btn.disabled = false;
+      btn.innerHTML = '<span>🚀</span><span>ثبت و ارسال به مشتری</span>';
+    }
+  } catch (err) {
+    showToast('خطا در اتصال به سرور', 'danger');
+    btn.disabled = false;
+    btn.innerHTML = '<span>🚀</span><span>ثبت و ارسال به مشتری</span>';
   }
 }
 </script>

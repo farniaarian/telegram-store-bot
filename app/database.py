@@ -156,6 +156,14 @@ async def init_db():
                 ("usage_count", "INTEGER DEFAULT 0"),
                 ("last_used_at", "DATETIME"),
                 ("assigned_telegram_user", "VARCHAR(128)"),
+            ],
+            "orders": [
+                ("delivery_type", "VARCHAR(32) DEFAULT 'POST'"),
+                ("courier_phone", "VARCHAR(64)"),
+                ("courier_name", "VARCHAR(128)"),
+                ("pickup_address", "TEXT"),
+                ("pickup_hours", "VARCHAR(128)"),
+                ("shipping_note", "TEXT"),
             ]
         }
 

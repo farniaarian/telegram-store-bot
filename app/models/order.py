@@ -8,9 +8,10 @@ from app.models.coupon import Coupon
 class OrderStatus(str, enum.Enum):
     PENDING_PAYMENT = "PENDING_PAYMENT"     # در انتظار پرداخت و ارسال فیش
     PENDING_APPROVAL = "PENDING_APPROVAL"   # فیش ارسال شده، در انتظار تایید ادمین
-    APPROVED = "APPROVED"                   # تایید شده، در حال پردازش/بسته‌بندی
+    APPROVED = "APPROVED"                   # تایید شده (پرداخت تایید شد)
+    PROCESSING = "PROCESSING"               # در حال آماده‌سازی و پردازش بسته
+    SHIPPED = "SHIPPED"                     # مرسوله تحویل پست/پیک/آماده تحویل شد
     REJECTED = "REJECTED"                   # فیش یا سفارش رد شد
-    SHIPPED = "SHIPPED"                     # مرسوله تحویل پست/پیک شد
     CANCELLED = "CANCELLED"                 # لغو شده توسط کاربر یا سیستم
 
     @property
@@ -18,9 +19,10 @@ class OrderStatus(str, enum.Enum):
         titles = {
             "PENDING_PAYMENT": "⏳ در انتظار واریز",
             "PENDING_APPROVAL": "🧾 فیش ارسال شده (در انتظار بررسی)",
-            "APPROVED": "✅ تایید شده (در حال پردازش)",
-            "REJECTED": "❌ فیش نامعتبر (رد شده)",
+            "APPROVED": "✅ تایید شده (پرداخت تایید شد)",
+            "PROCESSING": "📦 در حال آماده‌سازی و بسته‌بندی",
             "SHIPPED": "🚚 تحویل پست / ارسال شده",
+            "REJECTED": "❌ فیش نامعتبر (رد شده)",
             "CANCELLED": "🚫 لغو شده",
         }
         return titles.get(self.value, self.value)
@@ -75,11 +77,19 @@ class Order(Base):
     approved_by = Column(String(128), nullable=True)
     approved_at = Column(DateTime, nullable=True)
     
-    # Fulfillment / Shipping by group member
+    # Fulfillment / Shipping by group member or admin
     active_orders_message_id = Column(BigInteger, nullable=True) # Message ID in Active Orders topic
-    shipped_by = Column(String(128), nullable=True)              # Name of group member who shipped
+    shipped_by = Column(String(128), nullable=True)              # Name of group member or admin who shipped
     shipped_at = Column(DateTime, nullable=True)
     tracking_code = Column(String(128), nullable=True)           # Postal or delivery tracking code
+
+    # Delivery / Courier / In-person pickup details
+    delivery_type = Column(String(32), default="POST", nullable=True) # "POST", "COURIER", "IN_PERSON", "CUSTOM"
+    courier_phone = Column(String(64), nullable=True)                 # شماره تماس راننده / پیک
+    courier_name = Column(String(128), nullable=True)                 # نام پیک یا شرکت حمل‌ونقل شهری
+    pickup_address = Column(Text, nullable=True)                      # آدرس محل تحویل حضوری
+    pickup_hours = Column(String(128), nullable=True)                 # ساعات مراجعه تحویل حضوری
+    shipping_note = Column(Text, nullable=True)                       # توضیحات تکمیلی ارسال
 
     # WooCommerce Integration
     wc_order_id = Column(Integer, nullable=True, index=True)
