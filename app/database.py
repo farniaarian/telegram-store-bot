@@ -155,6 +155,7 @@ async def init_db():
                 ("instructions", "TEXT"),
                 ("usage_count", "INTEGER DEFAULT 0"),
                 ("last_used_at", "DATETIME"),
+                ("assigned_telegram_user", "VARCHAR(128)"),
             ]
         }
 

@@ -256,10 +256,11 @@ async def cb_admin_cards_info(query: CallbackQuery):
     lines = ["💳 <b>وضعیت کارت‌های بانکی Round-Robin:</b>\n━━━━━━━━━━━━━━━━━━━"]
     for c in cards:
         status_icon = "🟢 فعال" if c.is_active else "🔴 غیرفعال"
+        tg_info = f" | مسئول: {c.assigned_telegram_user}" if c.assigned_telegram_user else ""
         lines.append(
             f"🏦 <b>{c.bank_name} - {c.cardholder_name}</b>\n"
             f"   شماره: <code>{c.card_number}</code>\n"
-            f"   وضعیت: {status_icon} | دفعات ارجاع: {c.usage_count} بار\n"
+            f"   وضعیت: {status_icon}{tg_info} | ارجاع: {c.usage_count} بار\n"
         )
 
     kb = InlineKeyboardMarkup(inline_keyboard=[
