@@ -24,6 +24,9 @@ class User(Base):
 
     # Wallet balance in Tomans
     wallet_balance_irr = Column(BigInteger, default=0, nullable=False)
+    
+    # Loyalty points
+    loyalty_points = Column(Integer, default=0, nullable=False)
 
     # Customer classification: RETAIL vs WHOLESALE
     customer_type = Column(String(32), default=CustomerType.RETAIL, nullable=False)
@@ -38,6 +41,7 @@ class User(Base):
     orders = relationship("Order", back_populates="user", cascade="all, delete-orphan")
     wallet_transactions = relationship("WalletTransaction", back_populates="user", cascade="all, delete-orphan")
     referrer = relationship("User", remote_side=[id], backref="referrals")
+    reviews = relationship("Review", back_populates="user", cascade="all, delete-orphan")
 
     @property
     def is_wholesale(self) -> bool:

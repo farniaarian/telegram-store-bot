@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}پشتیبانی و تیکت‌ها | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}🎫{% endblock %}
+{% block header_title %}مدیریت تیکت‌های پشتیبانی{% endblock %}
+
+{% block header_actions %}
+  <a href="/admin/tickets" class="btn btn-secondary {% if not status_filter %}active{% endif %}">همه</a>
+  <a href="/admin/tickets?status_filter=OPEN" class="btn btn-secondary {% if status_filter == 'OPEN' %}active{% endif %}">باز</a>
+  <a href="/admin/tickets?status_filter=CLOSED" class="btn btn-secondary {% if status_filter == 'CLOSED' %}active{% endif %}">بسته شده</a>
+{% endblock %}
+
+{% block content %}
+<div class="glass-card">
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>کد تیکت</th>
+          <th>مشتری</th>
+          <th>موضوع</th>
+          <th>وضعیت</th>
+          <th>اولویت</th>
+          <th>آخرین بروزرسانی</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tickets %}
+        <tr>
+          <td><code style="color: #818cf8; font-weight: 700;">#{{ t.id }}</code></td>
+          <td>
+            <strong>{{ t.user.full_name or t.user.username or "کاربر نا‌شناس" }}</strong>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">{{ t.user.telegram_id }}</div>
+          </td>
+          <td>{{ t.subject }}</td>
+          <td>
+            {% if t.status == 'OPEN' %}
+              <span class="badge badge-warning">باز</span>
+            {% else %}
+              <span class="badge badge-secondary">بسته شده</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if t.priority == 'HIGH' %}
+              <span class="badge badge-danger">بالا</span>
+            {% elif t.priority == 'MEDIUM' %}
+              <span class="badge badge-primary">متوسط</span>
+            {% else %}
+              <span class="badge badge-secondary">پایین</span>
+            {% endif %}
+          </td>
+          <td style="font-size: 0.85rem; color: var(--text-muted);">{{ t.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+            <a href="/admin/tickets/{{ t.id }}" class="btn btn-primary btn-sm">مشاهده / پاسخ</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-dim);">هیچ تیکتی یافت نشد.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

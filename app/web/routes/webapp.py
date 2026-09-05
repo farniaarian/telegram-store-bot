@@ -96,185 +96,214 @@ async def webapp_bootstrap(
         except (ValueError, TypeError):
             clean_tg_id = None
 
-    categories = []
-    try:
-        cat_res = await db.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.name))
-        categories = [
-            {"id": c.id, "name": c.name or "دسته‌بندی", "description": c.description or ""}
-            for c in cat_res.scalars().all()
+    cached_global = await cache_get("webapp_bootstrap_global")
+    if cached_global:
+        global_data = cached_global
+        categories = global_data["categories"]
+        products = global_data["products"]
+        brands_set = set(global_data["brands"])
+        tags_set = set(global_data["tags"])
+        shipping_methods = global_data["shipping_methods"]
+        usd_rate = global_data["usd_rate"]
+        margin_percent = global_data["margin_percent"]
+        fixed_fee = global_data["fixed_fee"]
+        eur_rate = global_data["eur_rate"]
+        active_gateways = global_data["active_gateways"]
+    else:
+        categories = []
+        try:
+            cat_res = await db.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.name))
+            categories = [
+                {"id": c.id, "name": c.name or "دسته‌بندی", "description": c.description or ""}
+                for c in cat_res.scalars().all()
+            ]
+        except Exception as e:
+            logger.exception(f"Error querying categories in webapp_bootstrap: {e}")
+
+        products = []
+        brands_set = set()
+        tags_set = set()
+
+        # Common pet brand signatures for auto-tagging
+        brand_signatures = [
+            ("رویال کنین", "رویال کنین"), ("royal canin", "رویال کنین"),
+            ("رفلکس", "رفلکس"), ("reflex", "رفلکس"),
+            ("جیم کت", "جیم کت"), ("gimcat", "جیم کت"),
+            ("شایر", "شایر"), ("shayer", "شایر"),
+            ("مانلی", "مانلی"), ("maneli", "مانلی"),
+            ("جوزرا", "جوزرا"), ("josera", "جوزرا"),
+            ("هپی کت", "هپی کت"), ("happy cat", "هپی کت"),
+            ("ونپی", "ونپی"), ("wanpy", "ونپی"),
+            ("فریسکیز", "فریسکیز"), ("friskies", "فریسکیز"),
         ]
-    except Exception as e:
-        logger.exception(f"Error querying categories in webapp_bootstrap: {e}")
 
-    products = []
-    brands_set = set()
-    tags_set = set()
-
-    # Common pet brand signatures for auto-tagging
-    brand_signatures = [
-        ("رویال کنین", "رویال کنین"), ("royal canin", "رویال کنین"),
-        ("رفلکس", "رفلکس"), ("reflex", "رفلکس"),
-        ("جیم کت", "جیم کت"), ("gimcat", "جیم کت"),
-        ("شایر", "شایر"), ("shayer", "شایر"),
-        ("مانلی", "مانلی"), ("maneli", "مانلی"),
-        ("جوزرا", "جوزرا"), ("josera", "جوزرا"),
-        ("هپی کت", "هپی کت"), ("happy cat", "هپی کت"),
-        ("ونپی", "ونپی"), ("wanpy", "ونپی"),
-        ("فریسکیز", "فریسکیز"), ("friskies", "فریسکیز"),
-    ]
-
-    tag_signatures = [
-        ("غذای خشک", "غذای_خشک"),
-        ("کنسرو", "کنسرو"),
-        ("پوچ", "پوچ"),
-        ("سوپ", "سوپ"),
-        ("تشویقی", "تشویقی"),
-        ("خاک", "خاک_گربه"),
-        ("مالت", "مالت"),
-        ("مکمل", "مکمل"),
-        ("گربه", "گربه"),
-        ("سگ", "سگ"),
-    ]
-
-    try:
-        prod_res = await db.execute(
-            select(Product)
-            .options(selectinload(Product.variations))
-            .where(Product.is_active.is_(True))
-            .order_by(Product.id.desc())
-        )
-        raw_products = prod_res.scalars().all()
-
-        for p in raw_products:
-            try:
-                # Brand extraction
-                p_brand = (p.brand or "").strip()
-                if not p_brand:
-                    t_low = (p.title or "").lower()
-                    for sig, b_name in brand_signatures:
-                        if sig.lower() in t_low:
-                            p_brand = b_name
-                            break
-                if p_brand:
-                    brands_set.add(p_brand)
-
-                # Tag extraction
-                p_tags = (p.tags or "").strip()
-                if not p_tags:
-                    t_low = (p.title or "").lower()
-                    inferred_tags = []
-                    for sig, t_name in tag_signatures:
-                        if sig.lower() in t_low and t_name not in inferred_tags:
-                            inferred_tags.append(t_name)
-                    if inferred_tags:
-                        p_tags = ", ".join(inferred_tags)
-
-                if p_tags:
-                    for t in p_tags.split(","):
-                        clean_t = t.strip().lstrip("#")
-                        if clean_t:
-                            tags_set.add(clean_t)
-
-                img_url = p.image_url
-                if img_url and not img_url.startswith("http"):
-                    filename = Path(img_url).name
-                    img_url = f"/uploads/products/{filename}"
-
-                variations_data = []
-                if p.is_variable and getattr(p, "variations", None):
-                    for v in p.variations:
-                        if not getattr(v, "is_active", True):
-                            continue
-                        variations_data.append({
-                            "id": v.id,
-                            "title": v.title or "متغیر",
-                            "base_price_usd": v.base_price_usd,
-                            "current_price_irr": v.current_price_irr or 0,
-                            "wholesale_price_usd": v.wholesale_price_usd,
-                            "wholesale_price_irr": v.wholesale_price_irr or 0,
-                            "min_wholesale_quantity": v.min_wholesale_quantity or 1,
-                            "stock_quantity": v.stock_quantity or 0,
-                            "is_active": True
-                        })
-
-                min_p = p.min_price_irr if p.min_price_irr is not None else (p.current_price_irr or 0)
-                max_p = p.max_price_irr if p.max_price_irr is not None else (p.current_price_irr or 0)
-                tot_s = p.total_stock if p.total_stock is not None else (p.stock_quantity or 0)
-
-                products.append({
-                    "id": p.id,
-                    "title": p.title or "محصول",
-                    "brand": p_brand,
-                    "tags": p_tags,
-                    "category_id": p.category_id,
-                    "product_type": getattr(p, "product_type", "simple") or "simple",
-                    "is_variable": bool(getattr(p, "is_variable", False)),
-                    "min_price_irr": min_p,
-                    "max_price_irr": max_p,
-                    "total_stock": tot_s,
-                    "variations": variations_data,
-                    "base_price_usd": p.base_price_usd,
-                    "current_price_irr": p.current_price_irr or 0,
-                    "wholesale_price_usd": p.wholesale_price_usd,
-                    "wholesale_price_irr": p.wholesale_price_irr or 0,
-                    "min_wholesale_quantity": p.min_wholesale_quantity or 1,
-                    "stock_quantity": p.stock_quantity or 0,
-                    "description": p.description or "",
-                    "image_url": img_url,
-                })
-            except Exception as pe:
-                logger.error(f"Error parsing product {getattr(p, 'id', '?')}: {pe}")
-
-    except Exception as e:
-        logger.exception(f"Error querying products in webapp_bootstrap: {e}")
-
-    # Fallback popular pet brands if none found yet
-    if not brands_set:
-        brands_set.update(["رویال کنین", "رفلکس", "جیم کت", "شایر", "مانلی", "جوزرا"])
-    if not tags_set:
-        tags_set.update(["غذای_خشک", "کنسرو", "تشویقی", "پوچ", "خاک_گربه", "گربه", "سگ"])
-
-    # Shipping Methods
-    shipping_methods = []
-    try:
-        ship_res = await db.execute(
-            select(ShippingMethod)
-            .where(ShippingMethod.is_active.is_(True))
-            .order_by(ShippingMethod.sort_order, ShippingMethod.id)
-        )
-        shipping_methods = [
-            {
-                "id": s.id,
-                "title": s.title or "ارسال",
-                "cost_irr": s.cost_irr or 0,
-                "formatted_cost": s.formatted_cost if hasattr(s, "formatted_cost") else f"{s.cost_irr or 0:,} تومان",
-                "description": s.description or ""
-            }
-            for s in ship_res.scalars().all()
+        tag_signatures = [
+            ("غذای خشک", "غذای_خشک"),
+            ("کنسرو", "کنسرو"),
+            ("پوچ", "پوچ"),
+            ("سوپ", "سوپ"),
+            ("تشویقی", "تشویقی"),
+            ("خاک", "خاک_گربه"),
+            ("مالت", "مالت"),
+            ("مکمل", "مکمل"),
+            ("گربه", "گربه"),
+            ("سگ", "سگ"),
         ]
-    except Exception as e:
-        logger.error(f"Error querying shipping methods in webapp_bootstrap: {e}")
 
-    # Currency rates
-    try:
-        usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
-        eur_rate = await get_eur_rate(db)
-    except Exception as e:
-        logger.error(f"Error reading pricing config: {e}")
-        usd_rate = float(settings.DEFAULT_USD_RATE)
-        margin_percent = float(settings.DEFAULT_MARGIN_PERCENT)
-        fixed_fee = float(settings.DEFAULT_FIXED_FEE)
-        eur_rate = round(usd_rate * 1.08)
+        try:
+            prod_res = await db.execute(
+                select(Product)
+                .options(selectinload(Product.variations))
+                .where(Product.is_active.is_(True))
+                .order_by(Product.id.desc())
+            )
+            raw_products = prod_res.scalars().all()
 
-    # Active payment gateways in system
-    active_gateways = ["IRANIAN_CARD"]
-    try:
-        gw_res = await db.execute(select(BankCard.gateway_type).where(BankCard.is_active.is_(True)).distinct())
-        gws = list(gw_res.scalars().all())
-        if gws:
-            active_gateways = gws
-    except Exception as e:
-        logger.warning(f"Error querying bank card gateways: {e}")
+            for p in raw_products:
+                try:
+                    # Brand extraction
+                    p_brand = (p.brand or "").strip()
+                    if not p_brand:
+                        t_low = (p.title or "").lower()
+                        for sig, b_name in brand_signatures:
+                            if sig.lower() in t_low:
+                                p_brand = b_name
+                                break
+                    if p_brand:
+                        brands_set.add(p_brand)
+
+                    # Tag extraction
+                    p_tags = (p.tags or "").strip()
+                    if not p_tags:
+                        t_low = (p.title or "").lower()
+                        inferred_tags = []
+                        for sig, t_name in tag_signatures:
+                            if sig.lower() in t_low and t_name not in inferred_tags:
+                                inferred_tags.append(t_name)
+                        if inferred_tags:
+                            p_tags = ", ".join(inferred_tags)
+
+                    if p_tags:
+                        for t in p_tags.split(","):
+                            clean_t = t.strip().lstrip("#")
+                            if clean_t:
+                                tags_set.add(clean_t)
+
+                    img_url = p.image_url
+                    if img_url and not img_url.startswith("http"):
+                        filename = Path(img_url).name
+                        img_url = f"/uploads/products/{filename}"
+
+                    variations_data = []
+                    if p.is_variable and getattr(p, "variations", None):
+                        for v in p.variations:
+                            if not getattr(v, "is_active", True):
+                                continue
+                            variations_data.append({
+                                "id": v.id,
+                                "title": v.title or "متغیر",
+                                "base_price_usd": v.base_price_usd,
+                                "current_price_irr": v.current_price_irr or 0,
+                                "wholesale_price_usd": v.wholesale_price_usd,
+                                "wholesale_price_irr": v.wholesale_price_irr or 0,
+                                "min_wholesale_quantity": v.min_wholesale_quantity or 1,
+                                "stock_quantity": v.stock_quantity or 0,
+                                "is_active": True
+                            })
+
+                    min_p = p.min_price_irr if p.min_price_irr is not None else (p.current_price_irr or 0)
+                    max_p = p.max_price_irr if p.max_price_irr is not None else (p.current_price_irr or 0)
+                    tot_s = p.total_stock if p.total_stock is not None else (p.stock_quantity or 0)
+
+                    products.append({
+                        "id": p.id,
+                        "title": p.title or "محصول",
+                        "brand": p_brand,
+                        "tags": p_tags,
+                        "category_id": p.category_id,
+                        "product_type": getattr(p, "product_type", "simple") or "simple",
+                        "is_variable": bool(getattr(p, "is_variable", False)),
+                        "min_price_irr": min_p,
+                        "max_price_irr": max_p,
+                        "total_stock": tot_s,
+                        "variations": variations_data,
+                        "base_price_usd": p.base_price_usd,
+                        "current_price_irr": p.current_price_irr or 0,
+                        "wholesale_price_usd": p.wholesale_price_usd,
+                        "wholesale_price_irr": p.wholesale_price_irr or 0,
+                        "min_wholesale_quantity": p.min_wholesale_quantity or 1,
+                        "stock_quantity": p.stock_quantity or 0,
+                        "description": p.description or "",
+                        "image_url": img_url,
+                    })
+                except Exception as pe:
+                    logger.error(f"Error parsing product {getattr(p, 'id', '?')}: {pe}")
+
+        except Exception as e:
+            logger.exception(f"Error querying products in webapp_bootstrap: {e}")
+
+        # Fallback popular pet brands if none found yet
+        if not brands_set:
+            brands_set.update(["رویال کنین", "رفلکس", "جیم کت", "شایر", "مانلی", "جوزرا"])
+        if not tags_set:
+            tags_set.update(["غذای_خشک", "کنسرو", "تشویقی", "پوچ", "خاک_گربه", "گربه", "سگ"])
+
+        # Shipping Methods
+        shipping_methods = []
+        try:
+            ship_res = await db.execute(
+                select(ShippingMethod)
+                .where(ShippingMethod.is_active.is_(True))
+                .order_by(ShippingMethod.sort_order, ShippingMethod.id)
+            )
+            shipping_methods = [
+                {
+                    "id": s.id,
+                    "title": s.title or "ارسال",
+                    "cost_irr": s.cost_irr or 0,
+                    "formatted_cost": s.formatted_cost if hasattr(s, "formatted_cost") else f"{s.cost_irr or 0:,} تومان",
+                    "description": s.description or ""
+                }
+                for s in ship_res.scalars().all()
+            ]
+        except Exception as e:
+            logger.error(f"Error querying shipping methods in webapp_bootstrap: {e}")
+
+        # Currency rates
+        try:
+            usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
+            eur_rate = await get_eur_rate(db)
+        except Exception as e:
+            logger.error(f"Error reading pricing config: {e}")
+            usd_rate = float(settings.DEFAULT_USD_RATE)
+            margin_percent = float(settings.DEFAULT_MARGIN_PERCENT)
+            fixed_fee = float(settings.DEFAULT_FIXED_FEE)
+            eur_rate = round(usd_rate * 1.08)
+
+        # Active payment gateways in system
+        active_gateways = ["IRANIAN_CARD"]
+        try:
+            gw_res = await db.execute(select(BankCard.gateway_type).where(BankCard.is_active.is_(True)).distinct())
+            gws = list(gw_res.scalars().all())
+            if gws:
+                active_gateways = gws
+        except Exception as e:
+            logger.warning(f"Error querying bank card gateways: {e}")
+
+
+        global_data = {
+            "categories": categories,
+            "products": products,
+            "brands": list(brands_set),
+            "tags": list(tags_set),
+            "shipping_methods": shipping_methods,
+            "usd_rate": usd_rate,
+            "margin_percent": margin_percent,
+            "fixed_fee": fixed_fee,
+            "eur_rate": eur_rate,
+            "active_gateways": active_gateways
+        }
+        await cache_set("webapp_bootstrap_global", global_data, expire=300)
 
     # User Profile (Wallet, Wholesale status, and Saved Shipping details)
     user_info = {
@@ -873,3 +902,266 @@ async def webapp_upload_receipt(
         "order_number": order.order_number,
         "message": "فیش پرداخت با موفقیت ثبت شد و در حال بررسی توسط بخش مالی می‌باشد."
     })
+
+from app.models.ticket import Ticket, TicketMessage, TicketStatus, TicketPriority, TicketSenderType
+from app.models.review import Review
+from app.services.cache import cache_get, cache_set
+
+# ==========================================
+# Ticketing API for Mini App
+# ==========================================
+
+@router.get("/api/webapp/tickets")
+async def webapp_get_tickets(
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+):
+    """Get list of tickets for the current user"""
+    if not tg_user or 'id' not in tg_user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+    user = res.scalar_one_or_none()
+    if not user:
+        return []
+        
+    res = await db.execute(
+        select(Ticket)
+        .where(Ticket.user_id == user.id)
+        .order_by(desc(Ticket.updated_at))
+    )
+    tickets = res.scalars().all()
+    
+    return [
+        {
+            "id": t.id,
+            "subject": t.subject,
+            "status": t.status,
+            "priority": t.priority,
+            "created_at": t.created_at.strftime("%Y-%m-%d %H:%M"),
+            "updated_at": t.updated_at.strftime("%Y-%m-%d %H:%M")
+        } for t in tickets
+    ]
+
+@router.post("/api/webapp/tickets")
+async def webapp_create_ticket(
+    subject: str = Form(...),
+    message: str = Form(...),
+    priority: str = Form("MEDIUM"),
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+):
+    """Create a new support ticket"""
+    if not tg_user or 'id' not in tg_user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+    user = res.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    new_ticket = Ticket(
+        user_id=user.id,
+        subject=subject.strip(),
+        priority=priority if priority in TicketPriority.__members__ else TicketPriority.MEDIUM.value
+    )
+    db.add(new_ticket)
+    await db.commit()
+    await db.refresh(new_ticket)
+    
+    first_message = TicketMessage(
+        ticket_id=new_ticket.id,
+        sender_type=TicketSenderType.USER.value,
+        message=message.strip()
+    )
+    db.add(first_message)
+    await db.commit()
+    
+    return {"status": "success", "ticket_id": new_ticket.id}
+
+@router.get("/api/webapp/tickets/{ticket_id}")
+async def webapp_get_ticket_details(
+    ticket_id: int,
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+):
+    """Get ticket details and messages"""
+    if not tg_user or 'id' not in tg_user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+    user = res.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    res = await db.execute(
+        select(Ticket)
+        .options(selectinload(Ticket.messages))
+        .where(Ticket.id == ticket_id, Ticket.user_id == user.id)
+    )
+    ticket = res.scalar_one_or_none()
+    
+    if not ticket:
+        raise HTTPException(status_code=404, detail="تیکت پیدا نشد")
+        
+    messages = sorted(ticket.messages, key=lambda m: m.created_at)
+    
+    return {
+        "id": ticket.id,
+        "subject": ticket.subject,
+        "status": ticket.status,
+        "priority": ticket.priority,
+        "created_at": ticket.created_at.strftime("%Y-%m-%d %H:%M"),
+        "messages": [
+            {
+                "sender_type": m.sender_type,
+                "sender_name": m.sender_admin_name if m.sender_type == "ADMIN" else "شما",
+                "message": m.message,
+                "created_at": m.created_at.strftime("%Y-%m-%d %H:%M")
+            } for m in messages
+        ]
+    }
+
+@router.post("/api/webapp/tickets/{ticket_id}/reply")
+async def webapp_reply_ticket(
+    ticket_id: int,
+    message: str = Form(...),
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+):
+    """Reply to a ticket from the user side"""
+    if not tg_user or 'id' not in tg_user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+    user = res.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    res = await db.execute(select(Ticket).where(Ticket.id == ticket_id, Ticket.user_id == user.id))
+    ticket = res.scalar_one_or_none()
+    
+    if not ticket:
+        raise HTTPException(status_code=404, detail="تیکت پیدا نشد")
+        
+    if ticket.status == TicketStatus.CLOSED.value:
+        raise HTTPException(status_code=400, detail="این تیکت بسته شده است")
+        
+    new_msg = TicketMessage(
+        ticket_id=ticket.id,
+        sender_type=TicketSenderType.USER.value,
+        message=message.strip()
+    )
+    db.add(new_msg)
+    
+    ticket.updated_at = jdatetime.datetime.now().togregorian()
+    await db.commit()
+    
+    return {"status": "success"}
+
+# ==========================================
+# Gamification & Reviews API
+# ==========================================
+
+@router.post("/api/webapp/wallet/redeem-points")
+async def redeem_loyalty_points(
+    points: int = Form(...),
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+):
+    """Redeem loyalty points for wallet balance"""
+    if not tg_user or 'id' not in tg_user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    if points <= 0:
+        raise HTTPException(status_code=400, detail="تعداد امتیاز نامعتبر است")
+        
+    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+    user = res.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    if user.loyalty_points < points:
+        raise HTTPException(status_code=400, detail="امتیاز شما کافی نیست")
+        
+    # Conversion rate: 1 point = 1000 Tomans
+    conversion_rate = 1000
+    added_balance = points * conversion_rate
+    
+    user.loyalty_points -= points
+    user.wallet_balance_irr += added_balance
+    
+    tx = WalletTransaction(
+        user_id=user.id,
+        transaction_type=WalletTransactionType.DEPOSIT.value,
+        amount_irr=added_balance,
+        description=f"تبدیل {points} امتیاز وفاداری"
+    )
+    db.add(tx)
+    await db.commit()
+    
+    return {"status": "success", "new_balance": user.wallet_balance_irr, "remaining_points": user.loyalty_points}
+
+@router.post("/api/webapp/reviews")
+async def create_review(
+    product_id: int = Form(...),
+    rating: int = Form(...),
+    comment: str = Form(""),
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+):
+    """Submit a product review"""
+    if not tg_user or 'id' not in tg_user:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+        
+    if rating < 1 or rating > 5:
+        raise HTTPException(status_code=400, detail="امتیاز باید بین ۱ تا ۵ باشد")
+        
+    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+    user = res.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    # Check if user actually bought this product
+    order_check = await db.execute(
+        select(OrderItem)
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(Order.user_id == user.id, OrderItem.product_id == product_id, Order.status.in_(['APPROVED', 'SHIPPED']))
+    )
+    if not order_check.scalars().first():
+        raise HTTPException(status_code=400, detail="شما تنها می‌توانید روی محصولاتی که خریداری کرده‌اید نظر ثبت کنید.")
+        
+    review = Review(
+        user_id=user.id,
+        product_id=product_id,
+        rating=rating,
+        comment=comment.strip()
+    )
+    db.add(review)
+    await db.commit()
+    
+    return {"status": "success", "message": "نظر شما ثبت شد و پس از تایید مدیریت نمایش داده می‌شود."}
+
+@router.get("/api/webapp/reviews/{product_id}")
+async def get_product_reviews(
+    product_id: int,
+    db: AsyncSession = Depends(get_db)
+):
+    """Get approved reviews for a product"""
+    res = await db.execute(
+        select(Review)
+        .options(selectinload(Review.user))
+        .where(Review.product_id == product_id, Review.is_approved == True)
+        .order_by(desc(Review.created_at))
+    )
+    reviews = res.scalars().all()
+    
+    return [
+        {
+            "id": r.id,
+            "user_name": r.user.full_name or r.user.username or "کاربر",
+            "rating": r.rating,
+            "comment": r.comment,
+            "created_at": r.created_at.strftime("%Y-%m-%d")
+        } for r in reviews
+    ]

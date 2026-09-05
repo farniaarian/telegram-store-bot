@@ -10,6 +10,7 @@ from app.config import settings
 from app.database import init_db, engine, get_session_context
 from app.bot.bot_instance import bot, dp
 from app.bot.handlers import register_all_handlers
+from app.services.cache import init_redis, close_redis
 from app.services.scheduler import setup_scheduler
 from app.services.reporting import ensure_supergroup_topics
 from app.web.routes import admin_router
@@ -34,6 +35,8 @@ async def lifespan(app: FastAPI):
     # 1. Initialize Database
     await init_db()
     logger.info("Database initialized successfully.")
+    
+    await init_redis()
     
     if settings.SECRET_KEY == "supersecretkey-change-me-in-production-123456789":
         logger.warning("!!! SECURITY WARNING: Using default SECRET_KEY. Change this in .env for production to prevent session forgery !!!")
@@ -102,9 +105,10 @@ async def lifespan(app: FastAPI):
     try:
         await bot.session.close()
     except Exception:
-        pass
+        logger.info("Polling stopped.")
 
     await engine.dispose()
+    await close_redis()
     logger.info("Shutdown complete.")
 
 app = FastAPI(

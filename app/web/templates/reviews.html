@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}مدیریت نظرات{% endblock %}
+
+{% block content %}
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <h2>مدیریت نظرات خریداران</h2>
+    <div class="btn-group" role="group">
+        <a href="/admin/reviews?status=all" class="btn btn-outline-primary {% if status == 'all' %}active{% endif %}">همه</a>
+        <a href="/admin/reviews?status=pending" class="btn btn-outline-warning {% if status == 'pending' %}active{% endif %}">در انتظار تایید</a>
+        <a href="/admin/reviews?status=approved" class="btn btn-outline-success {% if status == 'approved' %}active{% endif %}">تایید شده</a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>شناسه</th>
+                        <th>کاربر</th>
+                        <th>محصول</th>
+                        <th>امتیاز</th>
+                        <th>نظر</th>
+                        <th>وضعیت</th>
+                        <th>تاریخ</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for review in reviews %}
+                    <tr>
+                        <td>#{{ review.id }}</td>
+                        <td>{{ review.user.full_name or review.user.username }} ({{ review.user.telegram_id }})</td>
+                        <td>{{ review.product.title }}</td>
+                        <td>
+                            {% for i in range(review.rating) %}⭐{% endfor %}
+                        </td>
+                        <td style="max-width: 300px; white-space: pre-wrap;">{{ review.comment }}</td>
+                        <td>
+                            {% if review.is_approved %}
+                            <span class="badge bg-success">تایید شده</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">در انتظار</span>
+                            {% endif %}
+                        </td>
+                        <td dir="ltr" class="text-end">{{ review.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                {% if not review.is_approved %}
+                                <form action="/admin/reviews/{{ review.id }}/approve" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-success">تایید</button>
+                                </form>
+                                {% endif %}
+                                <form action="/admin/reviews/{{ review.id }}/delete" method="POST" onsubmit="return confirm('آیا از حذف این نظر مطمئن هستید؟');">
+                                    <button type="submit" class="btn btn-sm btn-danger">حذف</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">هیچ نظری یافت نشد.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

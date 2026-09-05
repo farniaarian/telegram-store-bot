@@ -258,6 +258,9 @@ async def api_approve_order(
     order.approved_by = f"وب‌پنل ({admin_display})"
     order.approved_at = datetime.utcnow()
     await db.commit()
+    
+    # Award loyalty points
+    await award_loyalty_points(db, order.id)
 
     # Sync order status to WooCommerce
     try:

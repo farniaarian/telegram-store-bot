@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timedelta
+from collections import defaultdict
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
@@ -13,6 +14,7 @@ from app.models.order import Order, OrderStatus
 from app.models.product import Product, Category
 from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
+from app.models.user import User
 from app.services.currency import get_pricing_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -87,3 +89,60 @@ async def dashboard_view(
             "categories": categories,
         }
     )
+
+@router.get("/api/admin/reports/chart-data")
+async def api_chart_data(
+    admin: AdminUser = Depends(require_permission("dashboard")),
+    db: AsyncSession = Depends(get_db)
+):
+    # Calculate last 30 days
+    thirty_days_ago = datetime.utcnow() - timedelta(days=30)
+    
+    # Fetch orders from last 30 days
+    orders_res = await db.execute(
+        select(Order).where(Order.created_at >= thirty_days_ago)
+    )
+    orders = orders_res.scalars().all()
+    
+    # Fetch users from last 30 days
+    users_res = await db.execute(
+        select(User).where(User.created_at >= thirty_days_ago)
+    )
+    users = users_res.scalars().all()
+
+    # Aggregate Data
+    sales_by_day = defaultdict(int)
+    orders_by_day = defaultdict(int)
+    users_by_day = defaultdict(int)
+    status_counts = defaultdict(int)
+
+    # Initialize last 30 days with 0
+    labels = []
+    for i in range(29, -1, -1):
+        day = (datetime.utcnow() - timedelta(days=i)).strftime('%Y-%m-%d')
+        labels.append(day)
+        sales_by_day[day] = 0
+        orders_by_day[day] = 0
+        users_by_day[day] = 0
+
+    for o in orders:
+        day_str = o.created_at.strftime('%Y-%m-%d')
+        if day_str in sales_by_day:
+            orders_by_day[day_str] += 1
+            if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]:
+                sales_by_day[day_str] += o.total_amount_irr
+        status_counts[o.status] += 1
+
+    for u in users:
+        day_str = u.created_at.strftime('%Y-%m-%d')
+        if day_str in users_by_day:
+            users_by_day[day_str] += 1
+
+    return {
+        "labels": labels,
+        "sales_data": [sales_by_day[d] for d in labels],
+        "orders_data": [orders_by_day[d] for d in labels],
+        "users_data": [users_by_day[d] for d in labels],
+        "status_labels": list(status_counts.keys()),
+        "status_data": list(status_counts.values())
+    }

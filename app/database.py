@@ -82,6 +82,8 @@ async def init_db():
     import app.models.wallet
     import app.models.coupon
     import app.models.broadcast
+    import app.models.ticket
+    import app.models.review
     from app.models.shipping import ShippingMethod
     from sqlalchemy.future import select
 
@@ -114,9 +116,53 @@ async def init_db():
                 ("is_channel_posted", "BOOLEAN DEFAULT 0"),
                 ("channel_posted_at", "DATETIME"),
                 ("channel_message_id", "BIGINT"),
+                ("created_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
+                ("updated_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
+            ],
+            "coupons": [
+                ("id", "INTEGER PRIMARY KEY"),
+                ("code", "VARCHAR(32) NOT NULL UNIQUE"),
+                ("discount_type", "VARCHAR(16) DEFAULT 'PERCENTAGE'"),
+                ("discount_value", "FLOAT NOT NULL"),
+                ("max_discount_irr", "BIGINT"),
+                ("min_order_irr", "BIGINT"),
+                ("usage_limit", "INTEGER"),
+                ("used_count", "INTEGER DEFAULT 0"),
+                ("valid_from", "DATETIME"),
+                ("valid_until", "DATETIME"),
+                ("is_active", "BOOLEAN DEFAULT 1"),
+                ("created_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
+                ("updated_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
+            ],
+            "reviews": [
+                ("id", "INTEGER PRIMARY KEY"),
+                ("user_id", "INTEGER NOT NULL"),
+                ("product_id", "INTEGER NOT NULL"),
+                ("rating", "INTEGER DEFAULT 5"),
+                ("comment", "TEXT"),
+                ("is_approved", "BOOLEAN DEFAULT 0"),
+                ("created_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
+            ],
+            "tickets": [
+                ("id", "INTEGER PRIMARY KEY"),
+                ("user_id", "INTEGER NOT NULL"),
+                ("subject", "VARCHAR(255) NOT NULL"),
+                ("status", "VARCHAR(32) DEFAULT 'OPEN'"),
+                ("priority", "VARCHAR(32) DEFAULT 'MEDIUM'"),
+                ("created_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
+                ("updated_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
+            ],
+            "ticket_messages": [
+                ("id", "INTEGER PRIMARY KEY"),
+                ("ticket_id", "INTEGER NOT NULL"),
+                ("sender_type", "VARCHAR(32) NOT NULL"),
+                ("sender_admin_name", "VARCHAR(128)"),
+                ("message", "TEXT NOT NULL"),
+                ("created_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
             ],
             "users": [
                 ("wallet_balance_irr", "BIGINT DEFAULT 0"),
+                ("loyalty_points", "INTEGER DEFAULT 0"),
                 ("customer_type", "VARCHAR(32) DEFAULT 'RETAIL'"),
                 ("referral_code", "VARCHAR(32)"),
                 ("referrer_id", "INTEGER"),

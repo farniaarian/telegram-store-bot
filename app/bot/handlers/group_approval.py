@@ -17,6 +17,8 @@ from app.services.reporting import (
     update_active_order_shipped
 )
 from app.services.order_followup import send_order_followup_to_customer
+from app.utils.keyboards import get_main_menu_keyboard
+from app.services.gamification import award_loyalty_points
 
 logger = logging.getLogger("store_bot.approval")
 router = Router(name="group_approval_router")
@@ -62,6 +64,9 @@ async def cb_approve_receipt(query: CallbackQuery):
         order.approved_by = admin_name
         order.approved_at = datetime.utcnow()
         await session.commit()
+        
+        # Award loyalty points
+        await award_loyalty_points(session, order.id)
 
         # Referral reward calculation (Item 11)
         if order.user and order.user.referrer_id:

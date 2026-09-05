@@ -58,6 +58,17 @@
         </a>
         {% endif %}
 
+        {% if not current_admin or current_admin.has_permission('dashboard') %}
+        <a href="/admin/tickets" class="nav-link {% if active_page == 'tickets' %}active{% endif %}">
+          <span>🎫</span>
+          <span>پشتیبانی و تیکت‌ها</span>
+        </a>
+        <a href="/admin/reviews?status=pending" class="nav-link {% if active_page == 'reviews' %}active{% endif %}">
+          <span>⭐</span>
+          <span>نظرات کاربران</span>
+        </a>
+        {% endif %}
+
         {% if not current_admin or current_admin.has_permission('channel') %}
         <a href="/admin/channel" class="nav-link {% if active_page == 'channel' %}active{% endif %}">
           <span>📣</span>
@@ -162,6 +173,7 @@
   </div>
 
   <script src="/static/js/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

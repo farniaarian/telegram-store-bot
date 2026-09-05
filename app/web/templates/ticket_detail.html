@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}جزئیات تیکت | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}💬{% endblock %}
+{% block header_title %}تیکت #{{ ticket.id }}: {{ ticket.subject }}{% endblock %}
+
+{% block header_actions %}
+  <a href="/admin/tickets" class="btn btn-secondary">&larr; بازگشت به لیست</a>
+{% endblock %}
+
+{% block content %}
+<div style="display: grid; grid-template-columns: 1fr 300px; gap: 1.5rem; align-items: start;">
+  
+  <!-- Chat View -->
+  <div class="glass-card" style="display: flex; flex-direction: column; height: 600px;">
+    <div style="flex: 1; overflow-y: auto; padding-right: 0.5rem; display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;" id="chat-container">
+      {% for msg in messages %}
+        {% if msg.sender_type == 'USER' %}
+          <div style="align-self: flex-start; max-width: 80%; background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 12px 12px 12px 0; border: 1px solid rgba(255,255,255,0.1);">
+            <div style="font-size: 0.75rem; color: #818cf8; margin-bottom: 0.5rem; font-weight: 600;">مشتری ({{ ticket.user.full_name or 'ناشناس' }})</div>
+            <div style="line-height: 1.5; white-space: pre-wrap;">{{ msg.message }}</div>
+            <div style="font-size: 0.7rem; color: var(--text-dim); text-align: left; margin-top: 0.5rem;">{{ msg.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+          </div>
+        {% else %}
+          <div style="align-self: flex-end; max-width: 80%; background: rgba(99, 102, 241, 0.2); padding: 1rem; border-radius: 12px 12px 0 12px; border: 1px solid rgba(99, 102, 241, 0.4);">
+            <div style="font-size: 0.75rem; color: #10b981; margin-bottom: 0.5rem; font-weight: 600;">پشتیبانی ({{ msg.sender_admin_name or 'ادمین' }})</div>
+            <div style="line-height: 1.5; white-space: pre-wrap;">{{ msg.message }}</div>
+            <div style="font-size: 0.7rem; color: var(--text-dim); text-align: left; margin-top: 0.5rem;">{{ msg.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- Reply Form -->
+    <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem;">
+      {% if ticket.status == 'CLOSED' %}
+        <div style="text-align: center; color: var(--text-warning); padding: 1rem; background: rgba(251, 191, 36, 0.1); border-radius: 8px;">
+          این تیکت بسته شده است. با ارسال پاسخ جدید، تیکت مجدداً باز می‌شود.
+        </div>
+      {% endif %}
+      <form action="/admin/tickets/{{ ticket.id }}/reply" method="POST">
+        <div class="form-group">
+          <textarea name="message" class="form-control" rows="3" placeholder="متن پاسخ شما..." required></textarea>
+        </div>
+        <div style="display: flex; gap: 1rem; align-items: center;">
+          <button type="submit" class="btn btn-primary">ارسال پاسخ</button>
+          <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-muted); font-size: 0.9rem;">
+            <input type="checkbox" name="close_ticket" value="1" {% if ticket.status == 'CLOSED' %}checked{% endif %}>
+            بستن تیکت پس از پاسخ
+          </label>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Ticket Meta Info -->
+  <div class="glass-card">
+    <h3 style="font-size: 1.1rem; margin-bottom: 1rem;">اطلاعات تیکت</h3>
+    
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+      <div>
+        <span style="color: var(--text-dim); font-size: 0.8rem; display: block; margin-bottom: 0.25rem;">وضعیت:</span>
+        {% if ticket.status == 'OPEN' %}
+          <span class="badge badge-warning">باز</span>
+        {% else %}
+          <span class="badge badge-secondary">بسته شده</span>
+        {% endif %}
+      </div>
+
+      <div>
+        <span style="color: var(--text-dim); font-size: 0.8rem; display: block; margin-bottom: 0.25rem;">اولویت:</span>
+        {% if ticket.priority == 'HIGH' %}
+          <span class="badge badge-danger">بالا</span>
+        {% elif ticket.priority == 'MEDIUM' %}
+          <span class="badge badge-primary">متوسط</span>
+        {% else %}
+          <span class="badge badge-secondary">پایین</span>
+        {% endif %}
+      </div>
+
+      <div>
+        <span style="color: var(--text-dim); font-size: 0.8rem; display: block; margin-bottom: 0.25rem;">فرستنده:</span>
+        <div style="font-weight: 600;">{{ ticket.user.full_name or ticket.user.username }}</div>
+        <div style="font-size: 0.8rem; color: #a5b4fc;">{{ ticket.user.telegram_id }}</div>
+      </div>
+      
+      <div>
+        <span style="color: var(--text-dim); font-size: 0.8rem; display: block; margin-bottom: 0.25rem;">تاریخ ایجاد:</span>
+        <div style="font-size: 0.9rem;">{{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Scroll chat to bottom
+  window.onload = function() {
+    var chatContainer = document.getElementById("chat-container");
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+  }
+</script>
+{% endblock %}

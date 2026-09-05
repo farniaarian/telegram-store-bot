@@ -114,6 +114,7 @@ class Product(Base):
     category = relationship("Category", back_populates="products")
     order_items = relationship("OrderItem", back_populates="product")
     variations = relationship("ProductVariation", back_populates="product", cascade="all, delete-orphan", lazy="selectin")
+    reviews = relationship("Review", back_populates="product", cascade="all, delete-orphan")
 
     @property
     def is_variable(self) -> bool:

@@ -8,6 +8,8 @@ from app.models.shipping import ShippingMethod
 from app.models.setting import AppSetting
 from app.models.broadcast import BroadcastLog
 from app.models.admin_user import AdminUser, AdminRole
+from app.models.ticket import Ticket, TicketMessage, TicketStatus, TicketPriority, TicketSenderType
+from app.models.review import Review
 
 __all__ = [
     "User",
@@ -27,4 +29,10 @@ __all__ = [
     "BroadcastLog",
     "AdminUser",
     "AdminRole",
+    "Ticket",
+    "TicketMessage",
+    "TicketStatus",
+    "TicketPriority",
+    "TicketSenderType",
+    "Review",
 ]
