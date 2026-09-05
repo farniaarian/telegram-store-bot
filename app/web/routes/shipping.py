@@ -9,7 +9,8 @@ from sqlalchemy.future import select
 
 from app.database import get_db
 from app.models.shipping import ShippingMethod
-from app.web.auth import require_admin
+from app.web.auth import require_permission
+from app.models.admin_user import AdminUser
 
 logger = logging.getLogger("store_bot.web.shipping")
 router = APIRouter()
@@ -20,7 +21,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 @router.get("/shipping")
 async def shipping_view(
     request: Request,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("shipping")),
     db: AsyncSession = Depends(get_db)
 ):
     res = await db.execute(select(ShippingMethod).order_by(ShippingMethod.sort_order, ShippingMethod.id))
@@ -31,6 +32,7 @@ async def shipping_view(
         name="shipping.html",
         context={
             "active_page": "shipping",
+            "current_admin": admin,
             "shipping_methods": methods,
         }
     )
@@ -42,7 +44,7 @@ async def add_shipping_method(
     description: Optional[str] = Form(None),
     sort_order: int = Form(0),
     is_active: bool = Form(True),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("shipping")),
     db: AsyncSession = Depends(get_db)
 ):
     new_method = ShippingMethod(
@@ -60,7 +62,7 @@ async def add_shipping_method(
 @router.post("/shipping/{method_id}/toggle")
 async def toggle_shipping_method(
     method_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("shipping")),
     db: AsyncSession = Depends(get_db)
 ):
     method = await db.get(ShippingMethod, method_id)
@@ -79,7 +81,7 @@ async def edit_shipping_method(
     cost_irr: int = Form(0),
     description: Optional[str] = Form(None),
     sort_order: int = Form(0),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("shipping")),
     db: AsyncSession = Depends(get_db)
 ):
     method = await db.get(ShippingMethod, method_id)
@@ -97,7 +99,7 @@ async def edit_shipping_method(
 @router.post("/shipping/{method_id}/delete")
 async def delete_shipping_method(
     method_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("shipping")),
     db: AsyncSession = Depends(get_db)
 ):
     method = await db.get(ShippingMethod, method_id)

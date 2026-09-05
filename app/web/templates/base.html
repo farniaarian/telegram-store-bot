@@ -20,14 +20,21 @@
       </div>
 
       <nav class="nav-menu">
+        {% if not current_admin or current_admin.has_permission('dashboard') %}
         <a href="/admin/dashboard" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
           <span>📊</span>
           <span>داشبورد تحلیلی</span>
         </a>
+        {% endif %}
+
+        {% if not current_admin or current_admin.has_permission('products') or current_admin.has_permission('products_view') %}
         <a href="/admin/products" class="nav-link {% if active_page == 'products' %}active{% endif %}">
           <span>📦</span>
           <span>محصولات و انبار</span>
         </a>
+        {% endif %}
+
+        {% if not current_admin or current_admin.has_permission('orders') %}
         <a href="/admin/orders" class="nav-link {% if active_page == 'orders' %}active{% endif %}">
           <span>🧾</span>
           <span>سفارشات و فیش‌ها</span>
@@ -35,26 +42,44 @@
             <span class="nav-badge">{{ pending_orders_count }}</span>
           {% endif %}
         </a>
+        {% endif %}
+
+        {% if not current_admin or current_admin.has_permission('users') %}
         <a href="/admin/users" class="nav-link {% if active_page == 'users' %}active{% endif %}">
           <span>👥</span>
           <span>مدیریت کاربران</span>
         </a>
+        {% endif %}
+
+        {% if not current_admin or current_admin.has_permission('broadcast') %}
         <a href="/admin/broadcast" class="nav-link {% if active_page == 'broadcast' %}active{% endif %}">
           <span>📢</span>
           <span>ارسال پیام و اطلاع‌رسانی</span>
         </a>
+        {% endif %}
+
+        {% if not current_admin or current_admin.has_permission('cards') %}
         <a href="/admin/cards" class="nav-link {% if active_page == 'cards' %}active{% endif %}">
           <span>💳</span>
           <span>روش‌های پرداخت و حساب‌ها</span>
         </a>
+        {% endif %}
+
+        {% if not current_admin or current_admin.has_permission('shipping') %}
         <a href="/admin/shipping" class="nav-link {% if active_page == 'shipping' %}active{% endif %}">
           <span>🚚</span>
           <span>روش‌های ارسال و کرایه</span>
         </a>
+        {% endif %}
+
+        {% if not current_admin or current_admin.has_permission('coupons') %}
         <a href="/admin/coupons" class="nav-link {% if active_page == 'coupons' %}active{% endif %}">
           <span>🏷</span>
           <span>کدهای تخفیف</span>
         </a>
+        {% endif %}
+
+        {% if not current_admin or current_admin.is_developer %}
         <a href="/admin/settings" class="nav-link {% if active_page == 'settings' %}active{% endif %}">
           <span>⚙️</span>
           <span>فرمول دلار و سوپرگروه</span>
@@ -63,9 +88,25 @@
           <span>🌐</span>
           <span>اتصال به ووکامرس (وردپرس)</span>
         </a>
+        <a href="/admin/admins" class="nav-link {% if active_page == 'admins' %}active{% endif %}">
+          <span>🛡️</span>
+          <span>مدیریت مدیران و دسترسی‌ها</span>
+        </a>
+        {% endif %}
       </nav>
 
       <div class="sidebar-footer">
+        {% if current_admin %}
+        <div style="padding: 0.6rem 0.75rem; background: rgba(255, 255, 255, 0.04); border-radius: var(--radius-md); margin-bottom: 0.65rem; border: 1px solid rgba(255, 255, 255, 0.08);">
+          <div style="font-size: 0.82rem; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+            <span>👤</span>
+            <span>{{ current_admin.full_name or current_admin.username }}</span>
+          </div>
+          <div style="font-size: 0.72rem; color: #818cf8; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+            {{ current_admin.role_title_fa }}
+          </div>
+        </div>
+        {% endif %}
         <a href="/admin/logout" class="logout-btn">
           <span>🚪</span>
           <span>خروج از حساب</span>
@@ -80,7 +121,15 @@
           {% block header_icon %}📊{% endblock %}
           {% block header_title %}داشبورد مدیریت{% endblock %}
         </h1>
-        <div class="top-actions">
+        <div class="top-actions" style="display: flex; align-items: center; gap: 0.75rem;">
+          {% if current_admin %}
+          <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); padding: 0.35rem 0.85rem; border-radius: 99px; font-size: 0.82rem;">
+            <span style="color: #6ee7b7; font-size: 0.65rem;">●</span>
+            <span style="font-weight: 600; color: #f8fafc;">{{ current_admin.full_name or current_admin.username }}</span>
+            <span style="color: rgba(255,255,255,0.2);">|</span>
+            <span style="color: #a5b4fc; font-size: 0.75rem;">{{ current_admin.role_title_fa }}</span>
+          </div>
+          {% endif %}
           {% block header_actions %}{% endblock %}
         </div>
       </header>

@@ -5,6 +5,7 @@
 {% block header_title %}مدیریت محصولات، تنوع‌ها و کنترل موجودی انبار{% endblock %}
 
 {% block header_actions %}
+  {% if not current_admin or current_admin.has_permission('products') %}
   <a href="/admin/products/export-template" class="btn btn-secondary">
     <span>📥</span>
     <span>دانلود قالب اکسل</span>
@@ -21,6 +22,7 @@
     <span>➕</span>
     <span>افزودن محصول جدید</span>
   </button>
+  {% endif %}
 {% endblock %}
 
 {% block content %}
@@ -136,6 +138,7 @@
             {% endif %}
           </td>
           <td>
+            {% if not current_admin or current_admin.has_permission('products') %}
             <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="openVariationModal({{ p.id }}, '{{ p.title|replace("'", "\\'") }}', {{ p.variations_dict|tojson }})">
                 <span>⚙️ تنوع‌ها</span>
@@ -147,6 +150,9 @@
                 <button type="submit" class="btn btn-danger btn-sm">حذف</button>
               </form>
             </div>
+            {% else %}
+              <span class="badge badge-secondary" style="font-size: 0.75rem;">👁️ صرفاً مشاهده انبار</span>
+            {% endif %}
           </td>
         </tr>
         {% else %}

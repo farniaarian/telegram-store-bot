@@ -8,7 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from app.database import get_db
-from app.web.auth import require_admin
+from app.web.auth import require_developer
+from app.models.admin_user import AdminUser
 from app.models.setting import AppSetting
 from app.models.product import Product
 from app.services.woocommerce import (
@@ -48,7 +49,7 @@ async def receive_wc_webhook(
 async def wc_settings_page(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    admin: str = Depends(require_admin)
+    admin: AdminUser = Depends(require_developer)
 ):
     """Render WooCommerce integration dashboard and settings"""
     wc_config = await get_wc_config(db)
@@ -62,6 +63,7 @@ async def wc_settings_page(
         name="woocommerce.html",
         context={
             "active_page": "woocommerce",
+            "current_admin": admin,
             "wc": wc_config,
             "synced_count": len(synced_products),
             "msg": request.query_params.get("msg"),
@@ -79,7 +81,7 @@ async def save_wc_settings(
     wc_sync_prices_to_wc: Optional[str] = Form(None),
     wc_usd_meta_key: str = Form("_usd_price"),
     db: AsyncSession = Depends(get_db),
-    admin: str = Depends(require_admin)
+    admin: AdminUser = Depends(require_developer)
 ):
     """Save WooCommerce configuration to AppSetting table"""
     is_enabled = "true" if wc_enabled else "false"
@@ -110,7 +112,7 @@ async def save_wc_settings(
 async def trigger_wc_sync(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    admin: str = Depends(require_admin)
+    admin: AdminUser = Depends(require_developer)
 ):
     """Trigger full product and category sync from WooCommerce"""
     result = await sync_products_from_wc(db)
@@ -127,7 +129,7 @@ async def test_connection_ajax(
     wc_consumer_key: str = Form(""),
     wc_consumer_secret: str = Form(""),
     db: AsyncSession = Depends(get_db),
-    admin: str = Depends(require_admin)
+    admin: AdminUser = Depends(require_developer)
 ):
     """AJAX test connection endpoint"""
     success, message, info = await test_wc_connection(wc_url, wc_consumer_key, wc_consumer_secret, db)

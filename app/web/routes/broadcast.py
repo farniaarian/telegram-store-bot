@@ -17,7 +17,8 @@ import jdatetime
 from app.database import get_db
 from app.models.user import User, CustomerType
 from app.models.broadcast import BroadcastLog
-from app.web.auth import require_admin
+from app.web.auth import require_permission
+from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
 from app.services.broadcast import get_audience_counts, get_audience_users, send_telegram_broadcast
 
@@ -34,7 +35,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 @router.get("/broadcast", response_class=HTMLResponse)
 async def broadcast_page(
     request: Request,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("broadcast")),
     db: AsyncSession = Depends(get_db)
 ):
     """Admin Message Broadcast & Notification Center page"""
@@ -90,15 +91,16 @@ async def broadcast_page(
         name="broadcast.html",
         context={
             "active_page": "broadcast",
+            "current_admin": admin,
             "counts": counts,
             "logs": formatted_logs,
-            "admin_name": admin
+            "admin_name": admin.full_name or admin.username
         }
     )
 
 @router.get("/api/broadcast/audience-counts")
 async def api_audience_counts(
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("broadcast")),
     db: AsyncSession = Depends(get_db)
 ):
     """Retrieve real-time user counts per segment"""
@@ -108,7 +110,7 @@ async def api_audience_counts(
 @router.get("/api/broadcast/users-search")
 async def api_users_search(
     q: Optional[str] = None,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("broadcast")),
     db: AsyncSession = Depends(get_db)
 ):
     """Search users for direct message picker"""
@@ -161,7 +163,7 @@ async def api_send_broadcast(
     button_text: Optional[str] = Form(None),
     button_url: Optional[str] = Form(None),
     photo: Optional[UploadFile] = File(None),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("broadcast")),
     db: AsyncSession = Depends(get_db)
 ):
     """Send broadcast or direct message to targeted Telegram users"""
@@ -223,7 +225,7 @@ async def api_send_broadcast(
         total_recipients=len(users),
         sent_count=sent_count,
         failed_count=failed_count,
-        sender_admin=admin,
+        sender_admin=admin.full_name or admin.username,
         created_at=datetime.utcnow()
     )
     db.add(log)

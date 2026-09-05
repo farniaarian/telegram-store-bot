@@ -1,0 +1,434 @@
+{% extends "base.html" %}
+
+{% block title %}مدیریت مدیران و سطوح دسترسی (RBAC) | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}🛡️{% endblock %}
+{% block header_title %}مدیریت حساب‌های مدیران و تفکیک وظایف (حسابداری، انبار، مدیریت){% endblock %}
+
+{% block header_actions %}
+  <button class="btn btn-primary" onclick="openModal('add-admin-modal')">
+    <span>➕</span>
+    <span>افزودن مدیر جدید</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+<!-- Alert Notifications from Query Params -->
+{% if request.query_params.get('success') == 'created' %}
+<div class="glass-card" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.35); color: #34d399; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">
+  <span>✅</span>
+  <span>حساب کاربری جدید با موفقیت ایجاد گردید.</span>
+</div>
+{% elif request.query_params.get('success') == 'updated' %}
+<div class="glass-card" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.35); color: #34d399; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">
+  <span>✅</span>
+  <span>اطلاعات و سطوح دسترسی مدیر با موفقیت به‌روزرسانی شد.</span>
+</div>
+{% elif request.query_params.get('success') == 'toggled' %}
+<div class="glass-card" style="background: rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.35); color: #60a5fa; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">
+  <span>ℹ️</span>
+  <span>وضعیت فعال/غیرفعال بودن حساب تغییر یافت.</span>
+</div>
+{% elif request.query_params.get('success') == 'deleted' %}
+<div class="glass-card" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #f87171; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">
+  <span>🗑️</span>
+  <span>حساب مدیر با موفقیت حذف گردید.</span>
+</div>
+{% elif request.query_params.get('error') == 'username_exists' %}
+<div class="glass-card" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #f87171; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">
+  <span>⚠️</span>
+  <span>این نام کاربری قبلاً در سیستم ثبت شده است. لطفاً نام دیگری انتخاب کنید.</span>
+</div>
+{% elif request.query_params.get('error') == 'cannot_delete_self' or request.query_params.get('error') == 'cannot_toggle_self' %}
+<div class="glass-card" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.35); color: #fbbf24; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">
+  <span>⚠️</span>
+  <span>شما نمی‌توانید حساب جاری خودتان را مسدود یا حذف نمایید!</span>
+</div>
+{% endif %}
+
+<!-- Role Description Cards -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+  <div class="glass-card" style="border-right: 4px solid #6366f1; padding: 1.25rem;">
+    <div style="font-size: 1.2rem; margin-bottom: 0.35rem;">🛠️ مدیر ارشد (Developer)</div>
+    <p style="font-size: 0.8rem; color: var(--text-dim); line-height: 1.5;">
+      دسترسی ۱۰۰٪ نامحدود به تمامی دیتابیس، تنظیمات ووکامرس، توکن تلگرام، کانفیگ سوپرگروه، بک‌آپ و مدیریت مدیران.
+    </p>
+  </div>
+  <div class="glass-card" style="border-right: 4px solid #10b981; padding: 1.25rem;">
+    <div style="font-size: 1.2rem; margin-bottom: 0.35rem;">🏪 مدیر فروشگاه (Store Manager)</div>
+    <p style="font-size: 0.8rem; color: var(--text-dim); line-height: 1.5;">
+      مدیریت کامل روزمره محصولات، انبار، سفارشات، تایید فیش، کاربران، کدهای تخفیف، روش‌های ارسال و برودکست (بدون دسترسی به تنظیمات فنی).
+    </p>
+  </div>
+  <div class="glass-card" style="border-right: 4px solid #f59e0b; padding: 1.25rem;">
+    <div style="font-size: 1.2rem; margin-bottom: 0.35rem;">💰 حسابدار (Accountant)</div>
+    <p style="font-size: 0.8rem; color: var(--text-dim); line-height: 1.5;">
+      رصد درآمدهای فروشگاه، بررسی فیش‌های واریزی، تایید/رد واریزی‌ها، مدیریت شماره کارت‌ها و کدهای تخفیف.
+    </p>
+  </div>
+  <div class="glass-card" style="border-right: 4px solid #06b6d4; padding: 1.25rem;">
+    <div style="font-size: 1.2rem; margin-bottom: 0.35rem;">📦 مسئول انبار و ارسال (Fulfillment)</div>
+    <p style="font-size: 0.8rem; color: var(--text-dim); line-height: 1.5;">
+      پیگیری سفارشات تاییدشده، تغییر وضعیت ارسال، ثبت کد رهگیری پستی و یادداشت فرستنده، و مشاهده موجودی انبار.
+    </p>
+  </div>
+</div>
+
+<!-- Admin Users Table -->
+<div class="glass-card" style="margin-bottom: 2rem;">
+  <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">لیست مدیران و نقش‌های سیستم</h3>
+      <p style="font-size: 0.85rem; color: var(--text-dim);">
+        در این بخش می‌توانید دسترسی‌های هر فرد را بر اساس وظیفه شغلی دقیقاً محدود و کنترل نمایید.
+      </p>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>ردیف</th>
+          <th>نام کاربری</th>
+          <th>نام کامل / واحد</th>
+          <th>نقش سیستمی</th>
+          <th>دسترسی‌های فعال</th>
+          <th>آخرین ورود</th>
+          <th>وضعیت</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in admins %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>
+            <code style="font-size: 0.95rem; color: #a5b4fc; font-weight: 600;">{{ a.username }}</code>
+            {% if a.id == current_admin.id %}
+              <span class="badge badge-primary" style="font-size: 0.7rem; margin-right: 4px;">شما</span>
+            {% endif %}
+          </td>
+          <td><strong>{{ a.full_name }}</strong></td>
+          <td>
+            {% if a.role == 'DEVELOPER' %}
+              <span class="badge" style="background: rgba(99, 102, 241, 0.2); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.4);">🛠️ مدیر ارشد</span>
+            {% elif a.role == 'STORE_MANAGER' %}
+              <span class="badge badge-success">🏪 مدیر فروشگاه</span>
+            {% elif a.role == 'ACCOUNTANT' %}
+              <span class="badge badge-warning">💰 حسابدار و مالی</span>
+            {% elif a.role == 'FULFILLMENT' %}
+              <span class="badge" style="background: rgba(6, 182, 212, 0.2); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.4);">📦 انبار و ارسال</span>
+            {% else %}
+              <span class="badge badge-secondary">⚙️ سفارشی</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px; max-width: 320px;">
+              {% if a.is_developer %}
+                <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #c7d2fe; font-size: 0.72rem;">دسترسی کامل (۱۰۰٪)</span>
+              {% else %}
+                {% for p in a.permissions_set %}
+                  <span class="badge badge-secondary" style="font-size: 0.7rem; padding: 2px 6px;">{{ p }}</span>
+                {% endfor %}
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            {% if a.last_login_at %}
+              <span style="font-size: 0.8rem; color: var(--text-dim);">{{ a.last_login_at.strftime('%Y/%m/%d %H:%M') }}</span>
+            {% else %}
+              <span style="font-size: 0.8rem; color: var(--text-dim);">تاکنون وارد نشده</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if a.is_active %}
+              <span class="badge badge-success">فعال</span>
+            {% else %}
+              <span class="badge badge-danger">غیرفعال</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display: flex; gap: 0.4rem; align-items: center;">
+              <button 
+                class="btn btn-secondary btn-sm" 
+                onclick="openEditAdminModal(this)"
+                data-id="{{ a.id }}"
+                data-username="{{ a.username }}"
+                data-fullname="{{ a.full_name }}"
+                data-role="{{ a.role }}"
+                data-active="{{ '1' if a.is_active else '0' }}"
+                data-perms="{{ a.permissions_json }}"
+                title="ویرایش مشخصات و دسترسی‌ها">
+                ✏️ ویرایش
+              </button>
+
+              {% if a.id != current_admin.id and a.role != 'DEVELOPER' %}
+              <form method="POST" action="/admin/admins/{{ a.id }}/toggle" style="display: inline;" onsubmit="return confirm('آیا از تغییر وضعیت این مدیر اطمینان دارید؟');">
+                <button type="submit" class="btn btn-secondary btn-sm" style="color: {% if a.is_active %}#f59e0b{% else %}#10b981{% endif %};" title="تغییر وضعیت فعال/غیرفعال">
+                  {% if a.is_active %}🔒 غیرفعال{% else %}🔓 فعال{% endif %}
+                </button>
+              </form>
+
+              <form method="POST" action="/admin/admins/{{ a.id }}/delete" style="display: inline;" onsubmit="return confirm('آیا مطمئن هستید که می‌خواهید حساب کاربری «{{ a.username }}» را کاملاً حذف نمایید؟');">
+                <button type="submit" class="btn btn-danger btn-sm" title="حذف حساب">
+                  🗑️
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal 1: Add New Admin Account -->
+<div id="add-admin-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 620px;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; color: #fff; font-weight: 700;">➕ افزودن مدیر / حسابدار / مسئول جدید</h3>
+      <button class="modal-close" onclick="closeModal('add-admin-modal')">&times;</button>
+    </div>
+    <form method="POST" action="/admin/admins/add">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <div class="form-group">
+          <label class="form-label">نام کاربری ورود (Username) *</label>
+          <input type="text" name="username" class="form-input" placeholder="مثال: accountant_ali" required pattern="[a-zA-Z0-9_\-\.]{3,32}" title="حداقل ۳ کاراکتر انگلیسی و عدد">
+        </div>
+        <div class="form-group">
+          <label class="form-label">رمز عبور اختصاصی *</label>
+          <input type="password" name="password" class="form-input" placeholder="حداقل ۶ کاراکتر امن" required minlength="6">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label">نام کامل و واحد سازمانی *</label>
+        <input type="text" name="full_name" class="form-input" placeholder="مثال: علی رضایی (واحد مالی و حسابداری)" required>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <label class="form-label">نقش از پیش‌تعریف‌شده (Role)</label>
+        <select name="role" id="add-role-select" class="form-select" onchange="onRoleChange('add', this.value)">
+          <option value="STORE_MANAGER">🏪 مدیر فروشگاه (دسترسی کامل به فروشگاه بدون تنظیمات فنی)</option>
+          <option value="ACCOUNTANT">💰 حسابدار و امور مالی (فیش‌ها، درآمدها، کارت‌ها، تخفیف‌ها)</option>
+          <option value="FULFILLMENT">📦 مسئول انبار و ارسال (پیگیری سفارشات، ثبت کد پستی، موجودی)</option>
+          <option value="CUSTOM">⚙️ دسترسی سفارشی (انتخاب دستی چک‌باکس‌ها)</option>
+          <option value="DEVELOPER">🛠️ مدیر ارشد و توسعه‌دهنده (دسترسی نامحدود ۱۰۰٪)</option>
+        </select>
+      </div>
+
+      <!-- Granular Permissions Section -->
+      <div class="form-group" style="margin-bottom: 1.5rem; background: rgba(0,0,0,0.25); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass);">
+        <label class="form-label" style="font-weight: 700; margin-bottom: 0.75rem; display: flex; justify-content: space-between;">
+          <span>📋 چک‌باکس‌های دسترسی بخش‌ها</span>
+          <span style="font-size: 0.75rem; color: var(--text-dim); font-weight: 400;">(با تغییر نقش بالا به طور خودکار تنظیم می‌شوند)</span>
+        </label>
+        <div id="add-perms-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; font-size: 0.85rem;">
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="dashboard" class="perm-chk-add"> 📊 داشبورد و آمار درآمد
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="products" class="perm-chk-add"> 📦 مدیریت و ادیت محصولات
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="products_view" class="perm-chk-add"> 👁️ صرفاً مشاهده موجودی انبار
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="orders" class="perm-chk-add"> 🧾 مشاهده لیست سفارشات
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="orders_edit_shipping" class="perm-chk-add"> 🚚 ثبت کد رهگیری پستی و ارسال
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="receipts" class="perm-chk-add"> 💰 تایید یا رد فیش‌های واریزی
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="users" class="perm-chk-add"> 👥 مدیریت و ویرایش کاربران
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="cards" class="perm-chk-add"> 💳 کارت‌های بانکی و درگاه‌ها
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="shipping" class="perm-chk-add"> 🚚 روش‌های ارسال و کرایه
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="coupons" class="perm-chk-add"> 🏷️ کدهای تخفیف
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="broadcast" class="perm-chk-add"> 📢 ارسال پیام همگانی و اختصاصی
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: #fbbf24;">
+            <input type="checkbox" name="permissions" value="settings" class="perm-chk-add"> ⚙️ تنظیمات تلگرام، نرخ و گروه
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: #fbbf24;">
+            <input type="checkbox" name="permissions" value="woocommerce" class="perm-chk-add"> 🌐 اتصالات ووکامرس (وردپرس)
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: #f87171;">
+            <input type="checkbox" name="permissions" value="admins" class="perm-chk-add"> 🛡️ ایجاد و مدیریت مدیران
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('add-admin-modal')">انصراف</button>
+        <button type="submit" class="btn btn-primary">ایجاد حساب مدیر</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 2: Edit Admin Account -->
+<div id="edit-admin-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 620px;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; color: #fff; font-weight: 700;">✏️ ویرایش مشخصات و دسترسی مدیر</h3>
+      <button class="modal-close" onclick="closeModal('edit-admin-modal')">&times;</button>
+    </div>
+    <form id="edit-admin-form" method="POST" action="">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <div class="form-group">
+          <label class="form-label">نام کاربری (غیرقابل تغییر)</label>
+          <input type="text" id="edit-username" class="form-input" disabled style="opacity: 0.65; cursor: not-allowed;">
+        </div>
+        <div class="form-group">
+          <label class="form-label">رمز عبور جدید (اختیاری)</label>
+          <input type="password" name="new_password" class="form-input" placeholder="در صورت عدم تغییر خالی بگذارید">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label">نام کامل و واحد سازمانی *</label>
+        <input type="text" name="full_name" id="edit-fullname" class="form-input" required>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+        <div class="form-group">
+          <label class="form-label">نقش سیستمی (Role)</label>
+          <select name="role" id="edit-role-select" class="form-select" onchange="onRoleChange('edit', this.value)">
+            <option value="STORE_MANAGER">🏪 مدیر فروشگاه</option>
+            <option value="ACCOUNTANT">💰 حسابدار و امور مالی</option>
+            <option value="FULFILLMENT">📦 مسئول انبار و ارسال</option>
+            <option value="CUSTOM">⚙️ دسترسی سفارشی</option>
+            <option value="DEVELOPER">🛠️ مدیر ارشد و توسعه‌دهنده</option>
+          </select>
+        </div>
+        <div class="form-group" style="display: flex; flex-direction: column; justify-content: center;">
+          <label class="form-label">وضعیت حساب</label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; margin-top: 6px;">
+            <input type="checkbox" name="is_active" id="edit-is-active" value="true" checked> فعال و مجاز به ورود
+          </label>
+        </div>
+      </div>
+
+      <!-- Granular Permissions Section -->
+      <div class="form-group" style="margin-bottom: 1.5rem; background: rgba(0,0,0,0.25); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass);">
+        <label class="form-label" style="font-weight: 700; margin-bottom: 0.75rem;">
+          <span>📋 چک‌باکس‌های دسترسی اختصاصی</span>
+        </label>
+        <div id="edit-perms-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; font-size: 0.85rem;">
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="dashboard" class="perm-chk-edit"> 📊 داشبورد و آمار درآمد
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="products" class="perm-chk-edit"> 📦 مدیریت و ادیت محصولات
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="products_view" class="perm-chk-edit"> 👁️ صرفاً مشاهده موجودی انبار
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="orders" class="perm-chk-edit"> 🧾 مشاهده لیست سفارشات
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="orders_edit_shipping" class="perm-chk-edit"> 🚚 ثبت کد رهگیری پستی و ارسال
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="receipts" class="perm-chk-edit"> 💰 تایید یا رد فیش‌های واریزی
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="users" class="perm-chk-edit"> 👥 مدیریت و ویرایش کاربران
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="cards" class="perm-chk-edit"> 💳 کارت‌های بانکی و درگاه‌ها
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="shipping" class="perm-chk-edit"> 🚚 روش‌های ارسال و کرایه
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="coupons" class="perm-chk-edit"> 🏷️ کدهای تخفیف
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" name="permissions" value="broadcast" class="perm-chk-edit"> 📢 ارسال پیام همگانی و اختصاصی
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: #fbbf24;">
+            <input type="checkbox" name="permissions" value="settings" class="perm-chk-edit"> ⚙️ تنظیمات تلگرام، نرخ و گروه
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: #fbbf24;">
+            <input type="checkbox" name="permissions" value="woocommerce" class="perm-chk-edit"> 🌐 اتصالات ووکامرس (وردپرس)
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: #f87171;">
+            <input type="checkbox" name="permissions" value="admins" class="perm-chk-edit"> 🛡️ ایجاد و مدیریت مدیران
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('edit-admin-modal')">انصراف</button>
+        <button type="submit" class="btn btn-primary">ذخیره تغییرات</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const ROLE_DEFAULTS = {{ role_perms | tojson }};
+
+  function onRoleChange(mode, role) {
+    const chks = document.querySelectorAll(`.perm-chk-${mode}`);
+    if (role === 'CUSTOM') {
+      // Don't modify checkboxes in custom mode
+      return;
+    }
+    const granted = new Set(ROLE_DEFAULTS[role] || []);
+    chks.forEach(chk => {
+      chk.checked = granted.has(chk.value);
+    });
+  }
+
+  function openEditAdminModal(btn) {
+    const d = btn.dataset;
+    const form = document.getElementById('edit-admin-form');
+    form.action = `/admin/admins/${d.id}/edit`;
+
+    document.getElementById('edit-username').value = d.username;
+    document.getElementById('edit-fullname').value = d.fullname;
+    document.getElementById('edit-role-select').value = d.role;
+    document.getElementById('edit-is-active').checked = (d.active === '1');
+
+    // Parse existing permissions
+    let currentPerms = new Set();
+    if (d.role === 'DEVELOPER') {
+      currentPerms = new Set(ROLE_DEFAULTS['DEVELOPER']);
+    } else {
+      try {
+        const customList = JSON.parse(d.perms || '[]');
+        const roleList = ROLE_DEFAULTS[d.role] || [];
+        currentPerms = new Set([...roleList, ...customList]);
+      } catch(e) {}
+    }
+
+    const chks = document.querySelectorAll('.perm-chk-edit');
+    chks.forEach(chk => {
+      chk.checked = currentPerms.has(chk.value);
+    });
+
+    openModal('edit-admin-modal');
+  }
+
+  // Initialize add modal checkboxes with STORE_MANAGER defaults
+  document.addEventListener('DOMContentLoaded', () => {
+    onRoleChange('add', 'STORE_MANAGER');
+  });
+</script>
+{% endblock %}

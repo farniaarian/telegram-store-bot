@@ -12,7 +12,8 @@ from pydantic import BaseModel
 
 from app.database import get_db
 from app.models.coupon import Coupon, DiscountType
-from app.web.auth import require_admin
+from app.web.auth import require_permission
+from app.models.admin_user import AdminUser
 
 logger = logging.getLogger("store_bot.coupons")
 router = APIRouter()
@@ -27,7 +28,7 @@ class CouponValidateRequest(BaseModel):
 @router.get("/coupons", response_class=HTMLResponse)
 async def coupons_list(
     request: Request,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("coupons")),
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(select(Coupon).order_by(desc(Coupon.id)))
@@ -38,6 +39,7 @@ async def coupons_list(
         name="coupons.html",
         context={
             "active_page": "coupons",
+            "current_admin": admin,
             "coupons": coupons,
         }
     )
@@ -51,7 +53,7 @@ async def add_coupon(
     min_order_amount_irr: Optional[int] = Form(None),
     max_uses: Optional[int] = Form(None),
     expires_at_str: Optional[str] = Form(None),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("coupons")),
     db: AsyncSession = Depends(get_db)
 ):
     clean_code = code.strip().upper()
@@ -85,7 +87,7 @@ async def add_coupon(
 @router.post("/coupons/{coupon_id}/toggle")
 async def toggle_coupon(
     coupon_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("coupons")),
     db: AsyncSession = Depends(get_db)
 ):
     coupon = await db.get(Coupon, coupon_id)
@@ -97,7 +99,7 @@ async def toggle_coupon(
 @router.post("/coupons/{coupon_id}/delete")
 async def delete_coupon(
     coupon_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("coupons")),
     db: AsyncSession = Depends(get_db)
 ):
     coupon = await db.get(Coupon, coupon_id)

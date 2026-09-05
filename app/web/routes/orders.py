@@ -12,7 +12,8 @@ from typing import Optional
 
 from app.database import get_db
 from app.models.order import Order, OrderStatus
-from app.web.auth import require_admin
+from app.web.auth import require_permission
+from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
 from app.services.inventory import deduct_order_inventory
 from app.services.reporting import update_receipt_status_in_group, send_low_stock_alert, send_active_order_card
@@ -32,7 +33,7 @@ class OrderEditRequest(BaseModel):
 async def orders_list(
     request: Request,
     status: Optional[str] = None,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("orders")),
     db: AsyncSession = Depends(get_db)
 ):
     query = select(Order).options(
@@ -71,6 +72,7 @@ async def orders_list(
         name="orders.html",
         context={
             "active_page": "orders",
+            "current_admin": admin,
             "orders": orders,
             "current_filter": status or "",
             "counts": counts,
@@ -81,7 +83,7 @@ async def orders_list(
 async def api_edit_order(
     order_id: int,
     payload: OrderEditRequest,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("orders_edit_shipping")),
     db: AsyncSession = Depends(get_db)
 ):
     """Admin manual update of order status, tracking code, and customer notification"""
@@ -233,7 +235,7 @@ async def api_edit_order(
 @router.post("/api/orders/{order_id}/approve")
 async def api_approve_order(
     order_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("receipts")),
     db: AsyncSession = Depends(get_db)
 ):
     res = await db.execute(
@@ -245,8 +247,9 @@ async def api_approve_order(
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
 
+    admin_display = admin.full_name or admin.username
     order.status = OrderStatus.APPROVED.value
-    order.approved_by = f"وب‌پنل ({admin})"
+    order.approved_by = f"وب‌پنل ({admin_display})"
     order.approved_at = datetime.utcnow()
     await db.commit()
 
@@ -267,7 +270,7 @@ async def api_approve_order(
             session=db,
             order=order,
             new_status=OrderStatus.APPROVED,
-            admin_name=f"وب‌پنل ({admin})"
+            admin_name=f"وب‌پنل ({admin_display})"
         )
     except Exception:
         pass
@@ -305,7 +308,7 @@ async def api_approve_order(
 async def api_reject_order(
     order_id: int,
     payload: dict = Body(...),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("receipts")),
     db: AsyncSession = Depends(get_db)
 ):
     reason = payload.get("reason", "فیش نامعتبر")
@@ -318,8 +321,9 @@ async def api_reject_order(
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
 
+    admin_display = admin.full_name or admin.username
     order.status = OrderStatus.REJECTED.value
-    order.approved_by = f"وب‌پنل ({admin})"
+    order.approved_by = f"وب‌پنل ({admin_display})"
     order.reject_reason = reason
     await db.commit()
 
@@ -336,7 +340,7 @@ async def api_reject_order(
             session=db,
             order=order,
             new_status=OrderStatus.REJECTED,
-            admin_name=f"وب‌پنل ({admin})",
+            admin_name=f"وب‌پنل ({admin_display})",
             reason=reason
         )
     except Exception:
@@ -361,7 +365,7 @@ async def api_reject_order(
 @router.post("/orders/{order_id}/ship")
 async def mark_order_shipped(
     order_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("orders_edit_shipping")),
     db: AsyncSession = Depends(get_db)
 ):
     order = await db.get(Order, order_id)

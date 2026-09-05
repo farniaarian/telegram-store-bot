@@ -1,32 +1,87 @@
-from fastapi import APIRouter, Request, Form, Response, status
+from datetime import datetime
+from pathlib import Path
+from fastapi import APIRouter, Request, Form, Response, status, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from pathlib import Path
+from sqlalchemy.future import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.web.auth import create_access_token, COOKIE_NAME, get_current_admin
+from app.database import get_db
+from app.models.admin_user import AdminUser, AdminRole
+from app.web.auth import create_access_token, COOKIE_NAME, get_current_admin, verify_password, hash_password
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 router = APIRouter()
 
+
 @router.get("/login", response_class=HTMLResponse)
-async def login_page(request: Request):
-    if await get_current_admin(request):
+async def login_page(request: Request, db: AsyncSession = Depends(get_db)):
+    if await get_current_admin(request, db):
         return RedirectResponse("/admin/dashboard", status_code=status.HTTP_302_FOUND)
     return templates.TemplateResponse(request=request, name="login.html", context={"error": None})
+
 
 @router.post("/login", response_class=HTMLResponse)
 async def process_login(
     request: Request,
     response: Response,
     username: str = Form(...),
-    password: str = Form(...)
+    password: str = Form(...),
+    db: AsyncSession = Depends(get_db)
 ):
-    if username == settings.WEB_ADMIN_USERNAME and password == settings.WEB_ADMIN_PASSWORD:
-        token = create_access_token({"sub": username})
-        resp = RedirectResponse("/admin/dashboard", status_code=status.HTTP_302_FOUND)
+    clean_user = username.strip()
+    
+    # 1. Check DB for matching AdminUser
+    res = await db.execute(select(AdminUser).where(AdminUser.username == clean_user))
+    admin = res.scalar_one_or_none()
+
+    authenticated = False
+    if admin:
+        if not admin.is_active:
+            return templates.TemplateResponse(
+                request=request,
+                name="login.html",
+                context={"error": "حساب کاربری شما مسدود یا غیرفعال شده است."},
+                status_code=400
+            )
+        if verify_password(password, admin.password_hash):
+            authenticated = True
+            admin.last_login_at = datetime.utcnow()
+            await db.commit()
+    elif clean_user == settings.WEB_ADMIN_USERNAME and password == settings.WEB_ADMIN_PASSWORD:
+        # Auto-seed Developer account from .env
+        admin = AdminUser(
+            username=settings.WEB_ADMIN_USERNAME,
+            password_hash=hash_password(settings.WEB_ADMIN_PASSWORD),
+            full_name="مدیر ارشد و توسعه‌دهنده (Developer)",
+            role=AdminRole.DEVELOPER,
+            permissions_json="[]",
+            is_active=True,
+            last_login_at=datetime.utcnow()
+        )
+        db.add(admin)
+        await db.commit()
+        authenticated = True
+
+    if authenticated and admin:
+        token = create_access_token({"sub": admin.username, "admin_id": admin.id, "role": admin.role})
+        target_path = "/admin/dashboard"
+        if not admin.has_permission("dashboard"):
+            if admin.has_permission("orders"):
+                target_path = "/admin/orders"
+            elif admin.has_permission("products") or admin.has_permission("products_view"):
+                target_path = "/admin/products"
+            elif admin.has_permission("users"):
+                target_path = "/admin/users"
+            elif admin.has_permission("cards"):
+                target_path = "/admin/cards"
+            elif admin.is_developer:
+                target_path = "/admin/dashboard"
+
+        resp = RedirectResponse(target_path, status_code=status.HTTP_302_FOUND)
         resp.set_cookie(
             key=COOKIE_NAME,
             value=token,
@@ -35,13 +90,14 @@ async def process_login(
             samesite="lax"
         )
         return resp
-    
+
     return templates.TemplateResponse(
         request=request,
         name="login.html",
         context={"error": "نام کاربری یا رمز عبور اشتباه است!"},
         status_code=400
     )
+
 
 @router.get("/logout")
 async def process_logout():

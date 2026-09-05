@@ -9,7 +9,8 @@ from typing import Optional
 
 from app.database import get_db
 from app.models.card import BankCard
-from app.web.auth import require_admin
+from app.web.auth import require_permission
+from app.models.admin_user import AdminUser
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -20,7 +21,7 @@ router = APIRouter()
 async def cards_list(
     request: Request,
     category: Optional[str] = None,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("cards")),
     db: AsyncSession = Depends(get_db)
 ):
     query = select(BankCard).order_by(BankCard.gateway_type, BankCard.id)
@@ -46,6 +47,7 @@ async def cards_list(
         name="cards.html",
         context={
             "active_page": "cards",
+            "current_admin": admin,
             "cards": cards,
             "selected_category": category or "ALL",
             "counts": counts,
@@ -62,7 +64,7 @@ async def add_bank_card(
     iban: Optional[str] = Form(None),
     instructions: Optional[str] = Form(None),
     assigned_telegram_user: Optional[str] = Form(None),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("cards")),
     db: AsyncSession = Depends(get_db)
 ):
     clean_val = card_number.strip()
@@ -104,7 +106,7 @@ async def edit_bank_card(
     instructions: Optional[str] = Form(None),
     assigned_telegram_user: Optional[str] = Form(None),
     is_active: Optional[bool] = Form(True),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("cards")),
     db: AsyncSession = Depends(get_db)
 ):
     card = await db.get(BankCard, card_id)
@@ -137,7 +139,7 @@ async def edit_bank_card(
 @router.post("/cards/{card_id}/toggle")
 async def toggle_bank_card(
     card_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("cards")),
     db: AsyncSession = Depends(get_db)
 ):
     card = await db.get(BankCard, card_id)
@@ -149,7 +151,7 @@ async def toggle_bank_card(
 @router.post("/cards/{card_id}/delete")
 async def delete_bank_card(
     card_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("cards")),
     db: AsyncSession = Depends(get_db)
 ):
     card = await db.get(BankCard, card_id)
