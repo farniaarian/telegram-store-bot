@@ -111,6 +111,9 @@ async def init_db():
                 ("low_stock_threshold", "INTEGER DEFAULT 3"),
                 ("image_url", "VARCHAR(500)"),
                 ("is_active", "BOOLEAN DEFAULT 1"),
+                ("is_channel_posted", "BOOLEAN DEFAULT 0"),
+                ("channel_posted_at", "DATETIME"),
+                ("channel_message_id", "BIGINT"),
             ],
             "users": [
                 ("wallet_balance_irr", "BIGINT DEFAULT 0"),

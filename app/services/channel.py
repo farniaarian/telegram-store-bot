@@ -2,6 +2,7 @@ import re
 import os
 import logging
 from pathlib import Path
+from datetime import datetime
 from typing import Optional, Dict, Any, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -299,12 +300,19 @@ async def send_product_to_channel(
                 reply_markup=keyboard
             )
 
+        product.is_channel_posted = True
+        product.channel_posted_at = datetime.utcnow()
+        product.channel_message_id = sent_msg.message_id
+        await session.commit()
+
         logger.info(f"Published product #{product.id} ({product.title}) to channel {channel_id} (msg #{sent_msg.message_id})")
         return {
             "success": True,
             "message_id": sent_msg.message_id,
             "channel": channel_id,
-            "mini_app_url": mini_app_url
+            "mini_app_url": mini_app_url,
+            "is_channel_posted": True,
+            "channel_posted_at": product.channel_posted_at.strftime("%Y/%m/%d %H:%M")
         }
     except Exception as e:
         logger.error(f"Failed to publish product #{product.id} to channel {channel_id}: {e}")

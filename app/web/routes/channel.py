@@ -60,6 +60,11 @@ async def channel_settings_page(
     )
     products = prods_res.scalars().all()
 
+    # Count stats
+    total_active = sum(1 for p in products if p.is_active)
+    posted_count = sum(1 for p in products if p.is_active and getattr(p, 'is_channel_posted', False))
+    unposted_count = max(0, total_active - posted_count)
+
     # Generate sample preview post using the first product or a placeholder
     sample_preview = ""
     sample_url = ""
@@ -80,6 +85,9 @@ async def channel_settings_page(
             "current_admin": admin,
             "conf": conf,
             "products": products,
+            "total_active": total_active,
+            "posted_count": posted_count,
+            "unposted_count": unposted_count,
             "sample_preview": sample_preview,
             "sample_url": sample_url,
             "webapp_url": settings.clean_webapp_url,
@@ -144,18 +152,33 @@ async def post_single_product_to_channel(
 
 @router.post("/channel/batch-post")
 async def batch_post_active_products(
+    force: Optional[bool] = Form(False),
     admin: AdminUser = Depends(require_permission("channel")),
     db: AsyncSession = Depends(get_db)
 ):
-    """Publish all active products to the channel with rate limiting."""
-    res = await db.execute(
-        select(Product.id)
-        .where(Product.is_active.is_(True))
-        .order_by(Product.id.asc())
-    )
+    """
+    Publish unposted active products to the channel with rate limiting.
+    Prevents duplicate publishing of already posted products.
+    """
+    query = select(Product.id).where(Product.is_active.is_(True))
+    if not force:
+        query = query.where(
+            (Product.is_channel_posted.is_(False)) | (Product.is_channel_posted == None)
+        )
+    query = query.order_by(Product.id.asc())
+
+    res = await db.execute(query)
     product_ids = res.scalars().all()
 
     if not product_ids:
+        all_active_res = await db.execute(select(Product.id).where(Product.is_active.is_(True)))
+        all_active_count = len(all_active_res.scalars().all())
+        if all_active_count > 0:
+            return JSONResponse({
+                "success": False,
+                "already_all_posted": True,
+                "error": "تمام کالاهای فعال قبلاً در کانال منتشر شده‌اند و کالای جدیدی برای انتشار وجود ندارد."
+            })
         return JSONResponse({"success": False, "error": "هیچ محصول فعالی برای انتشار یافت نشد."})
 
     success_count = 0
@@ -175,5 +198,5 @@ async def batch_post_active_products(
         "total": len(product_ids),
         "success_count": success_count,
         "failed_count": failed_count,
-        "message": f"{success_count} محصول با موفقیت در کانال منتشر شدند. (خطا: {failed_count})"
+        "message": f"{success_count} کالای جدید با موفقیت در کانال منتشر شدند. (خطا: {failed_count})"
     })

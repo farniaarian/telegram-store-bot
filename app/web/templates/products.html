@@ -136,6 +136,13 @@
             {% else %}
               <span class="badge badge-danger">غیرفعال</span>
             {% endif %}
+            <div id="prod-chan-tag-{{ p.id }}" style="margin-top: 4px;">
+              {% if p.is_channel_posted %}
+                <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.68rem;">
+                  📢 در کانال
+                </span>
+              {% endif %}
+            </div>
           </td>
           <td>
             {% if not current_admin or current_admin.has_permission('products') %}
@@ -147,8 +154,8 @@
                 <span>⚙️ تنوع‌ها</span>
               </button>
               {% if not current_admin or current_admin.has_permission('channel') %}
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-prod-chan-{{ p.id }}" onclick="quickPostProductToChannel({{ p.id }}, '{{ p.title|replace("'", "\\'") }}')" title="ارسال این کالا به کانال تلگرام">
-                <span>📢 کانال</span>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-prod-chan-{{ p.id }}" onclick="quickPostProductToChannel({{ p.id }}, '{{ p.title|replace("'", "\\'") }}')" title="{% if p.is_channel_posted %}قبلاً به کانال ارسال شده - کلیک برای ارسال مجدد{% else %}ارسال این کالا به کانال تلگرام{% endif %}">
+                <span>{% if p.is_channel_posted %}🔁 کانال{% else %}📢 کانال{% endif %}</span>
               </button>
               {% endif %}
               <form method="POST" action="/admin/products/{{ p.id }}/toggle" style="display: inline;">
@@ -682,7 +689,18 @@ async function quickPostProductToChannel(prodId, prodTitle) {
       btn.innerHTML = '✅';
       btn.style.color = '#34d399';
       showToast(`محصول «${prodTitle}» به کانال تلگرام ارسال شد.`, 'success');
-      setTimeout(() => { btn.disabled = false; btn.innerHTML = orig; btn.style.color = ''; }, 3000);
+
+      const tagBox = document.getElementById(`prod-chan-tag-${prodId}`);
+      if (tagBox) {
+        tagBox.innerHTML = '<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.68rem;">📢 در کانال</span>';
+      }
+
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🔁 کانال</span>';
+        btn.title = 'قبلاً به کانال ارسال شده - کلیک برای ارسال مجدد';
+        btn.style.color = '';
+      }, 2500);
     } else {
       btn.disabled = false;
       btn.innerHTML = orig;

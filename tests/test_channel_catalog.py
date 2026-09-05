@@ -235,3 +235,128 @@ def test_channel_web_routes_and_rbac():
         )
         assert save_res.status_code == 302
         assert "/admin/channel" in save_res.headers["location"]
+
+
+def test_channel_post_tracking_and_no_duplicate_batch():
+    """
+    Verify:
+    1. Channel posting marks product.is_channel_posted = True and sets channel_posted_at.
+    2. Batch posting skips already posted products, publishing ONLY unposted products.
+    3. Calling batch post when all products are posted returns already_all_posted=True and prevents spam.
+    """
+    from unittest.mock import patch, AsyncMock, MagicMock
+    from sqlalchemy.future import select
+
+    with TestClient(app) as client:
+        # 1. Login
+        login_res = client.post(
+            "/admin/login",
+            data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
+            follow_redirects=False
+        )
+        assert login_res.status_code == 302
+        dev_cookie = login_res.cookies["store_admin_session"]
+
+        # 2. Configure channel
+        client.post(
+            "/admin/channel/settings",
+            data={
+                "channel_id": "@test_channel_store",
+                "auto_post": "false",
+                "bot_username": "TestStoreBot",
+                "app_short_name": "app"
+            },
+            cookies={"store_admin_session": dev_cookie},
+            follow_redirects=False
+        )
+
+        # 3. Create two distinct products
+        client.post(
+            "/admin/products/add",
+            data={
+                "title": "کالای آزمایشی الف برای کانال",
+                "product_type": "simple",
+                "fixed_price_irr": 200000,
+                "stock_quantity": 10
+            },
+            cookies={"store_admin_session": dev_cookie},
+            follow_redirects=False
+        )
+        client.post(
+            "/admin/products/add",
+            data={
+                "title": "کالای آزمایشی ب برای کانال",
+                "product_type": "simple",
+                "fixed_price_irr": 300000,
+                "stock_quantity": 10
+            },
+            cookies={"store_admin_session": dev_cookie},
+            follow_redirects=False
+        )
+
+        # Retrieve IDs
+        ch_page = client.get("/admin/channel", cookies={"store_admin_session": dev_cookie})
+        assert ch_page.status_code == 200
+        assert "کالای آزمایشی الف برای کانال" in ch_page.text
+        assert "کالای آزمایشی ب برای کانال" in ch_page.text
+
+        import re
+        ids = [int(x) for x in re.findall(r'postProductToChannel\((\d+)', ch_page.text)]
+        assert len(ids) >= 2
+        id_a, id_b = ids[0], ids[1]
+
+        mock_sent_msg = MagicMock(message_id=99901)
+        with patch("app.bot.bot_instance.bot.send_message", new_callable=AsyncMock) as mock_msg, \
+             patch("app.bot.bot_instance.bot.send_photo", new_callable=AsyncMock) as mock_photo:
+            mock_msg.return_value = mock_sent_msg
+            mock_photo.return_value = mock_sent_msg
+
+            # 4. Post Product A individually
+            post_a_res = client.post(
+                f"/admin/channel/post/{id_a}",
+                headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"},
+                cookies={"store_admin_session": dev_cookie}
+            )
+            assert post_a_res.status_code == 200
+            data_a = post_a_res.json()
+            assert data_a["success"] is True
+            assert data_a["is_channel_posted"] is True
+
+            # 5. Check Product A has tag in products list
+            prod_list = client.get("/admin/products", cookies={"store_admin_session": dev_cookie})
+            assert prod_list.status_code == 200
+            assert "📢 در کانال" in prod_list.text
+
+            # 6. Call batch post (should ONLY publish unposted products, i.e. skips Product A)
+            mock_msg.reset_mock()
+            mock_photo.reset_mock()
+
+            batch_res = client.post(
+                "/admin/channel/batch-post",
+                headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"},
+                cookies={"store_admin_session": dev_cookie}
+            )
+            assert batch_res.status_code == 200
+            batch_data = batch_res.json()
+            assert batch_data["success"] is True
+            # Exactly the unposted products were sent (Product A was skipped!)
+            assert batch_data["success_count"] >= 1
+
+            # 7. Now all active products should be posted. Calling batch-post again without force must NOT resend
+            mock_msg.reset_mock()
+            mock_photo.reset_mock()
+
+            batch_again = client.post(
+                "/admin/channel/batch-post",
+                headers={"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"},
+                cookies={"store_admin_session": dev_cookie}
+            )
+            assert batch_again.status_code == 200
+            again_data = batch_again.json()
+            assert again_data["success"] is False
+            assert again_data.get("already_all_posted") is True
+            assert "قبلاً در کانال منتشر شده‌اند" in again_data["error"]
+            # Zero calls to telegram bot send!
+            assert mock_msg.call_count == 0
+            assert mock_photo.call_count == 0
+

@@ -103,6 +103,11 @@ class Product(Base):
     wc_sku = Column(String(64), nullable=True, index=True)
     wc_sync_at = Column(DateTime, nullable=True)
 
+    # Telegram Channel Publishing Integration
+    is_channel_posted = Column(Boolean, default=False, nullable=False, index=True)
+    channel_posted_at = Column(DateTime, nullable=True)
+    channel_message_id = Column(BigInteger, nullable=True)
+
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
