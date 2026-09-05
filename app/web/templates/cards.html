@@ -5,6 +5,10 @@
 {% block header_title %}مدیریت درگاه‌ها و حساب‌های پرداخت (ایرانی و بین‌المللی){% endblock %}
 
 {% block header_actions %}
+  <a href="/admin/cards/export{% if selected_category and selected_category != 'ALL' %}?category={{ selected_category }}{% endif %}" class="btn btn-secondary" title="دریافت گزارش اکسل حساب‌ها و کارت‌های پرداخت">
+    <span>📊</span>
+    <span>خروجی اکسل حساب‌ها</span>
+  </a>
   <button class="btn btn-primary" onclick="openModal('add-card-modal')">
     <span>➕</span>
     <span>افزودن حساب پرداخت جدید</span>

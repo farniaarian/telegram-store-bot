@@ -5,7 +5,7 @@ from typing import Optional, List
 from pydantic import BaseModel
 
 from fastapi import APIRouter, Request, Depends, HTTPException, status
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
 from sqlalchemy import func, desc, or_
@@ -19,6 +19,7 @@ from app.models.wallet import WalletTransaction, WalletTransactionType
 from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
+from app.services.excel_exporter import export_users_to_excel
 
 logger = logging.getLogger("store_bot.routes.users")
 router = APIRouter()
@@ -128,6 +129,71 @@ async def users_list_page(
             "status_filter": status_filter or "",
             "has_wallet": has_wallet or ""
         }
+    )
+
+@router.get("/users/export")
+async def export_users_excel(
+    q: Optional[str] = None,
+    role: Optional[str] = None,
+    status_filter: Optional[str] = None,
+    has_wallet: Optional[str] = None,
+    admin: AdminUser = Depends(require_permission("users")),
+    db: AsyncSession = Depends(get_db)
+):
+    """Generate and download complete registered customers list in Excel format"""
+    query = (
+        select(User)
+        .options(
+            selectinload(User.orders),
+            selectinload(User.wallet_transactions)
+        )
+        .order_by(desc(User.id))
+    )
+
+    if q and q.strip():
+        search_term = f"%{q.strip()}%"
+        numeric_id = int(q.strip()) if q.strip().isdigit() else None
+        conditions = [
+            User.full_name.ilike(search_term),
+            User.username.ilike(search_term),
+            User.phone_number.ilike(search_term)
+        ]
+        if numeric_id is not None:
+            conditions.append(User.telegram_id == numeric_id)
+        query = query.where(or_(*conditions))
+
+    if role and role in [CustomerType.RETAIL, CustomerType.WHOLESALE]:
+        query = query.where(User.customer_type == role)
+
+    if status_filter == "blocked":
+        query = query.where(User.is_blocked.is_(True))
+    elif status_filter == "active":
+        query = query.where(User.is_blocked.is_(False))
+
+    if has_wallet == "1":
+        query = query.where(User.wallet_balance_irr > 0)
+
+    res = await db.execute(query)
+    users = res.scalars().all()
+
+    user_stats = []
+    for u in users:
+        orders_count = len(u.orders)
+        approved_orders = [o for o in u.orders if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]]
+        total_spend_irr = sum(o.total_amount_irr for o in approved_orders)
+        user_stats.append({
+            "user": u,
+            "orders_count": orders_count,
+            "total_spend_irr": total_spend_irr,
+            "referral_count": 0
+        })
+
+    excel_bytes = export_users_to_excel(user_stats)
+    filename = f"users_report_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    return Response(
+        content=excel_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
 
 @router.get("/api/users/{user_id}")

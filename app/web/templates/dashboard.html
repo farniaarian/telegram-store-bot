@@ -5,6 +5,41 @@
 {% block header_title %}داشبورد تحلیلی فروشگاه{% endblock %}
 
 {% block header_actions %}
+  <!-- Excel Reports Center Dropdown -->
+  <div class="dropdown" style="position: relative; display: inline-block;">
+    <button class="btn btn-secondary" onclick="toggleExcelDropdown(event)">
+      <span>📊</span>
+      <span>گزارشات اکسل</span>
+      <span style="font-size: 0.7rem; margin-right: 0.2rem;">▼</span>
+    </button>
+    <div id="excel-reports-menu" style="display: none; position: absolute; left: 0; top: calc(100% + 6px); background: #1e293b; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; min-width: 210px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 1000; overflow: hidden; backdrop-filter: blur(12px);">
+      {% if not current_admin or current_admin.has_permission('products') or current_admin.has_permission('products_view') %}
+      <a href="/admin/products/export" class="excel-dropdown-item" style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: #f8fafc; text-decoration: none; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.06); transition: background 0.2s;">
+        <span>📦</span>
+        <span>خروجی کاتالوگ محصولات</span>
+      </a>
+      {% endif %}
+      {% if not current_admin or current_admin.has_permission('orders') %}
+      <a href="/admin/orders/export" class="excel-dropdown-item" style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: #f8fafc; text-decoration: none; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.06); transition: background 0.2s;">
+        <span>🧾</span>
+        <span>خروجی جامع سفارشات</span>
+      </a>
+      {% endif %}
+      {% if not current_admin or current_admin.has_permission('users') %}
+      <a href="/admin/users/export" class="excel-dropdown-item" style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: #f8fafc; text-decoration: none; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.06); transition: background 0.2s;">
+        <span>👥</span>
+        <span>خروجی لیست مشتریان</span>
+      </a>
+      {% endif %}
+      {% if not current_admin or current_admin.has_permission('cards') %}
+      <a href="/admin/cards/export" class="excel-dropdown-item" style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: #f8fafc; text-decoration: none; font-size: 0.85rem; transition: background 0.2s;">
+        <span>💳</span>
+        <span>خروجی حساب‌های بانکی</span>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
   <button id="btn-dollar-update" class="btn btn-secondary" onclick="triggerDollarUpdate()">
     <span>🔄</span>
     <span>به‌روزرسانی آنی نرخ دلار</span>
@@ -216,4 +251,25 @@
     </form>
   </div>
 </div>
+
+<script>
+function toggleExcelDropdown(e) {
+  e.stopPropagation();
+  const menu = document.getElementById('excel-reports-menu');
+  if (menu) {
+    menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+  }
+}
+document.addEventListener('click', function(e) {
+  const menu = document.getElementById('excel-reports-menu');
+  if (menu && !menu.contains(e.target)) {
+    menu.style.display = 'none';
+  }
+});
+</script>
+<style>
+.excel-dropdown-item:hover {
+  background: rgba(99, 102, 241, 0.25) !important;
+}
+</style>
 {% endblock %}

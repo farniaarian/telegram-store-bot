@@ -1,6 +1,6 @@
 from datetime import datetime
 from fastapi import APIRouter, Request, Depends, Body, status, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from sqlalchemy.future import select
@@ -18,6 +18,7 @@ from app.bot.bot_instance import bot
 from app.services.inventory import deduct_order_inventory
 from app.services.reporting import update_receipt_status_in_group, send_low_stock_alert, send_active_order_card
 from app.services.order_followup import send_order_followup_to_customer
+from app.services.excel_exporter import export_orders_to_excel
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -90,6 +91,34 @@ async def orders_list(
             "current_filter": status or "",
             "counts": counts,
         }
+    )
+
+@router.get("/orders/export")
+async def export_orders_excel(
+    status: Optional[str] = None,
+    admin: AdminUser = Depends(require_permission("orders")),
+    db: AsyncSession = Depends(get_db)
+):
+    """Generate and download comprehensive orders list in Excel format"""
+    query = select(Order).options(
+        selectinload(Order.items),
+        selectinload(Order.user),
+        selectinload(Order.bank_card)
+    ).order_by(desc(Order.created_at))
+
+    if status and status in OrderStatus.__members__:
+        query = query.where(Order.status == status)
+
+    res = await db.execute(query)
+    orders = res.scalars().all()
+
+    excel_bytes = export_orders_to_excel(orders)
+    status_suffix = f"_{status.lower()}" if status else ""
+    filename = f"orders_report{status_suffix}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    return Response(
+        content=excel_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
 
 @router.post("/api/orders/{order_id}/edit")

@@ -5,6 +5,10 @@
 {% block header_title %}مدیریت و جزئیات کاربران{% endblock %}
 
 {% block header_actions %}
+  <a href="/admin/users/export?q={{ q }}&role={{ role }}&status_filter={{ status_filter }}&has_wallet={{ has_wallet }}" class="btn btn-secondary" title="دریافت فایل اکسل کامل مشتریان و مانده کیف‌پول‌ها">
+    <span>📊</span>
+    <span>خروجی اکسل مشتریان</span>
+  </a>
   <button class="btn btn-secondary" onclick="location.reload()">
     <span>🔄</span>
     <span>بروزرسانی لیست</span>

@@ -5,6 +5,10 @@
 {% block header_title %}مدیریت محصولات، تنوع‌ها و کنترل موجودی انبار{% endblock %}
 
 {% block header_actions %}
+  <a href="/admin/products/export" class="btn btn-secondary" title="دریافت فایل اکسل کامل کاتالوگ و انبار محصولات">
+    <span>📊</span>
+    <span>خروجی اکسل محصولات</span>
+  </a>
   {% if not current_admin or current_admin.has_permission('products') %}
   <a href="/admin/products/export-template" class="btn btn-secondary">
     <span>📥</span>

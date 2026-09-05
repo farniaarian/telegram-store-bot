@@ -20,7 +20,9 @@ from app.database import get_db
 from app.models.product import Product, Category, ProductVariation
 from app.web.auth import require_admin, require_permission
 from app.models.admin_user import AdminUser
+from datetime import datetime
 from app.services.currency import get_pricing_config, compute_toman_price, get_setting_value
+from app.services.excel_exporter import export_products_to_excel
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -343,6 +345,34 @@ async def export_products_template(admin: AdminUser = Depends(require_permission
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": "attachment; filename=products_template.xlsx"}
     )
+
+@router.get("/products/export")
+async def export_products_excel(
+    admin: AdminUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    """Generate and download complete product catalog in Excel format"""
+    if not (admin.has_permission("products") or admin.has_permission("products_view")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="شما دسترسی لازم برای دریافت خروجی اکسل محصولات را ندارید."
+        )
+
+    result = await db.execute(
+        select(Product)
+        .options(selectinload(Product.category), selectinload(Product.variations))
+        .order_by(desc(Product.id))
+    )
+    products = result.scalars().all()
+
+    excel_bytes = export_products_to_excel(products)
+    filename = f"products_catalog_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    return Response(
+        content=excel_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
 
 @router.post("/products/import-excel")
 async def import_products_excel(

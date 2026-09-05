@@ -4,6 +4,13 @@
 {% block header_icon %}🧾{% endblock %}
 {% block header_title %}مدیریت سفارشات و تایید فیش‌های واریزی{% endblock %}
 
+{% block header_actions %}
+  <a href="/admin/orders/export{% if current_filter %}?status={{ current_filter }}{% endif %}" class="btn btn-secondary" title="دریافت خروجی اکسل از سفارشات و فاکتورها">
+    <span>📊</span>
+    <span>خروجی اکسل سفارشات</span>
+  </a>
+{% endblock %}
+
 {% block content %}
 <div class="glass-card" style="margin-bottom: 2rem;">
   <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">

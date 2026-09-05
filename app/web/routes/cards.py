@@ -1,5 +1,6 @@
+from datetime import datetime
 from fastapi import APIRouter, Request, Depends, Form, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
 from sqlalchemy import desc
@@ -11,6 +12,7 @@ from app.database import get_db
 from app.models.card import BankCard
 from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
+from app.services.excel_exporter import export_cards_to_excel
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -52,6 +54,29 @@ async def cards_list(
             "selected_category": category or "ALL",
             "counts": counts,
         }
+    )
+
+@router.get("/cards/export")
+async def export_cards_excel(
+    category: Optional[str] = None,
+    admin: AdminUser = Depends(require_permission("cards")),
+    db: AsyncSession = Depends(get_db)
+):
+    """Generate and download payment accounts and bank cards list in Excel format"""
+    query = select(BankCard).order_by(BankCard.gateway_type, BankCard.id)
+    if category and category != "ALL":
+        query = select(BankCard).where(BankCard.gateway_type == category).order_by(BankCard.id)
+
+    res = await db.execute(query)
+    cards = res.scalars().all()
+
+    excel_bytes = export_cards_to_excel(cards)
+    suffix = f"_{category.lower()}" if category and category != "ALL" else ""
+    filename = f"payment_cards{suffix}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    return Response(
+        content=excel_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
 
 @router.post("/cards/add")
