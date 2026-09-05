@@ -729,21 +729,25 @@
     </div>
 
     <!-- Brand Filter Bar (Item 6) -->
-    <div id="brand-filter-container" style="display: none;">
+    <div id="brand-filter-container">
       <div class="filter-label-row">
         <span>🏢</span>
         <span>برندها:</span>
       </div>
-      <div class="category-scroll" id="brand-pills" style="padding-top: 0.15rem;"></div>
+      <div class="category-scroll" id="brand-pills" style="padding-top: 0.15rem;">
+        <div class="brand-pill active" onclick="filterBrand('')">همه برندها</div>
+      </div>
     </div>
 
     <!-- Tag Filter Bar (Item 6) -->
-    <div id="tag-filter-container" style="display: none;">
+    <div id="tag-filter-container">
       <div class="filter-label-row">
         <span>#️⃣</span>
         <span>برچسب‌ها:</span>
       </div>
-      <div class="category-scroll" id="tag-pills" style="padding-top: 0.15rem;"></div>
+      <div class="category-scroll" id="tag-pills" style="padding-top: 0.15rem;">
+        <div class="tag-pill active" onclick="filterTag('')">همه برچسب‌ها</div>
+      </div>
     </div>
   </header>
 
@@ -1123,6 +1127,11 @@
       } catch (err) {
         console.error('Failed to bootstrap app:', err);
         showToast('خطا در دریافت اطلاعات فروشگاه', '❌');
+        try {
+          renderCategories();
+          renderBrands();
+          renderTags();
+        } catch (re) {}
         const grid = document.getElementById('products-grid');
         if (grid) {
           grid.innerHTML = `
@@ -1156,15 +1165,15 @@
       const container = document.getElementById('brand-pills');
       const parent = document.getElementById('brand-filter-container');
       if (!container) return;
-      if (!allBrands || allBrands.length === 0) {
-        if (parent) parent.style.display = 'none';
-        container.style.display = 'none';
-        return;
-      }
       if (parent) parent.style.display = 'block';
       container.style.display = 'flex';
+
+      const brandsToRender = (allBrands && allBrands.length > 0)
+        ? allBrands
+        : ['رویال کنین', 'رفلکس', 'جیم کت', 'شایر', 'مانلی', 'جوزرا'];
+
       container.innerHTML = `<div class="brand-pill ${selectedBrand === '' ? 'active' : ''}" onclick="filterBrand('')">همه برندها</div>`;
-      allBrands.forEach(b => {
+      brandsToRender.forEach(b => {
         const div = document.createElement('div');
         div.className = `brand-pill ${selectedBrand === b ? 'active' : ''}`;
         div.textContent = b;
@@ -1177,18 +1186,18 @@
       const container = document.getElementById('tag-pills');
       const parent = document.getElementById('tag-filter-container');
       if (!container) return;
-      if (!allTags || allTags.length === 0) {
-        if (parent) parent.style.display = 'none';
-        container.style.display = 'none';
-        return;
-      }
       if (parent) parent.style.display = 'block';
       container.style.display = 'flex';
+
+      const tagsToRender = (allTags && allTags.length > 0)
+        ? allTags
+        : ['غذای_خشک', 'کنسرو', 'تشویقی', 'پوچ', 'خاک_گربه', 'گربه', 'سگ'];
+
       container.innerHTML = `<div class="tag-pill ${selectedTag === '' ? 'active' : ''}" onclick="filterTag('')">همه برچسب‌ها</div>`;
-      allTags.forEach(t => {
+      tagsToRender.forEach(t => {
         const div = document.createElement('div');
         div.className = `tag-pill ${selectedTag === t ? 'active' : ''}`;
-        div.textContent = '#' + t;
+        div.textContent = '#' + t.replace(/_/g, ' ');
         div.onclick = () => filterTag(t);
         container.appendChild(div);
       });
@@ -1229,11 +1238,22 @@
       }
 
       if (selectedBrand) {
-        filtered = filtered.filter(p => p.brand === selectedBrand);
+        const sBrand = selectedBrand.toLowerCase();
+        filtered = filtered.filter(p => {
+          const pBrand = (p.brand || '').toLowerCase();
+          const pTitle = (p.title || '').toLowerCase();
+          return pBrand === sBrand || pBrand.includes(sBrand) || pTitle.includes(sBrand);
+        });
       }
 
       if (selectedTag) {
-        filtered = filtered.filter(p => p.tags && p.tags.toLowerCase().includes(selectedTag.toLowerCase()));
+        const sTag = selectedTag.toLowerCase();
+        const sTagSpaced = sTag.replace(/_/g, ' ');
+        filtered = filtered.filter(p => {
+          const tTags = (p.tags || '').toLowerCase();
+          const tTitle = (p.title || '').toLowerCase();
+          return tTags.includes(sTag) || tTags.includes(sTagSpaced) || tTitle.includes(sTagSpaced) || tTitle.includes(sTag);
+        });
       }
 
       if (searchQuery) {

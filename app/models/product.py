@@ -52,13 +52,13 @@ class ProductVariation(Base):
 
     @property
     def is_in_stock(self) -> bool:
-        return self.stock_quantity > 0
+        return (self.stock_quantity or 0) > 0
 
     def get_effective_price(self, is_wholesale: bool = False, quantity: int = 1) -> int:
         if self.wholesale_price_irr and self.wholesale_price_irr > 0:
             if is_wholesale or quantity >= (self.min_wholesale_quantity or 1):
                 return self.wholesale_price_irr
-        return self.current_price_irr
+        return self.current_price_irr or 0
 
     def __repr__(self):
         return f"<ProductVariation(id={self.id}, title={self.title}, price={self.current_price_irr}, stock={self.stock_quantity})>"
@@ -117,24 +117,24 @@ class Product(Base):
     @property
     def min_price_irr(self) -> int:
         if self.is_variable and self.variations:
-            active_vars = [v for v in self.variations if v.is_active and v.current_price_irr > 0]
+            active_vars = [v for v in self.variations if v.is_active and (v.current_price_irr or 0) > 0]
             if active_vars:
-                return min(v.current_price_irr for v in active_vars)
-        return self.current_price_irr
+                return min(v.current_price_irr or 0 for v in active_vars)
+        return self.current_price_irr or 0
 
     @property
     def max_price_irr(self) -> int:
         if self.is_variable and self.variations:
-            active_vars = [v for v in self.variations if v.is_active and v.current_price_irr > 0]
+            active_vars = [v for v in self.variations if v.is_active and (v.current_price_irr or 0) > 0]
             if active_vars:
-                return max(v.current_price_irr for v in active_vars)
-        return self.current_price_irr
+                return max(v.current_price_irr or 0 for v in active_vars)
+        return self.current_price_irr or 0
 
     @property
     def total_stock(self) -> int:
         if self.is_variable and self.variations:
-            return sum(v.stock_quantity for v in self.variations if v.is_active)
-        return self.stock_quantity
+            return sum((v.stock_quantity or 0) for v in self.variations if v.is_active)
+        return self.stock_quantity or 0
 
     @property
     def variations_dict(self) -> list:

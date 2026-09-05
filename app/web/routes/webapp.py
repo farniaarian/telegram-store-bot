@@ -77,99 +77,186 @@ async def webapp_bootstrap(
             clean_tg_id = int(str(telegram_id).strip())
         except (ValueError, TypeError):
             clean_tg_id = None
-    # Categories
-    cat_res = await db.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.name))
-    categories = [
-        {"id": c.id, "name": c.name, "description": c.description}
-        for c in cat_res.scalars().all()
-    ]
 
-    # Products with variations and wholesale info
-    prod_res = await db.execute(
-        select(Product)
-        .options(selectinload(Product.variations))
-        .where(Product.is_active.is_(True))
-        .order_by(Product.id.desc())
-    )
-    raw_products = prod_res.scalars().all()
+    categories = []
+    try:
+        cat_res = await db.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.name))
+        categories = [
+            {"id": c.id, "name": c.name or "دسته‌بندی", "description": c.description or ""}
+            for c in cat_res.scalars().all()
+        ]
+    except Exception as e:
+        logger.exception(f"Error querying categories in webapp_bootstrap: {e}")
+
     products = []
     brands_set = set()
     tags_set = set()
 
-    for p in raw_products:
-        if p.brand:
-            brands_set.add(p.brand.strip())
-        if p.tags:
-            for t in p.tags.split(","):
-                clean_t = t.strip().lstrip("#")
-                if clean_t:
-                    tags_set.add(clean_t)
-
-        img_url = p.image_url
-        if img_url and not img_url.startswith("http"):
-            filename = Path(img_url).name
-            img_url = f"/uploads/products/{filename}"
-
-        variations_data = [
-            {
-                "id": v.id,
-                "title": v.title,
-                "base_price_usd": v.base_price_usd,
-                "current_price_irr": v.current_price_irr,
-                "wholesale_price_usd": v.wholesale_price_usd,
-                "wholesale_price_irr": v.wholesale_price_irr,
-                "min_wholesale_quantity": v.min_wholesale_quantity,
-                "stock_quantity": v.stock_quantity,
-                "is_active": v.is_active
-            }
-            for v in p.variations if v.is_active
-        ] if p.is_variable else []
-
-        products.append({
-            "id": p.id,
-            "title": p.title,
-            "brand": p.brand,
-            "tags": p.tags,
-            "category_id": p.category_id,
-            "product_type": p.product_type,
-            "is_variable": p.is_variable,
-            "min_price_irr": p.min_price_irr,
-            "max_price_irr": p.max_price_irr,
-            "total_stock": p.total_stock,
-            "variations": variations_data,
-            "base_price_usd": p.base_price_usd,
-            "current_price_irr": p.current_price_irr,
-            "wholesale_price_usd": p.wholesale_price_usd,
-            "wholesale_price_irr": p.wholesale_price_irr,
-            "min_wholesale_quantity": p.min_wholesale_quantity,
-            "stock_quantity": p.stock_quantity,
-            "description": p.description,
-            "image_url": img_url,
-        })
-
-    # Shipping Methods
-    ship_res = await db.execute(
-        select(ShippingMethod)
-        .where(ShippingMethod.is_active.is_(True))
-        .order_by(ShippingMethod.sort_order, ShippingMethod.id)
-    )
-    shipping_methods = [
-        {
-            "id": s.id,
-            "title": s.title,
-            "cost_irr": s.cost_irr,
-            "formatted_cost": s.formatted_cost,
-            "description": s.description
-        }
-        for s in ship_res.scalars().all()
+    # Common pet brand signatures for auto-tagging
+    brand_signatures = [
+        ("رویال کنین", "رویال کنین"), ("royal canin", "رویال کنین"),
+        ("رفلکس", "رفلکس"), ("reflex", "رفلکس"),
+        ("جیم کت", "جیم کت"), ("gimcat", "جیم کت"),
+        ("شایر", "شایر"), ("shayer", "شایر"),
+        ("مانلی", "مانلی"), ("maneli", "مانلی"),
+        ("جوزرا", "جوزرا"), ("josera", "جوزرا"),
+        ("هپی کت", "هپی کت"), ("happy cat", "هپی کت"),
+        ("ونپی", "ونپی"), ("wanpy", "ونپی"),
+        ("فریسکیز", "فریسکیز"), ("friskies", "فریسکیز"),
     ]
 
-    usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
-    eur_rate = await get_eur_rate(db)
+    tag_signatures = [
+        ("غذای خشک", "غذای_خشک"),
+        ("کنسرو", "کنسرو"),
+        ("پوچ", "پوچ"),
+        ("سوپ", "سوپ"),
+        ("تشویقی", "تشویقی"),
+        ("خاک", "خاک_گربه"),
+        ("مالت", "مالت"),
+        ("مکمل", "مکمل"),
+        ("گربه", "گربه"),
+        ("سگ", "سگ"),
+    ]
+
+    try:
+        prod_res = await db.execute(
+            select(Product)
+            .options(selectinload(Product.variations))
+            .where(Product.is_active.is_(True))
+            .order_by(Product.id.desc())
+        )
+        raw_products = prod_res.scalars().all()
+
+        for p in raw_products:
+            try:
+                # Brand extraction
+                p_brand = (p.brand or "").strip()
+                if not p_brand:
+                    t_low = (p.title or "").lower()
+                    for sig, b_name in brand_signatures:
+                        if sig.lower() in t_low:
+                            p_brand = b_name
+                            break
+                if p_brand:
+                    brands_set.add(p_brand)
+
+                # Tag extraction
+                p_tags = (p.tags or "").strip()
+                if not p_tags:
+                    t_low = (p.title or "").lower()
+                    inferred_tags = []
+                    for sig, t_name in tag_signatures:
+                        if sig.lower() in t_low and t_name not in inferred_tags:
+                            inferred_tags.append(t_name)
+                    if inferred_tags:
+                        p_tags = ", ".join(inferred_tags)
+
+                if p_tags:
+                    for t in p_tags.split(","):
+                        clean_t = t.strip().lstrip("#")
+                        if clean_t:
+                            tags_set.add(clean_t)
+
+                img_url = p.image_url
+                if img_url and not img_url.startswith("http"):
+                    filename = Path(img_url).name
+                    img_url = f"/uploads/products/{filename}"
+
+                variations_data = []
+                if p.is_variable and getattr(p, "variations", None):
+                    for v in p.variations:
+                        if not getattr(v, "is_active", True):
+                            continue
+                        variations_data.append({
+                            "id": v.id,
+                            "title": v.title or "متغیر",
+                            "base_price_usd": v.base_price_usd,
+                            "current_price_irr": v.current_price_irr or 0,
+                            "wholesale_price_usd": v.wholesale_price_usd,
+                            "wholesale_price_irr": v.wholesale_price_irr or 0,
+                            "min_wholesale_quantity": v.min_wholesale_quantity or 1,
+                            "stock_quantity": v.stock_quantity or 0,
+                            "is_active": True
+                        })
+
+                min_p = p.min_price_irr if p.min_price_irr is not None else (p.current_price_irr or 0)
+                max_p = p.max_price_irr if p.max_price_irr is not None else (p.current_price_irr or 0)
+                tot_s = p.total_stock if p.total_stock is not None else (p.stock_quantity or 0)
+
+                products.append({
+                    "id": p.id,
+                    "title": p.title or "محصول",
+                    "brand": p_brand,
+                    "tags": p_tags,
+                    "category_id": p.category_id,
+                    "product_type": getattr(p, "product_type", "simple") or "simple",
+                    "is_variable": bool(getattr(p, "is_variable", False)),
+                    "min_price_irr": min_p,
+                    "max_price_irr": max_p,
+                    "total_stock": tot_s,
+                    "variations": variations_data,
+                    "base_price_usd": p.base_price_usd,
+                    "current_price_irr": p.current_price_irr or 0,
+                    "wholesale_price_usd": p.wholesale_price_usd,
+                    "wholesale_price_irr": p.wholesale_price_irr or 0,
+                    "min_wholesale_quantity": p.min_wholesale_quantity or 1,
+                    "stock_quantity": p.stock_quantity or 0,
+                    "description": p.description or "",
+                    "image_url": img_url,
+                })
+            except Exception as pe:
+                logger.error(f"Error parsing product {getattr(p, 'id', '?')}: {pe}")
+
+    except Exception as e:
+        logger.exception(f"Error querying products in webapp_bootstrap: {e}")
+
+    # Fallback popular pet brands if none found yet
+    if not brands_set:
+        brands_set.update(["رویال کنین", "رفلکس", "جیم کت", "شایر", "مانلی", "جوزرا"])
+    if not tags_set:
+        tags_set.update(["غذای_خشک", "کنسرو", "تشویقی", "پوچ", "خاک_گربه", "گربه", "سگ"])
+
+    # Shipping Methods
+    shipping_methods = []
+    try:
+        ship_res = await db.execute(
+            select(ShippingMethod)
+            .where(ShippingMethod.is_active.is_(True))
+            .order_by(ShippingMethod.sort_order, ShippingMethod.id)
+        )
+        shipping_methods = [
+            {
+                "id": s.id,
+                "title": s.title or "ارسال",
+                "cost_irr": s.cost_irr or 0,
+                "formatted_cost": s.formatted_cost if hasattr(s, "formatted_cost") else f"{s.cost_irr or 0:,} تومان",
+                "description": s.description or ""
+            }
+            for s in ship_res.scalars().all()
+        ]
+    except Exception as e:
+        logger.error(f"Error querying shipping methods in webapp_bootstrap: {e}")
+
+    # Currency rates
+    try:
+        usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
+        eur_rate = await get_eur_rate(db)
+    except Exception as e:
+        logger.error(f"Error reading pricing config: {e}")
+        usd_rate = float(settings.DEFAULT_USD_RATE)
+        margin_percent = float(settings.DEFAULT_MARGIN_PERCENT)
+        fixed_fee = float(settings.DEFAULT_FIXED_FEE)
+        eur_rate = round(usd_rate * 1.08)
 
     # Active payment gateways in system
-    gw_res = await db.execute(select(BankCard.gateway_type).where(BankCard.is_active.is_(True)).distinct())
-    active_gateways = list(gw_res.scalars().all())
+    active_gateways = ["IRANIAN_CARD"]
+    try:
+        gw_res = await db.execute(select(BankCard.gateway_type).where(BankCard.is_active.is_(True)).distinct())
+        gws = list(gw_res.scalars().all())
+        if gws:
+            active_gateways = gws
+    except Exception as e:
+        logger.warning(f"Error querying bank card gateways: {e}")
 
     # User Profile (Wallet & Wholesale status)
     user_info = {
@@ -178,14 +265,18 @@ async def webapp_bootstrap(
         "is_wholesale": False
     }
     if clean_tg_id and clean_tg_id > 0:
-        u_res = await db.execute(select(User).where(User.telegram_id == clean_tg_id))
-        user_obj = u_res.scalar_one_or_none()
-        if user_obj:
-            user_info = {
-                "wallet_balance_irr": user_obj.wallet_balance_irr or 0,
-                "customer_type": user_obj.customer_type or "RETAIL",
-                "is_wholesale": (user_obj.customer_type == CustomerType.WHOLESALE.value)
-            }
+        try:
+            u_res = await db.execute(select(User).where(User.telegram_id == clean_tg_id))
+            user_obj = u_res.scalar_one_or_none()
+            if user_obj:
+                c_type = getattr(user_obj, "customer_type", "RETAIL") or "RETAIL"
+                user_info = {
+                    "wallet_balance_irr": getattr(user_obj, "wallet_balance_irr", 0) or 0,
+                    "customer_type": c_type,
+                    "is_wholesale": (c_type == CustomerType.WHOLESALE.value)
+                }
+        except Exception as e:
+            logger.warning(f"Error loading user profile for tg_id {clean_tg_id}: {e}")
 
     response = JSONResponse({
         "categories": categories,
@@ -269,19 +360,21 @@ async def webapp_create_order(
             min_q = var_obj.min_wholesale_quantity or 1
             ws_price = var_obj.wholesale_price_irr
             is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (ws_price is not None and ws_price > 0)
-            unit_price = ws_price if is_item_wholesale else var_obj.current_price_irr
+            unit_price = ws_price if is_item_wholesale else (var_obj.current_price_irr or 0)
+            unit_price = unit_price or 0
             title = f"{p.title} ({var_obj.title})"
         else:
             min_q = p.min_wholesale_quantity or 1
             ws_price = p.wholesale_price_irr
             is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (ws_price is not None and ws_price > 0)
-            unit_price = ws_price if is_item_wholesale else p.current_price_irr
+            unit_price = ws_price if is_item_wholesale else (p.current_price_irr or 0)
+            unit_price = unit_price or 0
             title = p.title
 
         if is_item_wholesale:
             order_has_wholesale = True
 
-        subtotal = unit_price * item.quantity
+        subtotal = int(unit_price * item.quantity)
         items_total += subtotal
         resolved_items.append({
             "product": p,
