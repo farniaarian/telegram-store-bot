@@ -1,0 +1,765 @@
+{% extends "base.html" %}
+
+{% block title %}مدیریت کاربران | فروشگاه تلگرام{% endblock %}
+{% block header_icon %}👥{% endblock %}
+{% block header_title %}مدیریت و جزئیات کاربران{% endblock %}
+
+{% block header_actions %}
+  <button class="btn btn-secondary" onclick="location.reload()">
+    <span>🔄</span>
+    <span>بروزرسانی لیست</span>
+  </button>
+{% endblock %}
+
+{% block content %}
+<!-- Top Metrics Cards -->
+<div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+  <div class="stat-card" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+      <span style="font-size: 0.85rem; color: var(--text-dim);">کل کاربران ثبت‌شده</span>
+      <span style="font-size: 1.4rem;">👥</span>
+    </div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: #38bdf8;">{{ "{:,}".format(total_users_count) }}</div>
+  </div>
+
+  <div class="stat-card" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+      <span style="font-size: 0.85rem; color: var(--text-dim);">همکاران / عمده‌فروشان</span>
+      <span style="font-size: 1.4rem;">💼</span>
+    </div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: #fbbf24;">{{ "{:,}".format(wholesale_count) }}</div>
+  </div>
+
+  <div class="stat-card" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+      <span style="font-size: 0.85rem; color: var(--text-dim);">مجموع مانده کیف پول‌ها</span>
+      <span style="font-size: 1.4rem;">💰</span>
+    </div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: #34d399;">{{ "{:,.0f}".format(total_wallet_irr) }} <span style="font-size: 0.85rem; font-weight: 400; color: var(--text-dim);">تومان</span></div>
+  </div>
+
+  <div class="stat-card" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+      <span style="font-size: 0.85rem; color: var(--text-dim);">کاربران مسدود شده</span>
+      <span style="font-size: 1.4rem;">🚫</span>
+    </div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: #ef4444;">{{ "{:,}".format(blocked_count) }}</div>
+  </div>
+</div>
+
+<!-- Filter & Search Bar -->
+<div class="glass-card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
+  <form method="GET" action="/admin/users" style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 0.75rem; align-items: end;">
+    <div>
+      <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.8rem; color: var(--text-dim);">🔍 جستجوی کاربر</label>
+      <input type="text" name="q" class="form-control" placeholder="نام، یوزرنیم، شماره یا شناسه عددی تلگرام..." value="{{ q }}" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem 0.85rem; border-radius: var(--radius-sm);">
+    </div>
+
+    <div>
+      <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.8rem; color: var(--text-dim);">👤 سطح مشتری</label>
+      <select name="role" class="form-control" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem 0.85rem; border-radius: var(--radius-sm);">
+        <option value="">همه سطوح</option>
+        <option value="RETAIL" {% if role == 'RETAIL' %}selected{% endif %}>مشتری عادی</option>
+        <option value="WHOLESALE" {% if role == 'WHOLESALE' %}selected{% endif %}>همکار / عمده‌فروش</option>
+      </select>
+    </div>
+
+    <div>
+      <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.8rem; color: var(--text-dim);">🛡 وضعیت حساب</label>
+      <select name="status_filter" class="form-control" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem 0.85rem; border-radius: var(--radius-sm);">
+        <option value="">همه وضعیت‌ها</option>
+        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>فعال</option>
+        <option value="blocked" {% if status_filter == 'blocked' %}selected{% endif %}>مسدود شده</option>
+      </select>
+    </div>
+
+    <div>
+      <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.8rem; color: var(--text-dim);">💰 کیف پول</label>
+      <select name="has_wallet" class="form-control" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem 0.85rem; border-radius: var(--radius-sm);">
+        <option value="">همه</option>
+        <option value="1" {% if has_wallet == '1' %}selected{% endif %}>دارای موجودی مثبت</option>
+      </select>
+    </div>
+
+    <div style="display: flex; gap: 0.35rem;">
+      <button type="submit" class="btn btn-primary" style="padding: 0.6rem 1.15rem;">
+        <span>فیلتر</span>
+      </button>
+      {% if q or role or status_filter or has_wallet %}
+        <a href="/admin/users" class="btn btn-secondary" style="padding: 0.6rem 0.85rem;" title="پاک کردن فیلترها">✕</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Users Table -->
+<div class="glass-card">
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
+    <h3 style="font-size: 1.15rem; font-weight: 700;">فهرست کاربران ({{ users_data|length }} کاربر یافت شد)</h3>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>کاربر</th>
+          <th>سطح دسترسی</th>
+          <th>موجودی کیف پول</th>
+          <th>تعداد سفارشات</th>
+          <th>مجموع خرید (LTV)</th>
+          <th>وضعیت</th>
+          <th>تاریخ عضویت</th>
+          <th>عملیات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in users_data %}
+        {% set u = item.user %}
+        <tr id="user-row-{{ u.id }}">
+          <td>
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <div style="width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #6366f1, #a855f7); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem; color: #fff;">
+                {{ (u.full_name or u.username or 'ک')[0] }}
+              </div>
+              <div>
+                <strong style="display: block; font-size: 0.95rem; color: #f8fafc;">{{ u.full_name or 'بدون نام' }}</strong>
+                <div style="font-size: 0.75rem; color: var(--text-dim); display: flex; gap: 0.5rem; align-items: center;">
+                  {% if u.username %}
+                    <a href="https://t.me/{{ u.username }}" target="_blank" style="color: #38bdf8; text-decoration: none;">@{{ u.username }}</a>
+                  {% endif %}
+                  <span>ID: <code style="color: #94a3b8;">{{ u.telegram_id }}</code></span>
+                </div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span id="badge-role-{{ u.id }}">
+              {% if u.customer_type == 'WHOLESALE' %}
+                <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">💼 عمده‌فروش</span>
+              {% else %}
+                <span class="badge badge-secondary">👤 عادی</span>
+              {% endif %}
+            </span>
+          </td>
+          <td>
+            <strong id="balance-cell-{{ u.id }}" style="color: #34d399; font-size: 0.95rem;">
+              {{ "{:,.0f}".format(u.wallet_balance_irr) }} تومان
+            </strong>
+          </td>
+          <td>
+            <span class="badge badge-primary">{{ item.orders_count }} سفارش</span>
+          </td>
+          <td>
+            <strong style="color: #e2e8f0; font-size: 0.9rem;">
+              {{ "{:,.0f}".format(item.total_spend_irr) }} تومان
+            </strong>
+          </td>
+          <td>
+            <span id="badge-block-{{ u.id }}">
+              {% if u.is_blocked %}
+                <span class="badge badge-danger">🚫 مسدود</span>
+              {% else %}
+                <span class="badge badge-success">🟢 فعال</span>
+              {% endif %}
+            </span>
+          </td>
+          <td>
+            <span style="font-size: 0.8rem; color: var(--text-muted);">
+              {{ u.created_at.strftime('%Y/%m/%d') if u.created_at else '-' }}
+            </span>
+          </td>
+          <td>
+            <div style="display: flex; gap: 0.35rem; align-items: center;">
+              <!-- View details modal trigger -->
+              <button class="btn btn-secondary btn-sm" onclick="openUserDetails({{ u.id }})" title="مشاهده پرونده کامل کاربر">
+                <span>👁</span>
+                <span>جزئیات</span>
+              </button>
+
+              <!-- Wallet charge trigger -->
+              <button class="btn btn-secondary btn-sm" onclick="openWalletModal({{ u.id }}, '{{ u.full_name or u.username or 'کاربر' }}', {{ u.wallet_balance_irr }})" title="شارژ یا کسر کیف پول" style="color: #34d399;">
+                <span>💰</span>
+              </button>
+
+              <!-- Role switch toggle -->
+              <button class="btn btn-secondary btn-sm" onclick="toggleUserRole({{ u.id }}, '{{ u.customer_type }}')" title="تغییر سطح مشتری به عادی یا عمده‌فروش">
+                <span>🔄</span>
+              </button>
+
+              <!-- Toggle block -->
+              <button class="btn btn-secondary btn-sm" id="btn-block-{{ u.id }}" onclick="toggleUserBlock({{ u.id }})" title="مسدود یا فعال‌سازی کاربر" style="color: {% if u.is_blocked %}#34d399{% else %}#ef4444{% endif %};">
+                <span>{% if u.is_blocked %}🔓{% else %}🔒{% endif %}</span>
+              </button>
+
+              <!-- Direct message trigger -->
+              <button class="btn btn-secondary btn-sm" onclick="openMessageModal({{ u.id }}, '{{ u.full_name or u.username or 'کاربر' }}')" title="ارسال پیام تلگرامی به کاربر">
+                <span>📩</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--text-dim); padding: 3rem;">
+            کاربری با این مشخصات یافت نشد.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- =============================================== -->
+<!-- Modal 1: Comprehensive User Details Modal       -->
+<!-- =============================================== -->
+<div id="user-details-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 820px; text-align: right;">
+    <div class="modal-header">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 1.3rem;">👤</span>
+        <h3 id="ud-modal-title" style="font-size: 1.15rem; color: #fff;">پرونده کامل کاربر</h3>
+      </div>
+      <button class="modal-close" onclick="closeModal('user-details-modal')">&times;</button>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div style="display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem; margin-bottom: 1rem; overflow-x: auto;">
+      <button class="btn btn-sm btn-primary ud-tab-btn" id="ud-tab-btn-info" onclick="switchUserTab('info')">📌 مشخصات و تماس</button>
+      <button class="btn btn-sm btn-secondary ud-tab-btn" id="ud-tab-btn-orders" onclick="switchUserTab('orders')">🛒 سفارشات (<span id="ud-orders-count">۰</span>)</button>
+      <button class="btn btn-sm btn-secondary ud-tab-btn" id="ud-tab-btn-wallet" onclick="switchUserTab('wallet')">💰 سوابق کیف پول (<span id="ud-wallet-count">۰</span>)</button>
+      <button class="btn btn-sm btn-secondary ud-tab-btn" id="ud-tab-btn-referrals" onclick="switchUserTab('referrals')">👥 زیرمجموعه‌ها (<span id="ud-referrals-count">۰</span>)</button>
+      <button class="btn btn-sm btn-secondary ud-tab-btn" id="ud-tab-btn-msg" onclick="switchUserTab('msg')">📩 ارسال پیام تلگرام</button>
+    </div>
+
+    <div id="ud-loading" style="text-align: center; padding: 2rem; color: var(--text-dim);">
+      در حال دریافت جزئیات کاربر...
+    </div>
+
+    <div id="ud-content" style="display: none;">
+      <!-- Tab 1: Info -->
+      <div id="ud-pane-info" class="ud-pane">
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1rem;">
+          <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">نام کامل:</span>
+            <strong id="ud-fullname" style="color: #fff;">-</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">نام کاربری تلگرام:</span>
+            <strong id="ud-username" style="color: #38bdf8;">-</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">شناسه عددی تلگرام:</span>
+            <strong id="ud-telegram-id" style="color: #fff; font-family: monospace;">-</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">شماره موبایل:</span>
+            <strong id="ud-phone" style="color: #fff;">-</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">سطح مشتری:</span>
+            <span id="ud-role-badge">-</span>
+          </div>
+          <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">موجودی کیف پول:</span>
+            <strong id="ud-wallet-bal" style="color: #34d399;">-</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">کد معرف کاربر:</span>
+            <strong id="ud-ref-code" style="color: #a855f7; font-family: monospace;">-</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">معرف این کاربر:</span>
+            <span id="ud-referrer-info" style="color: #cbd5e1;">-</span>
+          </div>
+        </div>
+
+        <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); margin-bottom: 1rem;">
+          <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">📍 نشانی پستی:</span>
+          <div id="ud-address" style="font-size: 0.88rem; color: #f1f5f9; line-height: 1.5;">-</div>
+          <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.35rem;">کد پستی: <span id="ud-postal" style="color: #cbd5e1;">-</span></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Orders -->
+      <div id="ud-pane-orders" class="ud-pane" style="display: none;">
+        <div class="table-container" style="max-height: 350px; overflow-y: auto;">
+          <table style="font-size: 0.85rem;">
+            <thead>
+              <tr>
+                <th>شماره سفارش</th>
+                <th>مبلغ فاکتور</th>
+                <th>وضعیت</th>
+                <th>تاریخ ثبت</th>
+              </tr>
+            </thead>
+            <tbody id="ud-orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 3: Wallet -->
+      <div id="ud-pane-wallet" class="ud-pane" style="display: none;">
+        <div class="table-container" style="max-height: 350px; overflow-y: auto;">
+          <table style="font-size: 0.85rem;">
+            <thead>
+              <tr>
+                <th>نوع تراکنش</th>
+                <th>مبلغ</th>
+                <th>موجودی پس از تراکنش</th>
+                <th>توضیحات</th>
+                <th>تاریخ</th>
+              </tr>
+            </thead>
+            <tbody id="ud-wallet-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 4: Referrals -->
+      <div id="ud-pane-referrals" class="ud-pane" style="display: none;">
+        <div class="table-container" style="max-height: 350px; overflow-y: auto;">
+          <table style="font-size: 0.85rem;">
+            <thead>
+              <tr>
+                <th>کاربر دعوت‌شده</th>
+                <th>یوزرنیم</th>
+                <th>شناسه تلگرام</th>
+                <th>تعداد خرید</th>
+                <th>تاریخ عضویت</th>
+              </tr>
+            </thead>
+            <tbody id="ud-referrals-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 5: Send Direct Telegram Message -->
+      <div id="ud-pane-msg" class="ud-pane" style="display: none;">
+        <form onsubmit="handleSendDirectMessage(event)">
+          <input type="hidden" id="ud-msg-user-id" value="">
+          <div style="margin-bottom: 1rem;">
+            <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.85rem;">متن پیام ارسالی به تلگرام مشتری:</label>
+            <textarea id="ud-msg-text" rows="5" class="form-control" placeholder="پیام خود را بنویسید (از طریق ربات فروشگاه برای کاربر ارسال خواهد شد)..." style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.75rem; border-radius: var(--radius-sm);" required></textarea>
+          </div>
+          <button type="submit" id="btn-send-ud-msg" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem;">
+            <span>🚀</span>
+            <span>ارسال پیام تلگرام</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =============================================== -->
+<!-- Modal 2: Adjust Wallet Balance Modal            -->
+<!-- =============================================== -->
+<div id="wallet-adjust-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 480px; text-align: right;">
+    <div class="modal-header">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 1.3rem;">💰</span>
+        <h3 style="font-size: 1.15rem; color: #fff;">مدیریت کیف پول کاربر</h3>
+      </div>
+      <button class="modal-close" onclick="closeModal('wallet-adjust-modal')">&times;</button>
+    </div>
+
+    <form onsubmit="handleAdjustWallet(event)">
+      <input type="hidden" id="wa-user-id" value="">
+
+      <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); margin-bottom: 1rem;">
+        <div style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 0.25rem;">کاربر: <strong id="wa-user-name" style="color: #fff;">-</strong></div>
+        <div style="font-size: 0.85rem; color: var(--text-dim);">موجودی فعلی: <strong id="wa-current-bal" style="color: #34d399;">۰ تومان</strong></div>
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.85rem;">نوع عملیات مالی:</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+          <label style="display: flex; align-items: center; gap: 0.4rem; background: var(--bg-surface); border: 1px solid var(--border-glass); padding: 0.6rem; border-radius: var(--radius-sm); cursor: pointer;">
+            <input type="radio" name="wa_action" value="deposit" checked style="accent-color: #10b981;">
+            <span style="font-size: 0.85rem; color: #34d399; font-weight: 700;">➕ شارژ کیف پول</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 0.4rem; background: var(--bg-surface); border: 1px solid var(--border-glass); padding: 0.6rem; border-radius: var(--radius-sm); cursor: pointer;">
+            <input type="radio" name="wa_action" value="withdraw" style="accent-color: #ef4444;">
+            <span style="font-size: 0.85rem; color: #f87171; font-weight: 700;">➖ کسر از موجودی</span>
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.85rem;">مبلغ به تومان:</label>
+        <input type="number" id="wa-amount" class="form-control" placeholder="مثال: 500000" min="1000" step="1000" required style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm);">
+      </div>
+
+      <div style="margin-bottom: 1.25rem;">
+        <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.85rem;">توضیحات / علت تراکنش (اختیاری):</label>
+        <input type="text" id="wa-desc" class="form-control" placeholder="مثال: بابت جبران تاخیر ارسال / پاداش خرید" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm);">
+      </div>
+
+      <button type="submit" id="btn-save-wallet" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem;">
+        <span>ثبت تغییرات کیف پول</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- =============================================== -->
+<!-- Modal 3: Quick Direct Message Modal             -->
+<!-- =============================================== -->
+<div id="quick-msg-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 480px; text-align: right;">
+    <div class="modal-header">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 1.3rem;">📩</span>
+        <h3 style="font-size: 1.15rem; color: #fff;">ارسال پیام تلگرام به <span id="qm-user-name" style="color: #38bdf8;">کاربر</span></h3>
+      </div>
+      <button class="modal-close" onclick="closeModal('quick-msg-modal')">&times;</button>
+    </div>
+
+    <form onsubmit="handleQuickMessage(event)">
+      <input type="hidden" id="qm-user-id" value="">
+      <div style="margin-bottom: 1rem;">
+        <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.85rem;">متن پیام:</label>
+        <textarea id="qm-text" rows="5" class="form-control" placeholder="متن پیام تلگرام خود را وارد کنید..." style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.75rem; border-radius: var(--radius-sm);" required></textarea>
+      </div>
+      <button type="submit" id="btn-qm-send" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem;">
+        <span>🚀</span>
+        <span>ارسال پیام مستقیم به تلگرام</span>
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let currentUserData = null;
+
+  // Open User Details Modal & Fetch API
+  async function openUserDetails(userId) {
+    openModal('user-details-modal');
+    switchUserTab('info');
+    document.getElementById('ud-loading').style.display = 'block';
+    document.getElementById('ud-content').style.display = 'none';
+
+    try {
+      const res = await fetch(`/admin/api/users/${userId}`);
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.detail || 'خطا در دریافت اطلاعات کاربر');
+      }
+
+      currentUserData = data;
+      const u = data.user;
+
+      document.getElementById('ud-modal-title').textContent = `پرونده کاربر: ${u.full_name} (${u.telegram_id})`;
+      document.getElementById('ud-fullname').textContent = u.full_name;
+      document.getElementById('ud-username').textContent = u.username ? `@${u.username}` : 'ندارد';
+      document.getElementById('ud-telegram-id').textContent = u.telegram_id;
+      document.getElementById('ud-phone').textContent = u.phone_number;
+      document.getElementById('ud-wallet-bal').textContent = `${Number(u.wallet_balance_irr).toLocaleString()} تومان`;
+      document.getElementById('ud-ref-code').textContent = u.referral_code;
+      document.getElementById('ud-address').textContent = u.address;
+      document.getElementById('ud-postal').textContent = u.postal_code;
+      document.getElementById('ud-msg-user-id').value = u.id;
+
+      // Role badge
+      const roleBadge = document.getElementById('ud-role-badge');
+      if (u.customer_type === 'WHOLESALE') {
+        roleBadge.className = 'badge';
+        roleBadge.style.background = 'rgba(245, 158, 11, 0.15)';
+        roleBadge.style.color = '#fbbf24';
+        roleBadge.textContent = '💼 همکار / عمده‌فروش';
+      } else {
+        roleBadge.className = 'badge badge-secondary';
+        roleBadge.textContent = '👤 مشتری عادی';
+      }
+
+      // Referrer
+      const refEl = document.getElementById('ud-referrer-info');
+      if (u.referrer) {
+        refEl.textContent = `${u.referrer.full_name} (${u.referrer.username ? '@' + u.referrer.username : 'ID: ' + u.referrer.id})`;
+      } else {
+        refEl.textContent = 'مستقیم (بدون معرف)';
+      }
+
+      // Counts
+      document.getElementById('ud-orders-count').textContent = data.orders.length;
+      document.getElementById('ud-wallet-count').textContent = data.wallet_transactions.length;
+      document.getElementById('ud-referrals-count').textContent = data.referrals.length;
+
+      // Render Orders Table
+      const ordersTbody = document.getElementById('ud-orders-tbody');
+      if (data.orders.length === 0) {
+        ordersTbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-dim); padding: 1.5rem;">سفارشی ثبت نشده است.</td></tr>';
+      } else {
+        ordersTbody.innerHTML = data.orders.map(o => `
+          <tr>
+            <td><strong style="color: #38bdf8;">${o.order_number}</strong></td>
+            <td>${Number(o.total_amount_irr).toLocaleString()} تومان</td>
+            <td><span class="badge badge-primary">${o.status_title}</span></td>
+            <td style="color: var(--text-dim);">${o.created_at}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Render Wallet Transactions Table
+      const walletTbody = document.getElementById('ud-wallet-tbody');
+      if (data.wallet_transactions.length === 0) {
+        walletTbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-dim); padding: 1.5rem;">تراکنشی ثبت نشده است.</td></tr>';
+      } else {
+        walletTbody.innerHTML = data.wallet_transactions.map(tx => {
+          const isPos = tx.amount_irr >= 0;
+          const color = isPos ? '#34d399' : '#f87171';
+          const sign = isPos ? '+' : '';
+          return `
+            <tr>
+              <td><span class="badge badge-secondary">${tx.tx_title}</span></td>
+              <td style="color: ${color}; font-weight: 700;">${sign}${Number(tx.amount_irr).toLocaleString()} تومان</td>
+              <td>${Number(tx.balance_after_irr).toLocaleString()} تومان</td>
+              <td style="color: var(--text-muted);">${tx.description}</td>
+              <td style="color: var(--text-dim);">${tx.created_at}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Render Referrals Table
+      const refsTbody = document.getElementById('ud-referrals-tbody');
+      if (data.referrals.length === 0) {
+        refsTbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-dim); padding: 1.5rem;">زیرمجموعه‌ای دعوت نشده است.</td></tr>';
+      } else {
+        refsTbody.innerHTML = data.referrals.map(r => `
+          <tr>
+            <td><strong>${r.full_name}</strong></td>
+            <td style="color: #38bdf8;">${r.username}</td>
+            <td style="font-family: monospace;">${r.telegram_id}</td>
+            <td><span class="badge badge-primary">${r.orders_count} خرید</span></td>
+            <td style="color: var(--text-dim);">${r.created_at}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('ud-loading').style.display = 'none';
+      document.getElementById('ud-content').style.display = 'block';
+
+    } catch (err) {
+      document.getElementById('ud-loading').innerHTML = `<span style="color: #ef4444;">❌ ${err.message}</span>`;
+    }
+  }
+
+  // Switch tabs inside user details modal
+  function switchUserTab(tabName) {
+    document.querySelectorAll('.ud-tab-btn').forEach(btn => {
+      btn.classList.remove('btn-primary');
+      btn.classList.add('btn-secondary');
+    });
+    document.querySelectorAll('.ud-pane').forEach(p => p.style.display = 'none');
+
+    const activeBtn = document.getElementById(`ud-tab-btn-${tabName}`);
+    if (activeBtn) {
+      activeBtn.classList.add('btn-primary');
+      activeBtn.classList.remove('btn-secondary');
+    }
+    const activePane = document.getElementById(`ud-pane-${tabName}`);
+    if (activePane) activePane.style.display = 'block';
+  }
+
+  // Open Quick Message Modal
+  function openMessageModal(userId, userName) {
+    document.getElementById('qm-user-id').value = userId;
+    document.getElementById('qm-user-name').textContent = userName;
+    document.getElementById('qm-text').value = '';
+    openModal('quick-msg-modal');
+  }
+
+  // Handle Send Direct Message (from Quick Modal)
+  async function handleQuickMessage(e) {
+    e.preventDefault();
+    const userId = document.getElementById('qm-user-id').value;
+    const msg = document.getElementById('qm-text').value.trim();
+    const btn = document.getElementById('btn-qm-send');
+
+    btn.disabled = true;
+    btn.innerHTML = '⏳ در حال ارسال پیام تلگرام...';
+
+    try {
+      const res = await fetch(`/admin/api/users/${userId}/send-message`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.detail || 'خطا در ارسال پیام');
+      }
+
+      showToast('پیام تلگرامی با موفقیت برای مشتری ارسال شد! ✅', 'success');
+      closeModal('quick-msg-modal');
+    } catch (err) {
+      showToast(err.message, 'danger');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>🚀</span><span>ارسال پیام مستقیم به تلگرام</span>';
+    }
+  }
+
+  // Handle Send Direct Message (from User Details Modal Tab)
+  async function handleSendDirectMessage(e) {
+    e.preventDefault();
+    const userId = document.getElementById('ud-msg-user-id').value;
+    const msg = document.getElementById('ud-msg-text').value.trim();
+    const btn = document.getElementById('btn-send-ud-msg');
+
+    btn.disabled = true;
+    btn.innerHTML = '⏳ در حال ارسال پیام...';
+
+    try {
+      const res = await fetch(`/admin/api/users/${userId}/send-message`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.detail || 'خطا در ارسال پیام');
+      }
+
+      showToast('پیام با موفقیت به تلگرام کاربر ارسال شد! ✅', 'success');
+      document.getElementById('ud-msg-text').value = '';
+    } catch (err) {
+      showToast(err.message, 'danger');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>🚀</span><span>ارسال پیام تلگرام</span>';
+    }
+  }
+
+  // Open Wallet Adjust Modal
+  function openWalletModal(userId, userName, currentBal) {
+    document.getElementById('wa-user-id').value = userId;
+    document.getElementById('wa-user-name').textContent = userName;
+    document.getElementById('wa-current-bal').textContent = `${Number(currentBal).toLocaleString()} تومان`;
+    document.getElementById('wa-amount').value = '';
+    document.getElementById('wa-desc').value = '';
+    openModal('wallet-adjust-modal');
+  }
+
+  // Handle Wallet Adjustment (Deposit or Withdraw)
+  async function handleAdjustWallet(e) {
+    e.preventDefault();
+    const userId = document.getElementById('wa-user-id').value;
+    const action = document.querySelector('input[name="wa_action"]:checked').value;
+    const amount = parseInt(document.getElementById('wa-amount').value);
+    const desc = document.getElementById('wa-desc').value.trim();
+    const btn = document.getElementById('btn-save-wallet');
+
+    if (!amount || amount <= 0) {
+      showToast('لطفاً مبلغ معتبری وارد کنید', 'warning');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '⏳ در حال ثبت تراکنش...';
+
+    try {
+      const res = await fetch(`/admin/api/users/${userId}/wallet`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: action, amount: amount, description: desc })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.detail || 'خطا در ویرایش کیف پول');
+      }
+
+      showToast(`کیف پول کاربر بروزرسانی شد: ${data.formatted_balance} ✅`, 'success');
+      closeModal('wallet-adjust-modal');
+
+      // Update table cell
+      const cell = document.getElementById(`balance-cell-${userId}`);
+      if (cell) cell.textContent = data.formatted_balance;
+
+    } catch (err) {
+      showToast(err.message, 'danger');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>ثبت تغییرات کیف پول</span>';
+    }
+  }
+
+  // Toggle User Role (RETAIL <-> WHOLESALE)
+  async function toggleUserRole(userId, currentRole) {
+    const newRole = (currentRole === 'WHOLESALE') ? 'RETAIL' : 'WHOLESALE';
+    const roleTitle = (newRole === 'WHOLESALE') ? 'همکار / عمده‌فروش' : 'مشتری عادی';
+
+    if (!confirm(`آیا از تغییر سطح دسترسی کاربر به «${roleTitle}» اطمینان دارید؟`)) return;
+
+    try {
+      const res = await fetch(`/admin/api/users/${userId}/role`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: newRole })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.detail || 'خطا در تغییر نقش');
+      }
+
+      showToast(`سطح مشتری با موفقیت به ${roleTitle} تغییر یافت. ✅`, 'success');
+
+      // Update row badge
+      const badgeContainer = document.getElementById(`badge-role-${userId}`);
+      if (badgeContainer) {
+        if (newRole === 'WHOLESALE') {
+          badgeContainer.innerHTML = '<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">💼 عمده‌فروش</span>';
+        } else {
+          badgeContainer.innerHTML = '<span class="badge badge-secondary">👤 عادی</span>';
+        }
+      }
+
+      // Update button onclick
+      const row = document.getElementById(`user-row-${userId}`);
+      if (row) {
+        const roleBtn = row.querySelector('button[title*="تغییر سطح"]');
+        if (roleBtn) roleBtn.setAttribute('onclick', `toggleUserRole(${userId}, '${newRole}')`);
+      }
+
+    } catch (err) {
+      showToast(err.message, 'danger');
+    }
+  }
+
+  // Toggle Block/Unblock
+  async function toggleUserBlock(userId) {
+    try {
+      const res = await fetch(`/admin/api/users/${userId}/toggle-block`, {
+        method: 'POST'
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.detail || 'خطا در تغییر وضعیت');
+      }
+
+      showToast(`${data.message} ✅`, 'success');
+
+      // Update badge
+      const badge = document.getElementById(`badge-block-${userId}`);
+      const btn = document.getElementById(`btn-block-${userId}`);
+      if (badge) {
+        badge.innerHTML = data.is_blocked
+          ? '<span class="badge badge-danger">🚫 مسدود</span>'
+          : '<span class="badge badge-success">🟢 فعال</span>';
+      }
+      if (btn) {
+        btn.innerHTML = `<span>${data.is_blocked ? '🔓' : '🔒'}</span>`;
+        btn.style.color = data.is_blocked ? '#34d399' : '#ef4444';
+      }
+
+    } catch (err) {
+      showToast(err.message, 'danger');
+    }
+  }
+</script>
+{% endblock %}
