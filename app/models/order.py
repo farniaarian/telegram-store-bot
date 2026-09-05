@@ -79,6 +79,7 @@ class Order(Base):
     active_orders_message_id = Column(BigInteger, nullable=True) # Message ID in Active Orders topic
     shipped_by = Column(String(128), nullable=True)              # Name of group member who shipped
     shipped_at = Column(DateTime, nullable=True)
+    tracking_code = Column(String(128), nullable=True)           # Postal or delivery tracking code
 
     # WooCommerce Integration
     wc_order_id = Column(Integer, nullable=True, index=True)
