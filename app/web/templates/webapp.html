@@ -1558,8 +1558,11 @@
       const container = document.getElementById('orders-list-container');
       if (!container) return;
 
-      const tgUser = tg?.initDataUnsafe?.user;
-      const tgId = tgUser?.id || (userProfile && userProfile.telegram_id) || 0;
+      const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user;
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
+      const parsedQueryId = queryTgId ? parseInt(queryTgId, 10) : 0;
+      const tgId = tgUser?.id || (userProfile && userProfile.telegram_id > 0 ? userProfile.telegram_id : 0) || (parsedQueryId > 0 ? parsedQueryId : 0);
 
       if (!tgId) {
         container.innerHTML = `
@@ -1903,8 +1906,11 @@
       const address = (document.getElementById('profile-address')?.value || '').trim();
       const postalCode = (document.getElementById('profile-postal-code')?.value || '').trim();
 
-      const tgUser = tg?.initDataUnsafe?.user;
-      const tgId = tgUser?.id || (userProfile && userProfile.telegram_id) || 0;
+      const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user;
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
+      const parsedQueryId = queryTgId ? parseInt(queryTgId, 10) : 0;
+      const tgId = tgUser?.id || (userProfile && userProfile.telegram_id > 0 ? userProfile.telegram_id : 0) || (parsedQueryId > 0 ? parsedQueryId : 0);
 
       if (!tgId) {
         showToast('شناسه کاربری تلگرام یافت نشد', '⚠️');
@@ -1968,8 +1974,11 @@
     // Bootstrap app
     async function init() {
       try {
-        const tgUser = tg?.initDataUnsafe?.user;
-        const tgParam = (tgUser && tgUser.id) ? `?telegram_id=${tgUser.id}` : '';
+        const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user;
+        const urlParams = new URLSearchParams(window.location.search);
+        const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
+        const effectiveInitId = (tgUser && tgUser.id) ? tgUser.id : (queryTgId ? parseInt(queryTgId, 10) : null);
+        const tgParam = (effectiveInitId && !isNaN(effectiveInitId) && effectiveInitId > 0) ? `?telegram_id=${effectiveInitId}` : '';
         const res = await fetch(`/api/webapp/bootstrap${tgParam}`, { cache: 'no-store' });
         if (!res.ok) {
           throw new Error(`پاسخ ناموفق از سرور (${res.status})`);
@@ -2718,9 +2727,34 @@
       submitBtn.textContent = 'در حال ثبت سفارش...';
 
       try {
+        const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user || null;
+        const urlParams = new URLSearchParams(window.location.search);
+        const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
+        const parsedQueryId = queryTgId ? parseInt(queryTgId, 10) : null;
+
+        const effectiveTgId = (tgUser && tgUser.id)
+          ? tgUser.id
+          : (userProfile && userProfile.telegram_id && userProfile.telegram_id > 0)
+            ? userProfile.telegram_id
+            : (parsedQueryId && !isNaN(parsedQueryId) && parsedQueryId > 0)
+              ? parsedQueryId
+              : null;
+
+        const effectiveUsername = (tgUser && tgUser.username)
+          ? tgUser.username
+          : (userProfile && userProfile.username)
+            ? userProfile.username
+            : null;
+
+        const effectiveReferrer = (tg?.initDataUnsafe?.start_param)
+          || (window.Telegram?.WebApp?.initDataUnsafe?.start_param)
+          || urlParams.get('ref')
+          || urlParams.get('start_param')
+          || null;
+
         const payload = {
-          telegram_id: tg?.initDataUnsafe?.user?.id || null,
-          username: tg?.initDataUnsafe?.user?.username || null,
+          telegram_id: effectiveTgId,
+          username: effectiveUsername,
           customer_name: custName,
           phone: custPhone,
           address: custAddress,
@@ -2730,6 +2764,7 @@
           gateway_type: selectedGateway,
           use_wallet: useWallet,
           coupon_code: appliedCoupon ? appliedCoupon.code : null,
+          referrer_code: effectiveReferrer,
           items: items
         };
 

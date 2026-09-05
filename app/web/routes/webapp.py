@@ -1,5 +1,6 @@
 import os
 import uuid
+import hashlib
 import logging
 from pathlib import Path
 from typing import List, Optional
@@ -497,271 +498,313 @@ async def webapp_create_order(
     if not payload.items:
         raise HTTPException(status_code=400, detail="سبد خرید خالی است")
 
-    # Validate stock
-    cart_tuples = [(it.product_id, it.quantity, it.variation_id) for it in payload.items]
-    is_valid, err_msg = await check_cart_stock(db, cart_tuples)
-    if not is_valid:
-        raise HTTPException(status_code=400, detail=err_msg)
+    try:
+        # Validate stock
+        cart_tuples = [(it.product_id, it.quantity, it.variation_id) for it in payload.items]
+        is_valid, err_msg = await check_cart_stock(db, cart_tuples)
+        if not is_valid:
+            raise HTTPException(status_code=400, detail=err_msg)
 
-    # Find or create User
-    tg_id = payload.telegram_id or 0
-    user = None
-    if tg_id > 0:
-        u_res = await db.execute(select(User).where(User.telegram_id == tg_id))
-        user = u_res.scalar_one_or_none()
+        # Find or create User
+        tg_id = payload.telegram_id or 0
+        clean_phone = (payload.phone or "").strip()
+        user = None
+        if tg_id > 0:
+            u_res = await db.execute(select(User).where(User.telegram_id == tg_id))
+            user = u_res.scalar_one_or_none()
 
-    referrer_id = None
-    if payload.referrer_code and payload.referrer_code.strip():
-        ref_raw = payload.referrer_code.strip()
-        if ref_raw.startswith("ref_"):
-            ref_raw = ref_raw[4:]
-        if ref_raw.isdigit():
-            ref_int = int(ref_raw)
-            ref_q = await db.execute(
-                select(User).where((User.telegram_id == ref_int) | (User.id == ref_int))
-            )
-            found_ref = ref_q.scalar_one_or_none()
+        if not user and clean_phone:
+            u_res = await db.execute(select(User).where(User.phone_number == clean_phone))
+            user = u_res.scalar_one_or_none()
+            if user and tg_id > 0 and (not user.telegram_id or user.telegram_id <= 0):
+                user.telegram_id = tg_id
+
+        referrer_id = None
+        if payload.referrer_code and payload.referrer_code.strip():
+            ref_raw = payload.referrer_code.strip()
+            if ref_raw.startswith("ref_"):
+                ref_raw = ref_raw[4:]
+            found_ref = None
+            if ref_raw.isdigit():
+                ref_int = int(ref_raw)
+                ref_q = await db.execute(
+                    select(User).where((User.telegram_id == ref_int) | (User.id == ref_int) | (User.referral_code == ref_raw))
+                )
+                found_ref = ref_q.scalar_one_or_none()
+            else:
+                ref_q = await db.execute(
+                    select(User).where(User.referral_code == ref_raw)
+                )
+                found_ref = ref_q.scalar_one_or_none()
+
             if found_ref and (not tg_id or found_ref.telegram_id != tg_id):
                 referrer_id = found_ref.id
 
-    if not user:
-        user = User(
-            telegram_id=tg_id if tg_id > 0 else None,
-            username=payload.username,
-            full_name=payload.customer_name,
-            phone_number=payload.phone,
-            address=payload.address,
-            postal_code=payload.postal_code,
-            preferred_currency=(payload.currency or "IRT").upper(),
-            customer_type=str(CustomerType.RETAIL),
-            referrer_id=referrer_id,
-            is_blocked=False,
-            wallet_balance_irr=0
-        )
-        db.add(user)
-        await db.flush()
-    else:
-        user.full_name = payload.customer_name
-        user.phone_number = payload.phone
-        user.address = payload.address
-        user.postal_code = payload.postal_code
-        user.preferred_currency = (payload.currency or "IRT").upper()
-        if user.customer_type is None:
-            user.customer_type = str(CustomerType.RETAIL)
-        if user.wallet_balance_irr is None:
-            user.wallet_balance_irr = 0
-        if user.is_blocked is None:
-            user.is_blocked = False
-        if not user.referrer_id and referrer_id:
-            user.referrer_id = referrer_id
+        if not user:
+            if tg_id > 0:
+                assigned_tg_id = tg_id
+            else:
+                seed = f"guest_{clean_phone}_{uuid.uuid4().hex}"
+                assigned_tg_id = -int(hashlib.md5(seed.encode()).hexdigest()[:12], 16)
 
-    is_user_wholesale = (str(user.customer_type) == str(CustomerType.WHOLESALE))
-
-    # Calculate item totals & resolve wholesale pricing
-    items_total = 0
-    order_has_wholesale = False
-    resolved_items = []
-
-    for item in payload.items:
-        p = await db.get(Product, item.product_id)
-        if not p or not p.is_active:
-            raise HTTPException(status_code=400, detail="کالای انتخاب شده دیگر فعال نیست")
-
-        var_obj = None
-        if item.variation_id:
-            var_obj = await db.get(ProductVariation, item.variation_id)
-            if not var_obj or not var_obj.is_active:
-                raise HTTPException(status_code=400, detail="ویژگی انتخابی کالا دیگر در دسترس نیست")
-            
-            # Check wholesale condition
-            min_q = var_obj.min_wholesale_quantity or 1
-            ws_price = var_obj.wholesale_price_irr
-            is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (ws_price is not None and ws_price > 0)
-            unit_price = ws_price if is_item_wholesale else (var_obj.current_price_irr or 0)
-            unit_price = unit_price or 0
-            title = f"{p.title} ({var_obj.title})"
+            user = User(
+                telegram_id=assigned_tg_id,
+                username=payload.username,
+                full_name=payload.customer_name,
+                phone_number=clean_phone,
+                address=payload.address,
+                postal_code=payload.postal_code,
+                preferred_currency=(payload.currency or "IRT").upper(),
+                customer_type=CustomerType.RETAIL.value,
+                referrer_id=referrer_id,
+                is_blocked=False,
+                wallet_balance_irr=0
+            )
+            db.add(user)
+            await db.flush()
         else:
-            min_q = p.min_wholesale_quantity or 1
-            ws_price = p.wholesale_price_irr
-            is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (ws_price is not None and ws_price > 0)
-            unit_price = ws_price if is_item_wholesale else (p.current_price_irr or 0)
-            unit_price = unit_price or 0
-            title = p.title
+            if payload.customer_name:
+                user.full_name = payload.customer_name
+            if clean_phone:
+                user.phone_number = clean_phone
+            if payload.address:
+                user.address = payload.address
+            if payload.postal_code:
+                user.postal_code = payload.postal_code
+            if payload.currency:
+                user.preferred_currency = payload.currency.upper()
+            if user.customer_type is None:
+                user.customer_type = CustomerType.RETAIL.value
+            if user.wallet_balance_irr is None:
+                user.wallet_balance_irr = 0
+            if user.is_blocked is None:
+                user.is_blocked = False
+            if not user.referrer_id and referrer_id and user.id != referrer_id:
+                user.referrer_id = referrer_id
+            if tg_id > 0 and (not user.telegram_id or user.telegram_id <= 0):
+                user.telegram_id = tg_id
 
-        if is_item_wholesale:
-            order_has_wholesale = True
+        is_user_wholesale = (str(user.customer_type).upper() == CustomerType.WHOLESALE.value)
 
-        subtotal = int(unit_price * item.quantity)
-        items_total += subtotal
-        resolved_items.append({
-            "product": p,
-            "variation": var_obj,
-            "title": title,
-            "quantity": item.quantity,
-            "unit_price": unit_price,
-            "subtotal": subtotal,
-            "is_wholesale": is_item_wholesale
-        })
+        # Calculate item totals & resolve wholesale pricing
+        items_total = 0
+        order_has_wholesale = False
+        resolved_items = []
 
-    # Resolve shipping method
-    shipping_cost = 0
-    shipping_title = "ارسال عادی"
-    resolved_shipping_id = None
-    if payload.shipping_method_id:
-        ship_method = await db.get(ShippingMethod, payload.shipping_method_id)
-        if ship_method and ship_method.is_active:
-            shipping_cost = ship_method.cost_irr
-            shipping_title = ship_method.title
-            resolved_shipping_id = ship_method.id
+        for item in payload.items:
+            p = await db.get(Product, item.product_id)
+            if not p or not p.is_active:
+                raise HTTPException(status_code=400, detail="کالای انتخاب شده دیگر فعال نیست")
 
-    # Apply Coupon if present
-    coupon_id = None
-    coupon_code = None
-    discount_amount = 0
-    if payload.coupon_code and payload.coupon_code.strip():
-        c_code = payload.coupon_code.strip().upper()
-        c_res = await db.execute(select(Coupon).where(Coupon.code == c_code))
-        coupon = c_res.scalar_one_or_none()
-        if coupon and coupon.is_valid():
-            calc_disc = coupon.calculate_discount(items_total)
-            if calc_disc > 0:
-                discount_amount = calc_disc
-                coupon_id = coupon.id
-                coupon_code = coupon.code
-                coupon.used_count += 1
+            var_obj = None
+            if item.variation_id:
+                var_obj = await db.get(ProductVariation, item.variation_id)
+                if not var_obj or not var_obj.is_active:
+                    raise HTTPException(status_code=400, detail="ویژگی انتخابی کالا دیگر در دسترس نیست")
+                
+                # Check wholesale condition
+                min_q = var_obj.min_wholesale_quantity or 1
+                ws_price = var_obj.wholesale_price_irr
+                is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (ws_price is not None and ws_price > 0)
+                unit_price = ws_price if is_item_wholesale else (var_obj.current_price_irr or 0)
+                unit_price = unit_price or 0
+                title = f"{p.title} ({var_obj.title})"
+            else:
+                min_q = p.min_wholesale_quantity or 1
+                ws_price = p.wholesale_price_irr
+                is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (ws_price is not None and ws_price > 0)
+                unit_price = ws_price if is_item_wholesale else (p.current_price_irr or 0)
+                unit_price = unit_price or 0
+                title = p.title
 
-    total_after_discount = max(0, items_total - discount_amount)
-    final_bill_irr = total_after_discount + shipping_cost
+            if is_item_wholesale:
+                order_has_wholesale = True
 
-    # Wallet payment deduction
-    wallet_paid = 0
-    current_wallet = user.wallet_balance_irr or 0
-    if payload.use_wallet and current_wallet > 0:
-        wallet_paid = min(current_wallet, final_bill_irr)
-        user.wallet_balance_irr = current_wallet - wallet_paid
+            subtotal = int(unit_price * item.quantity)
+            items_total += subtotal
+            resolved_items.append({
+                "product": p,
+                "variation": var_obj,
+                "title": title,
+                "quantity": item.quantity,
+                "unit_price": unit_price,
+                "subtotal": subtotal,
+                "is_wholesale": is_item_wholesale
+            })
 
-    remaining_to_pay_irr = final_bill_irr - wallet_paid
-    is_fully_paid_by_wallet = (remaining_to_pay_irr == 0 and wallet_paid > 0)
+        # Resolve shipping method
+        shipping_cost = 0
+        shipping_title = "ارسال عادی"
+        resolved_shipping_id = None
+        if payload.shipping_method_id:
+            ship_method = await db.get(ShippingMethod, payload.shipping_method_id)
+            if ship_method and ship_method.is_active:
+                shipping_cost = ship_method.cost_irr
+                shipping_title = ship_method.title
+                resolved_shipping_id = ship_method.id
 
-    currency = (payload.currency or "IRT").upper()
-    gateway_type = payload.gateway_type or ("IRANIAN_CARD" if currency == "IRT" else "PAYPAL")
+        # Apply Coupon if present
+        coupon_id = None
+        coupon_code = None
+        discount_amount = 0
+        if payload.coupon_code and payload.coupon_code.strip():
+            c_code = payload.coupon_code.strip().upper()
+            c_res = await db.execute(select(Coupon).where(Coupon.code == c_code))
+            coupon = c_res.scalar_one_or_none()
+            if coupon:
+                is_c_valid, c_msg = coupon.is_valid(items_total)
+                if is_c_valid:
+                    calc_disc = coupon.calculate_discount(items_total)
+                    if calc_disc > 0:
+                        discount_amount = calc_disc
+                        coupon_id = coupon.id
+                        coupon_code = coupon.code
+                        coupon.used_count += 1
+                else:
+                    logger.info(f"Coupon {c_code} invalid for total {items_total}: {c_msg}")
 
-    usd_rate, _, _ = await get_pricing_config(db)
-    eur_rate = await get_eur_rate(db)
+        total_after_discount = max(0, items_total - discount_amount)
+        final_bill_irr = total_after_discount + shipping_cost
 
-    if currency == "USD":
-        currency_amount = round(remaining_to_pay_irr / (usd_rate or 1.0), 2)
-    elif currency == "EUR":
-        currency_amount = round(remaining_to_pay_irr / (eur_rate or 1.0), 2)
-    else:
-        currency_amount = 0.0
+        # Wallet payment deduction
+        wallet_paid = 0
+        current_wallet = user.wallet_balance_irr or 0
+        if payload.use_wallet and current_wallet > 0:
+            wallet_paid = min(current_wallet, final_bill_irr)
+            user.wallet_balance_irr = current_wallet - wallet_paid
 
-    card = None
-    if not is_fully_paid_by_wallet:
-        card = await get_next_payment_account(db, gateway_type=gateway_type)
-        if not card:
-            card = await get_next_payment_account(db, gateway_type="IRANIAN_CARD")
+        remaining_to_pay_irr = final_bill_irr - wallet_paid
+        is_fully_paid_by_wallet = (remaining_to_pay_irr == 0 and wallet_paid > 0)
+
+        currency = (payload.currency or "IRT").upper()
+        gateway_type = payload.gateway_type or ("IRANIAN_CARD" if currency == "IRT" else "PAYPAL")
+
+        usd_rate, _, _ = await get_pricing_config(db)
+        eur_rate = await get_eur_rate(db)
+
+        if currency == "USD":
+            currency_amount = round(remaining_to_pay_irr / (usd_rate or 1.0), 2)
+        elif currency == "EUR":
+            currency_amount = round(remaining_to_pay_irr / (eur_rate or 1.0), 2)
+        else:
+            currency_amount = 0.0
+
+        card = None
+        if not is_fully_paid_by_wallet:
+            card = await get_next_payment_account(db, gateway_type=gateway_type)
             if not card:
-                raise HTTPException(status_code=503, detail="در حال حاضر هیچ حساب فعالی جهت واریز وجود ندارد.")
+                card = await get_next_payment_account(db, gateway_type="IRANIAN_CARD")
+                if not card:
+                    raise HTTPException(status_code=503, detail="در حال حاضر هیچ حساب فعالی جهت واریز وجود ندارد.")
 
-    order_num = f"ORD-{uuid.uuid4().hex[:8].upper()}"
-    new_order = Order(
-        order_number=order_num,
-        user_id=user.id,
-        bank_card_id=card.id if card else None,
-        currency=currency,
-        payment_gateway_type="WALLET" if is_fully_paid_by_wallet else (card.gateway_type if card else "IRANIAN_CARD"),
-        payment_account_identifier="کیف پول کاربر" if is_fully_paid_by_wallet else (card.card_number if card else ""),
-        total_amount_currency=currency_amount,
-        items_total_irr=items_total,
-        discount_amount_irr=discount_amount,
-        coupon_id=coupon_id,
-        coupon_code=coupon_code,
-        wallet_paid_amount_irr=wallet_paid,
-        shipping_cost_irr=shipping_cost,
-        shipping_method_id=resolved_shipping_id,
-        shipping_method_title=shipping_title,
-        total_amount_irr=final_bill_irr,
-        is_wholesale=order_has_wholesale,
-        status=OrderStatus.PENDING_APPROVAL.value if is_fully_paid_by_wallet else OrderStatus.PENDING_PAYMENT.value,
-        shipping_full_name=payload.customer_name,
-        shipping_phone=payload.phone,
-        shipping_address=payload.address,
-        shipping_postal_code=payload.postal_code,
-    )
-    db.add(new_order)
-    await db.flush()
-
-    if wallet_paid > 0:
-        w_tx = WalletTransaction(
+        order_num = f"ORD-{uuid.uuid4().hex[:8].upper()}"
+        new_order = Order(
+            order_number=order_num,
             user_id=user.id,
-            amount_irr=-wallet_paid,
-            balance_after_irr=user.wallet_balance_irr,
-            tx_type=WalletTransactionType.ORDER_PAYMENT.value,
-            order_id=new_order.id,
-            description=f"کسر از کیف پول برای سفارش {order_num}"
+            bank_card_id=card.id if card else None,
+            currency=currency,
+            payment_gateway_type="WALLET" if is_fully_paid_by_wallet else (card.gateway_type if card else "IRANIAN_CARD"),
+            payment_account_identifier="کیف پول کاربر" if is_fully_paid_by_wallet else (card.card_number if card else ""),
+            total_amount_currency=currency_amount,
+            items_total_irr=items_total,
+            discount_amount_irr=discount_amount,
+            coupon_id=coupon_id,
+            coupon_code=coupon_code,
+            wallet_paid_amount_irr=wallet_paid,
+            shipping_cost_irr=shipping_cost,
+            shipping_method_id=resolved_shipping_id,
+            shipping_method_title=shipping_title,
+            total_amount_irr=final_bill_irr,
+            is_wholesale=order_has_wholesale,
+            status=OrderStatus.PENDING_APPROVAL.value if is_fully_paid_by_wallet else OrderStatus.PENDING_PAYMENT.value,
+            shipping_full_name=payload.customer_name,
+            shipping_phone=clean_phone,
+            shipping_address=payload.address,
+            shipping_postal_code=payload.postal_code,
         )
-        db.add(w_tx)
+        db.add(new_order)
+        await db.flush()
 
-    for item in resolved_items:
-        db.add(OrderItem(
-            order_id=new_order.id,
-            product_id=item["product"].id,
-            variation_id=item["variation"].id if item.get("variation") else None,
-            variation_title=item["variation"].title if item.get("variation") else None,
-            product_title=item["title"],
-            quantity=item["quantity"],
-            unit_price_irr=item["unit_price"],
-            total_price_irr=item["subtotal"],
-            is_wholesale_price=item.get("is_wholesale", False)
-        ))
+        if wallet_paid > 0:
+            w_tx = WalletTransaction(
+                user_id=user.id,
+                amount_irr=-wallet_paid,
+                balance_after_irr=user.wallet_balance_irr,
+                tx_type=WalletTransactionType.ORDER_PAYMENT.value,
+                order_id=new_order.id,
+                description=f"کسر از کیف پول برای سفارش {order_num}"
+            )
+            db.add(w_tx)
 
-    await db.commit()
+        for item in resolved_items:
+            db.add(OrderItem(
+                order_id=new_order.id,
+                product_id=item["product"].id,
+                variation_id=item["variation"].id if item.get("variation") else None,
+                variation_title=item["variation"].title if item.get("variation") else None,
+                product_title=item["title"],
+                quantity=item["quantity"],
+                unit_price_irr=item["unit_price"],
+                total_price_irr=item["subtotal"],
+                is_wholesale_price=item.get("is_wholesale", False)
+            ))
 
-    if is_fully_paid_by_wallet:
-        try:
-            await send_new_order_alert(bot, db, new_order.id)
-        except Exception as e:
-            logger.warning(f"Could not send new order alert for wallet order: {e}")
+        await db.commit()
+
+        if is_fully_paid_by_wallet:
+            try:
+                await send_new_order_alert(bot, db, new_order.id)
+            except Exception as e:
+                logger.warning(f"Could not send new order alert for wallet order: {e}")
+
+            return JSONResponse({
+                "success": True,
+                "paid_by_wallet": True,
+                "order_id": new_order.id,
+                "order_number": new_order.order_number,
+                "items_total": items_total,
+                "discount_amount": discount_amount,
+                "wallet_paid": wallet_paid,
+                "shipping_cost": shipping_cost,
+                "final_total": final_bill_irr,
+                "message": "سفارش شما با موفقیت از محل کیف پول پرداخت گردید و ثبت شد."
+            })
 
         return JSONResponse({
             "success": True,
-            "paid_by_wallet": True,
+            "paid_by_wallet": False,
             "order_id": new_order.id,
             "order_number": new_order.order_number,
             "items_total": items_total,
             "discount_amount": discount_amount,
             "wallet_paid": wallet_paid,
+            "remaining_to_pay": remaining_to_pay_irr,
             "shipping_cost": shipping_cost,
+            "shipping_title": shipping_title,
             "final_total": final_bill_irr,
-            "message": "سفارش شما با موفقیت از محل کیف پول پرداخت گردید و ثبت شد."
+            "currency": currency,
+            "currency_amount": currency_amount,
+            "bank_card": {
+                "gateway_type": card.gateway_type,
+                "gateway_title": card.gateway_title_fa,
+                "bank_name": card.bank_name,
+                "cardholder_name": card.cardholder_name,
+                "card_number": card.formatted_card_number,
+                "raw_number": card.card_number,
+                "iban": card.iban,
+                "instructions": card.instructions
+            }
         })
-
-    return JSONResponse({
-        "success": True,
-        "paid_by_wallet": False,
-        "order_id": new_order.id,
-        "order_number": new_order.order_number,
-        "items_total": items_total,
-        "discount_amount": discount_amount,
-        "wallet_paid": wallet_paid,
-        "remaining_to_pay": remaining_to_pay_irr,
-        "shipping_cost": shipping_cost,
-        "shipping_title": shipping_title,
-        "final_total": final_bill_irr,
-        "currency": currency,
-        "currency_amount": currency_amount,
-        "bank_card": {
-            "gateway_type": card.gateway_type,
-            "gateway_title": card.gateway_title_fa,
-            "bank_name": card.bank_name,
-            "cardholder_name": card.cardholder_name,
-            "card_number": card.formatted_card_number,
-            "raw_number": card.card_number,
-            "iban": card.iban,
-            "instructions": card.instructions
-        }
-    })
+    except HTTPException:
+        await db.rollback()
+        raise
+    except Exception as e:
+        await db.rollback()
+        logger.exception(f"Unexpected error in webapp_create_order: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"خطا در ثبت سفارش: {str(e)}"
+        )
 
 @router.post("/api/webapp/upload-receipt")
 async def webapp_upload_receipt(

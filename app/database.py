@@ -126,6 +126,11 @@ async def init_db():
                 ("postal_code", "VARCHAR(32)"),
             ],
             "orders": [
+                ("total_amount_irr", "BIGINT DEFAULT 0"),
+                ("items_total_irr", "BIGINT DEFAULT 0"),
+                ("shipping_cost_irr", "BIGINT DEFAULT 0"),
+                ("shipping_method_id", "INTEGER"),
+                ("shipping_method_title", "VARCHAR(128)"),
                 ("wallet_paid_amount_irr", "BIGINT DEFAULT 0"),
                 ("coupon_id", "INTEGER"),
                 ("coupon_code", "VARCHAR(64)"),
@@ -136,6 +141,18 @@ async def init_db():
                 ("payment_account_identifier", "VARCHAR(255)"),
                 ("total_amount_currency", "FLOAT DEFAULT 0.0"),
                 ("tracking_code", "VARCHAR(128)"),
+                ("shipping_full_name", "VARCHAR(128)"),
+                ("shipping_phone", "VARCHAR(32)"),
+                ("shipping_address", "TEXT"),
+                ("shipping_postal_code", "VARCHAR(32)"),
+                ("customer_notes", "TEXT"),
+                ("delivery_type", "VARCHAR(32) DEFAULT 'POST'"),
+                ("courier_phone", "VARCHAR(64)"),
+                ("courier_name", "VARCHAR(128)"),
+                ("pickup_address", "TEXT"),
+                ("pickup_hours", "VARCHAR(128)"),
+                ("shipping_note", "TEXT"),
+                ("wc_order_id", "INTEGER"),
             ],
             "product_variations": [
                 ("wholesale_price_usd", "FLOAT"),
@@ -159,14 +176,6 @@ async def init_db():
                 ("usage_count", "INTEGER DEFAULT 0"),
                 ("last_used_at", "DATETIME"),
                 ("assigned_telegram_user", "VARCHAR(128)"),
-            ],
-            "orders": [
-                ("delivery_type", "VARCHAR(32) DEFAULT 'POST'"),
-                ("courier_phone", "VARCHAR(64)"),
-                ("courier_name", "VARCHAR(128)"),
-                ("pickup_address", "TEXT"),
-                ("pickup_hours", "VARCHAR(128)"),
-                ("shipping_note", "TEXT"),
             ]
         }
 

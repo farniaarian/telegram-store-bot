@@ -93,7 +93,9 @@ async def cmd_start(message: Message, command: CommandObject = None):
                 if prod:
                     web_url = f"{settings.clean_webapp_url}?prod={prod.id}"
                     is_https = settings.WEBAPP_URL.strip().startswith("https://")
-                    btn = InlineKeyboardButton(text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ", web_app=WebAppInfo(url=web_url)) if is_https else InlineKeyboardButton(text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ", url=web_url)
+                    user_tg_id = message.from_user.id if message.from_user else ""
+                    tg_suffix = f"&telegram_id={user_tg_id}" if user_tg_id else ""
+                    btn = InlineKeyboardButton(text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ", web_app=WebAppInfo(url=web_url)) if is_https else InlineKeyboardButton(text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ", url=f"{web_url}{tg_suffix}")
                     prod_kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
 
                     caption = (
@@ -132,6 +134,8 @@ async def tma_clicked_handler(message: Message):
         ])
         await message.answer("برای ورود به مینی‌اپ فروشگاه دکمه زیر را لمس کنید:", reply_markup=kb)
     else:
+        user_tg_id = message.from_user.id if message.from_user else ""
+        browser_url = f"{url}?telegram_id={user_tg_id}" if user_tg_id else url
         text = (
             "📱 <b>پت‌شاپ آنلاین تحت وب maneli.pet (Telegram Mini App)</b>\n"
             "━━━━━━━━━━━━━━━━━━━\n"
@@ -140,13 +144,13 @@ async def tma_clicked_handler(message: Message):
             f"🔗 <b>آدرس تنظیم‌شده فعلی:</b>\n"
             f"<code>{url}</code>\n\n"
             "🌐 <b>مشاهده مستقیم در مرورگر:</b>\n"
-            f"👉 <a href=\"{url}\">کلیک کنید: ورود به پت‌شاپ در مرورگر وب</a>\n\n"
+            f"👉 <a href=\"{browser_url}\">کلیک کنید: ورود به پت‌شاپ در مرورگر وب</a>\n\n"
             "💡 <b>چگونه مینی‌اپ را داخل خود تلگرام باز کنیم؟</b>\n"
             "کافیست دامنه اختصاصی خود را طبق بخش ۶ راهنمای <code>UBUNTU_DEPLOYMENT_GUIDE.md</code> متصل نموده و در فایل <code>.env</code> قرار دهید:\n"
             "<code>WEBAPP_URL=https://shop.yourdomain.com</code>"
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🌐 باز کردن در مرورگر وب", url=url)]
+            [InlineKeyboardButton(text="🌐 باز کردن در مرورگر وب", url=browser_url)]
         ])
         await message.answer(text, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
 
