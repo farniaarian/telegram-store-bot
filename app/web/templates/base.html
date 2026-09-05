@@ -35,6 +35,10 @@
             <span class="nav-badge">{{ pending_orders_count }}</span>
           {% endif %}
         </a>
+        <a href="/admin/users" class="nav-link {% if active_page == 'users' %}active{% endif %}">
+          <span>👥</span>
+          <span>مدیریت کاربران</span>
+        </a>
         <a href="/admin/cards" class="nav-link {% if active_page == 'cards' %}active{% endif %}">
           <span>💳</span>
           <span>روش‌های پرداخت و حساب‌ها</span>
