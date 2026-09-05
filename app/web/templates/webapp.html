@@ -1935,6 +1935,7 @@
         renderTags();
         renderProducts();
         renderShippingMethods();
+        handleDeepLinkProduct();
       } catch (err) {
         console.error('Failed to bootstrap app:', err);
         showToast('خطا در دریافت اطلاعات فروشگاه', '❌');
@@ -2112,7 +2113,7 @@
           }
 
           return `
-            <div class="prod-card">
+            <div class="prod-card" id="product-card-${p.id}">
               <div>
                 <div class="prod-image-wrap">
                   ${brandHtml}
@@ -2162,7 +2163,7 @@
         }
 
         return `
-          <div class="prod-card">
+          <div class="prod-card" id="product-card-${p.id}">
             <div>
               <div class="prod-image-wrap">
                 ${brandHtml}
@@ -2219,6 +2220,66 @@
       haptic('light');
       updateCartUI();
       renderProducts();
+    }
+
+    function handleDeepLinkProduct() {
+      try {
+        let targetId = null;
+        // 1. Check Telegram WebApp start_param (e.g. prod_12 or 12)
+        const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param;
+        if (startParam) {
+          if (startParam.startsWith('prod_')) {
+            targetId = parseInt(startParam.replace('prod_', ''), 10);
+          } else if (!isNaN(parseInt(startParam, 10))) {
+            targetId = parseInt(startParam, 10);
+          }
+        }
+        // 2. Fallback to URL search parameters: ?prod=12 or ?startapp=prod_12
+        if (!targetId) {
+          const urlParams = new URLSearchParams(window.location.search);
+          const pParam = urlParams.get('prod') || urlParams.get('product_id');
+          if (pParam) {
+            targetId = parseInt(pParam, 10);
+          } else {
+            const sParam = urlParams.get('startapp');
+            if (sParam && sParam.startsWith('prod_')) {
+              targetId = parseInt(sParam.replace('prod_', ''), 10);
+            }
+          }
+        }
+
+        if (!targetId) return;
+
+        const targetProd = allProducts.find(p => p.id === targetId);
+        if (!targetProd) return;
+
+        // Switch to shop tab if profile or tracking was active
+        if (typeof switchTab === 'function') {
+          switchTab('shop');
+        }
+
+        // Scroll smoothly to product card and highlight
+        setTimeout(() => {
+          const cardEl = document.getElementById(`product-card-${targetId}`);
+          if (cardEl) {
+            cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            cardEl.style.transition = 'all 0.5s ease';
+            cardEl.style.boxShadow = '0 0 25px rgba(56, 189, 248, 0.7)';
+            cardEl.style.borderColor = '#38bdf8';
+            setTimeout(() => {
+              cardEl.style.boxShadow = '';
+              cardEl.style.borderColor = '';
+            }, 3000);
+          }
+
+          // If variable product, open variation picker automatically
+          if (targetProd.is_variable && targetProd.variations && targetProd.variations.length > 0) {
+            openVariationPicker(targetProd.id);
+          }
+        }, 500);
+      } catch (e) {
+        console.error('Error handling deep link product:', e);
+      }
     }
 
     // Variation Picker modal
