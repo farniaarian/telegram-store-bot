@@ -14,6 +14,7 @@ class BankCard(Base):
     bank_name = Column(String(64), nullable=False)                           # e.g. بانک ملی, PayPal, Chase Visa, etc.
     iban = Column(String(64), nullable=True)                                 # IBAN or Swift or Note
     instructions = Column(Text, nullable=True)                               # Custom payment note / guide
+    assigned_telegram_user = Column(String(128), nullable=True)             # Telegram @username or numerical User ID
     
     is_active = Column(Boolean, default=True, nullable=False)
     usage_count = Column(Integer, default=0, nullable=False)                 # Count of times assigned in Round-Robin
@@ -23,6 +24,22 @@ class BankCard(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     orders = relationship("Order", back_populates="bank_card")
+
+    @property
+    def telegram_mention_tag(self) -> str:
+        """Return a formatted Telegram mention tag (e.g. @username or HTML link for user ID)."""
+        if not self.assigned_telegram_user:
+            return ""
+        val = str(self.assigned_telegram_user).strip()
+        if not val:
+            return ""
+        if val.startswith("@"):
+            return val
+        if val.isdigit():
+            return f'<a href="tg://user?id={val}">مسئول کارت ({val})</a>'
+        if " " not in val:
+            return f"@{val}"
+        return val
 
     @property
     def formatted_card_number(self) -> str:

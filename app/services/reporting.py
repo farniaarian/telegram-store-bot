@@ -115,7 +115,8 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
         f"🛍 <b>اقلام سفارش:</b>\n{items_text}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
         f"💰 <b>مبلغ کل:</b> <b>{order.total_amount_irr:,.0f} تومان</b>\n"
-        f"💳 <b>کارت اختصاصی:</b> {order.bank_card.bank_name if order.bank_card else 'نامشخص'} ({order.bank_card.cardholder_name if order.bank_card else ''})\n"
+        f"💳 <b>کارت اختصاصی:</b> {order.bank_card.bank_name if order.bank_card else 'نامشخص'} ({order.bank_card.cardholder_name if order.bank_card else ''})"
+        + (f" [مسئول: {order.bank_card.telegram_mention_tag}]" if (order.bank_card and order.bank_card.telegram_mention_tag) else "") + "\n"
         f"🗓 <b>زمان ثبت:</b> {j_now}\n"
         f"🚦 <b>وضعیت:</b> {OrderStatus(order.status).fa_title}"
     )
@@ -131,7 +132,7 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
 async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: int):
     """
     Sends the uploaded payment receipt photo to the Payment Receipts topic
-    with inline approval/rejection buttons.
+    with inline approval/rejection buttons and tags the assigned card admin.
     """
     conf = await get_supergroup_config(session)
     supergroup_id = conf["supergroup_id"]
@@ -161,18 +162,25 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
     else:
         price_display = f"<b>{order.total_amount_irr:,.0f} تومان</b>"
 
-    # Precise destination account info
+    # Precise destination account info with assigned Telegram admin
+    assigned_mention = ""
+    assigned_alert_line = ""
     if order.bank_card:
         gw_title = order.bank_card.gateway_title_fa
         bank = order.bank_card.bank_name
         owner = order.bank_card.cardholder_name
         card_num = order.bank_card.formatted_card_number
+        mention_tag = order.bank_card.telegram_mention_tag
+        mention_row = f"\n🔹 <b>مسئول کارت:</b> {mention_tag} 🔔" if mention_tag else ""
+        if mention_tag:
+            assigned_alert_line = f"\n━━━━━━━━━━━━━━━━━━━\n🔔 {mention_tag} لطفاً فیش و واریزی به این کارت را هرچه سریع‌تر بررسی فرمایید."
+
         dest_card_text = (
             f"🔹 <b>درگاه:</b> {gw_title}\n"
             f"🔹 <b>بانک/سرویس:</b> {bank}\n"
             f"🔹 <b>صاحب حساب:</b> {owner}\n"
             f"🔹 <b>شماره کارت / اکانت مقصد:</b>\n"
-            f"<code>{card_num}</code>"
+            f"<code>{card_num}</code>{mention_row}"
         )
     elif order.payment_account_identifier:
         dest_card_text = f"🔹 <b>حساب مقصد:</b> <code>{order.payment_account_identifier}</code> ({order.payment_gateway_type})"
@@ -190,7 +198,7 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
         f"🏦 <b>واریز شده به این حساب/کارت:</b>\n{dest_card_text}\n"
         f"🗓 <b>زمان ارسال فیش:</b> {j_now}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
-        f"⏳ <b>وضعیت:</b> در انتظار بررسی ادمین"
+        f"⏳ <b>وضعیت:</b> در انتظار بررسی ادمین{assigned_alert_line}"
     )
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=[

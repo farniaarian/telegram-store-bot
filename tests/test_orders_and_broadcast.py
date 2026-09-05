@@ -12,6 +12,7 @@ from app.database import get_session_context
 from app.models.user import User, CustomerType
 from app.models.order import Order, OrderStatus, OrderItem
 from app.models.product import Product
+from sqlalchemy import delete
 from app.models.broadcast import BroadcastLog
 
 class TestOrdersAndBroadcastSystem(unittest.TestCase):
@@ -32,6 +33,13 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
             import asyncio
             async def seed_data():
                 async with get_session_context() as session:
+                    # Clean up existing test data if left over
+                    await session.execute(delete(OrderItem).where(OrderItem.product_title == "غذای تست انبار"))
+                    await session.execute(delete(Order).where(Order.order_number.like("ORD-TEST-%")))
+                    await session.execute(delete(Product).where(Product.title == "غذای تست انبار"))
+                    await session.execute(delete(User).where(User.telegram_id.in_([99887766, 88776655])))
+                    await session.commit()
+
                     # Create test users
                     u1 = User(
                         telegram_id=99887766,
@@ -83,8 +91,7 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
                     await session.commit()
                     return ord_pending.id, prod.id, u1.id, u2.id
 
-            loop = asyncio.get_event_loop()
-            order_id, prod_id, u1_id, u2_id = loop.run_until_complete(seed_data())
+            order_id, prod_id, u1_id, u2_id = asyncio.run(seed_data())
 
             # 3. Test Orders List with Filter
             res_all = client.get("/admin/orders", cookies=cookies)
@@ -121,7 +128,7 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
                     res = await session.get(Order, order_id)
                     return res.status, res.tracking_code
 
-            status_val, track_val = loop.run_until_complete(check_order())
+            status_val, track_val = asyncio.run(check_order())
             self.assertEqual(status_val, OrderStatus.SHIPPED.value)
             self.assertEqual(track_val, "POST-TRACK-998877")
 

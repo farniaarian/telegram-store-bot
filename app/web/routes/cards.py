@@ -61,6 +61,7 @@ async def add_bank_card(
     currency: str = Form("IRT"),
     iban: Optional[str] = Form(None),
     instructions: Optional[str] = Form(None),
+    assigned_telegram_user: Optional[str] = Form(None),
     admin: str = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
@@ -70,6 +71,10 @@ async def add_bank_card(
         if len(digits) == 16:
             clean_val = digits
 
+    clean_tg = assigned_telegram_user.strip() if assigned_telegram_user else None
+    if clean_tg and not clean_tg.startswith("@") and not clean_tg.isdigit() and " " not in clean_tg:
+        clean_tg = f"@{clean_tg}"
+
     account = BankCard(
         gateway_type=gateway_type,
         currency=currency,
@@ -78,10 +83,53 @@ async def add_bank_card(
         card_number=clean_val,
         iban=iban.strip() if iban else None,
         instructions=instructions.strip() if instructions else None,
+        assigned_telegram_user=clean_tg,
         is_active=True,
         usage_count=0
     )
     db.add(account)
+    await db.commit()
+
+    return RedirectResponse(f"/admin/cards?category={gateway_type}", status_code=status.HTTP_302_FOUND)
+
+@router.post("/cards/{card_id}/edit")
+async def edit_bank_card(
+    card_id: int,
+    bank_name: str = Form(...),
+    cardholder_name: str = Form(...),
+    card_number: str = Form(...),
+    gateway_type: str = Form("IRANIAN_CARD"),
+    currency: str = Form("IRT"),
+    iban: Optional[str] = Form(None),
+    instructions: Optional[str] = Form(None),
+    assigned_telegram_user: Optional[str] = Form(None),
+    is_active: Optional[bool] = Form(True),
+    admin: str = Depends(require_admin),
+    db: AsyncSession = Depends(get_db)
+):
+    card = await db.get(BankCard, card_id)
+    if not card:
+        return RedirectResponse("/admin/cards", status_code=status.HTTP_302_FOUND)
+
+    clean_val = card_number.strip()
+    if gateway_type != "PAYPAL":
+        digits = "".join(filter(str.isdigit, clean_val))
+        if len(digits) == 16:
+            clean_val = digits
+
+    clean_tg = assigned_telegram_user.strip() if assigned_telegram_user else None
+    if clean_tg and not clean_tg.startswith("@") and not clean_tg.isdigit() and " " not in clean_tg:
+        clean_tg = f"@{clean_tg}"
+
+    card.bank_name = bank_name.strip()
+    card.cardholder_name = cardholder_name.strip()
+    card.card_number = clean_val
+    card.gateway_type = gateway_type
+    card.currency = currency
+    card.iban = iban.strip() if iban else None
+    card.instructions = instructions.strip() if instructions else None
+    card.assigned_telegram_user = clean_tg
+    card.is_active = bool(is_active)
     await db.commit()
 
     return RedirectResponse(f"/admin/cards?category={gateway_type}", status_code=status.HTTP_302_FOUND)

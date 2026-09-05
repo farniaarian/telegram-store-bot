@@ -48,6 +48,7 @@
           <th>بانک / ارائه‌دهنده</th>
           <th>صاحب حساب</th>
           <th>شماره کارت / ایمیل پی‌پال</th>
+          <th>مسئول تلگرام (تگ خودکار)</th>
           <th>ارز مجاز</th>
           <th>تعداد تراکنش‌ها</th>
           <th>راهنمای واریز</th>
@@ -81,6 +82,16 @@
             {% endif %}
           </td>
           <td>
+            {% if c.assigned_telegram_user %}
+              <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); font-size: 0.82rem; direction: ltr; display: inline-flex; align-items: center; gap: 4px; font-weight: 600;">
+                <span>🔔</span>
+                <span>{{ c.assigned_telegram_user }}</span>
+              </span>
+            {% else %}
+              <span style="color: var(--text-dim); font-size: 0.8rem;">تخصیص‌نیافته</span>
+            {% endif %}
+          </td>
+          <td>
             <span class="badge badge-primary">
               {% if c.currency == 'IRT' %}تومان
               {% elif c.currency == 'USD' %}دلار ($)
@@ -103,7 +114,22 @@
             {% endif %}
           </td>
           <td>
-            <div style="display: flex; gap: 0.35rem;">
+            <div style="display: flex; gap: 0.35rem; align-items: center;">
+              <button type="button" class="btn btn-secondary btn-sm"
+                data-id="{{ c.id }}"
+                data-gateway="{{ c.gateway_type }}"
+                data-currency="{{ c.currency }}"
+                data-bank="{{ c.bank_name|e }}"
+                data-owner="{{ c.cardholder_name|e }}"
+                data-number="{{ c.card_number|e }}"
+                data-iban="{{ c.iban or ''|e }}"
+                data-instructions="{{ c.instructions or ''|e }}"
+                data-tguser="{{ c.assigned_telegram_user or ''|e }}"
+                data-active="{{ 'true' if c.is_active else 'false' }}"
+                onclick="openEditCardModal(this)"
+                title="ویرایش حساب">
+                ✏️ ویرایش
+              </button>
               <form method="POST" action="/admin/cards/{{ c.id }}/toggle" style="display: inline;">
                 <button type="submit" class="btn btn-secondary btn-sm">
                   {% if c.is_active %}غیرفعال‌سازی{% else %}فعال‌سازی{% endif %}
@@ -117,7 +143,7 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="10" style="text-align: center; color: var(--text-dim); padding: 2rem;">
+          <td colspan="11" style="text-align: center; color: var(--text-dim); padding: 2rem;">
             هیچ حساب پرداختی در این دسته‌بندی یافت نشد. برای تعریف روی «افزودن حساب پرداخت جدید» کلیک کنید.
           </td>
         </tr>
@@ -171,6 +197,14 @@
       </div>
 
       <div class="form-group">
+        <label class="form-label">آیدی یا یوزرنیم تلگرام مسئول کارت (جهت تگ خودکار فیش‌ها)</label>
+        <input type="text" name="assigned_telegram_user" class="form-control" placeholder="مثال: @username یا 123456789" dir="ltr">
+        <small style="font-size: 0.75rem; color: var(--text-dim); margin-top: 4px; display: block;">
+          🔔 با ثبت این فیلد، هرگاه فیش پرداختی برای این کارت ثبت شود، پیام ارسالی به گروه/تاپیک فیش‌ها این شخص را تگ خواهد کرد.
+        </small>
+      </div>
+
+      <div class="form-group">
         <label class="form-label">شماره شبا (IBAN) یا سوئیفت (اختیاری)</label>
         <input type="text" name="iban" class="form-control" placeholder="مثال: IR120170000000... یا Swift Code">
       </div>
@@ -183,6 +217,75 @@
       <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem;">
         <button type="button" class="btn btn-secondary" onclick="closeModal('add-card-modal')">انصراف</button>
         <button type="submit" class="btn btn-primary">ثبت و افزودن به چرخه پرداخت</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Payment Account Modal -->
+<div class="modal-backdrop" id="edit-card-modal">
+  <div class="modal-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+      <h3 style="font-size: 1.2rem; font-weight: 700;">✏️ ویرایش حساب پرداخت</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('edit-card-modal')">✕</button>
+    </div>
+
+    <form method="POST" id="edit-card-form" action="">
+      <div class="form-group">
+        <label class="form-label">دسته و نوع درگاه پرداخت *</label>
+        <select name="gateway_type" class="form-control" id="edit-gateway-type" onchange="updateEditModalFields(this.value)" required>
+          <option value="IRANIAN_CARD">🇮🇷 کارت بانکی شتاب ایرانی (کارت‌به‌کارت تومان)</option>
+          <option value="PAYPAL">🅿️ حساب پی‌پال (PayPal ID / Email)</option>
+          <option value="VISA">💳 ویزا کارت (Visa Card - دلار و یورو)</option>
+          <option value="MASTERCARD">💳 مسترکارت (MasterCard - دلار و یورو)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">ارز پشتیبانی‌شده *</label>
+        <select name="currency" class="form-control" id="edit-currency" required>
+          <option value="IRT">تومان ایران (IRT)</option>
+          <option value="USD">دلار آمریکا (USD $)</option>
+          <option value="EUR">یورو اروپا (EUR €)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" id="lbl-edit-bank-name">نام بانک یا ارائه‌دهنده *</label>
+        <input type="text" name="bank_name" id="edit-bank-name" class="form-control" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">نام صاحب حساب / دارنده کارت *</label>
+        <input type="text" name="cardholder_name" id="edit-cardholder-name" class="form-control" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" id="lbl-edit-card-number">شماره کارت (۱۶ رقمی) یا ایمیل پی‌پال *</label>
+        <input type="text" name="card_number" id="edit-card-number" class="form-control" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">آیدی یا یوزرنیم تلگرام مسئول کارت (جهت تگ خودکار فیش‌ها)</label>
+        <input type="text" name="assigned_telegram_user" id="edit-assigned-tg" class="form-control" placeholder="مثال: @username یا 123456789" dir="ltr">
+        <small style="font-size: 0.75rem; color: var(--text-dim); margin-top: 4px; display: block;">
+          🔔 با ثبت این فیلد، هرگاه فیش پرداختی برای این کارت ثبت شود، پیام ارسالی به گروه/تاپیک فیش‌ها این شخص را تگ خواهد کرد.
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">شماره شبا (IBAN) یا سوئیفت (اختیاری)</label>
+        <input type="text" name="iban" id="edit-iban" class="form-control" placeholder="مثال: IR120170000000... یا Swift Code">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">دستورالعمل و توضیحات واریز برای مشتری (اختیاری)</label>
+        <textarea name="instructions" id="edit-instructions" class="form-control" rows="2"></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('edit-card-modal')">انصراف</button>
+        <button type="submit" class="btn btn-primary">ذخیره تغییرات</button>
       </div>
     </form>
   </div>
@@ -207,6 +310,41 @@
       inpCard.placeholder = '6037-9918-1234-5678';
       currSelect.value = 'IRT';
     }
+  }
+
+  function updateEditModalFields(gwType) {
+    const lblCard = document.getElementById('lbl-edit-card-number');
+    const inpCard = document.getElementById('edit-card-number');
+    const currSelect = document.getElementById('edit-currency');
+
+    if (gwType === 'PAYPAL') {
+      lblCard.textContent = 'ایمیل حساب پی‌پال یا PayPal.Me ID *';
+      inpCard.placeholder = 'payments@company.com';
+    } else if (gwType === 'VISA' || gwType === 'MASTERCARD') {
+      lblCard.textContent = 'شماره ۱۶ رقمی کارت *';
+      inpCard.placeholder = '4111-2222-3333-4444';
+    } else {
+      lblCard.textContent = 'شماره کارت ۱۶ رقمی شتاب *';
+      inpCard.placeholder = '6037-9918-1234-5678';
+    }
+  }
+
+  function openEditCardModal(btn) {
+    const d = btn.dataset;
+    const form = document.getElementById('edit-card-form');
+    form.action = `/admin/cards/${d.id}/edit`;
+
+    document.getElementById('edit-gateway-type').value = d.gateway || 'IRANIAN_CARD';
+    document.getElementById('edit-currency').value = d.currency || 'IRT';
+    document.getElementById('edit-bank-name').value = d.bank || '';
+    document.getElementById('edit-cardholder-name').value = d.owner || '';
+    document.getElementById('edit-card-number').value = d.number || '';
+    document.getElementById('edit-iban').value = d.iban || '';
+    document.getElementById('edit-instructions').value = d.instructions || '';
+    document.getElementById('edit-assigned-tg').value = d.tguser || '';
+
+    updateEditModalFields(d.gateway || 'IRANIAN_CARD');
+    openModal('edit-card-modal');
   }
 </script>
 {% endblock %}
