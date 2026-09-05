@@ -17,7 +17,6 @@ from app.services.reporting import (
     update_active_order_shipped
 )
 from app.services.order_followup import send_order_followup_to_customer
-from app.utils.keyboards import get_main_menu_keyboard
 from app.services.gamification import award_loyalty_points
 
 logger = logging.getLogger("store_bot.approval")
