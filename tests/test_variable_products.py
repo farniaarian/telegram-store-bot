@@ -238,5 +238,53 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(p_dict["total_stock"], 0)
             self.assertEqual(p_dict["brand"], "رویال کنین")
 
+    async def test_webapp_create_order_checkout(self):
+        """Test webapp_create_order successfully handles order submission without CustomerType AttributeError"""
+        from app.web.routes.webapp import webapp_create_order, WebAppOrderCreateRequest, WebAppCartItem
+        import json
+
+        async with get_session_context() as session:
+            prod = Product(
+                title="غذای خشک سگ رویال کنین مدل مکسی ادالت",
+                current_price_irr=19020000,
+                stock_quantity=10,
+                is_active=True
+            )
+            session.add(prod)
+            await session.commit()
+
+            req = WebAppOrderCreateRequest(
+                telegram_id=987654321,
+                username="arianf",
+                customer_name="Arian.F",
+                phone="09373305751",
+                address="تهران، خیابان نیلوفر پلاک ۱۲",
+                postal_code="1234567890",
+                currency="IRT",
+                items=[WebAppCartItem(product_id=prod.id, quantity=1)]
+            )
+
+            resp = await webapp_create_order(payload=req, db=session)
+            self.assertEqual(resp.status_code, 200)
+
+            data = json.loads(resp.body.decode("utf-8"))
+            self.assertTrue(data.get("success"))
+            self.assertIn("order_id", data)
+            self.assertIn("bank_card", data)
+            self.assertIn("card_number", data["bank_card"])
+
+            # Verify order in DB
+            order_res = await session.execute(select(Order).where(Order.id == data["order_id"]))
+            order = order_res.scalar_one_or_none()
+            self.assertIsNotNone(order)
+            self.assertEqual(order.total_amount_irr, 19020000)
+
+            # Verify user in DB
+            user_res = await session.execute(select(User).where(User.id == order.user_id))
+            user_obj = user_res.scalar_one_or_none()
+            self.assertIsNotNone(user_obj)
+            self.assertEqual(user_obj.telegram_id, 987654321)
+            self.assertEqual(user_obj.full_name, "Arian.F")
+
 if __name__ == "__main__":
     unittest.main()

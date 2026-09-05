@@ -273,7 +273,7 @@ async def webapp_bootstrap(
                 user_info = {
                     "wallet_balance_irr": getattr(user_obj, "wallet_balance_irr", 0) or 0,
                     "customer_type": c_type,
-                    "is_wholesale": (c_type == CustomerType.WHOLESALE.value)
+                    "is_wholesale": (str(c_type) == str(CustomerType.WHOLESALE))
                 }
         except Exception as e:
             logger.warning(f"Error loading user profile for tg_id {clean_tg_id}: {e}")
@@ -326,7 +326,7 @@ async def webapp_create_order(
             address=payload.address,
             postal_code=payload.postal_code,
             preferred_currency=(payload.currency or "IRT").upper(),
-            customer_type=CustomerType.RETAIL.value,
+            customer_type=str(CustomerType.RETAIL),
             wallet_balance_irr=0
         )
         db.add(user)
@@ -338,7 +338,7 @@ async def webapp_create_order(
         user.postal_code = payload.postal_code
         user.preferred_currency = (payload.currency or "IRT").upper()
 
-    is_user_wholesale = (user.customer_type == CustomerType.WHOLESALE.value)
+    is_user_wholesale = (str(user.customer_type) == str(CustomerType.WHOLESALE))
 
     # Calculate item totals & resolve wholesale pricing
     items_total = 0
