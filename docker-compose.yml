@@ -14,12 +14,25 @@ services:
       - ./uploads:/app/uploads
     environment:
       - PYTHONUNBUFFERED=1
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - redis
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/admin/login"]
       interval: 30s
-      timeout: 10s
       retries: 3
       start_period: 15s
+      start_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    container_name: telegram_store_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --save 60 1 --loglevel warning
 
   # Optional PostgreSQL database service
   # To use PostgreSQL instead of SQLite, set DATABASE_URL in your .env:
@@ -40,3 +53,6 @@ services:
 
 # volumes:
 #   postgres_data:
+
+volumes:
+  redis_data:

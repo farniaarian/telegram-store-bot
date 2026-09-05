@@ -45,6 +45,15 @@ ssh root@YOUR_SERVER_IP
 ```bash
 sudo apt update && sudo apt upgrade -y
 sudo apt install -y curl wget git nano ufw ca-certificates gnupg lsb-release
+
+### نصب ردیس (Redis Server - در صورت اجرای بدون داکر):
+اگر قصد دارید پروژه را خارج از داکر اجرا کنید، نصب ردیس الزامی است:
+```bash
+sudo apt install -y redis-server
+sudo systemctl enable redis-server
+sudo systemctl start redis-server
+```
+*(توجه: در صورتی که طبق این راهنما از داکر کامپوز استفاده می‌کنید، نیازی به این مرحله نیست و کانتینر Redis به صورت خودکار اجرا می‌شود.)*
 ```
 
 ### تنظیم فایروال (UFW Firewall):
