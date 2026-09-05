@@ -11,7 +11,8 @@ from pathlib import Path
 from app.database import get_db
 from app.models.order import Order, OrderStatus
 from app.models.product import Product, Category
-from app.web.auth import require_admin
+from app.web.auth import require_permission
+from app.models.admin_user import AdminUser
 from app.services.currency import get_pricing_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -22,7 +23,7 @@ router = APIRouter()
 @router.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_view(
     request: Request,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("dashboard")),
     db: AsyncSession = Depends(get_db)
 ):
     # Rates
@@ -73,6 +74,7 @@ async def dashboard_view(
         name="dashboard.html",
         context={
             "active_page": "dashboard",
+            "current_admin": admin,
             "usd_rate": usd_rate,
             "margin_percent": margin_percent,
             "fixed_fee": fixed_fee,

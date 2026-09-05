@@ -16,7 +16,8 @@ from app.database import get_db
 from app.models.user import User, CustomerType
 from app.models.order import Order, OrderStatus
 from app.models.wallet import WalletTransaction, WalletTransactionType
-from app.web.auth import require_admin
+from app.web.auth import require_permission
+from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
 
 logger = logging.getLogger("store_bot.routes.users")
@@ -43,7 +44,7 @@ async def users_list_page(
     role: Optional[str] = None,
     status_filter: Optional[str] = None,
     has_wallet: Optional[str] = None,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("users")),
     db: AsyncSession = Depends(get_db)
 ):
     """Admin Users Management List page with search and filters"""
@@ -116,6 +117,7 @@ async def users_list_page(
         name="users.html",
         context={
             "active_page": "users",
+            "current_admin": admin,
             "users_data": user_stats,
             "total_users_count": total_users_count,
             "wholesale_count": wholesale_count,
@@ -131,7 +133,7 @@ async def users_list_page(
 @router.get("/api/users/{user_id}")
 async def api_get_user_details(
     user_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("users")),
     db: AsyncSession = Depends(get_db)
 ):
     """Return comprehensive user details: orders, wallet history, referrals, contact info"""
@@ -228,7 +230,7 @@ async def api_get_user_details(
 async def api_adjust_user_wallet(
     user_id: int,
     payload: WalletAdjustRequest,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("users")),
     db: AsyncSession = Depends(get_db)
 ):
     """Adjust user wallet balance (deposit or withdraw) with transaction record"""
@@ -302,7 +304,7 @@ async def api_adjust_user_wallet(
 async def api_update_user_role(
     user_id: int,
     payload: RoleUpdateRequest,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("users")),
     db: AsyncSession = Depends(get_db)
 ):
     """Change customer type between RETAIL and WHOLESALE"""
@@ -344,7 +346,7 @@ async def api_update_user_role(
 @router.post("/api/users/{user_id}/toggle-block")
 async def api_toggle_user_block(
     user_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("users")),
     db: AsyncSession = Depends(get_db)
 ):
     """Toggle blocked status of user"""
@@ -366,7 +368,7 @@ async def api_toggle_user_block(
 async def api_send_user_message(
     user_id: int,
     payload: DirectMessageRequest,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("users")),
     db: AsyncSession = Depends(get_db)
 ):
     """Send direct Telegram message to customer via the store bot"""

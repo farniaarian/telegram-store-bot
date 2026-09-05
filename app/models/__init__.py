@@ -7,6 +7,7 @@ from app.models.order import Order, OrderItem, OrderStatus
 from app.models.shipping import ShippingMethod
 from app.models.setting import AppSetting
 from app.models.broadcast import BroadcastLog
+from app.models.admin_user import AdminUser, AdminRole
 
 __all__ = [
     "User",
@@ -24,4 +25,6 @@ __all__ = [
     "ShippingMethod",
     "AppSetting",
     "BroadcastLog",
+    "AdminUser",
+    "AdminRole",
 ]

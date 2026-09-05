@@ -7,7 +7,8 @@ from typing import Optional
 
 from app.config import settings
 from app.database import get_db
-from app.web.auth import require_admin
+from app.web.auth import require_developer
+from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
 from app.services.currency import (
     get_setting_value,
@@ -27,7 +28,7 @@ router = APIRouter()
 @router.get("/settings", response_class=HTMLResponse)
 async def settings_view(
     request: Request,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
     usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
@@ -55,6 +56,7 @@ async def settings_view(
         name="settings.html",
         context={
             "active_page": "settings",
+            "current_admin": admin,
             "usd_rate": usd_rate,
             "margin_percent": margin_percent,
             "fixed_fee": fixed_fee,
@@ -85,7 +87,7 @@ async def update_pricing_settings(
     margin_mode: str = Form("MARKUP"),
     margin_scope: str = Form("PER_PRODUCT"),
     custom_usd_api_url: Optional[str] = Form(None),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
     await set_setting_value(db, "usd_rate", str(usd_rate), "Dollar rate in Tomans")
@@ -107,7 +109,7 @@ async def update_pricing_settings(
 async def update_referral_settings(
     referral_reward_percent: float = Form(...),
     referral_order_limit: int = Form(1),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
     await set_setting_value(db, "referral_reward_percent", str(max(0.0, referral_reward_percent)), "Referral reward percent")
@@ -123,7 +125,7 @@ async def update_supergroup_settings(
     topic_active_orders_id: int = Form(0),
     topic_backups_id: int = Form(0),
     topic_users_id: int = Form(0),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
     await set_setting_value(db, "supergroup_id", supergroup_id.strip(), "Supergroup chat ID")
@@ -139,7 +141,7 @@ async def update_supergroup_settings(
 @router.post("/settings/admins")
 async def update_admin_settings(
     admin_ids: str = Form(...),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
     await set_setting_value(db, "admin_ids", admin_ids.strip(), "Admin Telegram IDs list")
@@ -148,7 +150,7 @@ async def update_admin_settings(
 
 @router.post("/api/update-rates")
 async def api_trigger_update_rates(
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
     custom_url = await get_setting_value(db, "custom_usd_api_url", "")
@@ -166,7 +168,7 @@ async def api_trigger_update_rates(
 
 @router.post("/api/create-topics")
 async def api_trigger_create_topics(
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
     conf = await ensure_supergroup_topics(bot, db)
@@ -177,7 +179,7 @@ async def api_trigger_create_topics(
 
 @router.post("/api/backup")
 async def api_trigger_backup(
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_developer),
 ):
     try:
         from app.services.backup import send_daily_backup_to_telegram

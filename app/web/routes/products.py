@@ -18,7 +18,8 @@ from typing import Optional
 from app.config import settings
 from app.database import get_db
 from app.models.product import Product, Category, ProductVariation
-from app.web.auth import require_admin
+from app.web.auth import require_admin, require_permission
+from app.models.admin_user import AdminUser
 from app.services.currency import get_pricing_config, compute_toman_price, get_setting_value
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -29,9 +30,15 @@ router = APIRouter()
 @router.get("/products", response_class=HTMLResponse)
 async def products_list(
     request: Request,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
+    if not (admin.has_permission("products") or admin.has_permission("products_view")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="شما دسترسی لازم برای مشاهده محصولات و انبار را ندارید."
+        )
+
     prods_res = await db.execute(
         select(Product)
         .options(selectinload(Product.category), selectinload(Product.variations))
@@ -47,6 +54,7 @@ async def products_list(
         name="products.html",
         context={
             "active_page": "products",
+            "current_admin": admin,
             "products": products,
             "categories": categories,
         }
@@ -71,7 +79,7 @@ async def add_product(
     description: Optional[str] = Form(None),
     variations_json: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("products")),
     db: AsyncSession = Depends(get_db)
 ):
     image_url = None
@@ -207,7 +215,7 @@ async def add_product_variation(
     wholesale_price_irr: Optional[int] = Form(None),
     min_wholesale_quantity: int = Form(1),
     stock_quantity: int = Form(10),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("products")),
     db: AsyncSession = Depends(get_db)
 ):
     prod = await db.get(Product, product_id)
@@ -262,7 +270,7 @@ async def add_product_variation(
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 @router.get("/products/export-template")
-async def export_products_template(admin: str = Depends(require_admin)):
+async def export_products_template(admin: AdminUser = Depends(require_permission("products"))):
     """Generate and download a clean Excel template with Persian headers and sample rows"""
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -319,7 +327,7 @@ async def export_products_template(admin: str = Depends(require_admin)):
 @router.post("/products/import-excel")
 async def import_products_excel(
     file: UploadFile = File(...),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("products")),
     db: AsyncSession = Depends(get_db)
 ):
     """Import products and variations from Excel (.xlsx) or CSV file"""
@@ -480,7 +488,7 @@ async def import_products_excel(
 @router.post("/variations/{variation_id}/delete")
 async def delete_variation(
     variation_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("products")),
     db: AsyncSession = Depends(get_db)
 ):
     var = await db.get(ProductVariation, variation_id)
@@ -504,7 +512,7 @@ async def delete_variation(
 async def add_category(
     name: str = Form(...),
     description: Optional[str] = Form(None),
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("products")),
     db: AsyncSession = Depends(get_db)
 ):
     cat = Category(name=name.strip(), description=description)
@@ -515,7 +523,7 @@ async def add_category(
 @router.post("/products/{product_id}/toggle")
 async def toggle_product(
     product_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("products")),
     db: AsyncSession = Depends(get_db)
 ):
     prod = await db.get(Product, product_id)
@@ -535,7 +543,7 @@ async def toggle_product(
 @router.post("/products/{product_id}/delete")
 async def delete_product(
     product_id: int,
-    admin: str = Depends(require_admin),
+    admin: AdminUser = Depends(require_permission("products")),
     db: AsyncSession = Depends(get_db)
 ):
     prod = await db.get(Product, product_id)

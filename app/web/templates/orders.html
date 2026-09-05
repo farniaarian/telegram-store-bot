@@ -138,14 +138,16 @@
           <td>
             <div style="display: flex; flex-direction: column; gap: 0.35rem;">
               <div style="display: flex; gap: 0.35rem;">
+                {% if not current_admin or current_admin.has_permission('orders_edit_shipping') %}
                 <button class="btn btn-secondary btn-sm" style="flex: 1; padding: 0.35rem 0.5rem;" onclick="openEditOrderModal({{ o.id }}, '{{ o.order_number }}', '{{ (o.shipping_full_name or '')|replace('\'', '\\\'') }}', '{{ o.status }}', '{{ (o.tracking_code or '')|replace('\'', '\\\'') }}', '{{ (o.reject_reason or '')|replace('\'', '\\\'') }}')">
                   <span>✏️</span>
                   <span>ویرایش</span>
                 </button>
-                {% if o.status == 'PENDING_APPROVAL' %}
+                {% endif %}
+                {% if (not current_admin or current_admin.has_permission('receipts')) and o.status == 'PENDING_APPROVAL' %}
                   <button class="btn btn-success btn-sm" style="padding: 0.35rem 0.5rem;" onclick="approveOrder({{ o.id }})" title="تایید سریع فیش">✅</button>
                   <button class="btn btn-danger btn-sm" style="padding: 0.35rem 0.5rem;" onclick="rejectOrder({{ o.id }})" title="رد فیش">❌</button>
-                {% elif o.status == 'APPROVED' %}
+                {% elif (not current_admin or current_admin.has_permission('orders_edit_shipping')) and o.status == 'APPROVED' %}
                   <form method="POST" action="/admin/orders/{{ o.id }}/ship" style="display: inline;">
                     <button type="submit" class="btn btn-primary btn-sm" style="padding: 0.35rem 0.5rem;" title="ارسال سفارش">🚚</button>
                   </form>
