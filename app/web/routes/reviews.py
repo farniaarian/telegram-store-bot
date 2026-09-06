@@ -10,17 +10,18 @@ from app.database import get_db
 from app.models.review import Review
 from app.models.product import Product
 from app.models.user import User
+from app.models.admin_user import AdminUser
 from app.web.auth import require_admin
 
 router = APIRouter()
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
-@router.get("/admin/reviews", response_class=HTMLResponse)
+@router.get("/reviews", response_class=HTMLResponse)
 async def admin_reviews_list(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    admin: dict = Depends(require_admin)
+    admin: AdminUser = Depends(require_admin)
 ):
     status_filter = request.query_params.get("status", "all")
     
@@ -39,17 +40,18 @@ async def admin_reviews_list(
         name="reviews.html",
         context={
             "request": request,
-            "admin": admin,
+            "current_admin": admin,
+            "active_page": "reviews",
             "reviews": reviews,
             "status": status_filter
         }
     )
 
-@router.post("/admin/reviews/{review_id}/approve")
+@router.post("/reviews/{review_id}/approve")
 async def approve_review(
     review_id: int,
     db: AsyncSession = Depends(get_db),
-    admin: dict = Depends(require_admin)
+    admin: AdminUser = Depends(require_admin)
 ):
     review = await db.get(Review, review_id)
     if review:
@@ -57,11 +59,11 @@ async def approve_review(
         await db.commit()
     return RedirectResponse(url="/admin/reviews?status=pending", status_code=303)
 
-@router.post("/admin/reviews/{review_id}/delete")
+@router.post("/reviews/{review_id}/delete")
 async def delete_review(
     review_id: int,
     db: AsyncSession = Depends(get_db),
-    admin: dict = Depends(require_admin)
+    admin: AdminUser = Depends(require_admin)
 ):
     review = await db.get(Review, review_id)
     if review:

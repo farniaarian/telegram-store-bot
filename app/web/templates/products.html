@@ -5,7 +5,7 @@
 {% block header_title %}مدیریت محصولات، تنوع‌ها و کنترل موجودی انبار{% endblock %}
 
 {% block header_actions %}
-  <a href="/admin/products/export" class="btn btn-secondary" title="دریافت فایل اکسل کامل کاتالوگ و انبار محصولات">
+  <a href="/admin/products/export{% if selected_category or selected_brand %}?{% if selected_category %}category_id={{ selected_category }}{% if selected_brand %}&{% endif %}{% endif %}{% if selected_brand %}brand={{ selected_brand }}{% endif %}{% endif %}" class="btn btn-secondary" title="دریافت فایل اکسل کامل کاتالوگ و انبار محصولات">
     <span>📊</span>
     <span>خروجی اکسل محصولات</span>
   </a>
@@ -39,6 +39,74 @@
       <span class="badge badge-danger">⚠️ کسری انبار: {{ products|selectattr('is_low_stock')|list|length }}</span>
     </div>
   </div>
+
+  <!-- Filters & Search Toolbar -->
+  <form method="GET" action="/admin/products" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 1rem; margin-bottom: 1.5rem;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; align-items: flex-end;">
+      <!-- Search -->
+      <div>
+        <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.35rem;">🔍 جستجو در نام، توضیح یا تگ</label>
+        <input type="text" name="search" value="{{ search_query }}" placeholder="مثلاً: غذای خشک، کنسرو..." class="form-control" style="padding: 0.55rem 0.75rem; font-size: 0.85rem;">
+      </div>
+
+      <!-- Category Filter -->
+      <div>
+        <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.35rem;">📂 دسته‌بندی</label>
+        <select name="category_id" class="form-control" style="padding: 0.55rem 0.75rem; font-size: 0.85rem;">
+          <option value="">همه دسته‌بندی‌ها</option>
+          {% for cat in categories %}
+          <option value="{{ cat.id }}" {% if selected_category == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Brand Filter -->
+      <div>
+        <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.35rem;">🏷 برند / سازنده</label>
+        <select name="brand" class="form-control" style="padding: 0.55rem 0.75rem; font-size: 0.85rem;">
+          <option value="">همه برندها</option>
+          {% for b in brands %}
+          <option value="{{ b }}" {% if selected_brand == b %}selected{% endif %}>{{ b }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Stock Status Filter -->
+      <div>
+        <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.35rem;">📦 وضعیت موجودی</label>
+        <select name="stock_status" class="form-control" style="padding: 0.55rem 0.75rem; font-size: 0.85rem;">
+          <option value="">همه وضعیت‌ها</option>
+          <option value="in" {% if selected_stock == 'in' %}selected{% endif %}>موجود در انبار</option>
+          <option value="low" {% if selected_stock == 'low' %}selected{% endif %}>⚠️ رو به اتمام (کسری)</option>
+          <option value="out" {% if selected_stock == 'out' %}selected{% endif %}>❌ ناموجود</option>
+        </select>
+      </div>
+
+      <!-- Product Type Filter -->
+      <div>
+        <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.35rem;">⚙️ نوع محصول</label>
+        <select name="product_type" class="form-control" style="padding: 0.55rem 0.75rem; font-size: 0.85rem;">
+          <option value="">همه انواع</option>
+          <option value="simple" {% if selected_type == 'simple' %}selected{% endif %}>ساده (تک مدل)</option>
+          <option value="variable" {% if selected_type == 'variable' %}selected{% endif %}>متغیر (چند مدل/سایز/طعم)</option>
+        </select>
+      </div>
+
+      <!-- Actions -->
+      <div style="display: flex; gap: 0.5rem;">
+        <button type="submit" class="btn btn-primary" style="flex: 1; padding: 0.55rem 0.85rem; font-size: 0.85rem;">
+          <span>🔍</span>
+          <span>فیلتر</span>
+        </button>
+        {% if search_query or selected_category or selected_brand or selected_stock or selected_type %}
+        <a href="/admin/products" class="btn btn-secondary" style="padding: 0.55rem 0.85rem; font-size: 0.85rem;" title="پاک کردن فیلترها">
+          <span>✖</span>
+          <span>حذف فیلترها</span>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
 
   <div class="table-container">
     <table>

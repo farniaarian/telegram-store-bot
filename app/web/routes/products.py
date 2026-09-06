@@ -32,6 +32,11 @@ router = APIRouter()
 @router.get("/products", response_class=HTMLResponse)
 async def products_list(
     request: Request,
+    category_id: Optional[int] = None,
+    brand: Optional[str] = None,
+    search: Optional[str] = None,
+    stock_status: Optional[str] = None,
+    product_type: Optional[str] = None,
     admin: AdminUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
@@ -41,15 +46,52 @@ async def products_list(
             detail="شما دسترسی لازم برای مشاهده محصولات و انبار را ندارید."
         )
 
-    prods_res = await db.execute(
+    query = (
         select(Product)
         .options(selectinload(Product.category), selectinload(Product.variations))
         .order_by(desc(Product.id))
     )
+
+    if category_id:
+        query = query.where(Product.category_id == category_id)
+
+    if brand and brand.strip():
+        query = query.where(Product.brand == brand.strip())
+
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.where(
+            (Product.title.ilike(term)) |
+            (Product.description.ilike(term)) |
+            (Product.tags.ilike(term)) |
+            (Product.brand.ilike(term))
+        )
+
+    if stock_status == "low":
+        query = query.where(Product.stock_quantity <= Product.low_stock_threshold, Product.stock_quantity > 0)
+    elif stock_status == "out":
+        query = query.where(Product.stock_quantity <= 0)
+    elif stock_status == "in":
+        query = query.where(Product.stock_quantity > 0)
+
+    if product_type == "simple":
+        query = query.where(Product.is_variable == False)
+    elif product_type == "variable":
+        query = query.where(Product.is_variable == True)
+
+    prods_res = await db.execute(query)
     products = prods_res.scalars().all()
 
     cat_res = await db.execute(select(Category).order_by(Category.name))
     categories = cat_res.scalars().all()
+
+    brands_res = await db.execute(
+        select(Product.brand)
+        .where(Product.brand.isnot(None), Product.brand != "")
+        .distinct()
+        .order_by(Product.brand)
+    )
+    brands = [b for b in brands_res.scalars().all() if b and b.strip()]
 
     return templates.TemplateResponse(
         request=request,
@@ -59,6 +101,12 @@ async def products_list(
             "current_admin": admin,
             "products": products,
             "categories": categories,
+            "brands": brands,
+            "selected_category": category_id,
+            "selected_brand": brand or "",
+            "search_query": search or "",
+            "selected_stock": stock_status or "",
+            "selected_type": product_type or "",
         }
     )
 
@@ -348,6 +396,8 @@ async def export_products_template(admin: AdminUser = Depends(require_permission
 
 @router.get("/products/export")
 async def export_products_excel(
+    category_id: Optional[int] = None,
+    brand: Optional[str] = None,
     admin: AdminUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
@@ -358,7 +408,13 @@ async def export_products_excel(
             detail="شما دسترسی لازم برای دریافت خروجی اکسل محصولات را ندارید."
         )
 
-    query = select(Product).options(selectinload(Product.category), selectinload(Product.variations)).order_by(desc(Product.id)).execution_options(yield_per=1000)
+    query = select(Product).options(selectinload(Product.category), selectinload(Product.variations)).order_by(desc(Product.id))
+    if category_id:
+        query = query.where(Product.category_id == category_id)
+    if brand and brand.strip():
+        query = query.where(Product.brand == brand.strip())
+
+    query = query.execution_options(yield_per=1000)
     result = await db.stream_scalars(query)
     
     products = []
