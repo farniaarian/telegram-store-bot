@@ -24,12 +24,12 @@ class AdminRole:
         DEVELOPER: {
             "dashboard", "products", "products_view", "orders", "orders_edit_shipping",
             "receipts", "users", "cards", "shipping", "coupons", "broadcast",
-            "settings", "woocommerce", "admins", "channel", "reviews", "tickets"
+            "settings", "woocommerce", "admins", "channel", "reviews", "tickets", "storefront"
         },
         STORE_MANAGER: {
             "dashboard", "products", "products_view", "orders", "orders_edit_shipping",
             "receipts", "users", "cards", "shipping", "coupons", "broadcast", "channel",
-            "reviews", "tickets"
+            "reviews", "tickets", "storefront"
         },
         ACCOUNTANT: {
             "dashboard", "orders", "receipts", "cards", "coupons"

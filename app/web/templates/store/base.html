@@ -83,7 +83,7 @@
       color: #000;
       font-size: 0.8rem;
       font-weight: 700;
-      padding: 0.4rem 1rem;
+      padding: 0.45rem 1rem;
       text-align: center;
       display: flex;
       align-items: center;
@@ -109,7 +109,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1.5rem;
+      gap: 1.25rem;
     }
 
     .brand-logo {
@@ -130,10 +130,131 @@
       -webkit-text-fill-color: transparent;
     }
 
+    /* Desktop Segmented Navigation Links */
+    .main-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .main-nav-link {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.75rem;
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+      text-decoration: none;
+    }
+    .main-nav-link:hover, .main-nav-link.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .main-nav-link.active {
+      color: var(--primary);
+    }
+
+    /* Category Dropdown in Nav */
+    .nav-dropdown {
+      position: relative;
+    }
+    .nav-dropdown-content {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 230px;
+      background: rgba(15, 22, 38, 0.96);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.7);
+      padding: 0.5rem;
+      display: none;
+      flex-direction: column;
+      gap: 0.25rem;
+      z-index: 250;
+      backdrop-filter: blur(16px);
+    }
+    .nav-dropdown:hover .nav-dropdown-content,
+    .nav-dropdown:focus-within .nav-dropdown-content {
+      display: flex;
+    }
+    .nav-dropdown-item {
+      padding: 0.55rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: var(--transition);
+    }
+    .nav-dropdown-item:hover {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fff;
+      padding-right: 1.1rem;
+    }
+
+    /* Hamburger Toggle Button */
+    .hamburger-toggle {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      color: #fff;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-sm);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.25rem;
+      transition: var(--transition);
+    }
+    .hamburger-toggle:hover {
+      border-color: var(--primary);
+    }
+
+    /* Mobile Drawer */
+    .mobile-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 1100;
+      opacity: 0;
+      visibility: hidden;
+      transition: var(--transition);
+    }
+    .mobile-drawer-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .mobile-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 84%;
+      max-width: 320px;
+      background: #0d1322;
+      border-left: 1px solid var(--border-glass);
+      z-index: 1101;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      padding: 1.25rem;
+      overflow-y: auto;
+    }
+    .mobile-drawer-backdrop.open .mobile-drawer {
+      transform: translateX(0);
+    }
+
     /* Header Search */
     .header-search-form {
       flex: 1;
-      max-width: 500px;
+      max-width: 440px;
       position: relative;
     }
     .header-search-form input {
@@ -230,6 +351,15 @@
     }
     .cat-nav-link:hover, .cat-nav-link.active {
       color: var(--primary);
+    }
+
+    @media (max-width: 992px) {
+      .main-nav-links {
+        display: none;
+      }
+      .hamburger-toggle {
+        display: flex;
+      }
     }
 
     /* Main Container */
@@ -556,18 +686,73 @@
 <body>
 
   <!-- Top Announcement Bar -->
+  {% if announcement_enabled and announcement_text %}
   <div class="top-announcement">
-    <span>🐾</span>
-    <span>تضمین ۱۰۰٪ اصالت کالا و تاریخ مصرف معتبر • ارسال فوری با بسته‌بندی ایمن به سراسر کشور</span>
+    <span>📢</span>
+    {% if announcement_link %}
+      <a href="{{ announcement_link }}" style="color: inherit; text-decoration: underline;">{{ announcement_text }}</a>
+    {% else %}
+      <span>{{ announcement_text }}</span>
+    {% endif %}
   </div>
+  {% endif %}
 
   <!-- Header -->
   <header class="site-header">
     <div class="nav-container">
-      <a href="/" class="brand-logo" title="{{ store_name }}">
-        <span class="badge-icon">🐱</span>
-        <span class="brand-text">{{ store_name }}</span>
-      </a>
+      <div style="display: flex; align-items: center; gap: 0.85rem;">
+        <button class="hamburger-toggle" onclick="toggleMobileMenu()" aria-label="منوی ناوبری">
+          ☰
+        </button>
+        <a href="/" class="brand-logo" title="{{ store_name }}">
+          <span class="badge-icon">{{ sf.brand_logo_icon or '🐱' }}</span>
+          <div>
+            <span class="brand-text">{{ store_name }}</span>
+            {% if store_slogan %}
+            <span style="display: block; font-size: 0.65rem; color: var(--text-dim); font-weight: 500;">{{ store_slogan }}</span>
+            {% endif %}
+          </div>
+        </a>
+      </div>
+
+      <!-- Segmented Navigation Links (Desktop) -->
+      <nav class="main-nav-links" aria-label="منوی اصلی سایت">
+        <a href="/" class="main-nav-link {% if current_route == 'home' %}active{% endif %}">
+          <span>🏠</span>
+          <span>صفحه اصلی</span>
+        </a>
+        <a href="/products" class="main-nav-link {% if current_route == 'products' and not active_cat_id %}active{% endif %}">
+          <span>🛍️</span>
+          <span>فروشگاه و محصولات</span>
+        </a>
+        
+        <!-- Categories Floating Dropdown -->
+        <div class="nav-dropdown">
+          <a href="/products" class="main-nav-link {% if active_cat_id %}active{% endif %}">
+            <span>📂</span>
+            <span>دسته‌بندی‌ها</span>
+            <span style="font-size: 0.6rem; margin-right: 2px;">▼</span>
+          </a>
+          <div class="nav-dropdown-content">
+            <a href="/products" class="nav-dropdown-item">
+              <span style="font-weight: 700; color: #fff;">🔥 همه محصولات</span>
+              <span style="font-size: 0.7rem; color: var(--primary);">کاتالوگ</span>
+            </a>
+            {% if all_categories %}
+              {% for cat in all_categories %}
+                <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="nav-dropdown-item {% if active_cat_id == cat.id %}active{% endif %}">
+                  <span>🐾 {{ cat.name }}</span>
+                </a>
+              {% endfor %}
+            {% endif %}
+          </div>
+        </div>
+
+        <a href="/order-track" class="main-nav-link {% if current_route == 'track' %}active{% endif %}">
+          <span>📦</span>
+          <span>پیگیری سفارش</span>
+        </a>
+      </nav>
 
       <!-- Search Input -->
       <form action="/products" method="GET" class="header-search-form">
@@ -577,11 +762,6 @@
 
       <!-- Actions -->
       <div class="header-actions">
-        <a href="/order-track" class="btn-nav-action" title="رهگیری مرسوله">
-          <span>📦</span>
-          <span class="d-none-sm">پیگیری سفارش</span>
-        </a>
-
         {% if telegram_bot_username %}
         <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" title="ربات و مینی‌اپ تلگرام" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
           <span>✈️</span>
@@ -596,10 +776,10 @@
       </div>
     </div>
 
-    <!-- Category Sub-Nav -->
+    <!-- Category Sub-Nav Horizontal Bar -->
     <nav class="cat-nav-bar" aria-label="دسته‌بندی‌ها">
       <div class="cat-nav-container">
-        <a href="/products" class="cat-nav-link {% if not active_cat_id %}active{% endif %}">
+        <a href="/products" class="cat-nav-link {% if not active_cat_id and current_route == 'products' %}active{% endif %}">
           <span>🔥</span>
           <span>همه محصولات</span>
         </a>
@@ -613,6 +793,71 @@
       </div>
     </nav>
   </header>
+
+  <!-- Mobile Navigation Slide-Out Drawer -->
+  <div class="mobile-drawer-backdrop" id="mobile-menu-backdrop" onclick="toggleMobileMenu()">
+    <div class="mobile-drawer" onclick="event.stopPropagation()">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid var(--border-glass); margin-bottom: 1.25rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 1.1rem; color: #fff;">
+          <span style="font-size: 1.5rem;">{{ sf.brand_logo_icon or '🐱' }}</span>
+          <span>{{ store_name }}</span>
+        </div>
+        <button onclick="toggleMobileMenu()" style="background: none; border: none; font-size: 1.5rem; color: var(--text-dim); cursor: pointer; line-height: 1;">&times;</button>
+      </div>
+
+      <!-- Mobile Search Form -->
+      <form action="/products" method="GET" style="position: relative; margin-bottom: 1.25rem;">
+        <input type="text" name="q" placeholder="جستجوی غذا یا کالا..." value="{{ search_query or '' }}" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 2.2rem 0.6rem 0.85rem; color: #fff; font-size: 0.85rem;">
+        <button type="submit" style="position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-dim); cursor: pointer;">🔍</button>
+      </form>
+
+      <!-- Navigation Section Links -->
+      <div style="display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.5rem;">
+        <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-dim); margin-bottom: 0.25rem;">بخش‌های اصلی</div>
+        <a href="/" class="btn-nav-action" style="justify-content: flex-start; width: 100%; {% if current_route == 'home' %}border-color: var(--primary); color: #fff;{% endif %}">
+          <span>🏠</span>
+          <span>صفحه اصلی</span>
+        </a>
+        <a href="/products" class="btn-nav-action" style="justify-content: flex-start; width: 100%; {% if current_route == 'products' and not active_cat_id %}border-color: var(--primary); color: #fff;{% endif %}">
+          <span>🛍️</span>
+          <span>فروشگاه و همه محصولات</span>
+        </a>
+        <a href="/order-track" class="btn-nav-action" style="justify-content: flex-start; width: 100%; {% if current_route == 'track' %}border-color: var(--primary); color: #fff;{% endif %}">
+          <span>📦</span>
+          <span>پیگیری سفارشات</span>
+        </a>
+        {% if telegram_bot_username %}
+        <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" style="justify-content: flex-start; width: 100%; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+          <span>✈️</span>
+          <span>ربات و مینی‌اپ تلگرام</span>
+        </a>
+        {% endif %}
+      </div>
+
+      <!-- Categories Navigation in Mobile -->
+      <div style="display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1.5rem;">
+        <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-dim); margin-bottom: 0.25rem;">دسته‌بندی‌ها</div>
+        {% if all_categories %}
+          {% for cat in all_categories %}
+          <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" style="padding: 0.55rem 0.75rem; border-radius: 6px; font-size: 0.84rem; color: var(--text-muted); background: rgba(255,255,255,0.02); display: flex; align-items: center; justify-content: space-between; text-decoration: none;">
+            <span>🐾 {{ cat.name }}</span>
+            <span style="font-size: 0.7rem; color: var(--text-dim);">←</span>
+          </a>
+          {% endfor %}
+        {% endif %}
+      </div>
+
+      <!-- Store Info / Contact -->
+      <div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-glass); font-size: 0.78rem; color: var(--text-dim); line-height: 1.8;">
+        {% if sf.store_phone or store_phone %}
+        <div>📞 تلفن تماس: <a href="tel:{{ sf.store_phone or store_phone }}" style="color: var(--primary); font-weight: 700;">{{ sf.store_phone or store_phone }}</a></div>
+        {% endif %}
+        {% if sf.store_hours %}
+        <div>⏰ ساعت کاری: {{ sf.store_hours }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 
   <!-- Main Content -->
   <main class="main-content">
@@ -681,17 +926,21 @@
       <div class="footer-col">
         <h4>درباره {{ store_name }}</h4>
         <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7; margin-bottom: 1rem;">
-          {{ store_description }}
+          {{ sf.footer_about_text or store_description }}
         </p>
-        <div style="font-size: 0.82rem; color: var(--text-dim);">
-          📍 نشانی: {{ store_address }}<br>
-          📞 تلفن پشتیبانی: {{ store_phone }}
+        <div style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.8;">
+          📍 نشانی: {{ sf.store_address or store_address }}<br>
+          📞 تلفن پشتیبانی: <a href="tel:{{ sf.store_phone or store_phone }}" style="color: var(--primary);">{{ sf.store_phone or store_phone }}</a><br>
+          {% if sf.store_hours %}
+          ⏰ ساعت پاسخگویی: {{ sf.store_hours }}
+          {% endif %}
         </div>
       </div>
 
       <div class="footer-col">
         <h4>دسترسی سریع</h4>
         <ul>
+          <li><a href="/">صفحه اصلی</a></li>
           <li><a href="/products">همه کالاها و غذاها</a></li>
           <li><a href="/products?sort=popular">پرفروش‌ترین‌های هفته</a></li>
           <li><a href="/products?in_stock=1">کالاهای موجود در انبار</a></li>
@@ -700,12 +949,21 @@
       </div>
 
       <div class="footer-col">
-        <h4>خدمات مشتریان</h4>
+        <h4>خدمات مشتریان و ارتباط</h4>
         <ul>
-          <li><a href="/order-track">استعلام کدرهگیری پست</a></li>
-          <li><a href="/faq">پرسش‌های متداول</a></li>
-          <li><a href="/terms">قوانین و ضمانت بازگشت</a></li>
-          <li><a href="/contact">تماس با پشتیبانی</a></li>
+          <li><a href="/order-track">استعلام کدرهگیری مرسوله</a></li>
+          {% if sf.telegram_channel %}
+          <li><a href="{{ sf.telegram_channel }}" target="_blank" rel="noopener">کانال تلگرام</a></li>
+          {% endif %}
+          {% if sf.instagram_id %}
+          <li><a href="https://instagram.com/{{ sf.instagram_id|replace('@', '') }}" target="_blank" rel="noopener">پیج اینستاگرام ({{ sf.instagram_id }})</a></li>
+          {% endif %}
+          {% if sf.telegram_support %}
+          <li><a href="{{ sf.telegram_support }}" target="_blank" rel="noopener">پشتیبانی آنلاین تلگرام</a></li>
+          {% endif %}
+          {% if telegram_bot_username %}
+          <li><a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener">ربات و مینی‌اپ فروشگاه</a></li>
+          {% endif %}
         </ul>
       </div>
 
@@ -726,7 +984,7 @@
     </div>
 
     <div class="footer-bottom">
-      تمامی حقوق مادی و معنوی متعلق به {{ store_name }} می‌باشد. © {{ current_year or 2026 }}
+      {{ sf.footer_copyright or ('تمامی حقوق مادی و معنوی متعلق به ' ~ store_name ~ ' می‌باشد. © ' ~ (current_year or 2026)) }}
     </div>
   </footer>
 
@@ -853,6 +1111,11 @@
 
     function toggleCartDrawer() {
       const el = document.getElementById('cart-drawer-backdrop');
+      if (el) el.classList.toggle('open');
+    }
+
+    function toggleMobileMenu() {
+      const el = document.getElementById('mobile-menu-backdrop');
       if (el) el.classList.toggle('open');
     }
 

@@ -13,6 +13,7 @@ from app.web.routes.admins import router as admins_router
 from app.web.routes.channel import router as channel_router
 from app.web.routes.tickets import router as tickets_router
 from app.web.routes.reviews import router as reviews_router
+from app.web.routes.storefront_admin import router as storefront_admin_router
 
 admin_router = APIRouter(prefix="/admin")
 admin_router.include_router(auth_router)
@@ -29,3 +30,4 @@ admin_router.include_router(admins_router)
 admin_router.include_router(channel_router)
 admin_router.include_router(tickets_router)
 admin_router.include_router(reviews_router)
+admin_router.include_router(storefront_admin_router)

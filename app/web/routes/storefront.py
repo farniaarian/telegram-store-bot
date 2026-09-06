@@ -37,6 +37,7 @@ from app.models.review import Review
 from app.services.inventory import check_cart_stock
 from app.services.round_robin import get_next_bank_card
 from app.services.reporting import send_new_order_alert, send_receipt_for_approval
+from app.services.storefront_settings import get_storefront_settings
 from app.services.seo import (
     persian_slugify,
     clean_description_meta,
@@ -83,8 +84,9 @@ class ValidateCouponRequest(BaseModel):
     cart_subtotal: float
 
 async def get_common_context(request: Request, db: AsyncSession) -> dict:
-    """Prepare common layout context variables including SEO and category trees"""
+    """Prepare common layout context variables including SEO, dynamic settings, and category trees"""
     base_url = get_storefront_base_url(request)
+    sf_cfg = await get_storefront_settings(db)
 
     # Categories
     cat_res = await db.execute(select(Category).where(Category.is_active == True).order_by(Category.name))
@@ -108,14 +110,29 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
     except Exception:
         pass
 
+    announcement_enabled = sf_cfg.get("announcement_enabled", "true").lower() in ["true", "1", "yes"]
+
     return {
         "request": request,
         "base_url": base_url,
         "canonical_url": f"{base_url}{request.url.path}",
-        "store_name": settings.STORE_NAME,
-        "store_description": settings.STORE_DESCRIPTION,
-        "store_phone": settings.STORE_PHONE,
-        "store_address": settings.STORE_ADDRESS,
+        "store_name": sf_cfg.get("store_name", settings.STORE_NAME),
+        "store_slogan": sf_cfg.get("store_slogan", ""),
+        "store_description": sf_cfg.get("store_description", settings.STORE_DESCRIPTION),
+        "store_keywords": sf_cfg.get("store_keywords", ""),
+        "store_phone": sf_cfg.get("store_phone", settings.STORE_PHONE),
+        "store_address": sf_cfg.get("store_address", settings.STORE_ADDRESS),
+        "store_hours": sf_cfg.get("store_hours", ""),
+        "telegram_channel": sf_cfg.get("telegram_channel", ""),
+        "telegram_support": sf_cfg.get("telegram_support", ""),
+        "instagram_id": sf_cfg.get("instagram_id", ""),
+        "announcement_enabled": announcement_enabled,
+        "announcement_text": sf_cfg.get("announcement_text", ""),
+        "announcement_link": sf_cfg.get("announcement_link", ""),
+        "footer_about_text": sf_cfg.get("footer_about_text", ""),
+        "footer_copyright": sf_cfg.get("footer_copyright", ""),
+        "sf_config": sf_cfg,
+        "sf": sf_cfg,
         "all_categories": formatted_cats,
         "website_schema": generate_website_schema(base_url),
         "org_schema": generate_organization_schema(base_url),
@@ -132,6 +149,27 @@ async def storefront_home(request: Request, db: AsyncSession = Depends(get_db)):
     """Public Storefront Home Page"""
     ctx = await get_common_context(request, db)
     ctx["current_route"] = "home"
+    sf = ctx["sf_config"]
+
+    # Dynamic Hero configuration
+    ctx["hero_badge"] = sf.get("hero_badge")
+    ctx["hero_title"] = sf.get("hero_title")
+    ctx["hero_subtitle"] = sf.get("hero_subtitle")
+    ctx["hero_cta_primary_text"] = sf.get("hero_cta_primary_text")
+    ctx["hero_cta_primary_link"] = sf.get("hero_cta_primary_link")
+    ctx["hero_cta_secondary_text"] = sf.get("hero_cta_secondary_text")
+    ctx["hero_cta_secondary_link"] = sf.get("hero_cta_secondary_link")
+    ctx["hero_image_url"] = sf.get("hero_image_url")
+
+    # Dynamic Value Propositions
+    ctx["feature_1_title"] = sf.get("feature_1_title")
+    ctx["feature_1_desc"] = sf.get("feature_1_desc")
+    ctx["feature_2_title"] = sf.get("feature_2_title")
+    ctx["feature_2_desc"] = sf.get("feature_2_desc")
+    ctx["feature_3_title"] = sf.get("feature_3_title")
+    ctx["feature_3_desc"] = sf.get("feature_3_desc")
+    ctx["feature_4_title"] = sf.get("feature_4_title")
+    ctx["feature_4_desc"] = sf.get("feature_4_desc")
 
     # Featured / Best Sellers (sorted by orders or ID desc)
     feat_res = await db.execute(
@@ -206,6 +244,13 @@ async def storefront_catalog(
     ctx = await get_common_context(request, db)
     ctx["current_route"] = "products"
     page_size = 20
+    # Guard and normalize query parameters (handles direct function invocation safely)
+    clean_q = q.strip() if (q and isinstance(q, str)) else None
+    clean_category_id = int(category_id) if (category_id is not None and not hasattr(category_id, "default")) else None
+    clean_brand = brand.strip() if (brand and isinstance(brand, str)) else None
+    clean_in_stock = int(in_stock) if (in_stock is not None and not hasattr(in_stock, "default")) else None
+    clean_sort = sort if isinstance(sort, str) else "newest"
+    clean_page = int(page) if (isinstance(page, int) or (isinstance(page, str) and str(page).isdigit())) else 1
 
     # Build query
     query = (
@@ -215,8 +260,8 @@ async def storefront_catalog(
     )
 
     # Search filter
-    if q and q.strip():
-        search_term = f"%{q.strip()}%"
+    if clean_q:
+        search_term = f"%{clean_q}%"
         query = query.where(
             or_(
                 Product.title.ilike(search_term),
@@ -228,18 +273,18 @@ async def storefront_catalog(
 
     # Category filter
     current_category = None
-    if category_id and category_id > 0:
-        query = query.where(Product.category_id == category_id)
-        c_res = await db.execute(select(Category).where(Category.id == category_id))
+    if clean_category_id and clean_category_id > 0:
+        query = query.where(Product.category_id == clean_category_id)
+        c_res = await db.execute(select(Category).where(Category.id == clean_category_id))
         current_category = c_res.scalar_one_or_none()
 
     # Brand filter
-    if brand and brand.strip():
+    if clean_brand:
         # Match either exact or slug
-        query = query.where(Product.brand == brand.strip())
+        query = query.where(Product.brand == clean_brand)
 
     # In-stock only filter
-    if in_stock and in_stock == 1:
+    if clean_in_stock and clean_in_stock == 1:
         query = query.where(
             or_(
                 Product.stock_quantity > 0,
@@ -248,11 +293,11 @@ async def storefront_catalog(
         )
 
     # Sorting
-    if sort == "price_asc":
+    if clean_sort == "price_asc":
         query = query.order_by(asc(Product.current_price_irr))
-    elif sort == "price_desc":
+    elif clean_sort == "price_desc":
         query = query.order_by(desc(Product.current_price_irr))
-    elif sort == "popular":
+    elif clean_sort == "popular":
         query = query.order_by(desc(Product.id))
     else:  # newest
         query = query.order_by(desc(Product.created_at))
@@ -263,7 +308,7 @@ async def storefront_catalog(
     total_pages = max(1, (total_count + page_size - 1) // page_size)
 
     # Pagination slice
-    query = query.offset((page - 1) * page_size).limit(page_size)
+    query = query.offset((clean_page - 1) * page_size).limit(page_size)
     prod_res = await db.execute(query)
     products = prod_res.scalars().all()
 
@@ -428,7 +473,16 @@ async def storefront_category_view(
     if not match:
         raise HTTPException(status_code=404, detail="دسته‌بندی مورد نظر یافت نشد")
     category_id = int(match.group(1))
-    return await storefront_catalog(request, category_id=category_id, db=db)
+    return await storefront_catalog(
+        request=request,
+        q=request.query_params.get("q"),
+        category_id=category_id,
+        brand=request.query_params.get("brand"),
+        in_stock=1 if request.query_params.get("in_stock") == "1" else None,
+        sort=request.query_params.get("sort", "newest"),
+        page=int(request.query_params.get("page", 1)) if request.query_params.get("page", "").isdigit() else 1,
+        db=db
+    )
 
 
 @router.get("/brand/{brand_name}", response_class=HTMLResponse)
@@ -438,9 +492,17 @@ async def storefront_brand_view(
     db: AsyncSession = Depends(get_db)
 ):
     """Dedicated brand archive page"""
-    # Normalize dashes to spaces if slugified
     cleaned_brand = brand_name.replace("-", " ")
-    return await storefront_catalog(request, brand=cleaned_brand, db=db)
+    return await storefront_catalog(
+        request=request,
+        q=request.query_params.get("q"),
+        category_id=None,
+        brand=cleaned_brand,
+        in_stock=1 if request.query_params.get("in_stock") == "1" else None,
+        sort=request.query_params.get("sort", "newest"),
+        page=int(request.query_params.get("page", 1)) if request.query_params.get("page", "").isdigit() else 1,
+        db=db
+    )
 
 
 @router.get("/cart", response_class=HTMLResponse)
