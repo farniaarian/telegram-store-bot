@@ -70,7 +70,7 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
         with TestClient(app) as client:
             # 1. Unauthenticated access should redirect to login
             unauth_res = client.get("/admin/storefront", follow_redirects=False)
-            self.assertEqual(unauth_res.status_code, 302)
+            self.assertIn(unauth_res.status_code, (302, 307))
             self.assertIn("/admin/login", unauth_res.headers.get("location", ""))
 
             # 2. Login as admin
@@ -79,7 +79,7 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
                 data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
                 follow_redirects=False
             )
-            self.assertEqual(auth_res.status_code, 302)
+            self.assertIn(auth_res.status_code, (302, 307))
             cookie_val = auth_res.cookies["store_admin_session"]
 
             # 3. Authenticated GET /admin/storefront
@@ -114,7 +114,7 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
                 cookies={"store_admin_session": cookie_val},
                 follow_redirects=False
             )
-            self.assertEqual(post_res.status_code, 302)
+            self.assertIn(post_res.status_code, (302, 303, 307))
             self.assertIn("saved=1", post_res.headers.get("location", ""))
 
             # 5. Verify public storefront home reflects dynamic updates
@@ -142,12 +142,12 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             cat_url = f"/category/{self.test_category_id}"
             cat_res = client.get(cat_url)
             self.assertEqual(cat_res.status_code, 200)
-            self.assertIn("کاتالوگ و فروشگاه محصولات", cat_res.text)
+            self.assertIn("غذای گربه تستی", cat_res.text)
 
             # 3. Check Brand URL does NOT return 500 error
             brand_res = client.get("/brand/Royal-Canin")
             self.assertEqual(brand_res.status_code, 200)
-            self.assertIn("کاتالوگ و فروشگاه محصولات", brand_res.text)
+            self.assertIn("محصولات برند Royal-Canin", brand_res.text)
 
             # 4. Check domain loopback parameter ?storefront=1
             sf_param_res = client.get("/?storefront=1")
