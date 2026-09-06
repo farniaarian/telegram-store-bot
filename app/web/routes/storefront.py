@@ -8,6 +8,7 @@ from typing import List, Optional
 from datetime import datetime
 
 import aiofiles
+import secrets
 from fastapi import APIRouter, Depends, Request, Form, File, UploadFile, HTTPException, Query, status
 from fastapi.responses import HTMLResponse, JSONResponse, Response, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -19,7 +20,13 @@ from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.database import get_db
-from app.utils.security import is_valid_image
+from app.utils.security import (
+    is_valid_image,
+    sanitize_text,
+    validate_iranian_phone,
+    get_client_ip,
+    check_rate_limit
+)
 from app.models.product import Category, Product, ProductVariation
 from app.models.shipping import ShippingMethod
 from app.models.card import BankCard
@@ -495,12 +502,20 @@ async def storefront_order_tracking(
     """Order and Shipping Tracking Page"""
     ctx = await get_common_context(request, db)
     ctx["current_route"] = "track"
-    search_val = (q or query or "").strip()
+    raw_search = (q or query or "").strip()
+    search_val = sanitize_text(raw_search, max_length=64)
     ctx["query"] = search_val
     ctx["searched"] = bool(search_val)
 
     found_orders = []
     if search_val:
+        # Rate limit order queries to prevent brute-forcing/scraping customer data
+        client_ip = get_client_ip(request)
+        is_allowed, _ = await check_rate_limit(f"order_track:{client_ip}", limit=20, period_seconds=60)
+        if not is_allowed:
+            ctx["error"] = "تعداد درخواست‌های استعلام سفارش بیش از حد مجاز است. لطفاً دقایقی بعد مجدداً تلاش فرمایید."
+            return templates.TemplateResponse(request=request, name="store/order_tracking.html", context=ctx)
+
         # Search by order_number or phone
         q_res = await db.execute(
             select(Order)
@@ -552,12 +567,27 @@ async def storefront_order_tracking(
 
 @router.post("/api/store/order")
 async def store_create_order(
+    request: Request,
     payload: StoreOrderRequest,
     db: AsyncSession = Depends(get_db)
 ):
     """Create order from web storefront, deduct stock, assign card, and send alerts"""
+    # 0. Anti-abuse rate limiting (Max 10 checkouts per minute per IP)
+    client_ip = get_client_ip(request)
+    is_allowed, _ = await check_rate_limit(f"checkout:{client_ip}", limit=10, period_seconds=60)
+    if not is_allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="تعداد تلاش‌های ثبت سفارش بیش از حد مجاز است. لطفاً چند دقیقه دیگر مجدداً اقدام فرمایید."
+        )
+
     if not payload.items:
         raise HTTPException(status_code=400, detail="سبد خرید خالی است")
+
+    # Validate item quantities (strictly between 1 and 100)
+    for it in payload.items:
+        if not isinstance(it.quantity, int) or it.quantity < 1 or it.quantity > 100:
+            raise HTTPException(status_code=400, detail="تعداد سفارش هر کالا باید عددی بین ۱ تا ۱۰۰ باشد.")
 
     # 1. Validate stock availability
     cart_tuples = [(it.product_id, it.quantity, it.variation_id) for it in payload.items]
@@ -565,9 +595,25 @@ async def store_create_order(
     if not is_valid:
         raise HTTPException(status_code=400, detail=err_msg)
 
-    clean_phone = payload.phone.strip()
+    # 2. Strict Iranian phone number validation
+    clean_phone = validate_iranian_phone(payload.phone)
+    if not clean_phone:
+        raise HTTPException(
+            status_code=400,
+            detail="شماره موبایل وارد شده نامعتبر است. لطفاً یک شماره همراه معتبر ۱۱ رقمی (مانند ۰۹۱۲۳۴۵۶۷۸۹) وارد نمایید."
+        )
 
-    # 2. Find or create user by phone number
+    # Input sanitization against Stored XSS
+    customer_name = sanitize_text(payload.customer_name, max_length=128)
+    if not customer_name:
+        raise HTTPException(status_code=400, detail="لطفاً نام و نام خانوادگی را وارد نمایید.")
+    address = sanitize_text(payload.address, max_length=500)
+    if not address:
+        raise HTTPException(status_code=400, detail="لطفاً نشانی کامل پستی را وارد نمایید.")
+    postal_code = sanitize_text(payload.postal_code, max_length=16) if payload.postal_code else None
+    customer_notes = sanitize_text(payload.customer_notes, max_length=500) if payload.customer_notes else None
+
+    # 3. Find or create user by phone number
     u_res = await db.execute(select(User).where(User.phone_number == clean_phone))
     user = u_res.scalar_one_or_none()
 
@@ -577,10 +623,10 @@ async def store_create_order(
         assigned_tg_id = -int(hashlib.md5(seed.encode()).hexdigest()[:12], 16)
         user = User(
             telegram_id=assigned_tg_id,
-            full_name=payload.customer_name.strip(),
+            full_name=customer_name,
             phone_number=clean_phone,
-            address=payload.address.strip(),
-            postal_code=payload.postal_code.strip() if payload.postal_code else None,
+            address=address,
+            postal_code=postal_code,
             preferred_currency="IRT",
             customer_type=CustomerType.RETAIL.value
         )
@@ -588,12 +634,12 @@ async def store_create_order(
         await db.flush()
     else:
         # Update details
-        if payload.customer_name.strip():
-            user.full_name = payload.customer_name.strip()
-        if payload.address.strip():
-            user.address = payload.address.strip()
-        if payload.postal_code:
-            user.postal_code = payload.postal_code.strip()
+        if customer_name:
+            user.full_name = customer_name
+        if address:
+            user.address = address
+        if postal_code:
+            user.postal_code = postal_code
 
     # 3. Calculate item totals and create order items
     items_total = 0
@@ -678,11 +724,12 @@ async def store_create_order(
         payment_gateway_type=payload.gateway_type or "IRANIAN_CARD",
         payment_account_identifier=assigned_card.card_number if assigned_card else None,
         status=OrderStatus.PENDING_PAYMENT.value,
-        shipping_full_name=payload.customer_name.strip(),
+        is_inventory_deducted=True,
+        shipping_full_name=customer_name,
         shipping_phone=clean_phone,
-        shipping_address=payload.address.strip(),
-        shipping_postal_code=payload.postal_code.strip() if payload.postal_code else None,
-        customer_notes=payload.customer_notes.strip() if payload.customer_notes else None
+        shipping_address=address,
+        shipping_postal_code=postal_code,
+        customer_notes=customer_notes
     )
     db.add(order)
     await db.flush()
@@ -723,22 +770,54 @@ async def store_create_order(
 
 @router.post("/api/store/upload-receipt")
 async def store_upload_receipt(
+    request: Request,
     order_id: int = Form(...),
     receipt_image: UploadFile = File(...),
     db: AsyncSession = Depends(get_db)
 ):
-    """Upload payment card-to-card receipt for order verification"""
+    """Upload payment card-to-card receipt with strict file security & anti-abuse checks"""
+    # 0. Anti-abuse rate limit (Max 5 receipt uploads per minute per IP)
+    client_ip = get_client_ip(request)
+    is_allowed, _ = await check_rate_limit(f"receipt_upload:{client_ip}", limit=5, period_seconds=60)
+    if not is_allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="تعداد تلاش‌های ارسال فیش بیش از حد مجاز است. لطفاً چند دقیقه دیگر مجدداً تلاش فرمایید."
+        )
+
     order = await db.get(Order, order_id)
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
 
-    content = await receipt_image.read()
-    if not is_valid_image(content):
-        raise HTTPException(status_code=400, detail="فایل ارسالی تصویر معتبر نمی‌باشد")
+    # SEC-06: Only allow uploading receipt if order is in valid pending state
+    if order.status not in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]:
+        raise HTTPException(
+            status_code=400,
+            detail="امکان ارسال یا تغییر فیش برای این سفارش وجود ندارد (وضعیت سفارش نامعتبر است)."
+        )
 
-    # Save to receipts directory
-    ext = Path(receipt_image.filename).suffix.lower() or ".jpg"
-    filename = f"rcpt_web_{order.order_number}_{uuid.uuid4().hex[:6]}{ext}"
+    # SEC-05: Enforce strict file size limits (Max 10 MB)
+    MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+    content = await receipt_image.read()
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail="حجم تصویر فیش بیش از حد مجاز است (حداکثر حجم مجاز ۱۰ مگابایت می‌باشد)."
+        )
+
+    # SEC-05: Magic bytes verification (JPEG, PNG, WEBP)
+    if not is_valid_image(content):
+        raise HTTPException(
+            status_code=400,
+            detail="فایل ارسالی تصویر معتبر نمی‌باشد (فرمت‌های مجاز: JPEG, PNG, WEBP)."
+        )
+
+    # SEC-05: Whitelist extensions and generate cryptographically unguessable token
+    ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+    raw_ext = Path(receipt_image.filename or "").suffix.lower()
+    ext = raw_ext if raw_ext in ALLOWED_EXTENSIONS else ".jpg"
+    safe_token = secrets.token_hex(16)
+    filename = f"rcpt_web_{order.order_number}_{safe_token}{ext}"
     dest_path = settings.UPLOAD_DIR / "receipts" / filename
 
     async with aiofiles.open(dest_path, "wb") as f:
@@ -759,15 +838,25 @@ async def store_upload_receipt(
 
 @router.post("/api/store/validate-coupon")
 async def store_validate_coupon(
+    request: Request,
     payload: ValidateCouponRequest,
     db: AsyncSession = Depends(get_db)
 ):
-    """Validate discount coupon code for cart subtotal"""
+    """Validate discount coupon code with anti-bruteforce protection"""
+    # Rate limit coupon checks (Max 20 attempts per minute per IP)
+    client_ip = get_client_ip(request)
+    is_allowed, _ = await check_rate_limit(f"coupon_val:{client_ip}", limit=20, period_seconds=60)
+    if not is_allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="تعداد استعلام‌های کد تخفیف بیش از حد مجاز است. لطفاً کمی بعد مجدداً امتحان کنید."
+        )
+
     if not payload.code or not payload.code.strip():
         raise HTTPException(status_code=400, detail="کد تخفیف را وارد فرمایید")
 
-    c_code = payload.code.strip().upper()
-    c_res = await db.execute(select(Coupon).where(Coupon.code == c_code, Coupon.is_active == True))
+    clean_code = sanitize_text(payload.code, max_length=32).upper()
+    c_res = await db.execute(select(Coupon).where(Coupon.code == clean_code, Coupon.is_active == True))
     coupon = c_res.scalar_one_or_none()
     if not coupon or not coupon.is_valid():
         raise HTTPException(status_code=400, detail="کد تخفیف نامعتبر یا منقضی شده است")
@@ -791,19 +880,34 @@ async def store_validate_coupon(
 
 @router.post("/api/store/review")
 async def store_submit_review(
+    request: Request,
     payload: StoreReviewRequest,
     db: AsyncSession = Depends(get_db)
 ):
-    """Submit customer review from web storefront"""
+    """Submit customer review from web storefront with moderation queue and XSS protection"""
+    # Rate limit reviews (Max 5 reviews per 5 minutes per IP)
+    client_ip = get_client_ip(request)
+    is_allowed, _ = await check_rate_limit(f"review_submit:{client_ip}", limit=5, period_seconds=300)
+    if not is_allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="تعداد ثبت دیدگاه بیش از حد مجاز است. لطفاً دقایقی دیگر مجدداً امتحان فرمایید."
+        )
+
     prod = await db.get(Product, payload.product_id)
-    if not prod:
+    if not prod or not prod.is_active:
         raise HTTPException(status_code=404, detail="محصول یافت نشد")
 
-    if payload.rating < 1 or payload.rating > 5:
-        raise HTTPException(status_code=400, detail="امتیاز باید بین ۱ تا ۵ باشد")
+    if not isinstance(payload.rating, int) or payload.rating < 1 or payload.rating > 5:
+        raise HTTPException(status_code=400, detail="امتیاز باید عددی بین ۱ تا ۵ باشد")
+
+    # Anti-XSS Sanitization
+    author = sanitize_text(payload.author_name, max_length=64) or "کاربر سایت"
+    comment = sanitize_text(payload.comment, max_length=1000)
+    if not comment:
+        raise HTTPException(status_code=400, detail="متن دیدگاه نمی‌تواند خالی باشد")
 
     # Find or create anonymous/guest web user
-    author = payload.author_name.strip() or "کاربر سایت"
     dummy_tg = -abs(int(hashlib.md5(author.encode()).hexdigest()[:8], 16))
     u_res = await db.execute(select(User).where(User.telegram_id == dummy_tg))
     user = u_res.scalar_one_or_none()
@@ -812,17 +916,21 @@ async def store_submit_review(
         db.add(user)
         await db.flush()
 
+    # Security best-practice: guest web reviews default to is_approved=False for admin moderation
     review = Review(
         user_id=user.id,
         product_id=prod.id,
         rating=payload.rating,
-        comment=payload.comment.strip(),
-        is_approved=True  # auto-approve web reviews or set to False for moderation
+        comment=comment,
+        is_approved=False
     )
     db.add(review)
     await db.commit()
 
-    return {"success": True, "message": "نظر شما با موفقیت ثبت شد"}
+    return {
+        "success": True,
+        "message": "دیدگاه ارزشمند شما با موفقیت ثبت شد و پس از بررسی و تایید مدیریت در سایت نمایش داده خواهد شد."
+    }
 
 
 # ==========================================

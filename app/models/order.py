@@ -50,6 +50,7 @@ class Order(Base):
 
     # Wholesale order flag
     is_wholesale = Column(Boolean, default=False, nullable=False)
+    is_inventory_deducted = Column(Boolean, default=False, nullable=False)
 
     # Multi-currency & Payment Gateway fields
     currency = Column(String(8), default="IRT", nullable=False)               # "IRT", "USD", "EUR"

@@ -53,6 +53,11 @@ async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[P
     if not order:
         return []
 
+    # Security & Financial Integrity: prevent double deduction
+    if getattr(order, "is_inventory_deducted", False):
+        logger.info(f"Inventory already deducted for order #{order.id}. Skipping double deduction.")
+        return []
+
     low_stock_products = []
     for item in order.items:
         if not item.product_id:
@@ -74,6 +79,7 @@ async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[P
             if product.stock_quantity <= product.low_stock_threshold and product not in low_stock_products:
                 low_stock_products.append(product)
 
+    order.is_inventory_deducted = True
     await session.commit()
 
     # Sync with WooCommerce if enabled
@@ -100,6 +106,11 @@ async def restore_order_inventory(session: AsyncSession, order_id: int):
     if not order:
         return
 
+    # Only restore if inventory was previously deducted
+    if not getattr(order, "is_inventory_deducted", False):
+        logger.info(f"Order #{order.id} inventory was not deducted. Skipping restoration.")
+        return
+
     for item in order.items:
         if item.variation_id:
             variation = await session.get(ProductVariation, item.variation_id)
@@ -113,4 +124,5 @@ async def restore_order_inventory(session: AsyncSession, order_id: int):
                 product.stock_quantity += item.quantity
                 logger.info(f"Restored {item.quantity} of '{product.title}'. New stock: {product.stock_quantity}")
 
+    order.is_inventory_deducted = False
     await session.commit()

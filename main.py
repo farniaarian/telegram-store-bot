@@ -18,6 +18,7 @@ from app.web.routes.webapp import router as webapp_router
 from app.web.routes.woocommerce import router as woocommerce_router
 from app.web.routes.storefront import router as storefront_router
 from app.web.middlewares.domain import DomainRoutingMiddleware
+from app.web.middlewares.security_headers import SecurityHeadersMiddleware
 
 # Configure logging
 logging.basicConfig(
@@ -120,7 +121,8 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Domain Routing Middleware
+# Security & Domain Routing Middlewares
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(DomainRoutingMiddleware)
 
 # Mount Static Files & Uploads

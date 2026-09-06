@@ -182,6 +182,7 @@ async def init_db():
                 ("coupon_code", "VARCHAR(64)"),
                 ("discount_amount_irr", "BIGINT DEFAULT 0"),
                 ("is_wholesale", "BOOLEAN DEFAULT 0"),
+                ("is_inventory_deducted", "BOOLEAN DEFAULT 0"),
                 ("currency", "VARCHAR(8) DEFAULT 'IRT'"),
                 ("payment_gateway_type", "VARCHAR(32) DEFAULT 'IRANIAN_CARD'"),
                 ("payment_account_identifier", "VARCHAR(255)"),
