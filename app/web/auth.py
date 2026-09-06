@@ -102,6 +102,10 @@ async def require_admin(request: Request, db: AsyncSession = Depends(get_db)) ->
     return admin
 
 
+# Backward-compatibility alias
+check_admin_auth = require_admin
+
+
 def require_permission(perm: str) -> Callable:
     """Dependency generator that verifies the admin has the specified permission."""
     async def _check_perm(admin: AdminUser = Depends(require_admin)) -> AdminUser:
