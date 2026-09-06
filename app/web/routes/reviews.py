@@ -11,7 +11,7 @@ from app.models.review import Review
 from app.models.product import Product
 from app.models.user import User
 from app.models.admin_user import AdminUser
-from app.web.auth import require_admin
+from app.web.auth import require_permission
 
 router = APIRouter()
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,7 +21,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 async def admin_reviews_list(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    admin: AdminUser = Depends(require_admin)
+    admin: AdminUser = Depends(require_permission("reviews"))
 ):
     status_filter = request.query_params.get("status", "all")
     
@@ -51,7 +51,7 @@ async def admin_reviews_list(
 async def approve_review(
     review_id: int,
     db: AsyncSession = Depends(get_db),
-    admin: AdminUser = Depends(require_admin)
+    admin: AdminUser = Depends(require_permission("reviews"))
 ):
     review = await db.get(Review, review_id)
     if review:
@@ -63,7 +63,7 @@ async def approve_review(
 async def delete_review(
     review_id: int,
     db: AsyncSession = Depends(get_db),
-    admin: AdminUser = Depends(require_admin)
+    admin: AdminUser = Depends(require_permission("reviews"))
 ):
     review = await db.get(Review, review_id)
     if review:
