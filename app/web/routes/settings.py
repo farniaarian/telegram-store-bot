@@ -19,6 +19,7 @@ from app.services.currency import (
     get_pricing_breakdown
 )
 from app.services.reporting import get_supergroup_config, ensure_supergroup_topics
+from app.services.gamification import get_loyalty_config, set_loyalty_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -42,6 +43,7 @@ async def settings_view(
 
     referral_reward_percent = await get_setting_value(db, "referral_reward_percent", str(settings.DEFAULT_REFERRAL_REWARD_PERCENT))
     referral_order_limit = await get_setting_value(db, "referral_order_limit", str(settings.DEFAULT_REFERRAL_ORDER_LIMIT))
+    loyalty_conf = await get_loyalty_config(db)
 
     sample_breakdown = get_pricing_breakdown(
         usd_price=20.0,
@@ -66,6 +68,7 @@ async def settings_view(
             "custom_usd_api_url": custom_usd_api_url,
             "referral_reward_percent": referral_reward_percent,
             "referral_order_limit": referral_order_limit,
+            "loyalty_conf": loyalty_conf,
             "sample_breakdown": sample_breakdown,
             "supergroup_id": sg_conf["supergroup_id"],
             "topic_orders_id": sg_conf["topic_orders_id"],
@@ -147,6 +150,27 @@ async def update_admin_settings(
     await set_setting_value(db, "admin_ids", admin_ids.strip(), "Admin Telegram IDs list")
     settings.ADMIN_IDS = admin_ids.strip()
     return RedirectResponse("/admin/settings", status_code=status.HTTP_302_FOUND)
+
+@router.post("/settings/loyalty")
+async def update_loyalty_settings(
+    loyalty_enabled: Optional[str] = Form(None),
+    spend_per_point_irr: int = Form(100000),
+    point_value_irr: int = Form(1000),
+    referral_bonus_points: int = Form(5),
+    min_redeem_points: int = Form(1),
+    admin: AdminUser = Depends(require_developer),
+    db: AsyncSession = Depends(get_db)
+):
+    enabled = (loyalty_enabled in ["on", "true", "1", "yes"])
+    await set_loyalty_config(
+        db=db,
+        enabled=enabled,
+        spend_per_point_irr=max(1000, spend_per_point_irr),
+        point_value_irr=max(100, point_value_irr),
+        referral_bonus_points=max(0, referral_bonus_points),
+        min_redeem_points=max(1, min_redeem_points)
+    )
+    return RedirectResponse("/admin/settings?success=loyalty_saved", status_code=status.HTTP_302_FOUND)
 
 @router.post("/api/update-rates")
 async def api_trigger_update_rates(

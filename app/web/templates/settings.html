@@ -174,6 +174,60 @@
     </form>
   </div>
 
+  <!-- Loyalty Points & Gamification Settings Card -->
+  <div class="glass-card">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <span style="font-size: 1.5rem;">🌟</span>
+        <div>
+          <h3 style="font-size: 1.15rem; font-weight: 700;">باشگاه مشتریان و امتیازات وفاداری (Gamification)</h3>
+          <p style="font-size: 0.8rem; color: var(--text-dim);">طرح کسب امتیاز از خریدها و تبدیل امتیاز به اعتبار نقدی در کیف پول</p>
+        </div>
+      </div>
+      <span class="badge" style="background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); font-size: 0.85rem; padding: 0.35rem 0.75rem;">
+        {% if loyalty_conf.enabled %}فعال ✅{% else %}غیرفعال ⏸{% endif %}
+      </span>
+    </div>
+
+    <form method="POST" action="/admin/settings/loyalty">
+      <div style="margin-bottom: 1.25rem;">
+        <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer;">
+          <input type="checkbox" name="loyalty_enabled" {% if loyalty_conf.enabled %}checked{% endif %} style="width: 1.2rem; height: 1.2rem; accent-color: #fbbf24;">
+          <span style="font-size: 0.95rem; font-weight: 700; color: #fff;">فعال‌سازی سیستم امتیاز وفاداری و باشگاه مشتریان</span>
+        </label>
+        <small style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-top: 0.25rem; margin-right: 1.8rem;">در صورت غیرفعال بودن، ثبت سفارش جدید مشمول اعطای امتیاز نخواهد شد.</small>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">مبلغ خرید به ازای هر ۱ امتیاز (تومان)</label>
+          <input type="number" step="10000" name="spend_per_point_irr" class="form-control" value="{{ loyalty_conf.spend_per_point_irr }}" min="1000" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً ۱۰۰,۰۰۰ تومان: با خرید ۳۰۰ هزار تومانی، ۳ امتیاز ثبت می‌شود</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">ارزش نقدی هر امتیاز (تومان)</label>
+          <input type="number" step="100" name="point_value_irr" class="form-control" value="{{ loyalty_conf.point_value_irr }}" min="100" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">هنگام تبدیل امتیاز در مینی‌اپ، هر امتیاز معادل این مبلغ به کیف پول واریز می‌شود</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">امتیاز هدیه به معرف (اولین خرید زیرمجموعه)</label>
+          <input type="number" name="referral_bonus_points" class="form-control" value="{{ loyalty_conf.referral_bonus_points }}" min="0" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">امتیاز تشویقی که علاوه بر پورسانت به معرف تعلق می‌گیرد</small>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">حداقل امتیاز مجاز برای نقد کردن</label>
+          <input type="number" name="min_redeem_points" class="form-control" value="{{ loyalty_conf.min_redeem_points }}" min="1" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">حداقل امتیازی که کاربر باید داشته باشد تا بتواند آن را نقد کند</small>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #d97706;">ذخیره تنظیمات باشگاه مشتریان</button>
+    </form>
+  </div>
+
   <!-- Telegram Admins Card -->
   <div class="glass-card">
     <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">

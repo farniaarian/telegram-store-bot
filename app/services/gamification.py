@@ -7,57 +7,99 @@ from app.models.wallet import WalletTransaction, WalletTransactionType
 
 logger = logging.getLogger("store_bot.gamification")
 
-# Award 1 point per 100,000 Tomans
-POINTS_PER_100K = 1
-
-async def award_loyalty_points(db: AsyncSession, order_id: int):
+async def get_loyalty_config(db: AsyncSession) -> dict:
     """
-    Award loyalty points to a user for a completed order.
-    Checks if points were already awarded to prevent duplicates.
+    Returns loyalty/gamification settings dictionary:
+    - enabled: bool (default True)
+    - spend_per_point_irr: int (default 100,000 Tomans)
+    - point_value_irr: int (default 1,000 Tomans)
+    - referral_bonus_points: int (default 5 points)
+    - min_redeem_points: int (default 1 point)
+    """
+    from app.services.currency import get_setting_value
+
+    enabled_str = await get_setting_value(db, "loyalty_enabled", "true")
+    spend_str = await get_setting_value(db, "loyalty_spend_per_point", "100000")
+    val_str = await get_setting_value(db, "loyalty_point_value_irr", "1000")
+    ref_bonus_str = await get_setting_value(db, "loyalty_referral_bonus_points", "5")
+    min_redeem_str = await get_setting_value(db, "loyalty_min_redeem_points", "1")
+
+    return {
+        "enabled": enabled_str.lower() in ["true", "1", "yes"],
+        "spend_per_point_irr": max(1000, int(float(spend_str or 100000))),
+        "point_value_irr": max(100, int(float(val_str or 1000))),
+        "referral_bonus_points": max(0, int(float(ref_bonus_str or 5))),
+        "min_redeem_points": max(1, int(float(min_redeem_str or 1))),
+    }
+
+
+async def set_loyalty_config(
+    db: AsyncSession,
+    enabled: bool,
+    spend_per_point_irr: int,
+    point_value_irr: int,
+    referral_bonus_points: int,
+    min_redeem_points: int
+):
+    from app.services.currency import set_setting_value
+
+    await set_setting_value(db, "loyalty_enabled", "true" if enabled else "false", "فعال/غیرفعال بودن سیستم امتیاز وفاداری")
+    await set_setting_value(db, "loyalty_spend_per_point", str(spend_per_point_irr), "مبلغ خرید برای هر ۱ امتیاز (تومان)")
+    await set_setting_value(db, "loyalty_point_value_irr", str(point_value_irr), "ارزش ریالی هر امتیاز هنگام تبدیل به کیف پول (تومان)")
+    await set_setting_value(db, "loyalty_referral_bonus_points", str(referral_bonus_points), "امتیاز هدیه به معرف در اولین خرید")
+    await set_setting_value(db, "loyalty_min_redeem_points", str(min_redeem_points), "حداقل امتیاز مجاز برای نقد کردن")
+
+
+async def award_loyalty_points(db: AsyncSession, order_or_id) -> int:
+    """
+    Award loyalty points to a user for a completed order based on dynamic loyalty config.
+    Accepts either an Order instance or an integer order_id. Returns awarded points count.
     """
     try:
-        order = await db.get(Order, order_id)
+        config = await get_loyalty_config(db)
+        if not config["enabled"]:
+            logger.info("Loyalty system is disabled. Skipping points award.")
+            return 0
+
+        if isinstance(order_or_id, Order):
+            order = order_or_id
+        else:
+            order = await db.get(Order, int(order_or_id))
+
         if not order:
-            return
+            return 0
             
-        # Check if already awarded by looking for a specific metadata flag
-        # Since we don't have an 'is_points_awarded' column on Order, we'll check WalletTransactions?
-        # Actually, since points just accumulate, it's safer to only award on transition to APPROVED.
-        
         user = await db.get(User, order.user_id)
         if not user:
-            return
+            return 0
             
-        # Calculate points
-        points_to_award = int(order.total_amount_irr / 100_000) * POINTS_PER_100K
-        if points_to_award <= 0:
-            return
-            
-        user.loyalty_points += points_to_award
+        spend_per_point = config["spend_per_point_irr"]
+        points_to_award = int(order.total_amount_irr / spend_per_point) if spend_per_point > 0 else 0
+        if points_to_award > 0:
+            user.loyalty_points = (user.loyalty_points or 0) + points_to_award
         
-        # Log it implicitly by state change. If we want a ledger, we'd need a PointsTransaction model.
-        # But a simple counter is what we implemented.
-        
-        # Also check if user was referred by someone and this is their first order?
-        # That would require checking if this is the only APPROVED order for this user.
+        # Check if user was referred by someone and this is their first approved/shipped order
         res = await db.execute(
             select(Order.id).where(Order.user_id == user.id, Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]))
         )
         approved_orders = res.scalars().all()
         
-        if len(approved_orders) == 1 and user.referrer_id:
-            # First approved order, award the referrer
+        ref_bonus = config["referral_bonus_points"]
+        if len(approved_orders) == 1 and user.referrer_id and ref_bonus > 0:
             referrer = await db.get(User, user.referrer_id)
             if referrer:
-                # Award 5 points to referrer
-                referrer.loyalty_points += 5
-                logger.info(f"Awarded 5 referral points to user {referrer.id}")
+                referrer.loyalty_points = (referrer.loyalty_points or 0) + ref_bonus
+                logger.info(f"Awarded {ref_bonus} referral points to user {referrer.id}")
                 
         await db.commit()
-        logger.info(f"Awarded {points_to_award} points to user {user.id} for order {order.id}")
+        if points_to_award > 0:
+            logger.info(f"Awarded {points_to_award} points to user {user.id} for order {order.id}")
+        return points_to_award
         
     except Exception as e:
         logger.error(f"Error awarding loyalty points: {e}")
+        return 0
+
 
 
 async def refund_order_wallet_if_needed(db: AsyncSession, order: Order, reason: str = "") -> bool:

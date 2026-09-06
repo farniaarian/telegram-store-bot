@@ -44,6 +44,14 @@
 
   <div class="stat-card" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+      <span style="font-size: 0.85rem; color: var(--text-dim);">مجموع امتیازات وفاداری</span>
+      <span style="font-size: 1.4rem;">🌟</span>
+    </div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: #f59e0b;">{{ "{:,}".format(total_loyalty_points or 0) }} <span style="font-size: 0.85rem; font-weight: 400; color: var(--text-dim);">امتیاز</span></div>
+  </div>
+
+  <div class="stat-card" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
       <span style="font-size: 0.85rem; color: var(--text-dim);">کاربران مسدود شده</span>
       <span style="font-size: 1.4rem;">🚫</span>
     </div>
@@ -109,6 +117,7 @@
           <th>کاربر</th>
           <th>سطح دسترسی</th>
           <th>موجودی کیف پول</th>
+          <th>امتیاز وفاداری</th>
           <th>تعداد سفارشات</th>
           <th>مجموع خرید (LTV)</th>
           <th>وضعیت</th>
@@ -149,6 +158,11 @@
             <strong id="balance-cell-{{ u.id }}" style="color: #34d399; font-size: 0.95rem;">
               {{ "{:,.0f}".format(u.wallet_balance_irr or 0) }} تومان
             </strong>
+          </td>
+          <td>
+            <span id="points-cell-{{ u.id }}" class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); font-size: 0.9rem; font-weight: 700;">
+              ⭐ {{ u.loyalty_points or 0 }}
+            </span>
           </td>
           <td>
             <span class="badge badge-primary">{{ item.orders_count }} سفارش</span>
@@ -193,6 +207,17 @@
                 <span>💰</span>
               </button>
 
+              <!-- Loyalty points adjustment trigger -->
+              <button class="btn btn-secondary btn-sm"
+                      id="btn-points-{{ u.id }}"
+                      data-user-id="{{ u.id }}"
+                      data-user-name="{{ (u.full_name or u.username or 'کاربر')|e }}"
+                      data-user-points="{{ u.loyalty_points or 0 }}"
+                      onclick="openPointsModal(this.dataset.userId, this.dataset.userName, this.dataset.userPoints)"
+                      title="تنظیم امتیاز وفاداری" style="color: #fbbf24;">
+                <span>⭐</span>
+              </button>
+
               <!-- Role switch toggle -->
               <button class="btn btn-secondary btn-sm"
                       id="btn-role-{{ u.id }}"
@@ -226,7 +251,7 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="8" style="text-align: center; color: var(--text-dim); padding: 3rem;">
+          <td colspan="9" style="text-align: center; color: var(--text-dim); padding: 3rem;">
             کاربری با این مشخصات یافت نشد.
           </td>
         </tr>
@@ -289,6 +314,15 @@
           <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
             <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">موجودی کیف پول:</span>
             <strong id="ud-wallet-bal" style="color: #34d399;">-</strong>
+          </div>
+          <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">⭐ امتیاز وفاداری:</span>
+              <strong id="ud-loyalty-points" style="color: #fbbf24; font-size: 1.05rem;">-</strong>
+            </div>
+            <button class="btn btn-sm btn-secondary" onclick="openPointsModalFromUd()" title="مدیریت امتیاز" style="padding: 4px 8px; font-size: 0.75rem;">
+              ✏️ تغییر امتیاز
+            </button>
           </div>
           <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
             <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">کد معرف کاربر:</span>
@@ -431,6 +465,65 @@
 </div>
 
 <!-- =============================================== -->
+<!-- Modal: Loyalty Points Adjust Modal             -->
+<!-- =============================================== -->
+<div id="points-adjust-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 480px; text-align: right;">
+    <div class="modal-header">
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 1.3rem;">⭐</span>
+        <h3 style="font-size: 1.15rem; color: #fff;">مدیریت امتیاز وفاداری: <span id="pa-user-name" style="color: #fbbf24;">کاربر</span></h3>
+      </div>
+      <button class="modal-close" onclick="closeModal('points-adjust-modal')">&times;</button>
+    </div>
+
+    <form onsubmit="handleAdjustPoints(event)">
+      <input type="hidden" id="pa-user-id" value="">
+
+      <div style="background: var(--bg-surface); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); margin-bottom: 1.25rem;">
+        <span style="font-size: 0.8rem; color: var(--text-dim);">امتیاز فعلی کاربر:</span>
+        <div id="pa-current-points" style="font-size: 1.25rem; font-weight: bold; color: #fbbf24; margin-top: 0.25rem;">۰ امتیاز</div>
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label class="form-label" style="display: block; margin-bottom: 0.5rem; font-size: 0.85rem;">نوع عملیات:</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <label style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.65rem; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-surface);">
+            <input type="radio" name="pa_action" value="add" checked>
+            <span style="color: #34d399; font-weight: 500;">➕ افزایش امتیاز</span>
+          </label>
+          <label style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.65rem; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-surface);">
+            <input type="radio" name="pa_action" value="deduct">
+            <span style="color: #f87171; font-weight: 500;">➖ کسر امتیاز</span>
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.85rem;">تعداد امتیاز:</label>
+        <input type="number" id="pa-points" class="form-control" placeholder="مثال: 50" min="1" step="1" required style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm);">
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label class="form-label" style="display: block; margin-bottom: 0.35rem; font-size: 0.85rem;">توضیحات / علت (اختیاری):</label>
+        <input type="text" id="pa-desc" class="form-control" placeholder="مثال: پاداش وفاداری / مسابقه تلگرامی" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm);">
+      </div>
+
+      <div style="margin-bottom: 1.25rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: #cbd5e1;">
+          <input type="checkbox" id="pa-notify" checked style="accent-color: var(--primary);">
+          <span>ارسال پیام اطلاع‌رسانی به تلگرام کاربر</span>
+        </label>
+      </div>
+
+      <button type="submit" id="btn-save-points" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem; background: linear-gradient(135deg, #f59e0b, #d97706); border: none;">
+        <span>ثبت تغییر امتیاز</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- =============================================== -->
 <!-- Modal 3: Quick Direct Message Modal             -->
 <!-- =============================================== -->
 <div id="quick-msg-modal" class="modal-backdrop">
@@ -485,6 +578,7 @@
       document.getElementById('ud-telegram-id').textContent = u.telegram_id;
       document.getElementById('ud-phone').textContent = u.phone_number;
       document.getElementById('ud-wallet-bal').textContent = `${Number(u.wallet_balance_irr).toLocaleString()} تومان`;
+      document.getElementById('ud-loyalty-points').textContent = `${Number(u.loyalty_points || 0).toLocaleString()} امتیاز`;
       document.getElementById('ud-ref-code').textContent = u.referral_code;
       document.getElementById('ud-address').textContent = u.address;
       document.getElementById('ud-postal').textContent = u.postal_code;
@@ -715,6 +809,77 @@
     } finally {
       btn.disabled = false;
       btn.innerHTML = '<span>ثبت تغییرات کیف پول</span>';
+    }
+  }
+
+  // Open Points Adjust Modal
+  function openPointsModal(userId, userName, currentPoints) {
+    document.getElementById('pa-user-id').value = userId;
+    document.getElementById('pa-user-name').textContent = userName || 'کاربر';
+    const numPts = parseInt(currentPoints) || 0;
+    document.getElementById('pa-current-points').textContent = `${numPts.toLocaleString()} امتیاز`;
+    document.getElementById('pa-points').value = '';
+    document.getElementById('pa-desc').value = '';
+    document.getElementById('pa-notify').checked = true;
+    openModal('points-adjust-modal');
+  }
+
+  function openPointsModalFromUd() {
+    if (!currentUserData || !currentUserData.user) return;
+    const u = currentUserData.user;
+    openPointsModal(u.id, u.full_name || u.username || 'کاربر', u.loyalty_points || 0);
+  }
+
+  // Handle Points Adjustment (Add or Deduct)
+  async function handleAdjustPoints(e) {
+    e.preventDefault();
+    const userId = document.getElementById('pa-user-id').value;
+    const action = document.querySelector('input[name="pa_action"]:checked').value;
+    const points = parseInt(document.getElementById('pa-points').value);
+    const desc = document.getElementById('pa-desc').value.trim();
+    const notify = document.getElementById('pa-notify').checked;
+    const btn = document.getElementById('btn-save-points');
+
+    if (!points || points <= 0) {
+      showToast('لطفاً تعداد امتیاز معتبری وارد کنید', 'warning');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '⏳ در حال ثبت...';
+
+    try {
+      const res = await fetch(`/admin/api/users/${userId}/adjust-points`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: action, points: points, description: desc, notify_user: notify })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.detail || 'خطا در ویرایش امتیاز وفاداری');
+      }
+
+      showToast(`امتیاز کاربر بروزرسانی شد: ${data.formatted_points} ✅`, 'success');
+      closeModal('points-adjust-modal');
+
+      // Update table cell and button dataset
+      const cell = document.getElementById(`points-cell-${userId}`);
+      if (cell) cell.textContent = `⭐ ${Number(data.new_points).toLocaleString()}`;
+      const pBtn = document.getElementById(`btn-points-${userId}`);
+      if (pBtn) pBtn.dataset.userPoints = data.new_points;
+
+      // If user details modal is open for this user, update it too
+      if (currentUserData && currentUserData.user && currentUserData.user.id == userId) {
+        currentUserData.user.loyalty_points = data.new_points;
+        const udPoints = document.getElementById('ud-loyalty-points');
+        if (udPoints) udPoints.textContent = data.formatted_points;
+      }
+
+    } catch (err) {
+      showToast(err.message, 'danger');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>ثبت تغییر امتیاز</span>';
     }
   }
 

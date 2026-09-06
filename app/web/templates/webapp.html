@@ -1211,7 +1211,7 @@
     </div>
     
     <!-- Gamification & Wallet Balance Card -->
-    <div class="profile-card" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%);">
+    <div id="loyalty-card-container" class="profile-card" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%);">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem;">
           <span style="font-size: 1.2rem;">🌟</span>
@@ -1224,10 +1224,10 @@
           <span style="font-size: 1.2rem;">💰</span>
           <span style="font-size: 0.85rem; font-weight: 700; color: #34d399;">موجودی کیف پول</span>
         </div>
-        <div id="profile-wallet-balance" style="font-size: 1.1rem; font-weight: 800; color: #fff;">0 <span style="font-size: 0.7rem; color: var(--text-dim);">تومان</span></div>
+        <div id="profile-wallet-balance-card" style="font-size: 1.1rem; font-weight: 800; color: #fff;">0 <span style="font-size: 0.7rem; color: var(--text-dim);">تومان</span></div>
       </div>
-      <button onclick="redeemLoyaltyPoints()" class="btn-checkout" style="width: 100%; justify-content: center; background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.4); color: #fbbf24; margin-top: 0.5rem;">
-        <span>تبدیل امتیاز به شارژ کیف پول (هر امتیاز ۱۰۰۰ تومان)</span>
+      <button id="btn-redeem-points" onclick="redeemLoyaltyPoints()" class="btn-checkout" style="width: 100%; justify-content: center; background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.4); color: #fbbf24; margin-top: 0.5rem;">
+        <span id="btn-redeem-text">تبدیل امتیاز به شارژ کیف پول</span>
       </button>
     </div>
 
@@ -1615,6 +1615,8 @@
     let eurRate = 100000;
     let searchQuery = '';
     let userWalletBalance = 0;
+    let userLoyaltyPoints = 0;
+    let loyaltyConfig = { enabled: true, spend_per_point_irr: 50000, point_value_irr: 1000, referral_bonus_points: 20, min_redeem_points: 10 };
     let isUserWholesale = false;
     let useWallet = false;
     let appliedCoupon = null; // { code, discount_amount }
@@ -2105,6 +2107,93 @@
       }
     }
 
+    // Convert Loyalty Points to Wallet Balance
+    async function redeemLoyaltyPoints() {
+      if (loyaltyConfig && loyaltyConfig.enabled === false) {
+        showToast('سیستم امتیاز وفاداری در حال حاضر فعال نیست', '⚠️');
+        return;
+      }
+
+      if (!userLoyaltyPoints || userLoyaltyPoints <= 0) {
+        haptic('warning');
+        showToast('شما در حال حاضر امتیاز وفاداری برای تبدیل ندارید', 'ℹ️');
+        return;
+      }
+
+      const minPts = (loyaltyConfig && loyaltyConfig.min_redeem_points) ? loyaltyConfig.min_redeem_points : 10;
+      if (userLoyaltyPoints < minPts) {
+        haptic('warning');
+        showToast(`حداقل امتیاز برای تبدیل، ${minPts} امتیاز است (امتیاز فعلی: ${userLoyaltyPoints})`, '⚠️');
+        return;
+      }
+
+      const rate = (loyaltyConfig && loyaltyConfig.point_value_irr) ? loyaltyConfig.point_value_irr : 1000;
+      const totalToman = userLoyaltyPoints * rate;
+
+      const confirmMsg = `آیا مایلید تمام ${userLoyaltyPoints.toLocaleString()} امتیاز وفاداری خود را به مبلغ ${totalToman.toLocaleString()} تومان شارژ کیف پول تبدیل کنید؟`;
+
+      const executeRedeem = async () => {
+        const btn = document.getElementById('btn-redeem-points');
+        const originalHtml = btn ? btn.innerHTML : '';
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = '<span>⏳ در حال تبدیل امتیاز...</span>';
+        }
+
+        try {
+          const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+          const formData = new URLSearchParams();
+          formData.append('points', userLoyaltyPoints);
+
+          const res = await fetch('/api/webapp/wallet/redeem-points', {
+            method: 'POST',
+            headers: {
+              'Authorization': `tma ${initData}`,
+              'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: formData.toString()
+          });
+
+          const data = await res.json();
+          if (!res.ok || data.status !== 'success') {
+            throw new Error(data.detail || 'خطا در تبدیل امتیاز');
+          }
+
+          userLoyaltyPoints = data.remaining_points !== undefined ? data.remaining_points : 0;
+          userWalletBalance = data.new_balance !== undefined ? data.new_balance : userWalletBalance;
+
+          // Update UI
+          const pPoints = document.getElementById('profile-loyalty-points');
+          if (pPoints) pPoints.innerHTML = `${userLoyaltyPoints.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">امتیاز</span>`;
+          const pBal = document.getElementById('profile-wallet-balance');
+          if (pBal) pBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
+          const pBalCard = document.getElementById('profile-wallet-balance-card');
+          if (pBalCard) pBalCard.innerHTML = `${userWalletBalance.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">تومان</span>`;
+
+          haptic('success');
+          showToast('تبدیل امتیاز با موفقیت انجام شد و کیف پول شارژ شد! 🎉', '✨');
+        } catch (err) {
+          haptic('error');
+          showToast(err.message || 'خطا در تبدیل امتیاز', '❌');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+          }
+        }
+      };
+
+      if (window.Telegram?.WebApp?.showConfirm) {
+        window.Telegram.WebApp.showConfirm(confirmMsg, (confirmed) => {
+          if (confirmed) executeRedeem();
+        });
+      } else {
+        if (confirm(confirmMsg)) {
+          await executeRedeem();
+        }
+      }
+    }
+
     // Bootstrap app
     async function init() {
       try {
@@ -2131,10 +2220,29 @@
         usdRate = data.usd_rate || 93000;
         eurRate = data.eur_rate || Math.round(usdRate * 1.08);
 
+        if (data.loyalty_config) {
+          loyaltyConfig = data.loyalty_config;
+          const redeemText = document.getElementById('btn-redeem-text');
+          if (redeemText && loyaltyConfig.point_value_irr) {
+            redeemText.textContent = `تبدیل امتیاز به شارژ کیف پول (هر امتیاز ${loyaltyConfig.point_value_irr.toLocaleString()} تومان)`;
+          }
+          const loyaltyCard = document.getElementById('loyalty-card-container');
+          if (loyaltyCard && loyaltyConfig.enabled === false) {
+            loyaltyCard.style.display = 'none';
+          }
+        }
+
         if (data.user) {
           userProfile = data.user;
           userWalletBalance = data.user.wallet_balance_irr || 0;
+          userLoyaltyPoints = data.user.loyalty_points || 0;
           isUserWholesale = data.user.is_wholesale || false;
+
+          // Update loyalty points display
+          const pPoints = document.getElementById('profile-loyalty-points');
+          if (pPoints) pPoints.innerHTML = `${userLoyaltyPoints.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">امتیاز</span>`;
+          const pBalCard = document.getElementById('profile-wallet-balance-card');
+          if (pBalCard) pBalCard.innerHTML = `${userWalletBalance.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">تومان</span>`;
 
           // Populate Profile Tab
           const pName = document.getElementById('profile-full-name');

@@ -32,6 +32,12 @@ class WalletAdjustRequest(BaseModel):
     amount: int # Amount in Tomans
     description: Optional[str] = None
 
+class PointsAdjustRequest(BaseModel):
+    action: str # "add" or "deduct"
+    points: int
+    description: Optional[str] = None
+    notify_user: bool = True
+
 class RoleUpdateRequest(BaseModel):
     role: str # "RETAIL" or "WHOLESALE"
 
@@ -58,6 +64,9 @@ async def users_list_page(
 
     wallet_sum_res = await db.execute(select(func.coalesce(func.sum(User.wallet_balance_irr), 0)))
     total_wallet_irr = wallet_sum_res.scalar() or 0
+
+    points_sum_res = await db.execute(select(func.coalesce(func.sum(User.loyalty_points), 0)))
+    total_loyalty_points = points_sum_res.scalar() or 0
 
     blocked_res = await db.execute(select(func.count(User.id)).where(User.is_blocked.is_(True)))
     blocked_count = blocked_res.scalar() or 0
@@ -123,6 +132,7 @@ async def users_list_page(
             "total_users_count": total_users_count,
             "wholesale_count": wholesale_count,
             "total_wallet_irr": total_wallet_irr,
+            "total_loyalty_points": total_loyalty_points,
             "blocked_count": blocked_count,
             "q": q or "",
             "role": role or "",
@@ -278,6 +288,7 @@ async def api_get_user_details(
             "postal_code": user.postal_code or "-",
             "preferred_currency": user.preferred_currency or "IRT",
             "wallet_balance_irr": user.wallet_balance_irr,
+            "loyalty_points": user.loyalty_points or 0,
             "customer_type": user.customer_type,
             "is_blocked": user.is_blocked,
             "referral_code": user.referral_code or "-",
@@ -365,6 +376,70 @@ async def api_adjust_user_wallet(
         "message": f"عملیات {action} با موفقیت انجام شد.",
         "new_balance": user.wallet_balance_irr,
         "formatted_balance": f"{user.wallet_balance_irr:,.0f} تومان"
+    })
+
+@router.post("/api/users/{user_id}/adjust-points")
+async def api_adjust_user_points(
+    user_id: int,
+    payload: PointsAdjustRequest,
+    admin: AdminUser = Depends(require_permission("users")),
+    db: AsyncSession = Depends(get_db)
+):
+    """Adjust user loyalty points (add or deduct) with optional Telegram notification"""
+    if payload.points <= 0:
+        raise HTTPException(status_code=400, detail="تعداد امتیاز باید بزرگتر از صفر باشد")
+
+    res = await db.execute(select(User).where(User.id == user_id))
+    user = res.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="کاربر یافت نشد")
+
+    current_points = user.loyalty_points or 0
+    action = payload.action.lower()
+    desc_text = payload.description.strip() if payload.description and payload.description.strip() else ""
+
+    if action == "add":
+        user.loyalty_points = current_points + payload.points
+        msg_action = f"افزایش {payload.points} امتیاز وفاداری"
+    elif action == "deduct":
+        if current_points < payload.points:
+            raise HTTPException(status_code=400, detail=f"موجودی امتیاز کاربر ({current_points}) کمتر از تعداد کسر درخواستی است")
+        user.loyalty_points = current_points - payload.points
+        msg_action = f"کسر {payload.points} امتیاز وفاداری"
+    else:
+        raise HTTPException(status_code=400, detail="نوع عملیات نامعتبر است (add یا deduct)")
+
+    await db.commit()
+    await db.refresh(user)
+
+    # Optional Telegram notification to customer
+    if payload.notify_user and user.telegram_id:
+        try:
+            if action == "add":
+                msg = (
+                    f"🎉 <b>امتیاز وفاداری جدید برای شما ثبت شد!</b>\n\n"
+                    f"⭐ امتیاز افزوده شده: <b>+{payload.points} امتیاز</b>\n"
+                    f"{f'📝 علت: {desc_text}' if desc_text else ''}\n"
+                    f"🌟 مجموع امتیازات شما: <b>{user.loyalty_points} امتیاز</b>\n\n"
+                    f"می‌توانید در مینی‌اپ فروشگاه، این امتیاز را به شارژ کیف پول تبدیل نمایید."
+                )
+            else:
+                msg = (
+                    f"ℹ️ <b>کسر از امتیازات وفاداری</b>\n\n"
+                    f"🔻 امتیاز کسر شده: <b>-{payload.points} امتیاز</b>\n"
+                    f"{f'📝 علت: {desc_text}' if desc_text else ''}\n"
+                    f"🌟 موجودی فعلی امتیازات: <b>{user.loyalty_points} امتیاز</b>"
+                )
+            await bot.send_message(chat_id=user.telegram_id, text=msg, parse_mode="HTML")
+        except Exception as e:
+            logger.warning(f"Could not send loyalty points notification to user {user.id}: {e}")
+
+    return JSONResponse({
+        "success": True,
+        "message": f"{msg_action} با موفقیت ثبت شد.",
+        "new_points": user.loyalty_points,
+        "loyalty_points": user.loyalty_points,
+        "formatted_points": f"{user.loyalty_points:,} امتیاز"
     })
 
 @router.post("/api/users/{user_id}/role")

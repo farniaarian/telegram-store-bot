@@ -30,6 +30,7 @@ from app.services.currency import get_pricing_config, get_eur_rate
 from app.services.round_robin import get_next_bank_card, get_next_payment_account
 from app.services.inventory import check_cart_stock
 from app.services.reporting import send_new_order_alert, send_receipt_for_approval
+from app.services.gamification import get_loyalty_config
 from app.bot.bot_instance import bot
 
 logger = logging.getLogger("store_bot.webapp")
@@ -305,9 +306,10 @@ async def webapp_bootstrap(
         }
         await cache_set("webapp_bootstrap_global", global_data, expire=300)
 
-    # User Profile (Wallet, Wholesale status, and Saved Shipping details)
+    # User Profile (Wallet, Loyalty Points, Wholesale status, and Saved Shipping details)
     user_info = {
         "wallet_balance_irr": 0,
+        "loyalty_points": 0,
         "customer_type": "RETAIL",
         "is_wholesale": False,
         "full_name": "",
@@ -325,6 +327,7 @@ async def webapp_bootstrap(
                 c_type = getattr(user_obj, "customer_type", "RETAIL") or "RETAIL"
                 user_info = {
                     "wallet_balance_irr": getattr(user_obj, "wallet_balance_irr", 0) or 0,
+                    "loyalty_points": getattr(user_obj, "loyalty_points", 0) or 0,
                     "customer_type": str(c_type),
                     "is_wholesale": (str(c_type) == str(CustomerType.WHOLESALE)),
                     "full_name": getattr(user_obj, "full_name", "") or "",
@@ -337,6 +340,9 @@ async def webapp_bootstrap(
         except Exception as e:
             logger.warning(f"Error loading user profile for tg_id {clean_tg_id}: {e}")
 
+    # Loyalty & Gamification configuration
+    loyalty_config = await get_loyalty_config(db)
+
     response = JSONResponse({
         "categories": categories,
         "brands": sorted(list(brands_set)),
@@ -347,6 +353,7 @@ async def webapp_bootstrap(
         "eur_rate": eur_rate,
         "margin_percent": margin_percent,
         "active_gateways": active_gateways,
+        "loyalty_config": loyalty_config,
         "user": user_info
     })
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
@@ -1082,38 +1089,55 @@ async def redeem_loyalty_points(
     db: AsyncSession = Depends(get_db),
     tg_user: Optional[dict] = Depends(get_current_webapp_user)
 ):
-    """Redeem loyalty points for wallet balance"""
+    """Redeem loyalty points for wallet balance based on active loyalty configuration"""
     if not tg_user or 'id' not in tg_user:
         raise HTTPException(status_code=401, detail="Unauthorized")
         
     if points <= 0:
         raise HTTPException(status_code=400, detail="تعداد امتیاز نامعتبر است")
         
+    config = await get_loyalty_config(db)
+    if not config.get("enabled", True):
+        raise HTTPException(status_code=400, detail="باشگاه مشتریان و سیستم امتیازدهی در حال حاضر غیرفعال است")
+
+    min_pts = config.get("min_redeem_points", 10)
+    if points < min_pts:
+        raise HTTPException(
+            status_code=400,
+            detail=f"حداقل امتیاز مجاز برای تبدیل، {min_pts} امتیاز می‌باشد"
+        )
+
     res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
     user = res.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="کاربر یافت نشد")
         
-    if user.loyalty_points < points:
-        raise HTTPException(status_code=400, detail="امتیاز شما کافی نیست")
+    user_pts = getattr(user, "loyalty_points", 0) or 0
+    if user_pts < points:
+        raise HTTPException(status_code=400, detail="امتیاز شما برای این عملیات کافی نیست")
         
-    # Conversion rate: 1 point = 1000 Tomans
-    conversion_rate = 1000
+    conversion_rate = config.get("point_value_irr", 1000)
     added_balance = points * conversion_rate
     
-    user.loyalty_points -= points
-    user.wallet_balance_irr += added_balance
+    user.loyalty_points = user_pts - points
+    user.wallet_balance_irr = (getattr(user, "wallet_balance_irr", 0) or 0) + added_balance
     
     tx = WalletTransaction(
         user_id=user.id,
         transaction_type=WalletTransactionType.DEPOSIT.value,
         amount_irr=added_balance,
-        description=f"تبدیل {points} امتیاز وفاداری"
+        balance_after_irr=user.wallet_balance_irr,
+        description=f"تبدیل {points} امتیاز وفاداری (نرخ هر امتیاز: {conversion_rate:,} تومان)"
     )
     db.add(tx)
     await db.commit()
     
-    return {"status": "success", "new_balance": user.wallet_balance_irr, "remaining_points": user.loyalty_points}
+    return {
+        "status": "success",
+        "new_balance": user.wallet_balance_irr,
+        "remaining_points": user.loyalty_points,
+        "added_balance": added_balance
+    }
 
 @router.post("/api/webapp/reviews")
 async def create_review(
