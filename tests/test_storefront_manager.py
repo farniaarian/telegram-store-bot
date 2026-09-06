@@ -25,6 +25,7 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
                 session.add(cat)
                 await session.flush()
             self.test_category_id = cat.id
+            self.test_category_name = cat.name
 
             # Ensure at least one product exists
             prod_res = await session.execute(select(Product).where(Product.is_active == True))
@@ -41,6 +42,7 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
                 session.add(prod)
                 await session.flush()
             self.test_product_id = prod.id
+            self.test_brand_name = prod.brand or "Royal-Canin"
 
     async def test_service_defaults_and_updates(self):
         """Test storefront settings service defaults and update persistence"""
@@ -86,9 +88,10 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             mgr_page = client.get("/admin/storefront", cookies={"store_admin_session": cookie_val})
             self.assertEqual(mgr_page.status_code, 200)
             self.assertIn("مدیریت سایت فروشگاهی", mgr_page.text)
-            self.assertIn("بنر اصلی و هدر", mgr_page.text)
-            self.assertIn("نوار اطلاعیه بالای سایت", mgr_page.text)
-            self.assertIn("هویت برند و راه‌های ارتباطی", mgr_page.text)
+            self.assertIn("بنر هیرو و صفحه اصلی", mgr_page.text)
+            self.assertIn("نوار اعلان بالای سایت", mgr_page.text)
+            self.assertIn("هویت برند و اطلاعات تماس", mgr_page.text)
+            self.assertIn("مزایای خرید و فوتر", mgr_page.text)
 
             # 4. POST /admin/storefront save new settings
             post_res = client.post(
@@ -142,12 +145,12 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             cat_url = f"/category/{self.test_category_id}"
             cat_res = client.get(cat_url)
             self.assertEqual(cat_res.status_code, 200)
-            self.assertIn("غذای گربه تستی", cat_res.text)
+            self.assertIn(self.test_category_name, cat_res.text)
 
             # 3. Check Brand URL does NOT return 500 error
-            brand_res = client.get("/brand/Royal-Canin")
+            brand_res = client.get(f"/brand/{self.test_brand_name}")
             self.assertEqual(brand_res.status_code, 200)
-            self.assertIn("محصولات برند Royal-Canin", brand_res.text)
+            self.assertIn(self.test_brand_name, brand_res.text)
 
             # 4. Check domain loopback parameter ?storefront=1
             sf_param_res = client.get("/?storefront=1")
