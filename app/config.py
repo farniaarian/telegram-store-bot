@@ -35,6 +35,15 @@ class Settings(BaseSettings):
     WEB_ADMIN_PASSWORD: str = "adminpassword123"
     SECRET_KEY: str = "supersecretkey-change-me-in-production-123456789"
 
+    # Storefront & SEO Settings
+    STORE_NAME: str = "پت شاپ آنلاین مانلی"
+    STORE_DESCRIPTION: str = "مرکز تخصصی خوراک و ملزومات سگ و گربه با تضمین اصالت کالا و ارسال سریع"
+    STORE_PHONE: str = "021-12345678"
+    STORE_ADDRESS: str = "تهران، خیابان ولیعصر"
+    STOREFRONT_DOMAIN: str = ""   # e.g. "shop.maneli.pet" or "maneli.pet"
+    ADMIN_DOMAIN: str = ""        # e.g. "bot.maneli.pet"
+    STOREFRONT_URL: str = ""      # e.g. "https://shop.maneli.pet"
+
     # Pricing & Currency
     DEFAULT_USD_RATE: float = 93000.0
     DEFAULT_MARGIN_PERCENT: float = 15.0

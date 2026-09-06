@@ -1,0 +1,99 @@
+{% extends "store/base.html" %}
+
+{% block title %}سبد خرید شما | {{ store_name }}{% endblock %}
+{% block meta_robots %}noindex, nofollow{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h1 style="font-size: 1.45rem; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+      <span>🛒</span>
+      <span>سبد خرید شما</span>
+    </h1>
+    <button onclick="CartManager.clear(); renderCartPage();" style="background: none; border: none; color: #ef4444; font-size: 0.84rem; cursor: pointer; font-weight: 700;">
+      🗑 خالی کردن کل سبد
+    </button>
+  </div>
+
+  <div id="cart-page-content">
+    <!-- Populated via JS -->
+  </div>
+</div>
+
+<script>
+  function renderCartPage() {
+    const items = CartManager.get();
+    const box = document.getElementById('cart-page-content');
+    if (!box) return;
+
+    if (!items || items.length === 0) {
+      box.innerHTML = `
+        <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 4rem 2rem; text-align: center; color: var(--text-dim);">
+          <span style="font-size: 3.5rem; display: block; margin-bottom: 1rem;">🛒</span>
+          <h3 style="font-size: 1.25rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">سبد خرید شما در حال حاضر خالی است</h3>
+          <p style="font-size: 0.9rem; margin-bottom: 1.5rem;">محصولات خوشمزه و باکیفیت ما را برای پت دلبندتان بررسی کنید.</p>
+          <a href="/products" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.75rem 1.8rem; border-radius: var(--radius-sm); font-size: 0.9rem; display: inline-block;">
+            ورود به فروشگاه و انتخاب کالا
+          </a>
+        </div>
+      `;
+      return;
+    }
+
+    const sub = CartManager.subtotal();
+
+    box.innerHTML = `
+      <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem;">
+        ${items.map(it => `
+          <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+              <img src="${it.image || '/static/images/default-product.png'}" alt="${it.title}" style="width: 70px; height: 70px; object-fit: cover; border-radius: var(--radius-sm); background: #0f1626;">
+              <div>
+                <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">${it.title}</h3>
+                ${it.var_title ? `<span style="font-size: 0.78rem; color: var(--secondary); display: block;">${it.var_title}</span>` : ''}
+                <span style="font-size: 0.85rem; color: var(--primary); font-weight: 700;">${it.price.toLocaleString()} تومان</span>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+              <!-- Quantity Controls -->
+              <div style="display: flex; align-items: center; gap: 0.4rem; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.25rem 0.5rem;">
+                <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, 1); renderCartPage();" style="background: none; border: none; color: #fff; font-size: 1.1rem; width: 28px; height: 28px; cursor: pointer;">+</button>
+                <span style="font-weight: 800; min-width: 24px; text-align: center;">${it.qty}</span>
+                <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, -1); renderCartPage();" style="background: none; border: none; color: #fff; font-size: 1.1rem; width: 28px; height: 28px; cursor: pointer;">-</button>
+              </div>
+
+              <!-- Total Item Price -->
+              <strong style="color: #fff; font-size: 1rem; min-width: 110px; text-align: left;">
+                ${(it.price * it.qty).toLocaleString()} تومان
+              </strong>
+
+              <!-- Remove -->
+              <button onclick="CartManager.remove(${it.id}, ${it.variation_id ? it.variation_id : 'null'}); renderCartPage();" style="background: none; border: none; color: #ef4444; font-size: 1.1rem; cursor: pointer;" title="حذف کالا">
+                🗑
+              </button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- Checkout Footer Banner -->
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: gap; gap: 1.5rem;">
+        <div>
+          <span style="font-size: 0.85rem; color: var(--text-dim); display: block;">مبلغ کل فاکتور اقلام:</span>
+          <strong style="font-size: 1.5rem; font-weight: 900; color: var(--primary);">${sub.toLocaleString()} تومان</strong>
+        </div>
+
+        <a href="/checkout" style="background: var(--primary); color: #000; font-weight: 900; padding: 0.85rem 2rem; border-radius: var(--radius-sm); font-size: 1rem; display: inline-flex; align-items: center; gap: 0.5rem;" class="hover-lift">
+          <span>تکمیل و ثبت نهایی سفارش</span>
+          <span>←</span>
+        </a>
+      </div>
+    `;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderCartPage();
+  });
+</script>
+{% endblock %}

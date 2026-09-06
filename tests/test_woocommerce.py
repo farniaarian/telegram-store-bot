@@ -201,6 +201,18 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(wh_res.status_code, 200)
             self.assertTrue(wh_res.json().get("received"))
 
+            # 5. WooCommerce Ping test (action.woocommerce_webhook_should_deliver) with url-encoded body
+            ping_res = client.post(
+                "/api/woocommerce/webhook",
+                headers={
+                    "X-WC-Webhook-Topic": "action.woocommerce_webhook_should_deliver",
+                    "Content-Type": "application/x-www-form-urlencoded"
+                },
+                content=b"webhook_id=123"
+            )
+            self.assertEqual(ping_res.status_code, 200)
+            self.assertTrue(ping_res.json().get("received"))
+
     async def test_bi_directional_push_product(self):
         """Test bi-directional: pushing newly created bot product to WooCommerce"""
         def handler(request: httpx.Request):

@@ -53,6 +53,13 @@ async def settings_view(
         margin_mode=margin_mode
     )
 
+    store_name = await get_setting_value(db, "store_name", settings.STORE_NAME)
+    store_desc = await get_setting_value(db, "store_description", settings.STORE_DESCRIPTION)
+    store_phone = await get_setting_value(db, "store_phone", settings.STORE_PHONE)
+    store_address = await get_setting_value(db, "store_address", settings.STORE_ADDRESS)
+    storefront_domain = await get_setting_value(db, "storefront_domain", settings.STOREFRONT_DOMAIN)
+    storefront_url = await get_setting_value(db, "storefront_url", settings.STOREFRONT_URL)
+
     return templates.TemplateResponse(
         request=request,
         name="settings.html",
@@ -78,6 +85,12 @@ async def settings_view(
             "topic_backups_id": sg_conf.get("topic_backups_id", 0),
             "topic_users_id": sg_conf.get("topic_users_id", 0),
             "admin_ids_str": admin_ids_str,
+            "store_name": store_name,
+            "store_desc": store_desc,
+            "store_phone": store_phone,
+            "store_address": store_address,
+            "storefront_domain": storefront_domain,
+            "storefront_url": storefront_url,
         }
     )
 
@@ -211,3 +224,32 @@ async def api_trigger_backup(
         return JSONResponse({"success": True})
     except Exception as e:
         return JSONResponse({"success": False, "detail": str(e)}, status_code=500)
+
+@router.post("/settings/storefront")
+async def settings_save_storefront(
+    store_name: str = Form(...),
+    store_description: str = Form(""),
+    store_phone: str = Form(""),
+    store_address: str = Form(""),
+    storefront_domain: str = Form(""),
+    storefront_url: str = Form(""),
+    admin: AdminUser = Depends(require_developer),
+    db: AsyncSession = Depends(get_db)
+):
+    """Save storefront identity, SEO description, and custom domain settings"""
+    await set_setting_value(db, "store_name", store_name.strip(), "نام فروشگاه اینترنتی")
+    await set_setting_value(db, "store_description", store_description.strip(), "توضیحات متای فروشگاه")
+    await set_setting_value(db, "store_phone", store_phone.strip(), "تلفن تماس فروشگاه")
+    await set_setting_value(db, "store_address", store_address.strip(), "آدرس فروشگاه")
+    await set_setting_value(db, "storefront_domain", storefront_domain.strip(), "دامنه یا ساب‌دامنه اختصاصی سایت")
+    await set_setting_value(db, "storefront_url", storefront_url.strip(), "آدرس اینترنتی کامل سایت")
+
+    # Update runtime settings
+    settings.STORE_NAME = store_name.strip()
+    settings.STORE_DESCRIPTION = store_description.strip()
+    settings.STORE_PHONE = store_phone.strip()
+    settings.STORE_ADDRESS = store_address.strip()
+    settings.STOREFRONT_DOMAIN = storefront_domain.strip()
+    settings.STOREFRONT_URL = storefront_url.strip()
+
+    return RedirectResponse(url="/admin/settings", status_code=status.HTTP_303_SEE_OTHER)

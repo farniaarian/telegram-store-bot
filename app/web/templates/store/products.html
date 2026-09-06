@@ -1,0 +1,172 @@
+{% extends "store/base.html" %}
+
+{% block title %}{{ page_title or 'محصولات فروشگاه' }} | {{ store_name }}{% endblock %}
+{% block meta_desc %}{{ page_meta_desc or store_description }}{% endblock %}
+
+{% block content %}
+<!-- Breadcrumbs -->
+<nav aria-label="مسیر راهنما" style="margin-bottom: 1.5rem; font-size: 0.82rem; color: var(--text-dim);">
+  <a href="/" style="color: var(--text-muted);">خانه</a>
+  <span style="margin: 0 0.4rem;">/</span>
+  {% if current_category %}
+    <a href="/products" style="color: var(--text-muted);">محصولات</a>
+    <span style="margin: 0 0.4rem;">/</span>
+    <span style="color: var(--primary);">{{ current_category.name }}</span>
+  {% elif current_brand %}
+    <a href="/products" style="color: var(--text-muted);">محصولات</a>
+    <span style="margin: 0 0.4rem;">/</span>
+    <span style="color: var(--primary);">برند {{ current_brand }}</span>
+  {% else %}
+    <span style="color: var(--primary);">همه محصولات</span>
+  {% endif %}
+</nav>
+
+<!-- Page Header Banner -->
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; background: var(--bg-surface); padding: 1.25rem 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass);">
+  <div>
+    <h1 style="font-size: 1.45rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">
+      {% if search_query %}
+        نتایج جستجو برای: «<span style="color: var(--primary);">{{ search_query }}</span>»
+      {% elif current_category %}
+        {{ current_category.name }}
+      {% elif current_brand %}
+        محصولات برند {{ current_brand }}
+      {% else %}
+        کاتالوگ و لیست محصولات
+      {% endif %}
+    </h1>
+    <span style="font-size: 0.82rem; color: var(--text-dim);">تعداد کل کالاهای یافت‌شده: {{ total_count }} محصول</span>
+  </div>
+
+  <!-- Sorting Controls -->
+  <form method="GET" action="{{ request_path }}" id="filter-sort-form" style="display: flex; align-items: center; gap: 0.6rem;">
+    {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+    {% if active_cat_id %}<input type="hidden" name="category_id" value="{{ active_cat_id }}">{% endif %}
+    {% if active_brand %}<input type="hidden" name="brand" value="{{ active_brand }}">{% endif %}
+    {% if in_stock_only %}<input type="hidden" name="in_stock" value="1">{% endif %}
+
+    <label for="sort-select" style="font-size: 0.82rem; color: var(--text-muted);">مرتب‌سازی:</label>
+    <select id="sort-select" name="sort" onchange="this.form.submit()" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.45rem 0.85rem; font-size: 0.84rem; cursor: pointer;">
+      <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>✨ جدیدترین‌ها</option>
+      <option value="popular" {% if sort_by == 'popular' %}selected{% endif %}>🔥 پرفروش‌ترین‌ها</option>
+      <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>💰 ارزان‌ترین</option>
+      <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>💎 گران‌ترین</option>
+    </select>
+  </form>
+</div>
+
+<!-- Layout: Sidebar Filters + Products Grid -->
+<div style="display: grid; grid-template-columns: 260px 1fr; gap: 1.75rem; align-items: start;">
+
+  <!-- Sidebar Filters -->
+  <aside style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem; position: sticky; top: 90px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-glass);">
+      <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff;">⚙️ فیلترها</h3>
+      {% if active_cat_id or active_brand or in_stock_only or search_query %}
+        <a href="/products" style="font-size: 0.76rem; color: #ef4444; font-weight: 700;">حذف فیلترها ✕</a>
+      {% endif %}
+    </div>
+
+    <!-- In-Stock Toggle -->
+    <div style="margin-bottom: 1.5rem;">
+      <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 0.85rem; color: #f1f5f9;">
+        <span>فقط کالاهای موجود</span>
+        <input type="checkbox" id="in-stock-filter" {% if in_stock_only %}checked{% endif %}
+               onchange="window.location.href = updateQueryParam('in_stock', this.checked ? '1' : null)"
+               style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;">
+      </label>
+    </div>
+
+    <!-- Categories Filter -->
+    <div style="margin-bottom: 1.5rem;">
+      <h4 style="font-size: 0.85rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem;">دسته‌بندی‌ها</h4>
+      <div style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 220px; overflow-y: auto;">
+        <a href="{{ remove_query_param('category_id') }}"
+           style="font-size: 0.82rem; padding: 0.35rem 0.5rem; border-radius: 4px; display: flex; justify-content: space-between; {% if not active_cat_id %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
+          <span>همه دسته‌ها</span>
+        </a>
+        {% for cat in all_categories %}
+        <a href="{{ set_query_param('category_id', cat.id) }}"
+           style="font-size: 0.82rem; padding: 0.35rem 0.5rem; border-radius: 4px; display: flex; justify-content: space-between; {% if active_cat_id == cat.id %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
+          <span>{{ cat.name }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Brands Filter -->
+    {% if all_brands %}
+    <div>
+      <h4 style="font-size: 0.85rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem;">برندها</h4>
+      <div style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 220px; overflow-y: auto;">
+        <a href="{{ remove_query_param('brand') }}"
+           style="font-size: 0.82rem; padding: 0.35rem 0.5rem; border-radius: 4px; display: flex; justify-content: space-between; {% if not active_brand %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
+          <span>همه برندها</span>
+        </a>
+        {% for b in all_brands %}
+        <a href="{{ set_query_param('brand', b.name) }}"
+           style="font-size: 0.82rem; padding: 0.35rem 0.5rem; border-radius: 4px; display: flex; justify-content: space-between; {% if active_brand == b.name %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
+          <span>{{ b.name }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </aside>
+
+  <!-- Products Grid Section -->
+  <section>
+    {% if products %}
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem;">
+        {% for product in products %}
+          {% include "store/components/product_card.html" %}
+        {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if total_pages > 1 %}
+      <div style="display: flex; justify-content: center; align-items: center; gap: 0.5rem; margin-top: 2rem;">
+        {% if current_page > 1 %}
+          <a href="{{ set_query_param('page', current_page - 1) }}" rel="prev" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.5rem 0.9rem; border-radius: var(--radius-sm); font-size: 0.85rem;">قبلی ←</a>
+        {% endif %}
+
+        {% for p in range(1, total_pages + 1) %}
+          {% if p == current_page %}
+            <span style="background: var(--primary); color: #000; font-weight: 800; padding: 0.5rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.85rem;">{{ p }}</span>
+          {% elif p <= 3 or p >= total_pages - 1 or (p >= current_page - 1 and p <= current_page + 1) %}
+            <a href="{{ set_query_param('page', p) }}" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: var(--text-muted); padding: 0.5rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.85rem;">{{ p }}</a>
+          {% elif p == 4 or p == total_pages - 2 %}
+            <span style="color: var(--text-dim); padding: 0.5rem;">...</span>
+          {% endif %}
+        {% endfor %}
+
+        {% if current_page < total_pages %}
+          <a href="{{ set_query_param('page', current_page + 1) }}" rel="next" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.5rem 0.9rem; border-radius: var(--radius-sm); font-size: 0.85rem;">→ بعدی</a>
+        {% endif %}
+      </div>
+      {% endif %}
+
+    {% else %}
+      <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 4rem 1.5rem; text-align: center; color: var(--text-dim);">
+        <span style="font-size: 3.5rem; display: block; margin-bottom: 1rem;">🔍</span>
+        <h3 style="font-size: 1.25rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">کالایی با این مشخصات یافت نشد!</h3>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem;">لطفاً عبارت دیگری را جستجو کنید یا فیلترهای انتخابی را تغییر دهید.</p>
+        <a href="/products" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.65rem 1.5rem; border-radius: var(--radius-sm); font-size: 0.88rem; display: inline-block;">مشاهده همه کالاها</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<script>
+  function updateQueryParam(param, value) {
+    const url = new URL(window.location.href);
+    if (value === null || value === undefined) {
+      url.searchParams.delete(param);
+    } else {
+      url.searchParams.set(param, value);
+    }
+    url.searchParams.delete('page'); // Reset to page 1 on filter change
+    return url.pathname + url.search;
+  }
+</script>
+{% endblock %}

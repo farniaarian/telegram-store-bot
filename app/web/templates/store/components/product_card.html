@@ -1,0 +1,65 @@
+<article class="product-card" data-product-id="{{ product.id }}">
+  <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}" class="product-card-img-wrap" title="{{ product.title }}">
+    <img src="{{ product.image_url or '/static/images/default-product.png' }}"
+         alt="{{ product.title }}"
+         loading="lazy"
+         onerror="this.src='/static/images/default-product.png'">
+    
+    {% if not product.is_in_stock %}
+      <span class="product-badge-tag" style="background: rgba(239, 68, 68, 0.9); color: #fff;">ناموجود</span>
+    {% elif product.is_variable %}
+      <span class="product-badge-tag" style="background: rgba(56, 189, 248, 0.9); color: #000;">دارای تنوع</span>
+    {% elif product.is_low_stock %}
+      <span class="product-badge-tag" style="background: rgba(245, 158, 11, 0.95); color: #000;">تنها چند عدد باقیست</span>
+    {% endif %}
+  </a>
+
+  <div class="product-card-body">
+    {% if product.brand %}
+      <div class="product-card-brand">
+        <a href="/brand/{{ product.brand_slug or product.brand }}">{{ product.brand }}</a>
+      </div>
+    {% endif %}
+
+    <h3 class="product-card-title">
+      <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}">{{ product.title }}</a>
+    </h3>
+
+    <div class="product-card-footer">
+      <div class="product-price-box">
+        {% if product.is_in_stock %}
+          <span class="product-price-current">
+            {{ "{:,.0f}".format(product.min_price_irr or product.current_price_irr or 0) }}
+            <span class="product-price-unit">تومان</span>
+          </span>
+          {% if product.is_variable %}
+            <span style="font-size: 0.68rem; color: var(--text-dim);">شروع قیمت</span>
+          {% endif %}
+        {% else %}
+          <span style="font-size: 0.88rem; font-weight: 700; color: #ef4444;">ناموجود</span>
+        {% endif %}
+      </div>
+
+      {% if product.is_in_stock %}
+        {% if product.is_variable %}
+          <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}" class="btn-card-add" title="انتخاب طعم یا وزن">
+            <span>⚙️</span>
+          </a>
+        {% else %}
+          <button class="btn-card-add"
+                  onclick="CartManager.add({
+                    id: {{ product.id }},
+                    title: '{{ product.title|replace('\'', '\\\'') }}',
+                    price: {{ product.current_price_irr or 0 }},
+                    image: '{{ product.image_url or '/static/images/default-product.png' }}',
+                    max_stock: {{ product.stock_quantity or 99 }}
+                  })"
+                  title="افزودن به سبد خرید"
+                  aria-label="افزودن {{ product.title }} به سبد خرید">
+            <span>+</span>
+          </button>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</article>

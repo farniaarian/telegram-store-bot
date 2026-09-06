@@ -1,0 +1,165 @@
+{% extends "store/base.html" %}
+
+{% block title %}{{ store_name }} | خرید آنلاین غذای سگ و گربه و ملزومات پت{% endblock %}
+{% block meta_desc %}{{ store_description }}{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section style="background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.15) 0%, rgba(11, 15, 25, 0) 60%), linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-dark) 100%); border-radius: var(--radius-lg); border: 1px solid var(--border-glass); padding: 3.5rem 2rem; margin-bottom: 3rem; text-align: center; position: relative; overflow: hidden;">
+  <div style="max-width: 800px; margin: 0 auto; position: relative; z-index: 2;">
+    <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(245, 158, 11, 0.15); border: 1px solid var(--border-accent); color: var(--primary); padding: 0.35rem 1rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; margin-bottom: 1.25rem;">
+      <span>🌟</span>
+      <span>تخصصی‌ترین مرجع تغذیه و سلامت حیوانات خانگی</span>
+    </div>
+
+    <h1 style="font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 900; color: #fff; line-height: 1.35; margin-bottom: 1.25rem;">
+      تغذیه شایسته برای بهترین دوست شما در <span style="color: var(--primary);">{{ store_name }}</span>
+    </h1>
+
+    <p style="font-size: 1.05rem; color: var(--text-muted); line-height: 1.8; margin-bottom: 2rem;">
+      {{ store_description }}
+    </p>
+
+    <div style="display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
+      <a href="/products" style="background: var(--primary); color: #000; padding: 0.85rem 1.8rem; border-radius: var(--radius-sm); font-weight: 800; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 0.5rem; transition: var(--transition);">
+        <span>🛍</span>
+        <span>مشاهده همه محصولات</span>
+      </a>
+      <a href="/products?sort=popular" style="background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.85rem 1.6rem; border-radius: var(--radius-sm); font-weight: 700; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 0.5rem; transition: var(--transition);">
+        <span>🔥</span>
+        <span>پرفروش‌ترین کالاها</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Trust Features Grid -->
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 3.5rem;">
+  <div style="background: var(--bg-card); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass); display: flex; align-items: center; gap: 1rem;">
+    <div style="font-size: 2rem; background: rgba(245, 158, 11, 0.1); width: 50px; height: 50px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;">🚚</div>
+    <div>
+      <h4 style="font-size: 0.95rem; font-weight: 800; color: #fff;">ارسال سریع و مطمئن</h4>
+      <p style="font-size: 0.78rem; color: var(--text-dim);">تحویل اکسپرس و پست پیشتاز</p>
+    </div>
+  </div>
+
+  <div style="background: var(--bg-card); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass); display: flex; align-items: center; gap: 1rem;">
+    <div style="font-size: 2rem; background: rgba(56, 189, 248, 0.1); width: 50px; height: 50px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;">🛡️</div>
+    <div>
+      <h4 style="font-size: 0.95rem; font-weight: 800; color: #fff;">تضمین ۱۰۰٪ اصالت</h4>
+      <p style="font-size: 0.78rem; color: var(--text-dim);">تاریخ انقضای معتبر و اصیل</p>
+    </div>
+  </div>
+
+  <div style="background: var(--bg-card); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass); display: flex; align-items: center; gap: 1rem;">
+    <div style="font-size: 2rem; background: rgba(16, 185, 129, 0.1); width: 50px; height: 50px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;">💳</div>
+    <div>
+      <h4 style="font-size: 0.95rem; font-weight: 800; color: #fff;">پرداخت آسان و کارت به کارت</h4>
+      <p style="font-size: 0.78rem; color: var(--text-dim);">تایید خودکار و لحظه‌ای فیش</p>
+    </div>
+  </div>
+
+  <div style="background: var(--bg-card); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass); display: flex; align-items: center; gap: 1rem;">
+    <div style="font-size: 2rem; background: rgba(168, 85, 247, 0.1); width: 50px; height: 50px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;">⭐</div>
+    <div>
+      <h4 style="font-size: 0.95rem; font-weight: 800; color: #fff;">باشگاه مشتریان</h4>
+      <p style="font-size: 0.78rem; color: var(--text-dim);">کسب امتیاز و تخفیف وفاداری</p>
+    </div>
+  </div>
+</section>
+
+<!-- Categories Section -->
+{% if categories %}
+<section style="margin-bottom: 3.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem;">
+    <div>
+      <h2 style="font-size: 1.4rem; font-weight: 900; color: #fff; margin-bottom: 0.35rem;">دسته‌بندی‌های محبوب</h2>
+      <p style="font-size: 0.85rem; color: var(--text-dim);">بر اساس نیاز حیوان خانگی خود انتخاب کنید</p>
+    </div>
+    <a href="/products" style="color: var(--primary); font-size: 0.85rem; font-weight: 700;">مشاهده همه ←</a>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem;">
+    {% for cat in categories %}
+    <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem 1rem; text-align: center; transition: var(--transition); display: block;" class="hover-lift">
+      <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">🐾</div>
+      <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">{{ cat.name }}</h3>
+      <span style="font-size: 0.75rem; color: var(--text-dim);">{{ cat.products_count or 0 }} کالا</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Best Sellers Products Grid -->
+<section style="margin-bottom: 3.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem;">
+    <div>
+      <h2 style="font-size: 1.4rem; font-weight: 900; color: #fff; margin-bottom: 0.35rem;">🔥 پرفروش‌ترین غذاها و ملزومات</h2>
+      <p style="font-size: 0.85rem; color: var(--text-dim);">محبوب‌ترین انتخاب‌های صاحبان پت با تاریخ مصرف بالا</p>
+    </div>
+    <a href="/products" style="color: var(--primary); font-size: 0.85rem; font-weight: 700;">همه محصولات ←</a>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.25rem;">
+    {% for product in featured_products %}
+      {% include "store/components/product_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Popular Brands Section -->
+{% if brands %}
+<section style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 2rem 1.5rem; margin-bottom: 3.5rem;">
+  <div style="text-align: center; margin-bottom: 1.5rem;">
+    <h2 style="font-size: 1.3rem; font-weight: 900; color: #fff; margin-bottom: 0.35rem;">برندهای معتبر و وارداتی</h2>
+    <p style="font-size: 0.85rem; color: var(--text-dim);">تغذیه باکیفیت از شناخته‌شده‌ترین برندهای جهانی پت</p>
+  </div>
+
+  <div style="display: flex; gap: 0.85rem; flex-wrap: wrap; justify-content: center;">
+    {% for b in brands %}
+    <a href="/brand/{{ b.slug }}" style="background: var(--bg-card); border: 1px solid var(--border-glass); padding: 0.65rem 1.25rem; border-radius: 999px; color: #fff; font-size: 0.88rem; font-weight: 700; transition: var(--transition); display: inline-flex; align-items: center; gap: 0.4rem;">
+      <span style="color: var(--primary);">✦</span>
+      <span>{{ b.name }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Latest Products Section -->
+{% if latest_products %}
+<section style="margin-bottom: 3.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem;">
+    <div>
+      <h2 style="font-size: 1.4rem; font-weight: 900; color: #fff; margin-bottom: 0.35rem;">✨ جدیدترین محصولات اضافه شده</h2>
+      <p style="font-size: 0.85rem; color: var(--text-dim);">تازه‌ترین محصولات با فرمولاسیون ویژه و تاریخ تولید روز</p>
+    </div>
+    <a href="/products?sort=newest" style="color: var(--primary); font-size: 0.85rem; font-weight: 700;">مشاهده همه جدیدها ←</a>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.25rem;">
+    {% for product in latest_products %}
+      {% include "store/components/product_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Telegram Integration Banner -->
+{% if telegram_bot_username %}
+<section style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(30, 41, 59, 0.8) 100%); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: var(--radius-lg); padding: 2.5rem 1.5rem; text-align: center; margin-bottom: 1rem;">
+  <div style="max-width: 600px; margin: 0 auto;">
+    <span style="font-size: 2.8rem; display: block; margin-bottom: 0.75rem;">✈️</span>
+    <h3 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.5rem;">خرید آسان و مستقیم در تلگرام</h3>
+    <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.7; margin-bottom: 1.5rem;">
+      می‌توانید تمامی کالاها را در مینی‌اپ و ربات اختصاصی تلگرام ما به آدرس <strong>@{{ telegram_bot_username }}</strong> سفارش داده و وضعیت ارسال را آنی در تلگرام پیگیری کنید.
+    </p>
+    <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" style="background: #38bdf8; color: #000; padding: 0.75rem 1.75rem; border-radius: var(--radius-sm); font-weight: 800; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.5rem;">
+      <span>ورود به ربات تلگرام</span>
+      <span>←</span>
+    </a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

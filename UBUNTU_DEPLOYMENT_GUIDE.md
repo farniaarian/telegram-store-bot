@@ -197,25 +197,51 @@ DAILY_UPDATE_MINUTE=30
 
 ---
 
-## ۶. تنظیم دامنه و SSL برای مینی‌اپ (Nginx + Certbot)
+## ۶. تنظیم دامنه و SSL (Nginx + Certbot) - پشتیبانی از تک‌دامنه یا دو دامنه مجزا
 
-مینی‌اپ تلگرام **الزاماً نیاز به دامنه با گواهینامه SSL (HTTPS)** دارد. برای این کار از وب‌سرور سبک Nginx به عنوان Reverse Proxy استفاده می‌کنیم:
+سیستم از دو حالت آدرس‌دهی به صورت کاملاً خودکار پشتیبانی می‌کند:
+- **حالت ۱ (یک دامنه یا ساب‌دامنه مشترک)**: مثلاً `shop.yourdomain.com` که در آن:
+  - صفحه اصلی `/` سایت فروشگاهی سئو شده برای تمام کاربران وب است.
+  - مسیر `/admin` پنل مدیریت و `/webapp` مینی‌اپ تلگرام است.
+- **حالت ۲ (دو دامنه یا ساب‌دامنه مجزا - پیشنهادی)**: مثلاً `maneli.pet` (یا `shop.maneli.pet`) برای سایت عمومی فروشگاهی و `bot.maneli.pet` برای ربات و پنل مدیریت:
+  - کاربران با باز کردن `bot.maneli.pet` خودکار به `/admin/dashboard` هدایت می‌شوند.
+  - کاربران با باز کردن `shop.maneli.pet` صفحه اصلی شیک فروشگاه را می‌بینند.
 
 ### الف) نصب Nginx و Certbot:
 ```bash
 sudo apt install -y nginx certbot python3-certbot-nginx
 ```
 
-### ب) ایجاد کانفیگ Nginx برای دامنه شما:
-فایل کانفیگ را باز کنید (به جای `shop.yourdomain.com` دامنه خود را بنویسید):
+### ب) ایجاد کانفیگ Nginx:
+فایل کانفیگ Nginx را باز کنید:
 ```bash
 sudo nano /etc/nginx/sites-available/storebot.conf
 ```
 
-محتوای زیر را داخل آن قرار دهید:
+**اگر یک دامنه دارید (مثلاً `bot.maneli.pet`):**
 ```nginx
 server {
-    server_name shop.yourdomain.com;
+    server_name bot.maneli.pet;
+
+    client_max_body_size 50M;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+**اگر دو دامنه یا ساب‌دامنه مجزا دارید (مثلاً `shop.maneli.pet` برای سایت فروشگاه و `bot.maneli.pet` برای پنل/ربات):**
+```nginx
+server {
+    server_name shop.maneli.pet bot.maneli.pet;
 
     client_max_body_size 50M;
 
@@ -240,11 +266,25 @@ sudo systemctl restart nginx
 ```
 
 ### ج) دریافت رایگان گواهی SSL از Let's Encrypt:
-دستور زیر را اجرا کنید (ایمیل خود را وارد کرده و توافقنامه را با Y تایید کنید):
+برای یک دامنه:
 ```bash
-sudo certbot --nginx -d shop.yourdomain.com
+sudo certbot --nginx -d bot.maneli.pet
 ```
-*گواهینامه شما با موفقیت صادر و خودکار روی Nginx تنظیم می‌شود (تمدید آن نیز به صورت خودکار انجام خواهد شد).*
+یا برای دو دامنه به صورت همزمان:
+```bash
+sudo certbot --nginx -d shop.maneli.pet -d bot.maneli.pet
+```
+*(تمدید گواهینامه خودکار از طریق کران‌جاب Certbot در سرور انجام می‌شود).*
+
+### د) متغیرهای محیطی در `.env` (یا تنظیم در پنل وب > تنظیمات > وب‌سایت فروشگاهی):
+```env
+# دامنه اختصاصی سایت فروشگاهی (اختیاری):
+STOREFRONT_DOMAIN=shop.maneli.pet
+STOREFRONT_URL=https://shop.maneli.pet
+
+# دامنه پنل مدیریت و وب‌اپ (اختیاری):
+ADMIN_DOMAIN=bot.maneli.pet
+```
 
 ---
 

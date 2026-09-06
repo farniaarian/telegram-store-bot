@@ -48,6 +48,8 @@ async def get_wc_config(session: Optional[AsyncSession] = None) -> Dict[str, Any
             config["sync_prices_to_wc"] = row_dict["wc_sync_prices_to_wc"].lower() in ["true", "1", "yes"]
         if "wc_usd_meta_key" in row_dict and row_dict["wc_usd_meta_key"]:
             config["usd_meta_key"] = row_dict["wc_usd_meta_key"].strip()
+        if "wc_webhook_secret" in row_dict and row_dict["wc_webhook_secret"]:
+            config["webhook_secret"] = row_dict["wc_webhook_secret"].strip()
 
     return config
 

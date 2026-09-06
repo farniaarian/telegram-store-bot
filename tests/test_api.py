@@ -7,10 +7,9 @@ class TestWebAdminAPI(unittest.TestCase):
 
     def test_routes_with_lifespan(self):
         with TestClient(app) as client:
-            # 1. Test root redirect
+            # 1. Test root renders storefront homepage
             res = client.get("/", follow_redirects=False)
-            self.assertEqual(res.status_code, 307)
-            self.assertEqual(res.headers["location"], "/admin/dashboard")
+            self.assertEqual(res.status_code, 200)
 
             # 2. Test login page renders
             login_res = client.get("/admin/login")
@@ -74,7 +73,9 @@ class TestWebAdminAPI(unittest.TestCase):
             self.assertEqual(cards_res.status_code, 200)
             self.assertIn("حساب‌های پی‌پال", cards_res.text)
 
+            import uuid
             # Add PayPal Account
+            unique_email = f"billing-{uuid.uuid4().hex[:6]}@store.com"
             add_pp = client.post(
                 "/admin/cards/add",
                 cookies={"store_admin_session": cookie_val},
@@ -83,7 +84,7 @@ class TestWebAdminAPI(unittest.TestCase):
                     "currency": "USD",
                     "bank_name": "PayPal Inc.",
                     "cardholder_name": "Store Corp",
-                    "card_number": "billing@store.com",
+                    "card_number": unique_email,
                     "instructions": "Use Goods & Services"
                 },
                 follow_redirects=False

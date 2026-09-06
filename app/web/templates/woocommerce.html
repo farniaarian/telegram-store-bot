@@ -51,6 +51,12 @@
         <input type="password" id="wc_consumer_secret" name="wc_consumer_secret" class="form-control" placeholder="cs_xxxxxxxxxxxxxxxxxxxxxxxxxxxx" value="{{ wc.consumer_secret }}" required>
       </div>
 
+      <div class="form-group">
+        <label class="form-label">کلید محرمانه وب‌هوک (Webhook Secret - اختیاری)</label>
+        <input type="text" id="wc_webhook_secret" name="wc_webhook_secret" class="form-control" placeholder="رشته فیلد محرمانه در ووکامرس" value="{{ wc.webhook_secret or '' }}">
+        <small style="font-size: 0.75rem; color: var(--text-dim);">همان کدی که در فیلد «محرمانه» وب‌هوک ووکامرس نمایش داده می‌شود؛ جهت امنیت بیشتر می‌توانید آن را اینجا قرار دهید یا در هر دو سمت خالی بگذارید.</small>
+      </div>
+
       <div class="form-group" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.15); border-radius: var(--radius-sm);">
         <input type="checkbox" id="wc_sync_prices_to_wc" name="wc_sync_prices_to_wc" value="true" {% if wc.sync_prices_to_wc %}checked{% endif %} style="width: 20px; height: 20px; cursor: pointer;">
         <label for="wc_sync_prices_to_wc" style="font-weight: 700; cursor: pointer; color: var(--primary);">
@@ -120,7 +126,9 @@
       <ol style="font-size: 0.8rem; color: var(--text-dim); padding-right: 1.25rem; line-height: 1.8;">
         <li>در وردپرس وارد <b>ووکامرس ⬅️ پیکربندی ⬅️ پیشرفته ⬅️ وب‌هوک‌ها</b> شوید.</li>
         <li>یک وب‌هوک با موضوع (Topic) <b>محصول به‌روزرسانی شد (Product updated)</b> اضافه کنید.</li>
-        <li>آدرس بالا را در قسمت <b>URL تحویل (Delivery URL)</b> قرار دهید و ذخیره نمایید.</li>
+        <li>آدرس بالا را در قسمت <b>پیوند تحویل (Delivery URL)</b> قرار دهید.</li>
+        <li><b>فیلد محرمانه (Secret):</b> می‌توانید آن را خالی بگذارید یا همان مقدار تصادفی ووکامرس را در کادر «کلید محرمانه وب‌هوک» در پنل ربات کپی و ذخیره کنید.</li>
+        <li>نگارش API را روی <b>ادغام WP REST API v3</b> قرار دهید و ذخیره نمایید.</li>
       </ol>
     </div>
 

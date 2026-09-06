@@ -16,6 +16,8 @@ from app.services.reporting import ensure_supergroup_topics
 from app.web.routes import admin_router
 from app.web.routes.webapp import router as webapp_router
 from app.web.routes.woocommerce import router as woocommerce_router
+from app.web.routes.storefront import router as storefront_router
+from app.web.middlewares.domain import DomainRoutingMiddleware
 
 # Configure logging
 logging.basicConfig(
@@ -118,6 +120,9 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+# Domain Routing Middleware
+app.add_middleware(DomainRoutingMiddleware)
+
 # Mount Static Files & Uploads
 STATIC_DIR = Path(__file__).resolve().parent / "app" / "web" / "static"
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -132,10 +137,8 @@ app.include_router(webapp_router)
 # Include WooCommerce Integration Routes
 app.include_router(woocommerce_router)
 
-@app.get("/")
-async def root():
-    """Redirect root to admin dashboard"""
-    return RedirectResponse("/admin/dashboard")
+# Include Public SEO-Friendly Storefront Routes
+app.include_router(storefront_router)
 
 if __name__ == "__main__":
     import uvicorn

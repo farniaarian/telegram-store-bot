@@ -37,27 +37,55 @@ async def receive_wc_webhook(
 ):
     """
     Public webhook receiver for WooCommerce real-time events.
-    Topics: product.created, product.updated, product.deleted, order.created
+    Topics: action.woocommerce_webhook_should_deliver, ping, product.created, product.updated, product.deleted, order.created
     """
     topic = x_wc_webhook_topic or "unknown"
     logger.info(f"Incoming WC webhook. Topic: {topic}, ID: {x_wc_webhook_id}")
 
-    try:
-        raw_body = await request.body()
-        payload = await request.json()
-    except Exception:
-        return JSONResponse(content={"received": False, "error": "Invalid JSON"}, status_code=400)
+    raw_body = await request.body()
 
-    secret = settings.WOOCOMMERCE_WEBHOOK_SECRET
+    # Detect WooCommerce ping verification request
+    is_ping = (
+        "ping" in topic.lower()
+        or "should_deliver" in topic.lower()
+        or topic == "unknown"
+    )
+
+    payload = {}
+    if raw_body:
+        try:
+            payload = await request.json()
+        except Exception:
+            try:
+                import urllib.parse
+                decoded = raw_body.decode("utf-8", errors="ignore")
+                payload = dict(urllib.parse.parse_qsl(decoded))
+            except Exception:
+                payload = {}
+
+    # If it's a ping or test delivery from WooCommerce upon saving webhook
+    if is_ping or ("webhook_id" in payload and "name" not in payload and "id" not in payload):
+        logger.info(f"WooCommerce webhook ping test accepted: topic={topic}, payload={payload}")
+        return JSONResponse(
+            content={"received": True, "message": "WooCommerce Webhook ping accepted successfully"},
+            status_code=200
+        )
+
+    if not payload:
+        return JSONResponse(content={"received": False, "error": "Invalid or empty payload"}, status_code=400)
+
+    # Check HMAC signature if webhook secret is configured
+    wc_config = await get_wc_config(db)
+    secret = (wc_config.get("webhook_secret") or settings.WOOCOMMERCE_WEBHOOK_SECRET or "").strip()
     if secret:
         if not x_wc_webhook_signature:
             logger.warning("WooCommerce webhook missing signature.")
             return JSONResponse(content={"received": False, "error": "Missing signature"}, status_code=401)
-        
+
         expected_sig = base64.b64encode(
             hmac.new(secret.encode('utf-8'), raw_body, hashlib.sha256).digest()
         ).decode('utf-8')
-        
+
         if not hmac.compare_digest(expected_sig, x_wc_webhook_signature):
             logger.warning("WooCommerce webhook signature mismatch.")
             return JSONResponse(content={"received": False, "error": "Invalid signature"}, status_code=401)
@@ -98,6 +126,7 @@ async def save_wc_settings(
     wc_url: str = Form(""),
     wc_consumer_key: str = Form(""),
     wc_consumer_secret: str = Form(""),
+    wc_webhook_secret: str = Form(""),
     wc_sync_prices_to_wc: Optional[str] = Form(None),
     wc_usd_meta_key: str = Form("_usd_price"),
     db: AsyncSession = Depends(get_db),
@@ -112,6 +141,7 @@ async def save_wc_settings(
         "wc_url": wc_url.strip().rstrip("/"),
         "wc_consumer_key": wc_consumer_key.strip(),
         "wc_consumer_secret": wc_consumer_secret.strip(),
+        "wc_webhook_secret": wc_webhook_secret.strip(),
         "wc_sync_prices_to_wc": sync_prices,
         "wc_usd_meta_key": wc_usd_meta_key.strip() or "_usd_price"
     }
