@@ -7,7 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
-from sqlalchemy import desc
+from sqlalchemy import desc, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -51,18 +51,27 @@ async def channel_settings_page(
         except Exception:
             pass
 
-    # Fetch active products for manual publishing table
+    # Fetch all products for manual publishing table without artificial limits
     prods_res = await db.execute(
         select(Product)
         .options(selectinload(Product.category), selectinload(Product.variations))
         .order_by(desc(Product.id))
-        .limit(100)
     )
     products = prods_res.scalars().all()
 
-    # Count stats
-    total_active = sum(1 for p in products if p.is_active)
-    posted_count = sum(1 for p in products if p.is_active and getattr(p, 'is_channel_posted', False))
+    # Accurate counts calculated directly across the entire database
+    total_active_res = await db.execute(
+        select(func.count(Product.id)).where(Product.is_active.is_(True))
+    )
+    total_active = total_active_res.scalar() or 0
+
+    posted_res = await db.execute(
+        select(func.count(Product.id)).where(
+            Product.is_active.is_(True),
+            Product.is_channel_posted.is_(True)
+        )
+    )
+    posted_count = posted_res.scalar() or 0
     unposted_count = max(0, total_active - posted_count)
 
     # Generate sample preview post using the first product or a placeholder

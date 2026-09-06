@@ -1506,10 +1506,13 @@
   </div>
 
   <!-- New Ticket Modal -->
-  <div id="new-ticket-modal" class="modal-backdrop">
+  <div id="new-ticket-modal" class="drawer-overlay" onclick="if(event.target===this)closeModal('new-ticket-modal')">
     <div class="drawer-content">
       <div class="drawer-handle"></div>
-      <h3 style="font-size: 1.1rem; font-weight: 700; color: #fff; margin-bottom: 1rem;">ثبت تیکت جدید</h3>
+      <div class="drawer-title">
+        <span>🎫 ثبت تیکت جدید</span>
+        <button class="drawer-close" onclick="closeModal('new-ticket-modal')">&times;</button>
+      </div>
       <form id="new-ticket-form" onsubmit="submitNewTicket(event)">
         <div class="input-group">
           <label class="form-label" style="color: var(--text-dim); font-size: 0.8rem; margin-bottom: 0.35rem; display: block;">موضوع تیکت</label>
@@ -1527,10 +1530,13 @@
   </div>
 
   <!-- Ticket Chat Modal -->
-  <div id="ticket-chat-modal" class="modal-backdrop">
+  <div id="ticket-chat-modal" class="drawer-overlay" onclick="if(event.target===this)closeModal('ticket-chat-modal')">
     <div class="drawer-content" style="height: 85vh; display: flex; flex-direction: column;">
       <div class="drawer-handle"></div>
-      <h3 style="font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 1rem;">گفتگو با پشتیبانی</h3>
+      <div class="drawer-title">
+        <span>💬 گفتگو با پشتیبانی</span>
+        <button class="drawer-close" onclick="closeModal('ticket-chat-modal')">&times;</button>
+      </div>
       
       <div id="ticket-chat-messages" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem; padding-right: 0.25rem;">
         <!-- Messages rendered by JS -->
@@ -3207,6 +3213,11 @@
 
     function openNewTicketModal() {
       document.getElementById('new-ticket-modal').classList.add('active');
+    }
+
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.remove('active');
     }
 
     async function submitNewTicket(e) {
