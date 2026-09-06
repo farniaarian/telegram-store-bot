@@ -53,34 +53,40 @@ async def get_wc_config(session: Optional[AsyncSession] = None) -> Dict[str, Any
 
     return config
 
-def get_wc_client(config: Dict[str, Any], use_query_params: bool = False) -> httpx.AsyncClient:
+class WooCommerceClient(httpx.AsyncClient):
+    """
+    Specialized AsyncClient for WooCommerce REST API v3 that transparently
+    routes all relative endpoint paths (with or without leading slash) to /wp-json/wc/v3/
+    without relying on event hooks or brittle URL joining.
+    """
+    def build_request(self, method: str, url, **kwargs):
+        url_str = str(url)
+        if not url_str.startswith("http://") and not url_str.startswith("https://"):
+            clean_endpoint = url_str.lstrip("/")
+            if not clean_endpoint.startswith("wp-json/wc/v3"):
+                clean_endpoint = f"wp-json/wc/v3/{clean_endpoint}"
+            url = clean_endpoint
+        return super().build_request(method, url, **kwargs)
+
+def get_wc_client(config: Dict[str, Any], use_query_params: bool = False) -> WooCommerceClient:
     """Create an authenticated HTTP client for WooCommerce REST API v3"""
     raw_url = config['url'].strip().rstrip("/")
     if not raw_url.startswith("http://") and not raw_url.startswith("https://"):
         raw_url = f"https://{raw_url}"
 
-    base_url = f"{raw_url}/wp-json/wc/v3"
+    base_url = f"{raw_url}/"
     key = config.get("consumer_key", "").strip()
     secret = config.get("consumer_secret", "").strip()
 
     auth = None if use_query_params else (key, secret)
     params = {"consumer_key": key, "consumer_secret": secret} if use_query_params else None
 
-    # Event hook to ensure /wp-json/wc/v3 is never stripped by leading slashes in relative paths
-    def fix_request_url(request: httpx.Request):
-        url_str = str(request.url)
-        if "/wp-json/wc/v3" not in url_str:
-            path = request.url.path
-            new_path = f"/wp-json/wc/v3{path if path.startswith('/') else '/' + path}"
-            request.url = request.url.copy_with(path=new_path)
-
-    return httpx.AsyncClient(
+    return WooCommerceClient(
         base_url=base_url,
         auth=auth,
         params=params,
         timeout=30.0,
-        headers={"User-Agent": "TelegramStoreBot-WooCommerceSync/2.0"},
-        event_hooks={"request": [fix_request_url]}
+        headers={"User-Agent": "TelegramStoreBot-WooCommerceSync/2.0"}
     )
 
 async def test_wc_connection(
