@@ -23,6 +23,7 @@ from app.models.admin_user import AdminUser
 from datetime import datetime
 from app.services.currency import get_pricing_config, compute_toman_price, get_setting_value
 from app.services.excel_exporter import export_products_to_excel
+from app.utils.security import is_valid_image
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -134,11 +135,15 @@ async def add_product(
 ):
     image_url = None
     if image and image.filename:
-        ext = os.path.splitext(image.filename)[1] or ".jpg"
+        content = await image.read()
+        if not is_valid_image(content):
+            raise HTTPException(status_code=400, detail="فرمت تصویر نامعتبر است. تنها تصاویر JPEG، PNG و WEBP مجاز هستند.")
+        ext = os.path.splitext(image.filename)[1].lower()
+        if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
+            ext = ".jpg"
         unique_name = f"prod_{uuid.uuid4().hex[:8]}{ext}"
         save_path = settings.UPLOAD_DIR / "products" / unique_name
         async with aiofiles.open(save_path, "wb") as f:
-            content = await image.read()
             await f.write(content)
         image_url = str(save_path)
 
@@ -737,11 +742,15 @@ async def edit_product(
 
     # Handle image upload if provided
     if image and image.filename:
-        ext = os.path.splitext(image.filename)[1] or ".jpg"
+        content = await image.read()
+        if not is_valid_image(content):
+            raise HTTPException(status_code=400, detail="فرمت تصویر نامعتبر است. تنها تصاویر JPEG، PNG و WEBP مجاز هستند.")
+        ext = os.path.splitext(image.filename)[1].lower()
+        if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
+            ext = ".jpg"
         unique_name = f"prod_{uuid.uuid4().hex[:8]}{ext}"
         save_path = settings.UPLOAD_DIR / "products" / unique_name
         async with aiofiles.open(save_path, "wb") as f:
-            content = await image.read()
             await f.write(content)
         prod.image_url = str(save_path)
 

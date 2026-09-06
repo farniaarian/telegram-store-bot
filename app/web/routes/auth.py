@@ -36,7 +36,11 @@ async def process_login(
     password: str = Form(...),
     db: AsyncSession = Depends(get_db)
 ):
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = (
+        request.headers.get("x-real-ip")
+        or (request.headers.get("x-forwarded-for", "").split(",")[0].strip())
+        or (request.client.host if request.client else "unknown")
+    )
     now = time.time()
     
     # Check rate limit (Max 5 attempts, lockout for 15 minutes)
@@ -86,8 +90,6 @@ async def process_login(
         await db.commit()
         authenticated = True
 
-        authenticated = True
-
     if authenticated and admin:
         if client_ip in _failed_logins:
             del _failed_logins[client_ip]
@@ -106,16 +108,16 @@ async def process_login(
             elif admin.is_developer:
                 target_path = "/admin/dashboard"
 
+        is_secure = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
         resp = RedirectResponse(target_path, status_code=status.HTTP_302_FOUND)
         resp.set_cookie(
             key=COOKIE_NAME,
             value=token,
             httponly=True,
+            secure=is_secure,
             max_age=7 * 24 * 3600,
             samesite="lax"
         )
-        return resp
-
         return resp
 
     # Failed login handling

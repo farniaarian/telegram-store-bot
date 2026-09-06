@@ -19,6 +19,7 @@ from app.services.inventory import deduct_order_inventory
 from app.services.reporting import update_receipt_status_in_group, send_low_stock_alert, send_active_order_card
 from app.services.order_followup import send_order_followup_to_customer
 from app.services.excel_exporter import export_orders_to_excel
+from app.services.gamification import award_loyalty_points, refund_order_wallet_if_needed
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -188,13 +189,10 @@ async def api_edit_order(
             order.shipped_at = datetime.utcnow()
         order.shipped_by = f"وب‌پنل ({admin})"
 
-    elif new_status == OrderStatus.REJECTED.value:
+    elif new_status in [OrderStatus.REJECTED.value, OrderStatus.CANCELLED.value]:
         if payload.admin_note:
             order.reject_reason = payload.admin_note
-
-    elif new_status == OrderStatus.CANCELLED.value:
-        if payload.admin_note:
-            order.reject_reason = payload.admin_note
+        await refund_order_wallet_if_needed(db, order, reason=payload.admin_note or "")
 
     await db.commit()
 
@@ -326,6 +324,7 @@ async def api_reject_order(
     order.status = OrderStatus.REJECTED.value
     order.approved_by = f"وب‌پنل ({admin_display})"
     order.reject_reason = reason
+    await refund_order_wallet_if_needed(db, order, reason=reason)
     await db.commit()
 
     # Sync order status to WooCommerce

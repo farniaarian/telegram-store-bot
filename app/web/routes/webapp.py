@@ -365,6 +365,10 @@ async def webapp_update_profile(
     if not effective_tg_id or effective_tg_id <= 0:
         raise HTTPException(status_code=400, detail="شناسه تلگرام نامعتبر است")
 
+    if isinstance(tg_user, dict) and 'id' in tg_user and payload.telegram_id:
+        if payload.telegram_id != tg_user['id']:
+            raise HTTPException(status_code=403, detail="عدم تطابق شناسه کاربری تلگرام")
+
     u_res = await db.execute(select(User).where(User.telegram_id == effective_tg_id))
     user = u_res.scalar_one_or_none()
 
@@ -710,6 +714,12 @@ async def webapp_create_order(
         wallet_paid = 0
         current_wallet = user.wallet_balance_irr or 0
         if payload.use_wallet and current_wallet > 0:
+            # Cryptographic validation of Telegram identity is strictly required to spend wallet balance
+            if not tg_user or 'id' not in tg_user or user.telegram_id != tg_user['id']:
+                raise HTTPException(
+                    status_code=401,
+                    detail="برای استفاده از موجودی کیف پول، ورود از طریق مینی‌اپ تلگرام الزامی است."
+                )
             wallet_paid = min(current_wallet, final_bill_irr)
             user.wallet_balance_irr = current_wallet - wallet_paid
 
@@ -858,8 +868,11 @@ async def webapp_upload_receipt(
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
 
+    if order.status not in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]:
+        raise HTTPException(status_code=400, detail="امکان ارسال فیش برای این سفارش با وضعیت فعلی وجود ندارد.")
+
     if isinstance(tg_user, dict) and 'id' in tg_user:
-        if order.telegram_id != tg_user['id']:
+        if order.telegram_id and order.telegram_id != tg_user['id']:
             raise HTTPException(status_code=403, detail="عدم دسترسی به این سفارش")
 
     content = await receipt.read()

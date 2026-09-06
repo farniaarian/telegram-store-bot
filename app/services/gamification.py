@@ -58,3 +58,42 @@ async def award_loyalty_points(db: AsyncSession, order_id: int):
         
     except Exception as e:
         logger.error(f"Error awarding loyalty points: {e}")
+
+
+async def refund_order_wallet_if_needed(db: AsyncSession, order: Order, reason: str = "") -> bool:
+    """
+    Refund wallet balance to user if order had wallet_paid_amount_irr > 0 upon rejection or cancellation.
+    """
+    try:
+        if not order or not getattr(order, "wallet_paid_amount_irr", 0) or order.wallet_paid_amount_irr <= 0:
+            return False
+
+        user = getattr(order, "user", None)
+        if not user and order.user_id:
+            user = await db.get(User, order.user_id)
+        if not user:
+            return False
+
+        refund_amount = order.wallet_paid_amount_irr
+        user.wallet_balance_irr = (user.wallet_balance_irr or 0) + refund_amount
+
+        desc = f"استرداد مبلغ کیف پول بابت رد یا لغو سفارش #{order.order_number}"
+        if reason:
+            desc += f" (علت: {reason})"
+
+        tx = WalletTransaction(
+            user_id=user.id,
+            amount_irr=refund_amount,
+            balance_after_irr=user.wallet_balance_irr,
+            transaction_type=WalletTransactionType.ORDER_REFUND.value,
+            description=desc,
+            order_id=order.id
+        )
+        db.add(tx)
+        order.wallet_paid_amount_irr = 0
+        logger.info(f"Refunded {refund_amount} Tomans to user {user.id} for order {order.order_number}")
+        return True
+    except Exception as e:
+        logger.error(f"Error refunding order wallet: {e}")
+        return False
+

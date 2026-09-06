@@ -17,7 +17,7 @@ from app.services.reporting import (
     update_active_order_shipped
 )
 from app.services.order_followup import send_order_followup_to_customer
-from app.services.gamification import award_loyalty_points
+from app.services.gamification import award_loyalty_points, refund_order_wallet_if_needed
 
 logger = logging.getLogger("store_bot.approval")
 router = Router(name="group_approval_router")
@@ -192,6 +192,7 @@ async def cb_reject_receipt(query: CallbackQuery):
         order.status = OrderStatus.REJECTED.value
         order.approved_by = admin_name
         order.reject_reason = "فیش نامعتبر یا عدم احراز واریز"
+        await refund_order_wallet_if_needed(session, order, reason=order.reject_reason)
         await session.commit()
 
         # Bi-directional sync with WooCommerce

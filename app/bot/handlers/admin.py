@@ -108,7 +108,7 @@ async def show_admin_panel(message: Message):
 
 @router.callback_query(F.data == "admin_stats")
 async def cb_admin_stats(query: CallbackQuery):
-    if not is_admin(query.from_user.id):
+    if not (await check_is_admin(query.from_user.id)):
         await query.answer("عدم دسترسی!", show_alert=True)
         return
 
@@ -150,7 +150,7 @@ async def cb_admin_stats(query: CallbackQuery):
 
 @router.callback_query(F.data == "admin_pending_receipts")
 async def cb_admin_pending_receipts(query: CallbackQuery):
-    if not is_admin(query.from_user.id):
+    if not (await check_is_admin(query.from_user.id)):
         await query.answer("عدم دسترسی!", show_alert=True)
         return
 
@@ -189,7 +189,7 @@ async def cb_admin_pending_receipts(query: CallbackQuery):
 
 @router.callback_query(F.data == "admin_stock_alerts")
 async def cb_admin_stock_alerts(query: CallbackQuery):
-    if not is_admin(query.from_user.id):
+    if not (await check_is_admin(query.from_user.id)):
         await query.answer("عدم دسترسی!", show_alert=True)
         return
 
@@ -216,7 +216,7 @@ async def cb_admin_stock_alerts(query: CallbackQuery):
 
 @router.callback_query(F.data == "admin_update_dollar")
 async def cb_admin_update_dollar(query: CallbackQuery):
-    if not is_admin(query.from_user.id):
+    if not (await check_is_admin(query.from_user.id)):
         await query.answer("عدم دسترسی!", show_alert=True)
         return
 
@@ -241,7 +241,7 @@ async def cb_admin_update_dollar(query: CallbackQuery):
 
 @router.callback_query(F.data == "admin_cards_info")
 async def cb_admin_cards_info(query: CallbackQuery):
-    if not is_admin(query.from_user.id):
+    if not (await check_is_admin(query.from_user.id)):
         await query.answer("عدم دسترسی!", show_alert=True)
         return
 
