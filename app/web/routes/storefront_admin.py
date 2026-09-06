@@ -72,7 +72,7 @@ async def update_storefront_manager(
     try:
         await update_storefront_settings(db, data_to_update)
         return RedirectResponse(
-            url="/admin/storefront?msg=تنظیمات+با+موفقیت+ذخیره+و+در+سایت+اعمال+شد",
+            url="/admin/storefront?saved=1&msg=تنظیمات+با+موفقیت+ذخیره+و+در+سایت+اعمال+شد",
             status_code=status.HTTP_303_SEE_OTHER
         )
     except Exception as e:
