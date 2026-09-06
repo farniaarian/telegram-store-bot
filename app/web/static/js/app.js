@@ -169,3 +169,28 @@ async function triggerManualBackup() {
     showToast('خطا در برقراری ارتباط با سرور', 'danger');
   }
 }
+
+// Mobile Sidebar Toggle
+function toggleSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  const overlay = document.getElementById('sidebar-overlay');
+  if (!sidebar) return;
+  const isOpen = sidebar.classList.toggle('open');
+  if (overlay) {
+    if (isOpen) {
+      overlay.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    } else {
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+  }
+}
+
+// Close sidebar on Escape key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const sidebar = document.querySelector('.sidebar.open');
+    if (sidebar) toggleSidebar();
+  }
+});

@@ -53,15 +53,34 @@ async def get_wc_config(session: Optional[AsyncSession] = None) -> Dict[str, Any
 
     return config
 
-def get_wc_client(config: Dict[str, Any]) -> httpx.AsyncClient:
+def get_wc_client(config: Dict[str, Any], use_query_params: bool = False) -> httpx.AsyncClient:
     """Create an authenticated HTTP client for WooCommerce REST API v3"""
-    base_url = f"{config['url']}/wp-json/wc/v3"
-    auth = (config["consumer_key"], config["consumer_secret"])
+    raw_url = config['url'].strip().rstrip("/")
+    if not raw_url.startswith("http://") and not raw_url.startswith("https://"):
+        raw_url = f"https://{raw_url}"
+
+    base_url = f"{raw_url}/wp-json/wc/v3"
+    key = config.get("consumer_key", "").strip()
+    secret = config.get("consumer_secret", "").strip()
+
+    auth = None if use_query_params else (key, secret)
+    params = {"consumer_key": key, "consumer_secret": secret} if use_query_params else None
+
+    # Event hook to ensure /wp-json/wc/v3 is never stripped by leading slashes in relative paths
+    def fix_request_url(request: httpx.Request):
+        url_str = str(request.url)
+        if "/wp-json/wc/v3" not in url_str:
+            path = request.url.path
+            new_path = f"/wp-json/wc/v3{path if path.startswith('/') else '/' + path}"
+            request.url = request.url.copy_with(path=new_path)
+
     return httpx.AsyncClient(
         base_url=base_url,
         auth=auth,
+        params=params,
         timeout=30.0,
-        headers={"User-Agent": "TelegramStoreBot-WooCommerceSync/2.0"}
+        headers={"User-Agent": "TelegramStoreBot-WooCommerceSync/2.0"},
+        event_hooks={"request": [fix_request_url]}
     )
 
 async def test_wc_connection(
@@ -82,6 +101,9 @@ async def test_wc_connection(
     if not wc_url or not wc_key or not wc_secret:
         return False, "آدرس سایت و کلیدهای ووکامرس (Consumer Key / Secret) تنظیم نشده‌اند.", {}
 
+    if not wc_url.startswith("http://") and not wc_url.startswith("https://"):
+        wc_url = f"https://{wc_url}"
+
     test_config = {
         "url": wc_url,
         "consumer_key": wc_key,
@@ -89,7 +111,8 @@ async def test_wc_connection(
     }
 
     try:
-        async with get_wc_client(test_config) as client:
+        # 1. Standard Basic Auth test
+        async with get_wc_client(test_config, use_query_params=False) as client:
             resp = await client.get("/system_status")
             if resp.status_code == 200:
                 data = resp.json()
@@ -101,14 +124,35 @@ async def test_wc_connection(
                     "wp_version": environment.get("wp_version", "N/A"),
                 }
                 return True, f"اتصال به ووکامرس با موفقیت برقرار شد (نسخه ووکامرس: {info['wc_version']})", info
-            elif resp.status_code in [401, 403]:
-                return False, "خطای اعتبارسنجی: کلیدهای Consumer Key یا Consumer Secret ووکامرس نامعتبر هستند.", {}
-            else:
-                # Try fallback products endpoint
-                prod_resp = await client.get("/products", params={"per_page": 1})
-                if prod_resp.status_code == 200:
-                    return True, "اتصال به ووکامرس برقرار شد و محصولات قابل دسترسی هستند.", {"site_url": wc_url}
-                return False, f"پاسخ ناموفق از سرور وردپرس: کد وضعیت {resp.status_code}", {}
+
+            # Fallback 1: products endpoint
+            prod_resp = await client.get("/products", params={"per_page": 1})
+            if prod_resp.status_code == 200:
+                return True, "اتصال به ووکامرس برقرار شد و محصولات قابل دسترسی هستند.", {"site_url": wc_url}
+
+        # Fallback 2: query parameters auth (for servers that strip Authorization header)
+        async with get_wc_client(test_config, use_query_params=True) as client_qp:
+            prod_resp_qp = await client_qp.get("/products", params={"per_page": 1})
+            if prod_resp_qp.status_code == 200:
+                return True, "اتصال به ووکامرس با پارامترهای امن برقرار شد (هاست هدر Basic Auth را فیلتر کرده بود).", {"site_url": wc_url}
+
+        # Extract detailed error message from response if available
+        err_msg = ""
+        target_resp = resp if resp.status_code != 404 else prod_resp
+        try:
+            err_json = target_resp.json()
+            if isinstance(err_json, dict) and "message" in err_json:
+                err_msg = f": {err_json['message']}"
+        except Exception:
+            pass
+
+        if target_resp.status_code in [401, 403]:
+            return False, f"خطای اعتبارسنجی: کلیدهای Consumer Key یا Consumer Secret نامعتبر هستند{err_msg}", {}
+        elif target_resp.status_code == 400:
+            return False, f"پاسخ ۴۰۰ از ووکامرس{err_msg}. لطفاً بررسی کنید ساختار پیوند یکتا در وردپرس روی «نام نوشته» باشد و آدرس با https باز شود.", {}
+        else:
+            return False, f"پاسخ ناموفق از سرور وردپرس: کد وضعیت {target_resp.status_code}{err_msg}", {}
+
     except httpx.ConnectError:
         return False, "امکان اتصال به آدرس سایت وجود ندارد. لطفاً بررسی کنید آدرس اینترنتی در دسترس باشد.", {}
     except Exception as e:

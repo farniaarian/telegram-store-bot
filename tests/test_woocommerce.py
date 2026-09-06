@@ -4,6 +4,7 @@ import httpx
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from sqlalchemy.future import select
+from sqlalchemy import delete
 
 from main import app
 from app.config import settings
@@ -229,6 +230,8 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
             )
 
             async with get_session_context() as session:
+                await session.execute(delete(Product).where(Product.wc_product_id == 5555))
+                await session.commit()
                 with patch("app.services.woocommerce.get_wc_config") as mock_conf:
                     mock_conf.return_value = {
                         "enabled": True,
