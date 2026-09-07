@@ -1382,20 +1382,33 @@
         </ul>
       </div>
 
+      {% if sf.trust_badges_enabled != 'false' and sf.trust_badges_enabled != '0' %}
       <div class="footer-col">
-        <h4>نماد اعتماد و مجوزها</h4>
-        <div style="display: flex; gap: 0.8rem; align-items: center; background: rgba(255,255,255,0.03); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-          <div style="width: 55px; height: 65px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: var(--text-dim); text-align: center;">
-            اینماد<br>مجوز
-          </div>
-          <div style="width: 55px; height: 65px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: var(--text-dim); text-align: center;">
-            ساماندهی<br>اصالت
-          </div>
-          <p style="font-size: 0.72rem; color: var(--text-dim); line-height: 1.4;">
-            خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی
+        <h4>{{ sf.trust_badges_title or 'نماد اعتماد و مجوزها' }}</h4>
+        <div style="display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; background: rgba(255,255,255,0.03); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+          {% if sf.enamad_code %}
+            <div class="trust-badge-slot">{{ sf.enamad_code | safe }}</div>
+          {% endif %}
+          {% if sf.samandehi_code %}
+            <div class="trust-badge-slot">{{ sf.samandehi_code | safe }}</div>
+          {% endif %}
+          {% if sf.custom_trust_html %}
+            <div class="trust-badge-slot">{{ sf.custom_trust_html | safe }}</div>
+          {% endif %}
+          {% if not sf.enamad_code and not sf.samandehi_code and not sf.custom_trust_html %}
+            <div style="width: 55px; height: 65px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: var(--text-dim); text-align: center;">
+              اینماد<br>مجوز
+            </div>
+            <div style="width: 55px; height: 65px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: var(--text-dim); text-align: center;">
+              ساماندهی<br>اصالت
+            </div>
+          {% endif %}
+          <p style="font-size: 0.72rem; color: var(--text-dim); line-height: 1.4; width: 100%; margin-top: 0.35rem;">
+            {{ sf.trust_security_text or 'خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی' }}
           </p>
         </div>
       </div>
+      {% endif %}
     </div>
 
     <div class="footer-bottom">

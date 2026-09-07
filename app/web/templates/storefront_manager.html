@@ -283,11 +283,62 @@
           <textarea name="footer_about_text" rows="3" class="form-control">{{ sf.footer_about_text }}</textarea>
         </div>
 
-        <div class="form-group">
+        <div class="form-group" style="margin-bottom: 1.5rem;">
           <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
             متن حق نشر و کپی‌رایت
           </label>
           <input type="text" name="footer_copyright" value="{{ sf.footer_copyright }}" class="form-control">
+        </div>
+
+        <!-- Trust Badges & Enamad Section -->
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between; padding-top: 1.5rem; border-top: 1px solid var(--border-glass); flex-wrap: wrap; gap: 0.75rem;">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span>🛡️</span>
+            <span>تنظیمات اینماد و مجوزهای اعتماد (Enamad & Trust Badges)</span>
+          </div>
+          <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: var(--primary); font-weight: 600; background: rgba(245, 158, 11, 0.1); padding: 0.35rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-accent);">
+            <input type="checkbox" name="trust_badges_enabled" value="true" {% if sf.trust_badges_enabled != 'false' and sf.trust_badges_enabled != '0' %}checked{% endif %} style="accent-color: var(--primary); width: 17px; height: 17px; cursor: pointer;">
+            <span>نمایش بخش نمادهای اعتماد در فوتر</span>
+          </label>
+        </h3>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            عنوان بخش نمادها در فوتر
+          </label>
+          <input type="text" name="trust_badges_title" value="{{ sf.trust_badges_title or 'نماد اعتماد و مجوزها' }}" class="form-control" placeholder="نماد اعتماد و مجوزها">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+          <div class="form-group">
+            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+              کد اینماد (کد اسکریپت / HTML دریافت شده از enamad.ir)
+            </label>
+            <textarea name="enamad_code" rows="4" class="form-control" style="direction: ltr; font-family: monospace; font-size: 0.8rem;" placeholder="کد تگ <a> یا <script> اینماد را اینجا پیست کنید...">{{ sf.enamad_code or '' }}</textarea>
+            <small style="font-size: 0.74rem; color: var(--text-dim); display: block; margin-top: 0.25rem;">کد لوگوی اینماد را مستقیماً از کارتابل اینماد کپی و اینجا پیست کنید.</small>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+              کد نشان ساماندهی (شامد)
+            </label>
+            <textarea name="samandehi_code" rows="4" class="form-control" style="direction: ltr; font-family: monospace; font-size: 0.8rem;" placeholder="کد نشان ملی ثبت ساماندهی را اینجا پیست کنید...">{{ sf.samandehi_code or '' }}</textarea>
+            <small style="font-size: 0.74rem; color: var(--text-dim); display: block; margin-top: 0.25rem;">کد شامد دریافت شده از سایت ساماندهی وزارت ارشاد.</small>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            سایر مجوزها یا نمادهای دلخواه (HTML سفارشی یا لوگوی درگاه)
+          </label>
+          <textarea name="custom_trust_html" rows="3" class="form-control" style="direction: ltr; font-family: monospace; font-size: 0.8rem;" placeholder="لوگوی درگاه پرداخت زرین‌پال، تصاویر سایر گواهینامه‌ها یا تگ‌های HTML...">{{ sf.custom_trust_html or '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            متن توضیحات امنیتی زیر نمادها
+          </label>
+          <input type="text" name="trust_security_text" value="{{ sf.trust_security_text or 'خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی' }}" class="form-control">
         </div>
       </div>
     </div>

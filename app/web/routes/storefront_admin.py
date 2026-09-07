@@ -55,19 +55,28 @@ async def update_storefront_manager(
     form_data = await request.form()
     data_to_update = {}
 
+    HTML_SNIPPET_KEYS = {"enamad_code", "samandehi_code", "custom_trust_html"}
+
     for key in DEFAULT_STOREFRONT_CONFIG.keys():
         if key in form_data:
             val = form_data.get(key)
             if val is not None:
-                # Sanitize text
-                clean_val = sanitize_text(str(val), max_length=2000)
-                data_to_update[key] = clean_val
-        elif key == "announcement_enabled":
+                if key in HTML_SNIPPET_KEYS:
+                    # Allow raw HTML snippet for Enamad, Samandehi, or trust badges (up to 4000 chars)
+                    data_to_update[key] = str(val).strip()[:4000]
+                else:
+                    # Sanitize text inputs
+                    clean_val = sanitize_text(str(val), max_length=2000)
+                    data_to_update[key] = clean_val
+        elif key in ("announcement_enabled", "trust_badges_enabled"):
             # Checkbox unselected
             data_to_update[key] = "false"
 
     if "announcement_enabled" in form_data:
         data_to_update["announcement_enabled"] = "true"
+
+    if "trust_badges_enabled" in form_data:
+        data_to_update["trust_badges_enabled"] = "true"
 
     try:
         await update_storefront_settings(db, data_to_update)

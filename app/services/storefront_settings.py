@@ -53,7 +53,15 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
 
     # Footer
     "footer_about_text": "پت‌شاپ آنلاین مانلی مرجع تخصصی عرضه غذای خشک و مرطوب، تشویقی، مکمل‌های تقویتی و لوازم نگهداری سگ و گربه در ایران است. کلیه محصولات با تضمین سلامت فیزیکی و اصالت کالا عرضه می‌شوند.",
-    "footer_copyright": "تمامی حقوق مادی و معنوی برای این فروشگاه محفوظ است."
+    "footer_copyright": "تمامی حقوق مادی و معنوی برای این فروشگاه محفوظ است.",
+
+    # Trust Badges & Enamad
+    "trust_badges_enabled": "true",
+    "trust_badges_title": "نماد اعتماد و مجوزها",
+    "enamad_code": "",
+    "samandehi_code": "",
+    "custom_trust_html": "",
+    "trust_security_text": "خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی"
 }
 
 _memory_sf_cache: Optional[Dict[str, str]] = None

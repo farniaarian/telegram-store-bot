@@ -115,3 +115,53 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             self.assertIn("cart-drawer-open", home.text)
             self.assertIn("100dvh", home.text)
             self.assertIn("z-index: 2101", home.text)
+
+    def test_enamad_and_trust_badges_flow(self):
+        """Test Enamad and trust badges configuration, HTML snippet preservation, and visibility toggle"""
+        with TestClient(app) as client:
+            # 1. Login to admin
+            auth_res = client.post(
+                "/admin/login",
+                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
+                follow_redirects=False
+            )
+            self.assertIn(auth_res.status_code, (302, 307))
+            cookies = {"store_admin_session": auth_res.cookies["store_admin_session"]}
+
+            # 2. Configure Enamad and custom badge with toggle ON
+            test_enamad = '<a id="enamad-test-badge" referrerpolicy="origin" target="_blank" href="https://trustseal.enamad.ir/?id=99999"><img src="https://trustseal.enamad.ir/logo.aspx?id=99999"></a>'
+            test_custom_html = '<div id="custom-cert-block">گواهی استاندارد بین‌المللی ISO</div>'
+            payload_enabled = {
+                "trust_badges_enabled": "true",
+                "trust_badges_title": "نمادها و افتخارات رسمی",
+                "enamad_code": test_enamad,
+                "custom_trust_html": test_custom_html,
+                "trust_security_text": "خرید امن با درگاه شاپرک و ضمانت اصالت"
+            }
+            save_res = client.post("/admin/storefront", data=payload_enabled, cookies=cookies, follow_redirects=False)
+            self.assertIn(save_res.status_code, (302, 303, 307))
+
+            # 3. Check storefront footer when badges are ENABLED
+            home_page = client.get("/")
+            self.assertEqual(home_page.status_code, 200)
+            self.assertIn("نمادها و افتخارات رسمی", home_page.text)
+            self.assertIn('id="enamad-test-badge"', home_page.text)
+            self.assertIn('id="custom-cert-block"', home_page.text)
+            self.assertIn("خرید امن با درگاه شاپرک و ضمانت اصالت", home_page.text)
+
+            # 4. Turn toggle OFF (omitting trust_badges_enabled from form submission)
+            payload_disabled = {
+                "trust_badges_title": "نمادها و افتخارات رسمی",
+                "enamad_code": test_enamad,
+                "custom_trust_html": test_custom_html
+            }
+            save_res_off = client.post("/admin/storefront", data=payload_disabled, cookies=cookies, follow_redirects=False)
+            self.assertIn(save_res_off.status_code, (302, 303, 307))
+
+            # 5. Check storefront footer when badges are DISABLED
+            home_page_disabled = client.get("/")
+            self.assertEqual(home_page_disabled.status_code, 200)
+            # The badges column and snippet must NOT be rendered
+            self.assertNotIn('id="enamad-test-badge"', home_page_disabled.text)
+            self.assertNotIn("نمادها و افتخارات رسمی", home_page_disabled.text)
+

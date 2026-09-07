@@ -136,9 +136,17 @@ async def save_wc_settings(
     is_enabled = "true" if wc_enabled else "false"
     sync_prices = "true" if wc_sync_prices_to_wc else "false"
 
+    clean_wc_url = wc_url.strip().rstrip("/")
+    if clean_wc_url:
+        import re
+        clean_wc_url = re.sub(r'/wp-json(/wc/v[1-3])?/?$', '', clean_wc_url, flags=re.IGNORECASE)
+        clean_wc_url = re.sub(r'/wp-admin/?$', '', clean_wc_url, flags=re.IGNORECASE)
+        if not clean_wc_url.startswith("http://") and not clean_wc_url.startswith("https://"):
+            clean_wc_url = f"https://{clean_wc_url}"
+
     pairs = {
         "wc_enabled": is_enabled,
-        "wc_url": wc_url.strip().rstrip("/"),
+        "wc_url": clean_wc_url,
         "wc_consumer_key": wc_consumer_key.strip(),
         "wc_consumer_secret": wc_consumer_secret.strip(),
         "wc_webhook_secret": wc_webhook_secret.strip(),
