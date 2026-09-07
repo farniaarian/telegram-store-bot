@@ -750,9 +750,9 @@
     .cart-drawer-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      backdrop-filter: blur(4px);
-      z-index: 999;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(6px);
+      z-index: 2100;
       opacity: 0;
       visibility: hidden;
       transition: var(--transition);
@@ -766,15 +766,18 @@
       top: 0;
       left: 0;
       bottom: 0;
+      height: 100%;
+      height: 100dvh;
       width: 100%;
       max-width: 420px;
-      background: var(--bg-surface);
+      background: #0b0f19;
       border-right: 1px solid var(--border-glass);
-      z-index: 1000;
+      z-index: 2101;
       display: flex;
       flex-direction: column;
       transform: translateX(-100%);
       transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 10px 0 35px rgba(0, 0, 0, 0.9);
     }
     .cart-drawer-backdrop.open .cart-drawer {
       transform: translateX(0);
@@ -785,19 +788,33 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-shrink: 0;
+      background: rgba(11, 15, 25, 0.95);
     }
     .cart-drawer-items {
-      flex: 1;
+      flex: 1 1 auto;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      min-height: 0;
       padding: 1rem 1.25rem;
       display: flex;
       flex-direction: column;
       gap: 0.85rem;
     }
     .cart-drawer-footer {
-      padding: 1.1rem 1.25rem;
+      flex-shrink: 0;
+      padding: 1.1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 16px)) 1.25rem;
       border-top: 1px solid var(--border-glass);
-      background: rgba(11, 15, 25, 0.6);
+      background: #080c16;
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.8);
+      z-index: 10;
+    }
+
+    /* Hide mobile bottom bar when any drawer is active */
+    .cart-drawer-backdrop.open ~ .mobile-bottom-bar,
+    .mobile-drawer-backdrop.open ~ .mobile-bottom-bar,
+    body.cart-drawer-open .mobile-bottom-bar {
+      display: none !important;
     }
 
     /* Toast Notification */
@@ -1037,7 +1054,7 @@
       }
       .mobile-bottom-bar {
         display: flex;
-        z-index: 1000 !important;
+        z-index: 900;
       }
       main.main-content {
         padding-bottom: 2rem;
@@ -1274,14 +1291,19 @@
       </div>
 
       <div class="cart-drawer-footer">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-          <span style="color: var(--text-muted); font-size: 0.9rem;">جمع اقلام:</span>
-          <strong id="drawer-cart-subtotal" style="font-size: 1.15rem; color: var(--primary);">۰ تومان</strong>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
+          <span style="color: var(--text-muted); font-size: 0.92rem; font-weight: 600;">جمع اقلام:</span>
+          <strong id="drawer-cart-subtotal" style="font-size: 1.25rem; color: var(--primary); font-weight: 900;">۰ تومان</strong>
         </div>
-        <a href="/checkout" class="btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; padding: 0.75rem; background: var(--primary); color: #000; border-radius: var(--radius-sm); font-weight: 800; font-size: 0.95rem;">
-          <span>تکمیل و ثبت سفارش</span>
+        <a href="/checkout" id="drawer-checkout-btn" class="btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; padding: 0.9rem 1rem; background: var(--primary); color: #000; border-radius: var(--radius-sm); font-weight: 900; font-size: 1.05rem; text-decoration: none; box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4); text-align: center;">
+          <span>🛍️ تکمیل و ثبت نهایی سفارش</span>
           <span>←</span>
         </a>
+        <div style="margin-top: 0.65rem; text-align: center;">
+          <a href="/cart" onclick="toggleCartDrawer()" style="color: var(--text-dim); font-size: 0.8rem; text-decoration: underline;">
+            مشاهده سبد خرید در صفحه اختصاصی
+          </a>
+        </div>
       </div>
     </aside>
   </div>
@@ -1471,8 +1493,15 @@
         const drawerBox = document.getElementById('cart-drawer-items');
         if (!drawerBox) return;
 
+        const checkoutBtn = document.getElementById('drawer-checkout-btn');
         const items = this.get();
+
         if (items.length === 0) {
+          if (checkoutBtn) {
+            checkoutBtn.style.pointerEvents = 'none';
+            checkoutBtn.style.opacity = '0.4';
+            checkoutBtn.innerHTML = '<span>سبد خرید شما خالی است</span>';
+          }
           drawerBox.innerHTML = `
             <div style="text-align: center; padding: 3rem 1rem; color: var(--text-dim);">
               <span style="font-size: 2.8rem; display: block; margin-bottom: 0.5rem;">🛒</span>
@@ -1481,6 +1510,12 @@
             </div>
           `;
           return;
+        }
+
+        if (checkoutBtn) {
+          checkoutBtn.style.pointerEvents = 'auto';
+          checkoutBtn.style.opacity = '1';
+          checkoutBtn.innerHTML = '<span>🛍️ تکمیل و ثبت نهایی سفارش</span> <span>←</span>';
         }
 
         drawerBox.innerHTML = items.map(it => `
@@ -1504,12 +1539,26 @@
 
     function toggleCartDrawer() {
       const el = document.getElementById('cart-drawer-backdrop');
-      if (el) el.classList.toggle('open');
+      if (el) {
+        const isOpen = el.classList.toggle('open');
+        if (isOpen) {
+          document.body.classList.add('cart-drawer-open');
+        } else {
+          document.body.classList.remove('cart-drawer-open');
+        }
+      }
     }
 
     function toggleMobileMenu() {
       const el = document.getElementById('mobile-menu-backdrop');
-      if (el) el.classList.toggle('open');
+      if (el) {
+        const isOpen = el.classList.toggle('open');
+        if (isOpen) {
+          document.body.classList.add('mobile-menu-open');
+        } else {
+          document.body.classList.remove('mobile-menu-open');
+        }
+      }
     }
 
     function toggleNavDropdown(e) {

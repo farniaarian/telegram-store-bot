@@ -108,3 +108,10 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             self.assertIn("mobile-filter-bar", products.text)
             self.assertIn("catalog-filter-backdrop", products.text)
             self.assertIn("toggleCatalogFilters", products.text)
+
+            # 3. Cart drawer structure & mobile overlay isolation
+            self.assertIn("drawer-checkout-btn", home.text)
+            self.assertIn("تکمیل و ثبت نهایی سفارش", home.text)
+            self.assertIn("cart-drawer-open", home.text)
+            self.assertIn("100dvh", home.text)
+            self.assertIn("z-index: 2101", home.text)
