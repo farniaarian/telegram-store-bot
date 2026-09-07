@@ -287,18 +287,24 @@
 
 <!-- Related Products Section -->
 {% if related_products %}
-<section style="margin-bottom: 3.5rem;">
-  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.5rem;">
+<section style="margin-bottom: 3.5rem; position: relative;">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem;">
     <div>
-      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">محصولات پیشنهادی و مشابه</h2>
-      <p style="font-size: 0.85rem; color: var(--text-dim);">کالاهایی که خریداران این محصول هم پسندیده‌اند</p>
+      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">🐾 محصولات پیشنهادی و مشابه</h2>
+      <p style="font-size: 0.82rem; color: var(--text-dim);">کالاهایی که خریداران این محصول هم پسندیده‌اند</p>
     </div>
   </div>
 
-  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.25rem;">
-    {% for product in related_products %}
-      {% include "store/components/product_card.html" %}
-    {% endfor %}
+  <div class="product-slider-wrapper">
+    <button type="button" class="slider-arrow slider-arrow-prev" onclick="scrollSlider('slider-related', -1)" aria-label="قبلی" title="قبلی">›</button>
+    <div class="product-slider-track" id="slider-related">
+      {% for product in related_products %}
+      <div class="product-slider-item">
+        {% include "store/components/product_card.html" %}
+      </div>
+      {% endfor %}
+    </div>
+    <button type="button" class="slider-arrow slider-arrow-next" onclick="scrollSlider('slider-related', 1)" aria-label="بعدی" title="بعدی">‹</button>
   </div>
 </section>
 {% endif %}

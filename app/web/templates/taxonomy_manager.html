@@ -1,0 +1,430 @@
+{% extends "base.html" %}
+
+{% block title %}مدیریت دسته‌بندی‌ها و برندها | پنل مدیریت{% endblock %}
+{% block header_icon %}🏷️{% endblock %}
+{% block header_title %}مدیریت دسته‌بندی‌ها و برندها{% endblock %}
+
+{% block content %}
+<div style="max-width: 1200px; margin: 0 auto;">
+
+  <!-- Alert Messages -->
+  {% if msg %}
+  <div class="alert alert-success" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #6ee7b7; padding: 0.85rem 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; gap: 0.6rem;">
+      <span style="font-size: 1.2rem;">✅</span>
+      <span>{{ msg }}</span>
+    </div>
+    <a href="/?storefront=1" target="_blank" class="btn btn-secondary btn-sm" style="color: #fff;">مشاهده در سایت ↗</a>
+  </div>
+  {% endif %}
+
+  {% if error %}
+  <div class="alert alert-danger" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; padding: 0.85rem 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.5rem;">
+    <span>❌ {{ error }}</span>
+  </div>
+  {% endif %}
+
+  <!-- Top Stat Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+      <div style="font-size: 2.2rem; background: rgba(245, 158, 11, 0.12); width: 54px; height: 54px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;">📂</div>
+      <div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);">کل دسته‌بندی‌ها</div>
+        <div style="font-size: 1.4rem; font-weight: 900; color: #fff;">{{ categories|length }} دسته</div>
+      </div>
+    </div>
+
+    <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+      <div style="font-size: 2.2rem; background: rgba(56, 189, 248, 0.12); width: 54px; height: 54px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;">🏷️</div>
+      <div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);">کل برندهای ثبت‌شده</div>
+        <div style="font-size: 1.4rem; font-weight: 900; color: #fff;">{{ brands|length }} برند</div>
+      </div>
+    </div>
+
+    <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
+      <div style="font-size: 2.2rem; background: rgba(239, 68, 68, 0.12); width: 54px; height: 54px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;">⚠️</div>
+      <div>
+        <div style="font-size: 0.8rem; color: var(--text-muted);">کالاهای بدون دسته</div>
+        <div style="font-size: 1.4rem; font-weight: 900; color: #fca5a5;">{{ uncategorized_count }} کالا</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs Navigation -->
+  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-glass); margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="button" class="tab-btn {% if active_tab == 'categories' or not active_tab %}active{% endif %}" onclick="switchTaxTab('categories', this)" style="padding: 0.75rem 1.25rem; border: none; background: none; color: {% if active_tab == 'categories' or not active_tab %}var(--primary){% else %}var(--text-muted){% endif %}; font-weight: 800; font-size: 0.95rem; cursor: pointer; border-bottom: 3px solid {% if active_tab == 'categories' or not active_tab %}var(--primary){% else %}transparent{% endif %}; display: flex; align-items: center; gap: 0.4rem;">
+        <span>📂</span>
+        <span>مدیریت دسته‌بندی‌ها ({{ categories|length }})</span>
+      </button>
+
+      <button type="button" class="tab-btn {% if active_tab == 'brands' %}active{% endif %}" onclick="switchTaxTab('brands', this)" style="padding: 0.75rem 1.25rem; border: none; background: none; color: {% if active_tab == 'brands' %}var(--primary){% else %}var(--text-muted){% endif %}; font-weight: 800; font-size: 0.95rem; cursor: pointer; border-bottom: 3px solid {% if active_tab == 'brands' %}var(--primary){% else %}transparent{% endif %}; display: flex; align-items: center; gap: 0.4rem;">
+        <span>🏷️</span>
+        <span>مدیریت برندها ({{ brands|length }})</span>
+      </button>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+      <button type="button" class="btn btn-primary btn-sm" id="btn-add-category" onclick="openAddCatModal()" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+        <span>➕</span>
+        <span>افزودن دسته‌بندی جدید</span>
+      </button>
+
+      <button type="button" class="btn btn-primary btn-sm" id="btn-add-brand" onclick="openAddBrandModal()" style="display: none; align-items: center; gap: 0.35rem;">
+        <span>➕</span>
+        <span>افزودن برند جدید</span>
+      </button>
+
+      <form method="POST" action="/admin/brands/sync" style="display: inline;" id="form-sync-brands">
+        <button type="submit" class="btn btn-secondary btn-sm" title="شناسایی خودکار و افزودن برندهای وارد شده در کالاها به این جدول" style="display: inline-flex; align-items: center; gap: 0.35rem; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+          <span>🔄</span>
+          <span>همگام‌سازی از کالاها</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TAB 1: Categories -->
+  <div id="tab-categories" class="tax-tab-content" style="display: {% if active_tab == 'categories' or not active_tab %}block{% else %}none{% endif %};">
+    <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); overflow: hidden;">
+      <div style="overflow-x: auto;">
+        <table class="table" style="width: 100%; border-collapse: collapse; text-align: right;">
+          <thead>
+            <tr style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--border-glass); color: var(--text-muted); font-size: 0.82rem;">
+              <th style="padding: 0.85rem 1.25rem;">شناسه</th>
+              <th style="padding: 0.85rem 1.25rem;">نام دسته‌بندی</th>
+              <th style="padding: 0.85rem 1.25rem;">توضیحات</th>
+              <th style="padding: 0.85rem 1.25rem;">تعداد کالاها</th>
+              <th style="padding: 0.85rem 1.25rem;">وضعیت</th>
+              <th style="padding: 0.85rem 1.25rem; text-align: left;">عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for cat in categories %}
+            <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.2s ease;">
+              <td style="padding: 0.85rem 1.25rem; font-weight: 700; color: var(--text-dim);">#{{ cat.id }}</td>
+              <td style="padding: 0.85rem 1.25rem;">
+                <div style="font-weight: 700; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+                  <span>🐾</span>
+                  <span>{{ cat.name }}</span>
+                </div>
+              </td>
+              <td style="padding: 0.85rem 1.25rem; color: var(--text-muted); font-size: 0.84rem;">
+                {{ cat.description or '—' }}
+              </td>
+              <td style="padding: 0.85rem 1.25rem;">
+                <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; padding: 0.25rem 0.65rem; border-radius: 999px; font-weight: 700; font-size: 0.78rem;">
+                  {{ cat.prod_count }} کالا
+                </span>
+              </td>
+              <td style="padding: 0.85rem 1.25rem;">
+                <form method="POST" action="/admin/categories/{{ cat.id }}/toggle" style="display: inline;">
+                  <button type="submit" class="badge" style="cursor: pointer; border: none; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; {% if cat.is_active %}background: rgba(16, 185, 129, 0.2); color: #6ee7b7;{% else %}background: rgba(239, 68, 68, 0.2); color: #fca5a5;{% endif %}">
+                    {% if cat.is_active %}فعال در سایت ✓{% else %}غیرفعال ✕{% endif %}
+                  </button>
+                </form>
+              </td>
+              <td style="padding: 0.85rem 1.25rem; text-align: left;">
+                <div style="display: inline-flex; gap: 0.4rem;">
+                  <a href="/category/{{ cat.id }}" target="_blank" class="btn btn-secondary btn-sm" title="مشاهده در سایت" style="padding: 0.35rem 0.6rem;">
+                    ↗
+                  </a>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="openEditCatModal({{ cat.id }}, '{{ cat.name|replace('\'', '\\\'') }}', '{{ (cat.description or '')|replace('\'', '\\\'') }}')" title="ویرایش" style="padding: 0.35rem 0.6rem;">
+                    ✏️
+                  </button>
+                  <form method="POST" action="/admin/categories/{{ cat.id }}/delete" onsubmit="return confirm('آیا از حذف دسته «{{ cat.name }}» اطمینان دارید؟ کالاهای این دسته حذف نمی‌شوند و به وضعیت بدون دسته منتقل خواهند شد.');" style="display: inline;">
+                    <button type="submit" class="btn btn-danger btn-sm" title="حذف دسته" style="padding: 0.35rem 0.6rem;">
+                      🗑
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="6" style="text-align: center; padding: 3rem; color: var(--text-dim);">
+                هنوز هیچ دسته‌بندی ثبت نشده است. با کلیک بر روی «افزودن دسته‌بندی جدید» اولین دسته را بسازید.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Brands -->
+  <div id="tab-brands" class="tax-tab-content" style="display: {% if active_tab == 'brands' %}block{% else %}none{% endif %};">
+    <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); overflow: hidden;">
+      <div style="overflow-x: auto;">
+        <table class="table" style="width: 100%; border-collapse: collapse; text-align: right;">
+          <thead>
+            <tr style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--border-glass); color: var(--text-muted); font-size: 0.82rem;">
+              <th style="padding: 0.85rem 1.25rem;">شناسه</th>
+              <th style="padding: 0.85rem 1.25rem;">نام برند</th>
+              <th style="padding: 0.85rem 1.25rem;">اسلاگ سئو</th>
+              <th style="padding: 0.85rem 1.25rem;">توضیحات کوتاه</th>
+              <th style="padding: 0.85rem 1.25rem;">تعداد کالاها</th>
+              <th style="padding: 0.85rem 1.25rem;">ویژه صفحه اول</th>
+              <th style="padding: 0.85rem 1.25rem;">وضعیت</th>
+              <th style="padding: 0.85rem 1.25rem; text-align: left;">عملیات</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in brands %}
+            <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.2s ease;">
+              <td style="padding: 0.85rem 1.25rem; font-weight: 700; color: var(--text-dim);">#{{ b.id }}</td>
+              <td style="padding: 0.85rem 1.25rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  {% if b.logo_url %}
+                    <img src="{{ b.logo_url }}" alt="{{ b.name }}" style="width: 28px; height: 28px; object-fit: contain; border-radius: 4px; background: rgba(255,255,255,0.05);">
+                  {% else %}
+                    <span style="font-size: 1.1rem; color: var(--primary);">✦</span>
+                  {% endif %}
+                  <strong style="color: #fff;">{{ b.name }}</strong>
+                </div>
+              </td>
+              <td style="padding: 0.85rem 1.25rem; color: #a5b4fc; font-size: 0.8rem; direction: ltr; text-align: right;">
+                /brand/{{ b.slug }}
+              </td>
+              <td style="padding: 0.85rem 1.25rem; color: var(--text-muted); font-size: 0.82rem;">
+                {{ b.description or '—' }}
+              </td>
+              <td style="padding: 0.85rem 1.25rem;">
+                <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: var(--primary); padding: 0.25rem 0.65rem; border-radius: 999px; font-weight: 700; font-size: 0.78rem;">
+                  {{ b.prod_count }} کالا
+                </span>
+              </td>
+              <td style="padding: 0.85rem 1.25rem;">
+                {% if b.is_featured %}
+                  <span style="color: #fbbf24; font-size: 0.8rem; font-weight: 700;">★ بله</span>
+                {% else %}
+                  <span style="color: var(--text-dim); font-size: 0.8rem;">خیر</span>
+                {% endif %}
+              </td>
+              <td style="padding: 0.85rem 1.25rem;">
+                <form method="POST" action="/admin/brands/{{ b.id }}/toggle" style="display: inline;">
+                  <button type="submit" class="badge" style="cursor: pointer; border: none; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; {% if b.is_active %}background: rgba(16, 185, 129, 0.2); color: #6ee7b7;{% else %}background: rgba(239, 68, 68, 0.2); color: #fca5a5;{% endif %}">
+                    {% if b.is_active %}فعال ✓{% else %}غیرفعال ✕{% endif %}
+                  </button>
+                </form>
+              </td>
+              <td style="padding: 0.85rem 1.25rem; text-align: left;">
+                <div style="display: inline-flex; gap: 0.4rem;">
+                  <a href="/brand/{{ b.slug }}" target="_blank" class="btn btn-secondary btn-sm" title="مشاهده در سایت" style="padding: 0.35rem 0.6rem;">
+                    ↗
+                  </a>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="openEditBrandModal({{ b.id }}, '{{ b.name|replace('\'', '\\\'') }}', '{{ (b.description or '')|replace('\'', '\\\'') }}', '{{ (b.logo_url or '')|replace('\'', '\\\'') }}', {{ 'true' if b.is_featured else 'false' }})" title="ویرایش" style="padding: 0.35rem 0.6rem;">
+                    ✏️
+                  </button>
+                  <form method="POST" action="/admin/brands/{{ b.id }}/delete" onsubmit="return confirm('آیا از حذف برند «{{ b.name }}» اطمینان دارید؟');" style="display: inline;">
+                    <button type="submit" class="btn btn-danger btn-sm" title="حذف برند" style="padding: 0.35rem 0.6rem;">
+                      🗑
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="8" style="text-align: center; padding: 3rem; color: var(--text-dim);">
+                هنوز هیچ برندی ثبت نشده است. می‌توانید با دکمه «همگام‌سازی از کالاها» برندهای موجود را خودکار اضافه نمایید.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal: Add Category -->
+<div id="modal-add-cat" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 500px; background: #131b2e; border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: #fff;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem;">
+      <h3 style="font-size: 1.1rem; font-weight: 800;">افزودن دسته‌بندی جدید</h3>
+      <button onclick="closeModal('modal-add-cat')" style="background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer;">&times;</button>
+    </div>
+    <form method="POST" action="/admin/categories/create">
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">نام دسته‌بندی *</label>
+        <input type="text" name="name" required class="form-control" placeholder="مثال: غذای خشک گربه" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+      </div>
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">توضیحات مختصر</label>
+        <textarea name="description" rows="3" class="form-control" placeholder="توضیح کوتاه درباره محصولات این دسته..." style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;"></textarea>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button type="button" onclick="closeModal('modal-add-cat')" class="btn btn-secondary">انصراف</button>
+        <button type="submit" class="btn btn-primary">ایجاد دسته‌بندی</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Category -->
+<div id="modal-edit-cat" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 500px; background: #131b2e; border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: #fff;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem;">
+      <h3 style="font-size: 1.1rem; font-weight: 800;">ویرایش دسته‌بندی</h3>
+      <button onclick="closeModal('modal-edit-cat')" style="background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer;">&times;</button>
+    </div>
+    <form method="POST" id="form-edit-cat" action="">
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">نام دسته‌بندی *</label>
+        <input type="text" id="edit-cat-name" name="name" required class="form-control" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+      </div>
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">توضیحات مختصر</label>
+        <textarea id="edit-cat-desc" name="description" rows="3" class="form-control" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;"></textarea>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button type="button" onclick="closeModal('modal-edit-cat')" class="btn btn-secondary">انصراف</button>
+        <button type="submit" class="btn btn-primary">ذخیره تغییرات</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Add Brand -->
+<div id="modal-add-brand" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 500px; background: #131b2e; border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: #fff;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem;">
+      <h3 style="font-size: 1.1rem; font-weight: 800;">افزودن برند جدید</h3>
+      <button onclick="closeModal('modal-add-brand')" style="background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer;">&times;</button>
+    </div>
+    <form method="POST" action="/admin/brands/create">
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">نام برند *</label>
+        <input type="text" name="name" required class="form-control" placeholder="مثال: رویال کنین" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+      </div>
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">آدرس تصویر لوگوی برند (اختیاری)</label>
+        <input type="url" name="logo_url" class="form-control" placeholder="https://.../logo.png" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+      </div>
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">توضیحات برند</label>
+        <textarea name="description" rows="2" class="form-control" placeholder="توضیحات معرفی برند و اصالت..." style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;"></textarea>
+      </div>
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: #cbd5e1;">
+          <input type="checkbox" name="is_featured" value="true" checked style="width: 18px; height: 18px; accent-color: var(--primary);">
+          <span>نمایش در بخش برندهای ویژه صفحه اصلی سایت</span>
+        </label>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button type="button" onclick="closeModal('modal-add-brand')" class="btn btn-secondary">انصراف</button>
+        <button type="submit" class="btn btn-primary">ایجاد برند</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Edit Brand -->
+<div id="modal-edit-brand" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 500px; background: #131b2e; border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: #fff;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem;">
+      <h3 style="font-size: 1.1rem; font-weight: 800;">ویرایش برند</h3>
+      <button onclick="closeModal('modal-edit-brand')" style="background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer;">&times;</button>
+    </div>
+    <form method="POST" id="form-edit-brand" action="">
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">نام برند *</label>
+        <input type="text" id="edit-brand-name" name="name" required class="form-control" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+      </div>
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">آدرس تصویر لوگوی برند</label>
+        <input type="url" id="edit-brand-logo" name="logo_url" class="form-control" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+      </div>
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">توضیحات برند</label>
+        <textarea id="edit-brand-desc" name="description" rows="2" class="form-control" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;"></textarea>
+      </div>
+      <div class="form-group" style="margin-bottom: 1.5rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: #cbd5e1;">
+          <input type="checkbox" id="edit-brand-featured" name="is_featured" value="true" style="width: 18px; height: 18px; accent-color: var(--primary);">
+          <span>نمایش در بخش برندهای ویژه صفحه اصلی سایت</span>
+        </label>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button type="button" onclick="closeModal('modal-edit-brand')" class="btn btn-secondary">انصراف</button>
+        <button type="submit" class="btn btn-primary">ذخیره تغییرات برند</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function switchTaxTab(tabId, btn) {
+    document.querySelectorAll('.tax-tab-content').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.style.color = 'var(--text-muted)';
+      b.style.borderBottomColor = 'transparent';
+      b.classList.remove('active');
+    });
+
+    const activeContent = document.getElementById('tab-' + tabId);
+    if (activeContent) activeContent.style.display = 'block';
+
+    if (btn) {
+      btn.style.color = 'var(--primary)';
+      btn.style.borderBottomColor = 'var(--primary)';
+      btn.classList.add('active');
+    }
+
+    const addCatBtn = document.getElementById('btn-add-category');
+    const addBrandBtn = document.getElementById('btn-add-brand');
+    if (tabId === 'categories') {
+      if (addCatBtn) addCatBtn.style.display = 'inline-flex';
+      if (addBrandBtn) addBrandBtn.style.display = 'none';
+    } else {
+      if (addCatBtn) addCatBtn.style.display = 'none';
+      if (addBrandBtn) addBrandBtn.style.display = 'inline-flex';
+    }
+  }
+
+  function openAddCatModal() {
+    const m = document.getElementById('modal-add-cat');
+    if (m) m.style.display = 'flex';
+  }
+
+  function openEditCatModal(id, name, desc) {
+    const f = document.getElementById('form-edit-cat');
+    if (f) f.action = `/admin/categories/${id}/edit`;
+    const n = document.getElementById('edit-cat-name');
+    if (n) n.value = name;
+    const d = document.getElementById('edit-cat-desc');
+    if (d) d.value = desc;
+    const m = document.getElementById('modal-edit-cat');
+    if (m) m.style.display = 'flex';
+  }
+
+  function openAddBrandModal() {
+    const m = document.getElementById('modal-add-brand');
+    if (m) m.style.display = 'flex';
+  }
+
+  function openEditBrandModal(id, name, desc, logo, featured) {
+    const f = document.getElementById('form-edit-brand');
+    if (f) f.action = `/admin/brands/${id}/edit`;
+    const n = document.getElementById('edit-brand-name');
+    if (n) n.value = name;
+    const d = document.getElementById('edit-brand-desc');
+    if (d) d.value = desc;
+    const l = document.getElementById('edit-brand-logo');
+    if (l) l.value = logo;
+    const feat = document.getElementById('edit-brand-featured');
+    if (feat) feat.checked = Boolean(featured);
+    const m = document.getElementById('modal-edit-brand');
+    if (m) m.style.display = 'flex';
+  }
+
+  function closeModal(id) {
+    const m = document.getElementById(id);
+    if (m) m.style.display = 'none';
+  }
+</script>
+{% endblock %}

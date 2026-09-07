@@ -1,0 +1,110 @@
+import unittest
+from fastapi.testclient import TestClient
+from sqlalchemy.future import select
+
+from main import app
+from app.config import settings
+from app.database import init_db, get_session_context
+from app.models.product import Category, Product, Brand
+
+
+class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        await init_db()
+        async with get_session_context() as session:
+            # Check default brand seeding
+            res = await session.execute(select(Brand))
+            self.brands = res.scalars().all()
+
+    def test_default_brand_seeding(self):
+        """Verify default pet brands are seeded into the database"""
+        self.assertGreaterEqual(len(self.brands), 8)
+        brand_names = [b.name for b in self.brands]
+        self.assertIn("رویال کنین", brand_names)
+        self.assertIn("جوزرا", brand_names)
+        self.assertIn("رفلکس", brand_names)
+
+    def test_placeholder_image_accessible(self):
+        """Verify fallback product image exists and responds with 200"""
+        with TestClient(app) as client:
+            res = client.get("/static/images/default-product.png")
+            self.assertEqual(res.status_code, 200)
+            self.assertIn("image/png", res.headers.get("content-type", ""))
+
+    def test_taxonomy_admin_flow(self):
+        """Test full CRUD operations for categories and brands in admin panel"""
+        with TestClient(app) as client:
+            # 1. Login to admin
+            auth_res = client.post(
+                "/admin/login",
+                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
+                follow_redirects=False
+            )
+            self.assertIn(auth_res.status_code, (302, 307))
+            cookies = {"store_admin_session": auth_res.cookies["store_admin_session"]}
+
+            # 2. Access /admin/taxonomy
+            tax_page = client.get("/admin/taxonomy", cookies=cookies)
+            self.assertEqual(tax_page.status_code, 200)
+            self.assertIn("مدیریت دسته‌بندی‌ها و برندها", tax_page.text)
+            self.assertIn("مدیریت دسته‌بندی‌ها", tax_page.text)
+            self.assertIn("مدیریت برندها", tax_page.text)
+
+            # 3. Create a new Category
+            create_cat = client.post(
+                "/admin/categories/create",
+                data={"name": "دسته‌بندی آزمایشی ضد آلرژی", "slug": "anti-allergy-test", "icon": "🌿"},
+                cookies=cookies,
+                follow_redirects=False
+            )
+            self.assertIn(create_cat.status_code, (302, 303, 307))
+
+            # Verify category created in database
+            with TestClient(app) as verify_client:
+                tax_page2 = verify_client.get("/admin/taxonomy", cookies=cookies)
+                self.assertIn("دسته‌بندی آزمایشی ضد آلرژی", tax_page2.text)
+
+            # 4. Create a new Brand
+            create_brand = client.post(
+                "/admin/brands/create",
+                data={"name": "برند اکسترا پرمیوم", "slug": "extra-premium-test", "description": "تست برند باکیفیت"},
+                cookies=cookies,
+                follow_redirects=False
+            )
+            self.assertIn(create_brand.status_code, (302, 303, 307))
+
+            tax_page3 = client.get("/admin/taxonomy", cookies=cookies)
+            self.assertIn("برند اکسترا پرمیوم", tax_page3.text)
+
+            # 5. Sync brands from products
+            sync_res = client.post(
+                "/admin/brands/sync",
+                cookies=cookies,
+                follow_redirects=False
+            )
+            self.assertIn(sync_res.status_code, (302, 303, 307))
+
+    def test_storefront_responsiveness_and_sliders(self):
+        """Test storefront template structure for sliders, responsive catalog, and mobile drawer"""
+        with TestClient(app) as client:
+            # 1. Home page horizontal slider structure
+            home = client.get("/")
+            self.assertEqual(home.status_code, 200)
+            self.assertIn("product-slider-wrapper", home.text)
+            self.assertIn("product-slider-track", home.text)
+            self.assertIn("product-slider-item", home.text)
+            self.assertIn("slider-arrow", home.text)
+            self.assertIn("category-slider-track", home.text)
+            self.assertIn("category-slider-card", home.text)
+            self.assertIn("brands-scroll-track", home.text)
+            self.assertIn("mobile-bottom-bar", home.text)
+
+            # 2. Products catalog page responsive structure
+            products = client.get("/products")
+            self.assertEqual(products.status_code, 200)
+            self.assertIn("catalog-layout", products.text)
+            self.assertIn("catalog-sidebar", products.text)
+            self.assertIn("catalog-products-grid", products.text)
+            self.assertIn("mobile-filter-bar", products.text)
+            self.assertIn("catalog-filter-backdrop", products.text)
+            self.assertIn("toggleCatalogFilters", products.text)

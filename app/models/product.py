@@ -17,6 +17,21 @@ class Category(Base):
     def __repr__(self):
         return f"<Category(id={self.id}, name={self.name})>"
 
+class Brand(Base):
+    __tablename__ = "brands"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(128), unique=True, nullable=False)
+    slug = Column(String(128), unique=True, nullable=False, index=True)
+    logo_url = Column(String(500), nullable=True)
+    description = Column(String(255), nullable=True)
+    is_active = Column(Boolean, default=True)
+    is_featured = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<Brand(id={self.id}, name={self.name})>"
+
 class ProductVariation(Base):
     __tablename__ = "product_variations"
 

@@ -1,7 +1,7 @@
 from app.models.user import User, CustomerType
 from app.models.wallet import WalletTransaction, WalletTransactionType
 from app.models.coupon import Coupon
-from app.models.product import Category, Product, ProductVariation
+from app.models.product import Category, Product, ProductVariation, Brand
 from app.models.card import BankCard
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.shipping import ShippingMethod
@@ -18,6 +18,7 @@ __all__ = [
     "WalletTransactionType",
     "Coupon",
     "Category",
+    "Brand",
     "Product",
     "ProductVariation",
     "BankCard",

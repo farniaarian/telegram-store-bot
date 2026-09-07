@@ -35,6 +35,10 @@
           <span>📦</span>
           <span>محصولات و انبار</span>
         </a>
+        <a href="/admin/taxonomy" class="nav-link {% if active_page == 'taxonomy' %}active{% endif %}">
+          <span>🏷️</span>
+          <span>دسته‌بندی‌ها و برندها</span>
+        </a>
         {% endif %}
 
         {% if not current_admin or current_admin.has_permission('orders') %}

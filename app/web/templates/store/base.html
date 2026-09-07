@@ -159,29 +159,41 @@
     /* Category Dropdown in Nav */
     .nav-dropdown {
       position: relative;
+      display: inline-block;
     }
     .nav-dropdown-content {
       position: absolute;
-      top: calc(100% + 6px);
+      top: 100%;
       right: 0;
-      min-width: 230px;
-      background: rgba(15, 22, 38, 0.96);
+      min-width: 250px;
+      background: rgba(15, 22, 38, 0.98);
       border: 1px solid var(--border-glass);
       border-radius: var(--radius-md);
-      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.7);
-      padding: 0.5rem;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+      padding: 0.6rem;
       display: none;
       flex-direction: column;
       gap: 0.25rem;
-      z-index: 250;
-      backdrop-filter: blur(16px);
+      z-index: 350;
+      backdrop-filter: blur(18px);
+    }
+    /* Invisible hover bridge to eliminate dead gap between trigger and menu */
+    .nav-dropdown-content::before {
+      content: '';
+      position: absolute;
+      top: -14px;
+      left: 0;
+      right: 0;
+      height: 16px;
+      background: transparent;
     }
     .nav-dropdown:hover .nav-dropdown-content,
+    .nav-dropdown.is-open .nav-dropdown-content,
     .nav-dropdown:focus-within .nav-dropdown-content {
       display: flex;
     }
     .nav-dropdown-item {
-      padding: 0.55rem 0.8rem;
+      padding: 0.6rem 0.85rem;
       border-radius: 6px;
       font-size: 0.84rem;
       color: var(--text-muted);
@@ -194,6 +206,253 @@
       background: rgba(245, 158, 11, 0.12);
       color: #fff;
       padding-right: 1.1rem;
+    }
+
+    /* Product Slider / Scroller Styles */
+    .product-slider-wrapper {
+      position: relative;
+      width: 100%;
+    }
+    .product-slider-track {
+      display: flex;
+      gap: 1rem;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      scroll-snap-type: x mandatory;
+      padding: 0.5rem 0.25rem 1rem 0.25rem;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+    .product-slider-track::-webkit-scrollbar {
+      height: 6px;
+    }
+    .product-slider-track::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.35);
+      border-radius: 999px;
+    }
+    .product-slider-item {
+      flex: 0 0 220px;
+      width: 220px;
+      scroll-snap-align: start;
+    }
+    .product-slider-item .product-card {
+      height: 100%;
+    }
+    .slider-arrow {
+      position: absolute;
+      top: 45%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 40px;
+      background: rgba(19, 27, 46, 0.9);
+      border: 1px solid var(--border-glass);
+      color: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      cursor: pointer;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      transition: var(--transition);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.6);
+      user-select: none;
+    }
+    .slider-arrow:hover {
+      background: var(--primary);
+      color: #000;
+      border-color: var(--primary);
+      transform: translateY(-50%) scale(1.08);
+    }
+    .slider-arrow-prev {
+      right: -16px;
+    }
+    .slider-arrow-next {
+      left: -16px;
+    }
+
+    /* Category Slider Track */
+    .category-slider-track {
+      display: flex;
+      gap: 0.85rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding: 0.25rem 0.25rem 0.75rem 0.25rem;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+    .category-slider-track::-webkit-scrollbar {
+      height: 5px;
+    }
+    .category-slider-track::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.3);
+      border-radius: 999px;
+    }
+    .category-slider-card {
+      flex: 0 0 150px;
+      scroll-snap-align: start;
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 1.1rem 0.75rem;
+      text-align: center;
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-decoration: none;
+    }
+    .category-slider-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+      background: rgba(245, 158, 11, 0.05);
+    }
+    .category-card-icon {
+      font-size: 2.2rem;
+      margin-bottom: 0.4rem;
+    }
+    .category-card-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 0.2rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .category-card-count {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+    }
+
+    /* Brands Scroll Track */
+    .brands-scroll-track {
+      display: flex;
+      gap: 0.75rem;
+      overflow-x: auto;
+      padding: 0.25rem 0.25rem 0.5rem 0.25rem;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .brand-pill-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      padding: 0.65rem 1.25rem;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      text-decoration: none;
+    }
+    .brand-pill-item:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    /* Trust Features Grid */
+    .trust-features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 3.5rem;
+    }
+    .trust-feature-card {
+      background: var(--bg-card);
+      padding: 1.25rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .trust-feature-icon {
+      font-size: 1.8rem;
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Catalog Page Layout */
+    .catalog-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 1.75rem;
+      align-items: start;
+    }
+    .catalog-sidebar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      position: sticky;
+      top: 90px;
+    }
+    .catalog-products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2.5rem;
+    }
+    .mobile-filter-bar {
+      display: none;
+      margin-bottom: 1.25rem;
+      gap: 0.75rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mobile-filter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-glass);
+      color: #fff;
+      padding: 0.55rem 1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .mobile-filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .catalog-sidebar-close {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 1.6rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .catalog-filter-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 1199;
+      opacity: 0;
+      visibility: hidden;
+      transition: var(--transition);
+    }
+    .catalog-filter-backdrop.open {
+      opacity: 1;
+      visibility: visible;
     }
 
     /* Hamburger Toggle Button */
@@ -656,6 +915,121 @@
         grid-template-columns: 1fr 1fr;
         gap: 1.5rem;
       }
+      .catalog-layout {
+        display: block !important;
+      }
+      .mobile-filter-bar {
+        display: flex !important;
+      }
+      .catalog-sidebar {
+        display: block;
+        position: fixed !important;
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 86% !important;
+        max-width: 330px !important;
+        z-index: 1200 !important;
+        background: #0d1322 !important;
+        overflow-y: auto !important;
+        border-left: 1px solid var(--border-glass) !important;
+        box-shadow: -8px 0 28px rgba(0,0,0,0.85) !important;
+        padding: 1.5rem !important;
+        transform: translateX(100%) !important;
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+      }
+      .catalog-sidebar.open {
+        transform: translateX(0) !important;
+      }
+      .catalog-sidebar-close {
+        display: flex !important;
+      }
+      .catalog-products-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 0.75rem !important;
+      }
+      .trust-features-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 0.85rem !important;
+      }
+    }
+    @media (max-width: 768px) {
+      .nav-container {
+        padding: 0.5rem 0.85rem;
+        gap: 0.5rem;
+      }
+      .brand-slogan {
+        display: none !important;
+      }
+      .brand-logo {
+        font-size: 1.05rem;
+        gap: 0.35rem;
+      }
+      .brand-logo span.badge-icon {
+        font-size: 1.35rem;
+      }
+      .btn-nav-action {
+        padding: 0.4rem 0.65rem;
+        font-size: 0.78rem;
+        gap: 0.3rem;
+      }
+      .hamburger-toggle {
+        width: 34px;
+        height: 34px;
+        font-size: 1.15rem;
+      }
+      .top-announcement {
+        font-size: 0.74rem;
+        padding: 0.35rem 0.6rem;
+      }
+      .slider-arrow {
+        display: none !important;
+      }
+      .product-slider-item {
+        flex: 0 0 160px !important;
+        width: 160px !important;
+      }
+      .category-slider-card {
+        flex: 0 0 130px !important;
+        padding: 0.85rem 0.5rem !important;
+      }
+      .category-card-icon {
+        font-size: 1.8rem !important;
+      }
+      .category-card-name {
+        font-size: 0.82rem !important;
+      }
+      .product-card-body {
+        padding: 0.65rem !important;
+      }
+      .product-card-title {
+        font-size: 0.82rem !important;
+        line-height: 1.35 !important;
+        height: 2.5em !important;
+        margin-bottom: 0.4rem !important;
+      }
+      .product-price-current {
+        font-size: 0.88rem !important;
+      }
+      .btn-card-add {
+        width: 30px !important;
+        height: 30px !important;
+        font-size: 0.9rem !important;
+      }
+      .brands-scroll-track {
+        justify-content: flex-start !important;
+        flex-wrap: nowrap !important;
+        scroll-snap-type: x mandatory !important;
+      }
+      .brand-pill-item {
+        flex-shrink: 0 !important;
+        scroll-snap-align: start !important;
+        padding: 0.5rem 0.9rem !important;
+        font-size: 0.8rem !important;
+      }
+      .d-none-sm {
+        display: none !important;
+      }
     }
     @media (max-width: 640px) {
       .header-search-form {
@@ -663,12 +1037,31 @@
       }
       .mobile-bottom-bar {
         display: flex;
+        z-index: 1000 !important;
       }
       main.main-content {
-        padding-bottom: 5.5rem;
+        padding-bottom: 2rem;
+      }
+      .site-footer {
+        padding: 2.5rem 1.25rem calc(6.5rem + env(safe-area-inset-bottom, 0px)) 1.25rem !important; /* safe spacing for mobile bottom bar */
       }
       .footer-grid {
         grid-template-columns: 1fr;
+        gap: 1.75rem;
+      }
+      .trust-features-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 0.55rem !important;
+        margin-bottom: 2.5rem !important;
+      }
+      .trust-feature-card {
+        padding: 0.75rem !important;
+        gap: 0.6rem !important;
+      }
+      .trust-feature-icon {
+        width: 36px !important;
+        height: 36px !important;
+        font-size: 1.3rem !important;
       }
     }
   </style>
@@ -700,7 +1093,7 @@
   <!-- Header -->
   <header class="site-header">
     <div class="nav-container">
-      <div style="display: flex; align-items: center; gap: 0.85rem;">
+      <div style="display: flex; align-items: center; gap: 0.65rem;">
         <button class="hamburger-toggle" onclick="toggleMobileMenu()" aria-label="منوی ناوبری">
           ☰
         </button>
@@ -709,7 +1102,7 @@
           <div>
             <span class="brand-text">{{ store_name }}</span>
             {% if store_slogan %}
-            <span style="display: block; font-size: 0.65rem; color: var(--text-dim); font-weight: 500;">{{ store_slogan }}</span>
+            <span class="brand-slogan" style="display: block; font-size: 0.65rem; color: var(--text-dim); font-weight: 500;">{{ store_slogan }}</span>
             {% endif %}
           </div>
         </a>
@@ -728,7 +1121,7 @@
         
         <!-- Categories Floating Dropdown -->
         <div class="nav-dropdown">
-          <a href="/products" class="main-nav-link {% if active_cat_id %}active{% endif %}">
+          <a href="javascript:void(0)" onclick="toggleNavDropdown(event)" class="main-nav-link {% if active_cat_id %}active{% endif %}" role="button" aria-haspopup="true">
             <span>📂</span>
             <span>دسته‌بندی‌ها</span>
             <span style="font-size: 0.6rem; margin-right: 2px;">▼</span>
@@ -1117,6 +1510,36 @@
     function toggleMobileMenu() {
       const el = document.getElementById('mobile-menu-backdrop');
       if (el) el.classList.toggle('open');
+    }
+
+    function toggleNavDropdown(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const dd = document.querySelector('.nav-dropdown');
+      if (dd) dd.classList.toggle('is-open');
+    }
+
+    document.addEventListener('click', (e) => {
+      const dd = document.querySelector('.nav-dropdown');
+      if (dd && !dd.contains(e.target)) {
+        dd.classList.remove('is-open');
+      }
+    });
+
+    function scrollSlider(id, direction) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const step = (el.clientWidth * 0.7) * direction;
+      el.scrollBy({ left: -step, behavior: 'smooth' });
+    }
+
+    function toggleCatalogFilters() {
+      const sb = document.querySelector('.catalog-sidebar');
+      const bd = document.getElementById('catalog-filter-backdrop');
+      if (sb) sb.classList.toggle('open');
+      if (bd) bd.classList.toggle('open');
     }
 
     function showToast(msg, icon = '✨') {

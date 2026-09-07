@@ -492,3 +492,31 @@ async def init_db():
                 await session.commit()
         except Exception:
             pass
+
+        # Seed default brands if table is empty
+        try:
+            from app.models.product import Brand
+            from app.services.seo import persian_slugify
+            b_res = await session.execute(select(Brand))
+            if not b_res.scalars().first():
+                seed_brands = [
+                    ("رویال کنین", "تخصصی‌ترین برند فرانسوی غذای سگ و گربه"),
+                    ("رفلکس", "برند پرطرفدار سوپرپرمیوم با فرمولاسیون متعادل"),
+                    ("جیم کت", "تولیدکننده تخصصی انواع خمیر مالت و تشویقی‌های لذیذ"),
+                    ("جوزرا", "غذای باکیفیت و ارگانیک آلمانی برای حیوانات خانگی"),
+                    ("شایر", "کنسروها و پته‌های ۱۰۰٪ طبیعی با گوشت خالص"),
+                    ("مانلی", "ملزومات نگهداری، بهداشتی و خاک بستر تخصصی"),
+                    ("ونپی", "انواع اسنک‌ها و بستنی‌های خوش‌طعم و پروتئینی"),
+                    ("هپی کت", "تغذیه اصیل بر پایه پروتئین‌های مغذی با طعم بی‌نظیر"),
+                ]
+                for b_name, b_desc in seed_brands:
+                    session.add(Brand(
+                        name=b_name,
+                        slug=persian_slugify(b_name),
+                        description=b_desc,
+                        is_active=True,
+                        is_featured=True
+                    ))
+                await session.commit()
+        except Exception:
+            pass
