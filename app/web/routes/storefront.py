@@ -233,9 +233,9 @@ async def storefront_home(request: Request, db: AsyncSession = Depends(get_db)):
 async def storefront_catalog(
     request: Request,
     q: Optional[str] = Query(None),
-    category_id: Optional[int] = Query(None),
+    category_id: Optional[str] = Query(None),
     brand: Optional[str] = Query(None),
-    in_stock: Optional[int] = Query(None),
+    in_stock: Optional[str] = Query(None),
     sort: str = Query("newest"),
     page: int = Query(1, ge=1),
     db: AsyncSession = Depends(get_db)
@@ -246,9 +246,17 @@ async def storefront_catalog(
     page_size = 20
     # Guard and normalize query parameters (handles direct function invocation safely)
     clean_q = q.strip() if (q and isinstance(q, str)) else None
-    clean_category_id = int(category_id) if (category_id is not None and not hasattr(category_id, "default")) else None
+    clean_category_id = None
+    if category_id is not None and not hasattr(category_id, "default"):
+        cat_str = str(category_id).strip()
+        if cat_str.isdigit():
+            clean_category_id = int(cat_str)
     clean_brand = brand.strip() if (brand and isinstance(brand, str)) else None
-    clean_in_stock = int(in_stock) if (in_stock is not None and not hasattr(in_stock, "default")) else None
+    clean_in_stock = None
+    if in_stock is not None and not hasattr(in_stock, "default"):
+        stock_str = str(in_stock).strip()
+        if stock_str.isdigit():
+            clean_in_stock = int(stock_str)
     clean_sort = sort if isinstance(sort, str) else "newest"
     clean_page = int(page) if (isinstance(page, int) or (isinstance(page, str) and str(page).isdigit())) else 1
 

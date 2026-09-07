@@ -33,7 +33,7 @@ router = APIRouter()
 @router.get("/products", response_class=HTMLResponse)
 async def products_list(
     request: Request,
-    category_id: Optional[int] = None,
+    category_id: Optional[str] = None,
     brand: Optional[str] = None,
     search: Optional[str] = None,
     stock_status: Optional[str] = None,
@@ -47,14 +47,20 @@ async def products_list(
             detail="شما دسترسی لازم برای مشاهده محصولات و انبار را ندارید."
         )
 
+    clean_category_id: Optional[int] = None
+    if category_id is not None:
+        cat_str = str(category_id).strip()
+        if cat_str.isdigit():
+            clean_category_id = int(cat_str)
+
     query = (
         select(Product)
         .options(selectinload(Product.category), selectinload(Product.variations))
         .order_by(desc(Product.id))
     )
 
-    if category_id:
-        query = query.where(Product.category_id == category_id)
+    if clean_category_id:
+        query = query.where(Product.category_id == clean_category_id)
 
     if brand and brand.strip():
         query = query.where(Product.brand == brand.strip())
@@ -103,7 +109,7 @@ async def products_list(
             "products": products,
             "categories": categories,
             "brands": brands,
-            "selected_category": category_id,
+            "selected_category": clean_category_id,
             "selected_brand": brand or "",
             "search_query": search or "",
             "selected_stock": stock_status or "",
@@ -401,7 +407,7 @@ async def export_products_template(admin: AdminUser = Depends(require_permission
 
 @router.get("/products/export")
 async def export_products_excel(
-    category_id: Optional[int] = None,
+    category_id: Optional[str] = None,
     brand: Optional[str] = None,
     admin: AdminUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
@@ -413,9 +419,15 @@ async def export_products_excel(
             detail="شما دسترسی لازم برای دریافت خروجی اکسل محصولات را ندارید."
         )
 
+    clean_category_id: Optional[int] = None
+    if category_id is not None:
+        cat_str = str(category_id).strip()
+        if cat_str.isdigit():
+            clean_category_id = int(cat_str)
+
     query = select(Product).options(selectinload(Product.category), selectinload(Product.variations)).order_by(desc(Product.id))
-    if category_id:
-        query = query.where(Product.category_id == category_id)
+    if clean_category_id:
+        query = query.where(Product.category_id == clean_category_id)
     if brand and brand.strip():
         query = query.where(Product.brand == brand.strip())
 

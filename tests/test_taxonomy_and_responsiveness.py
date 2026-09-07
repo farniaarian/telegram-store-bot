@@ -165,3 +165,44 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn('id="enamad-test-badge"', home_page_disabled.text)
             self.assertNotIn("نمادها و افتخارات رسمی", home_page_disabled.text)
 
+    def test_product_filters_with_empty_and_valid_values(self):
+        """Verify that empty strings in query parameters (e.g. category_id=) do not raise int_parsing 422 errors"""
+        with TestClient(app) as client:
+            # 1. Login to admin
+            auth_res = client.post(
+                "/admin/login",
+                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
+                follow_redirects=False
+            )
+            self.assertIn(auth_res.status_code, (302, 307))
+            cookies = {"store_admin_session": auth_res.cookies["store_admin_session"]}
+
+            # 2. Test the exact URL that caused the user's error:
+            # /admin/products?search=&category_id=&brand=&stock_status=low&product_type=
+            res = client.get(
+                "/admin/products?search=&category_id=&brand=&stock_status=low&product_type=",
+                cookies=cookies
+            )
+            self.assertEqual(res.status_code, 200)
+            self.assertIn("لیست محصولات فروشگاه", res.text)
+            self.assertNotIn("int_parsing", res.text)
+
+            # 3. Test with a valid category_id as integer in query
+            res_cat = client.get(
+                "/admin/products?search=&category_id=1&brand=&stock_status=&product_type=",
+                cookies=cookies
+            )
+            self.assertEqual(res_cat.status_code, 200)
+
+            # 4. Test excel export with empty category_id
+            res_export = client.get(
+                "/admin/products/export?category_id=&brand=",
+                cookies=cookies
+            )
+            self.assertEqual(res_export.status_code, 200)
+
+            # 5. Test storefront public catalog with empty category_id and in_stock
+            res_store = client.get("/products?search=&category_id=&in_stock=&brand=")
+            self.assertEqual(res_store.status_code, 200)
+
+
