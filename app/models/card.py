@@ -7,8 +7,8 @@ class BankCard(Base):
     __tablename__ = "bank_cards"
 
     id = Column(Integer, primary_key=True, index=True)
-    gateway_type = Column(String(32), default="IRANIAN_CARD", nullable=False) # "IRANIAN_CARD", "PAYPAL", "VISA", "MASTERCARD"
-    currency = Column(String(8), default="IRT", nullable=False)               # "IRT", "USD", "EUR", "ALL"
+    gateway_type = Column(String(32), default="STRIPE", nullable=False) # "STRIPE", "PAYPAL", "CRYPTO", "WIRE_TRANSFER"
+    currency = Column(String(8), default="USD", nullable=False)               # "USD", "EUR"
     card_number = Column(String(128), unique=True, nullable=False)           # Card number or PayPal Email/ID
     cardholder_name = Column(String(128), nullable=False)
     bank_name = Column(String(64), nullable=False)                           # e.g. بانک ملی, PayPal, Chase Visa, etc.

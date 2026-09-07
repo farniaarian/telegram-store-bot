@@ -45,10 +45,10 @@ async def register_or_update_user(msg: Message, ref_code: str = None) -> tuple[U
             user = User(
                 telegram_id=tg_user.id,
                 username=tg_user.username,
-                full_name=tg_user.full_name or "کاربر عزیز",
+                full_name=tg_user.full_name or "Dear Customer",
                 referrer_id=referrer_id,
                 customer_type=CustomerType.RETAIL.value,
-                preferred_currency="IRT",
+                preferred_currency="USD",
                 is_blocked=False,
                 wallet_balance_irr=0
             )
@@ -95,14 +95,15 @@ async def cmd_start(message: Message, command: CommandObject = None):
                     is_https = settings.WEBAPP_URL.strip().startswith("https://")
                     user_tg_id = message.from_user.id if message.from_user else ""
                     tg_suffix = f"&telegram_id={user_tg_id}" if user_tg_id else ""
-                    btn = InlineKeyboardButton(text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ", web_app=WebAppInfo(url=web_url)) if is_https else InlineKeyboardButton(text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ", url=f"{web_url}{tg_suffix}")
+                    btn = InlineKeyboardButton(text="🛍️ View & Order in Mini App", web_app=WebAppInfo(url=web_url)) if is_https else InlineKeyboardButton(text="🛍️ View & Order in Mini App", url=f"{web_url}{tg_suffix}")
                     prod_kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
 
                     caption = (
-                        f"🐾 <b>{prod.title}</b>\n"
+                        f"🛍️ <b>{prod.title}</b>\n"
                         f"━━━━━━━━━━━━━━━━━━━\n"
+                        f"Price: <b>{prod.formatted_price_usd}</b> ({prod.formatted_price_eur})\n\n"
                         f"{prod.description[:250] if prod.description else ''}\n\n"
-                        f"👇 برای مشاهده جزییات، انتخاب تنوع و خرید دکمه زیر را لمس کنید:"
+                        f"👇 Tap below to view details and order in Mini App:"
                     )
                     await message.answer(caption, reply_markup=prod_kb, parse_mode="HTML")
                     return
@@ -110,19 +111,18 @@ async def cmd_start(message: Message, command: CommandObject = None):
             logger.warning(f"Error handling product deep link: {e}")
 
     welcome_text = (
-        f"سلام <b>{message.from_user.first_name}</b> عزیز! 👋\n"
-        f"به پت‌شاپ آنلاین <b>maneli.pet</b> خوش آمدید! 🐾\n\n"
-        f"🐱 عرضه بهترین غذاهای خشک و کنسروی سگ و گربه با ضمانت اصالت\n"
-        f"🦴 انواع تشویقی، مکمل‌های تقویتی، خاک بستر و ملزومات حیوانات خانگی\n"
-        f"🔹 قیمت‌ها بر اساس <b>نرخ روز ارز</b> به صورت لحظه‌ای محاسبه می‌شوند.\n"
-        f"🔹 پشتیبانی از پرداخت ریالی (کارت به کارت شتاب) و ارزی (PayPal، Visa، MasterCard).\n\n"
-        f"👇 برای شروع خرید، از منوی کیبورد زیر انتخاب فرمایید:"
+        f"Hello <b>{message.from_user.first_name}</b>! 👋\n"
+        f"Welcome to our official store! 🛍️\n\n"
+        f"✨ Discover premium products with fast tracked worldwide delivery\n"
+        f"💳 Secure checkout via Credit Card, PayPal, Crypto (USDT), and Bank Wire\n"
+        f"🔹 Live currency display in <b>USD ($)</b> and <b>EUR (€)</b>\n\n"
+        f"👇 Tap below to browse catalog or launch the Mini App:"
     )
 
     reply_kb = get_main_reply_keyboard(is_admin=False)
     await message.answer(welcome_text, reply_markup=reply_kb, parse_mode="HTML")
 
-@router.message(F.text == "📱 فروشگاه آنلاین (Mini App)")
+@router.message(F.text.in_(["📱 Online Store (Mini App)", "📱 فروشگاه آنلاین (Mini App)"]))
 async def tma_clicked_handler(message: Message):
     """Fallback handler when WEBAPP_URL is HTTP/localhost or clicked as regular text button"""
     url = settings.clean_webapp_url
@@ -130,72 +130,63 @@ async def tma_clicked_handler(message: Message):
 
     if is_https:
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📱 ورود به مینی‌اپ maneli.pet", web_app=WebAppInfo(url=url))]
+            [InlineKeyboardButton(text="📱 Launch Store Mini App", web_app=WebAppInfo(url=url))]
         ])
-        await message.answer("برای ورود به مینی‌اپ فروشگاه دکمه زیر را لمس کنید:", reply_markup=kb)
+        await message.answer("Tap below to open the Store Mini App:", reply_markup=kb)
     else:
         user_tg_id = message.from_user.id if message.from_user else ""
         browser_url = f"{url}?telegram_id={user_tg_id}" if user_tg_id else url
         text = (
-            "📱 <b>پت‌شاپ آنلاین تحت وب maneli.pet (Telegram Mini App)</b>\n"
+            "📱 <b>Online Store (Telegram Mini App)</b>\n"
             "━━━━━━━━━━━━━━━━━━━\n"
-            "⚠️ <b>توجه مهم امنیتی تلگرام:</b>\n"
-            "مینی‌اپ‌های تلگرام طبق ضوابط امنیتی رسمی تلگرام، صرفاً در صورت اتصال به آدرس دارای <b>گواهینامه امنیتی SSL معتبر (پروتکل https://)</b> در پنجره داخلی تلگرام باز می‌شوند.\n\n"
-            f"🔗 <b>آدرس تنظیم‌شده فعلی:</b>\n"
+            f"🔗 <b>Store URL:</b>\n"
             f"<code>{url}</code>\n\n"
-            "🌐 <b>مشاهده مستقیم در مرورگر:</b>\n"
-            f"👉 <a href=\"{browser_url}\">کلیک کنید: ورود به پت‌شاپ در مرورگر وب</a>\n\n"
-            "💡 <b>چگونه مینی‌اپ را داخل خود تلگرام باز کنیم؟</b>\n"
-            "کافیست دامنه اختصاصی خود را طبق بخش ۶ راهنمای <code>UBUNTU_DEPLOYMENT_GUIDE.md</code> متصل نموده و در فایل <code>.env</code> قرار دهید:\n"
-            "<code>WEBAPP_URL=https://shop.yourdomain.com</code>"
+            "🌐 <b>Open in Browser:</b>\n"
+            f"👉 <a href=\"{browser_url}\">Click here to open Storefront in Browser</a>\n"
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🌐 باز کردن در مرورگر وب", url=browser_url)]
+            [InlineKeyboardButton(text="🌐 Open in Browser", url=browser_url)]
         ])
         await message.answer(text, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
 
-@router.message(F.text == "📞 پشتیبانی و درباره ما")
+@router.message(F.text.in_(["📞 Support & Contact", "📞 پشتیبانی و درباره ما"]))
 async def support_info(message: Message):
     """About & Contact text"""
     text = (
-        "ℹ️ <b>درباره پت‌شاپ آنلاین maneli.pet</b> 🐾\n"
+        "ℹ️ <b>Customer Support & Contact</b> 🤝\n"
         "━━━━━━━━━━━━━━━━━━━\n"
-        "پت‌شاپ مانلی با تعهد به سلامت و کیفیت زندگی حیوانات خانگی، برترین برندهای بین‌المللی و داخلی غذای سگ، گربه، تشویقی و بهداشتی را با بهترین قیمت و ضمانت اصالت عرضه می‌نماید.\n\n"
-        "📌 <b>ساعات کاری پشتیبانی:</b> همه روزه ۹ الی ۲۱\n"
-        "🚚 <b>ارسال سفارشات:</b> ارسال فوری با پیک در تهران و پست پیشتاز به سراسر کشور\n"
-        "💬 <b>ارتباط با پشتیبانی:</b> @SupportAdmin\n"
+        "We are dedicated to providing premium quality products with guaranteed authenticity and fast delivery across US and Europe.\n\n"
+        "📌 <b>Support Hours:</b> Monday - Saturday, 9:00 AM - 8:00 PM UTC\n"
+        "🚚 <b>Shipping:</b> Fast tracked international delivery\n"
+        "💬 <b>Support Contact:</b> @SupportAdmin\n"
         "━━━━━━━━━━━━━━━━━━━\n"
-        "با خیال آسوده خرید کنید ✨"
+        "Shop with confidence! ✨"
     )
-    await message.answer(text)
+    await message.answer(text, parse_mode="HTML")
 
 from app.bot.keyboards.inline import get_categories_keyboard, get_currency_keyboard
 from app.services.currency import get_pricing_config, get_eur_rate
 
 @router.message(Command("currency"))
-@router.message(F.text == "💱 تغییر واحد پول (ارز)")
+@router.message(F.text.in_(["💱 Currency (USD / EUR)", "💱 تغییر واحد پول (ارز)"]))
 async def select_currency_menu(message: Message):
     """Prompt user to choose their preferred display & payment currency"""
     async with get_session_context() as session:
         u_res = await session.execute(select(User).where(User.telegram_id == message.from_user.id))
         user = u_res.scalar_one_or_none()
-        current_curr = user.preferred_currency if user else "IRT"
-        usd_rate, _, _ = await get_pricing_config(session)
-        eur_rate = await get_eur_rate(session)
+        current_curr = user.preferred_currency if user else "USD"
 
-    names = {"IRT": "🇮🇷 تومان ایران", "USD": "🇺🇸 دلار آمریکا ($)", "EUR": "🇪🇺 یورو اروپا (€)"}
+    names = {"USD": "🇺🇸 US Dollar ($)", "EUR": "🇪🇺 Euro (€)"}
     curr_name = names.get(current_curr, current_curr)
 
     text = (
-        "💱 <b>تنظیم واحد پول و ارز پیش‌فرض</b>\n"
+        "💱 <b>Preferred Currency Settings</b>\n"
         "━━━━━━━━━━━━━━━━━━━\n"
-        f"🔹 واحد پول فعلی شما: <b>{curr_name}</b>\n\n"
-        f"💵 نرخ جاری دلار: <b>{usd_rate:,.0f} تومان</b>\n"
-        f"💶 نرخ جاری یورو: <b>{eur_rate:,.0f} تومان</b>\n\n"
-        "لطفاً واحد پول دلخواه خود را برای نمایش قیمت کالاها و شیوه تسویه حساب انتخاب فرمایید:"
+        f"🔹 Current currency: <b>{curr_name}</b>\n\n"
+        "Select your preferred currency for product prices and checkout:"
     )
     kb = get_currency_keyboard(current_curr)
-    await message.answer(text, reply_markup=kb)
+    await message.answer(text, reply_markup=kb, parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("set_curr:"))
 async def process_set_currency(query: CallbackQuery):
@@ -216,10 +207,10 @@ async def process_set_currency(query: CallbackQuery):
             user.preferred_currency = new_curr
         await session.commit()
 
-    names = {"IRT": "🇮🇷 تومان ایران", "USD": "🇺🇸 دلار آمریکا ($)", "EUR": "🇪🇺 یورو اروپا (€)"}
+    names = {"USD": "🇺🇸 US Dollar ($)", "EUR": "🇪🇺 Euro (€)"}
     curr_name = names.get(new_curr, new_curr)
 
-    await query.answer(f"واحد پول به {curr_name} تغییر یافت! ✨", show_alert=True)
+    await query.answer(f"Currency updated to {curr_name}! ✨", show_alert=True)
     kb = get_currency_keyboard(new_curr)
     try:
         await query.message.edit_reply_markup(reply_markup=kb)

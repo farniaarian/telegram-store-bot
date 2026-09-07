@@ -8,14 +8,14 @@ from sqlalchemy.future import select
 from app.database import get_session_context
 from app.models.product import Product, ProductVariation
 from app.models.user import User
-from app.services.currency import get_pricing_config, get_eur_rate
+from app.services.currency import get_pricing_config, get_eur_rate, DEFAULT_EUR_USD_RATE
 from app.bot.keyboards.inline import get_cart_keyboard
 
 logger = logging.getLogger("store_bot.cart")
 router = Router(name="cart_router")
 
 async def get_cart_details(cart_data: Dict[str, int], user_telegram_id: Optional[int] = None) -> Tuple[List[dict], int]:
-    """Resolves product details and calculates total price for current cart (supports variations & wholesale)"""
+    """Resolves product details and calculates total price (in cents) for current cart"""
     items = []
     total_amount = 0
 
@@ -78,53 +78,53 @@ async def get_cart_details(cart_data: Dict[str, int], user_telegram_id: Optional
     return items, total_amount
 
 async def get_user_currency_context(user_id: int) -> Tuple[str, float, float]:
-    """Fetch user's preferred currency, usd_rate, and eur_rate"""
+    """Fetch user's preferred currency, usd_rate (1.0), and eur_rate"""
     async with get_session_context() as session:
         u_res = await session.execute(select(User).where(User.telegram_id == user_id))
         user = u_res.scalar_one_or_none()
-        currency = user.preferred_currency if user else "IRT"
-        usd_rate, _, _ = await get_pricing_config(session)
+        currency = user.preferred_currency if user and user.preferred_currency in ["USD", "EUR"] else "USD"
         eur_rate = await get_eur_rate(session)
-        return currency, usd_rate, eur_rate
+        return currency, 1.0, eur_rate
 
-@router.message(F.text == "🛒 سبد خرید")
+@router.message(F.text.in_(["🛒 Cart", "🛒 سبد خرید"]))
 async def show_cart_from_menu(message: Message, state: FSMContext):
     """View cart from bottom reply menu"""
     data = await state.get_data()
     cart = data.get("cart", {})
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=message.from_user.id)
 
     if not items:
         await message.answer(
-            "🛒 <b>سبد خرید شما در حال حاضر خالی است!</b>\n\n"
-            "برای انتخاب و افزودن کالا، گزینه «<b>🛍 کاتالوگ محصولات</b>» را در منوی پایین لمس کنید.",
+            "🛒 <b>Your cart is currently empty!</b>\n\n"
+            "Browse our catalog and tap «<b>🛍 Product Catalog</b>» in the menu below to add products.",
             parse_mode="HTML"
         )
         return
 
     currency, usd_rate, eur_rate = await get_user_currency_context(message.from_user.id)
-    text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
+    text = format_cart_message(items, total_amount, currency, eur_rate)
     kb = get_cart_keyboard(items)
-    await message.answer(text, reply_markup=kb)
+    await message.answer(text, reply_markup=kb, parse_mode="HTML")
 
 @router.callback_query(F.data == "view_cart")
 async def cb_view_cart(query: CallbackQuery, state: FSMContext):
     """View cart from inline button"""
     data = await state.get_data()
     cart = data.get("cart", {})
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
 
     if not items:
         await query.message.answer(
-            "🛒 <b>سبد خرید شما خالی است!</b>\n\nبرای انتخاب کالا به کاتالوگ محصولات مراجعه کنید."
+            "🛒 <b>Your cart is empty!</b>\n\nExplore our catalog to select products.",
+            parse_mode="HTML"
         )
         await query.answer()
         return
 
     currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
-    text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
+    text = format_cart_message(items, total_amount, currency, eur_rate)
     kb = get_cart_keyboard(items)
-    await query.message.answer(text, reply_markup=kb)
+    await query.message.answer(text, reply_markup=kb, parse_mode="HTML")
     await query.answer()
 
 @router.callback_query(F.data.startswith("prod_vars:"))
@@ -134,7 +134,7 @@ async def cb_show_product_variations(query: CallbackQuery):
     async with get_session_context() as session:
         product = await session.get(Product, prod_id)
         if not product or not product.is_active:
-            await query.answer("محصول یافت نشد.", show_alert=True)
+            await query.answer("Product not found.", show_alert=True)
             return
 
         currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
@@ -143,15 +143,13 @@ async def cb_show_product_variations(query: CallbackQuery):
         for v in product.variations:
             if not v.is_active:
                 continue
-            stock_badge = f"{v.stock_quantity} عدد" if v.stock_quantity > 0 else "ناموجود"
-            if currency == "USD":
-                p_val = v.current_price_irr / (usd_rate or 1.0)
-                price_str = f"${p_val:,.1f}"
-            elif currency == "EUR":
-                p_val = v.current_price_irr / (eur_rate or 1.0)
-                price_str = f"€{p_val:,.1f}"
+            stock_badge = f"{v.stock_quantity} in stock" if v.stock_quantity > 0 else "Out of stock"
+            price_val = float(v.current_price_irr or 0) / 100.0
+            if currency == "EUR":
+                p_val = price_val * (eur_rate or DEFAULT_EUR_USD_RATE)
+                price_str = f"€{p_val:,.2f}"
             else:
-                price_str = f"{v.current_price_irr:,.0f} ت"
+                price_str = f"${price_val:,.2f}"
 
             if v.stock_quantity > 0:
                 btn_text = f"➕ {v.title} | {price_str} ({stock_badge})"
@@ -162,17 +160,17 @@ async def cb_show_product_variations(query: CallbackQuery):
             buttons.append([InlineKeyboardButton(text=btn_text, callback_data=cb_data)])
 
         buttons.append([
-            InlineKeyboardButton(text="🔙 بازگشت به محصول", callback_data=f"prod:{product.id}"),
-            InlineKeyboardButton(text="🛒 سبد خرید", callback_data="view_cart")
+            InlineKeyboardButton(text="🔙 Back to Product", callback_data=f"prod:{product.id}"),
+            InlineKeyboardButton(text="🛒 View Cart", callback_data="view_cart")
         ])
 
         msg_text = (
-            f"⚙️ <b>انتخاب ویژگی و مشخصات:</b>\n"
+            f"⚙️ <b>Select Option / Variation:</b>\n"
             f"🛍 <b>{product.title}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
-            f"لطفاً گزینه مورد نظر خود را جهت افزودن به سبد خرید لمس کنید 👇"
+            f"Please tap an option below to add to your cart 👇"
         )
-        await query.message.edit_text(msg_text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons))
+        await query.message.edit_text(msg_text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons), parse_mode="HTML")
         await query.answer()
 
 @router.callback_query(F.data.startswith("var_add:"))
@@ -187,29 +185,29 @@ async def cb_var_add(query: CallbackQuery, state: FSMContext):
         product = await session.get(Product, prod_id)
         variation = await session.get(ProductVariation, var_id)
         if not product or not product.is_active or not variation or not variation.is_active:
-            await query.answer("این مشخصه یا محصول دیگر در دسترس نیست.", show_alert=True)
+            await query.answer("This product or variation is no longer available.", show_alert=True)
             return
         if variation.stock_quantity <= 0:
-            await query.answer("متاسفانه موجودی این تنوع به پایان رسیده است.", show_alert=True)
+            await query.answer("Sorry, this option is currently out of stock.", show_alert=True)
             return
 
         data = await state.get_data()
         cart = data.get("cart", {})
         curr_qty = cart.get(cart_key, 0)
         if curr_qty + 1 > variation.stock_quantity:
-            await query.answer(f"حداکثر موجودی قابل سفارش {variation.stock_quantity} عدد است.", show_alert=True)
+            await query.answer(f"Maximum available quantity is {variation.stock_quantity}.", show_alert=True)
             return
 
         cart[cart_key] = curr_qty + 1
         await state.update_data(cart=cart)
-        await query.answer(f"«{variation.title}» به سبد خرید اضافه شد. ✅")
+        await query.answer(f"«{variation.title}» added to cart! ✅")
 
     # Refresh or show cart
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
     currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
-    text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
+    text = format_cart_message(items, total_amount, currency, eur_rate)
     kb = get_cart_keyboard(items)
-    await query.message.answer(text, reply_markup=kb)
+    await query.message.answer(text, reply_markup=kb, parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("cart_add:"))
 async def cb_cart_add(query: CallbackQuery, state: FSMContext):
@@ -222,19 +220,19 @@ async def cb_cart_add(query: CallbackQuery, state: FSMContext):
     async with get_session_context() as session:
         product = await session.get(Product, prod_id)
         if not product or not product.is_active:
-            await query.answer("این کالا در دسترس نیست.", show_alert=True)
+            await query.answer("This product is no longer available.", show_alert=True)
             return
 
         if var_id:
             variation = await session.get(ProductVariation, var_id)
             if not variation or not variation.is_active or variation.stock_quantity <= 0:
-                await query.answer("موجودی این تنوع کافی نیست.", show_alert=True)
+                await query.answer("Insufficient stock for this option.", show_alert=True)
                 return
             max_qty = variation.stock_quantity
             item_name = f"{product.title} ({variation.title})"
         else:
             if product.stock_quantity <= 0:
-                await query.answer("متاسفانه موجودی این کالا به پایان رسیده است.", show_alert=True)
+                await query.answer("Sorry, this item is out of stock.", show_alert=True)
                 return
             max_qty = product.stock_quantity
             item_name = product.title
@@ -244,20 +242,20 @@ async def cb_cart_add(query: CallbackQuery, state: FSMContext):
         curr_qty = cart.get(cart_key, 0)
 
         if curr_qty + 1 > max_qty:
-            await query.answer(f"حداکثر موجودی قابل سفارش {max_qty} عدد است.", show_alert=True)
+            await query.answer(f"Maximum available quantity is {max_qty}.", show_alert=True)
             return
 
         cart[cart_key] = curr_qty + 1
         await state.update_data(cart=cart)
-        await query.answer(f"«{item_name[:20]}» به سبد اضافه شد.")
+        await query.answer(f"«{item_name[:20]}» added to cart.")
 
     # Refresh cart view if user was viewing cart
-    items, total_amount = await get_cart_details(cart)
-    if query.message.text and "سبد خرید شما" in query.message.text:
+    items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
+    if query.message.text and ("Your Cart" in query.message.text or "سبد خرید" in query.message.text):
         currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
-        text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
+        text = format_cart_message(items, total_amount, currency, eur_rate)
         kb = get_cart_keyboard(items)
-        await query.message.edit_text(text, reply_markup=kb)
+        await query.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("cart_sub:"))
 async def cb_cart_sub(query: CallbackQuery, state: FSMContext):
@@ -273,16 +271,16 @@ async def cb_cart_sub(query: CallbackQuery, state: FSMContext):
         cart.pop(cart_key, None)
 
     await state.update_data(cart=cart)
-    await query.answer("یک عدد از سفارش شما کسر گردید.")
+    await query.answer("Item quantity decreased.")
 
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
     if not items:
-        await query.message.edit_text("🛒 سبد خرید شما خالی شد.")
+        await query.message.edit_text("🛒 <b>Your cart is now empty.</b>", parse_mode="HTML")
     else:
         currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
-        text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
+        text = format_cart_message(items, total_amount, currency, eur_rate)
         kb = get_cart_keyboard(items)
-        await query.message.edit_text(text, reply_markup=kb)
+        await query.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("cart_del:"))
 async def cb_cart_del(query: CallbackQuery, state: FSMContext):
@@ -292,61 +290,57 @@ async def cb_cart_del(query: CallbackQuery, state: FSMContext):
     cart = data.get("cart", {})
     cart.pop(cart_key, None)
     await state.update_data(cart=cart)
-    await query.answer("کالا از سبد خرید حذف شد.")
+    await query.answer("Item removed from cart.")
 
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
     if not items:
-        await query.message.edit_text("🛒 سبد خرید شما خالی شد.")
+        await query.message.edit_text("🛒 <b>Your cart is now empty.</b>", parse_mode="HTML")
     else:
         currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
-        text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
+        text = format_cart_message(items, total_amount, currency, eur_rate)
         kb = get_cart_keyboard(items)
-        await query.message.edit_text(text, reply_markup=kb)
+        await query.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
 
 @router.callback_query(F.data == "cart_clear")
 async def cb_cart_clear(query: CallbackQuery, state: FSMContext):
     """Clear all items in cart"""
     await state.update_data(cart={})
-    await query.message.edit_text("🗑 <b>سبد خرید شما کاملاً خالی شد.</b>")
-    await query.answer("سبد خرید خالی شد.")
+    await query.message.edit_text("🗑 <b>Your cart has been completely cleared.</b>", parse_mode="HTML")
+    await query.answer("Cart cleared.")
 
 def format_cart_message(
     items: List[dict],
     total_amount: int,
-    currency: str = "IRT",
-    usd_rate: float = 93000.0,
-    eur_rate: float = 100000.0
+    currency: str = "USD",
+    eur_rate: float = DEFAULT_EUR_USD_RATE
 ) -> str:
-    lines = ["🛒 <b>پیش‌فاکتور سبد خرید شما:</b>\n━━━━━━━━━━━━━━━━━━━"]
-    curr = (currency or "IRT").upper()
+    lines = ["🛒 <b>Your Cart Summary:</b>\n━━━━━━━━━━━━━━━━━━━"]
+    curr = (currency or "USD").upper()
+    total_usd = float(total_amount) / 100.0
+    total_eur = total_usd * (eur_rate or DEFAULT_EUR_USD_RATE)
+
     for idx, it in enumerate(items, start=1):
-        if curr == "USD":
-            u_pr = it['unit_price'] / (usd_rate or 1.0)
-            t_pr = it['total_price'] / (usd_rate or 1.0)
-            price_sub = f"${u_pr:,.2f}"
-            price_tot = f"${t_pr:,.2f} USD"
-        elif curr == "EUR":
-            u_pr = it['unit_price'] / (eur_rate or 1.0)
-            t_pr = it['total_price'] / (eur_rate or 1.0)
-            price_sub = f"€{u_pr:,.2f}"
-            price_tot = f"€{t_pr:,.2f} EUR"
+        u_usd = float(it['unit_price']) / 100.0
+        t_usd = float(it['total_price']) / 100.0
+        if curr == "EUR":
+            u_eur = u_usd * (eur_rate or DEFAULT_EUR_USD_RATE)
+            t_eur = t_usd * (eur_rate or DEFAULT_EUR_USD_RATE)
+            price_sub = f"€{u_eur:,.2f}"
+            price_tot = f"€{t_eur:,.2f} EUR"
         else:
-            price_sub = f"{it['unit_price']:,.0f} ت"
-            price_tot = f"{it['total_price']:,.0f} تومان"
+            price_sub = f"${u_usd:,.2f}"
+            price_tot = f"${t_usd:,.2f} USD"
 
         lines.append(
             f"<b>{idx}. {it['title']}</b>\n"
-            f"   تعداد: <b>{it['quantity']} عدد</b> × {price_sub}\n"
-            f"   جمع: <b>{price_tot}</b>"
+            f"   Qty: <b>{it['quantity']}x</b> × {price_sub}\n"
+            f"   Subtotal: <b>{price_tot}</b>"
         )
     lines.append("━━━━━━━━━━━━━━━━━━━")
-    if curr == "USD":
-        val_usd = total_amount / (usd_rate or 1.0)
-        lines.append(f"💰 <b>مبلغ قابل پرداخت:</b> <b>${val_usd:,.2f} USD</b> ({total_amount:,.0f} تومان)")
-    elif curr == "EUR":
-        val_eur = total_amount / (eur_rate or 1.0)
-        lines.append(f"💰 <b>مبلغ قابل پرداخت:</b> <b>€{val_eur:,.2f} EUR</b> ({total_amount:,.0f} تومان)")
+    if curr == "EUR":
+        lines.append(f"💰 <b>Total Payable:</b> <b>€{total_eur:,.2f} EUR</b> (approx. ${total_usd:,.2f} USD)")
     else:
-        lines.append(f"💰 <b>مبلغ قابل پرداخت:</b> <b>{total_amount:,.0f} تومان</b>")
-    lines.append("\nجهت نهایی‌سازی سفارش، روی دکمه «ثبت سفارش و پرداخت» کلیک کنید.")
+        lines.append(f"💰 <b>Total Payable:</b> <b>${total_usd:,.2f} USD</b> (approx. €{total_eur:,.2f} EUR)")
+
+    lines.append("\nTap «<b>Proceed to Checkout</b>» below to place your order.")
     return "\n".join(lines)

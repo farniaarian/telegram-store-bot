@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
@@ -7,7 +7,7 @@
   
   <!-- SEO & Meta Tags -->
   <meta name="description" content="{% block meta_desc %}{{ store_description }}{% endblock %}">
-  <meta name="keywords" content="{% block meta_keywords %}پت شاپ, غذای سگ, غذای گربه, رویال کنین, رفلکس, خرید آنلاین غذای حیوانات, ملزومات پت{% endblock %}">
+  <meta name="keywords" content="{% block meta_keywords %}online shopping, international store, fast shipping, secure checkout, retail{% endblock %}">
   <meta name="robots" content="{% block meta_robots %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endblock %}">
   <link rel="canonical" href="{% block canonical %}{{ canonical_url }}{% endblock %}">
   
@@ -17,7 +17,7 @@
   <meta property="og:title" content="{% block og_title %}{{ store_name }} | {{ store_description }}{% endblock %}">
   <meta property="og:description" content="{% block og_desc %}{{ store_description }}{% endblock %}">
   <meta property="og:image" content="{% block og_image %}{{ base_url }}/static/images/og-store.jpg{% endblock %}">
-  <meta property="og:locale" content="fa_IR">
+  <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="{{ store_name }}">
 
   <!-- Twitter Card -->
@@ -26,10 +26,10 @@
   <meta name="twitter:description" content="{% block tw_desc %}{{ store_description }}{% endblock %}">
   <meta name="twitter:image" content="{% block tw_image %}{{ base_url }}/static/images/og-store.jpg{% endblock %}">
 
-  <!-- Persian Typography (Vazirmatn) & Preconnect -->
+  <!-- International Typography (Inter & Outfit) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet">
 
   <!-- Core Store CSS Tokens & Layout -->
   <style>
@@ -59,7 +59,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, Tahoma, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
 
     body {
@@ -266,10 +266,10 @@
       transform: translateY(-50%) scale(1.08);
     }
     .slider-arrow-prev {
-      right: -16px;
+      left: -16px;
     }
     .slider-arrow-next {
-      left: -16px;
+      right: -16px;
     }
 
     /* Category Slider Track */
@@ -474,7 +474,7 @@
       border-color: var(--primary);
     }
 
-    /* Mobile Drawer */
+    /* Mobile Drawer (LTR: slides in from left) */
     .mobile-drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -492,16 +492,16 @@
     .mobile-drawer {
       position: fixed;
       top: 0;
-      right: 0;
+      left: 0;
       bottom: 0;
       width: 84%;
       max-width: 320px;
       background: #0d1322;
-      border-left: 1px solid var(--border-glass);
+      border-right: 1px solid var(--border-glass);
       z-index: 1101;
       display: flex;
       flex-direction: column;
-      transform: translateX(100%);
+      transform: translateX(-100%);
       transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       padding: 1.25rem;
       overflow-y: auto;
@@ -764,20 +764,20 @@
     .cart-drawer {
       position: fixed;
       top: 0;
-      left: 0;
+      right: 0;
       bottom: 0;
       height: 100%;
       height: 100dvh;
       width: 100%;
       max-width: 420px;
       background: #0b0f19;
-      border-right: 1px solid var(--border-glass);
+      border-left: 1px solid var(--border-glass);
       z-index: 2101;
       display: flex;
       flex-direction: column;
-      transform: translateX(-100%);
+      transform: translateX(100%);
       transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 10px 0 35px rgba(0, 0, 0, 0.9);
+      box-shadow: -10px 0 35px rgba(0, 0, 0, 0.9);
     }
     .cart-drawer-backdrop.open .cart-drawer {
       transform: translateX(0);
@@ -897,7 +897,7 @@
       content: '';
       position: absolute;
       bottom: 0;
-      right: 0;
+      left: 0;
       width: 30px;
       height: 2px;
       background: var(--primary);
@@ -915,7 +915,7 @@
     }
     .footer-col ul li a:hover {
       color: var(--primary);
-      padding-right: 4px;
+      padding-left: 4px;
     }
     .footer-bottom {
       max-width: 1280px;
@@ -1111,11 +1111,11 @@
   <header class="site-header">
     <div class="nav-container">
       <div style="display: flex; align-items: center; gap: 0.65rem;">
-        <button class="hamburger-toggle" onclick="toggleMobileMenu()" aria-label="منوی ناوبری">
+        <button class="hamburger-toggle" onclick="toggleMobileMenu()" aria-label="Toggle navigation menu">
           ☰
         </button>
         <a href="/" class="brand-logo" title="{{ store_name }}">
-          <span class="badge-icon">{{ sf.brand_logo_icon or '🐱' }}</span>
+          <span class="badge-icon">{{ sf.brand_logo_icon or '🛍️' }}</span>
           <div>
             <span class="brand-text">{{ store_name }}</span>
             {% if store_slogan %}
@@ -1126,32 +1126,32 @@
       </div>
 
       <!-- Segmented Navigation Links (Desktop) -->
-      <nav class="main-nav-links" aria-label="منوی اصلی سایت">
+      <nav class="main-nav-links" aria-label="Main Navigation">
         <a href="/" class="main-nav-link {% if current_route == 'home' %}active{% endif %}">
           <span>🏠</span>
-          <span>صفحه اصلی</span>
+          <span>Home</span>
         </a>
         <a href="/products" class="main-nav-link {% if current_route == 'products' and not active_cat_id %}active{% endif %}">
           <span>🛍️</span>
-          <span>فروشگاه و محصولات</span>
+          <span>Catalog</span>
         </a>
         
         <!-- Categories Floating Dropdown -->
         <div class="nav-dropdown">
           <a href="javascript:void(0)" onclick="toggleNavDropdown(event)" class="main-nav-link {% if active_cat_id %}active{% endif %}" role="button" aria-haspopup="true">
             <span>📂</span>
-            <span>دسته‌بندی‌ها</span>
-            <span style="font-size: 0.6rem; margin-right: 2px;">▼</span>
+            <span>Categories</span>
+            <span style="font-size: 0.6rem; margin-left: 2px;">▼</span>
           </a>
           <div class="nav-dropdown-content">
             <a href="/products" class="nav-dropdown-item">
-              <span style="font-weight: 700; color: #fff;">🔥 همه محصولات</span>
-              <span style="font-size: 0.7rem; color: var(--primary);">کاتالوگ</span>
+              <span style="font-weight: 700; color: #fff;">🔥 All Products</span>
+              <span style="font-size: 0.7rem; color: var(--primary);">View Catalog</span>
             </a>
             {% if all_categories %}
               {% for cat in all_categories %}
                 <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="nav-dropdown-item {% if active_cat_id == cat.id %}active{% endif %}">
-                  <span>🐾 {{ cat.name }}</span>
+                  <span>✦ {{ cat.name }}</span>
                 </a>
               {% endfor %}
             {% endif %}
@@ -1160,26 +1160,31 @@
 
         <a href="/order-track" class="main-nav-link {% if current_route == 'track' %}active{% endif %}">
           <span>📦</span>
-          <span>پیگیری سفارش</span>
+          <span>Track Order</span>
         </a>
       </nav>
 
       <!-- Search Input -->
       <form action="/products" method="GET" class="header-search-form">
-        <input type="text" name="q" placeholder="جستجوی نام غذا، برند (رویال، رفلکس...) یا مشخصات..." value="{{ search_query or '' }}">
-        <button type="submit" aria-label="جستجو">🔍</button>
+        <input type="text" name="q" placeholder="Search products, brands, or keywords..." value="{{ search_query or '' }}">
+        <button type="submit" aria-label="Search">🔍</button>
       </form>
 
       <!-- Actions -->
       <div class="header-actions">
+        <span style="font-size: 0.8rem; font-weight: 700; color: var(--primary); background: rgba(245,158,11,0.12); padding: 0.35rem 0.65rem; border-radius: var(--radius-sm); border: 1px solid var(--border-accent); display: inline-flex; align-items: center; gap: 0.3rem;">
+          <span>🌐</span>
+          <span>USD ($)</span>
+        </span>
+
         {% if telegram_bot_username %}
-        <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" title="ربات و مینی‌اپ تلگرام" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+        <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" title="Telegram Bot & Mini App" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
           <span>✈️</span>
-          <span class="d-none-sm">ربات تلگرام</span>
+          <span class="d-none-sm">Telegram Bot</span>
         </a>
         {% endif %}
 
-        <button class="btn-nav-action" onclick="toggleCartDrawer()" aria-label="سبد خرید" style="border-color: var(--border-accent);">
+        <button class="btn-nav-action" onclick="toggleCartDrawer()" aria-label="Shopping Cart" style="border-color: var(--border-accent);">
           <span>🛒</span>
           <span class="cart-counter-badge" id="header-cart-badge">0</span>
         </button>
@@ -1187,11 +1192,11 @@
     </div>
 
     <!-- Category Sub-Nav Horizontal Bar -->
-    <nav class="cat-nav-bar" aria-label="دسته‌بندی‌ها">
+    <nav class="cat-nav-bar" aria-label="Categories Navigation">
       <div class="cat-nav-container">
         <a href="/products" class="cat-nav-link {% if not active_cat_id and current_route == 'products' %}active{% endif %}">
           <span>🔥</span>
-          <span>همه محصولات</span>
+          <span>All Products</span>
         </a>
         {% if all_categories %}
           {% for cat in all_categories %}
@@ -1209,7 +1214,7 @@
     <div class="mobile-drawer" onclick="event.stopPropagation()">
       <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid var(--border-glass); margin-bottom: 1.25rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 1.1rem; color: #fff;">
-          <span style="font-size: 1.5rem;">{{ sf.brand_logo_icon or '🐱' }}</span>
+          <span style="font-size: 1.5rem;">{{ sf.brand_logo_icon or '🛍️' }}</span>
           <span>{{ store_name }}</span>
         </div>
         <button onclick="toggleMobileMenu()" style="background: none; border: none; font-size: 1.5rem; color: var(--text-dim); cursor: pointer; line-height: 1;">&times;</button>
@@ -1217,41 +1222,41 @@
 
       <!-- Mobile Search Form -->
       <form action="/products" method="GET" style="position: relative; margin-bottom: 1.25rem;">
-        <input type="text" name="q" placeholder="جستجوی غذا یا کالا..." value="{{ search_query or '' }}" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 2.2rem 0.6rem 0.85rem; color: #fff; font-size: 0.85rem;">
+        <input type="text" name="q" placeholder="Search products, brands..." value="{{ search_query or '' }}" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 2.2rem 0.6rem 0.85rem; color: #fff; font-size: 0.85rem;">
         <button type="submit" style="position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-dim); cursor: pointer;">🔍</button>
       </form>
 
       <!-- Navigation Section Links -->
       <div style="display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1.5rem;">
-        <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-dim); margin-bottom: 0.25rem;">بخش‌های اصلی</div>
+        <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-dim); margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.05em;">Menu</div>
         <a href="/" class="btn-nav-action" style="justify-content: flex-start; width: 100%; {% if current_route == 'home' %}border-color: var(--primary); color: #fff;{% endif %}">
           <span>🏠</span>
-          <span>صفحه اصلی</span>
+          <span>Home</span>
         </a>
         <a href="/products" class="btn-nav-action" style="justify-content: flex-start; width: 100%; {% if current_route == 'products' and not active_cat_id %}border-color: var(--primary); color: #fff;{% endif %}">
           <span>🛍️</span>
-          <span>فروشگاه و همه محصولات</span>
+          <span>Catalog & All Products</span>
         </a>
         <a href="/order-track" class="btn-nav-action" style="justify-content: flex-start; width: 100%; {% if current_route == 'track' %}border-color: var(--primary); color: #fff;{% endif %}">
           <span>📦</span>
-          <span>پیگیری سفارشات</span>
+          <span>Track Order</span>
         </a>
         {% if telegram_bot_username %}
         <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" style="justify-content: flex-start; width: 100%; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
           <span>✈️</span>
-          <span>ربات و مینی‌اپ تلگرام</span>
+          <span>Telegram Bot & Mini App</span>
         </a>
         {% endif %}
       </div>
 
       <!-- Categories Navigation in Mobile -->
       <div style="display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1.5rem;">
-        <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-dim); margin-bottom: 0.25rem;">دسته‌بندی‌ها</div>
+        <div style="font-size: 0.72rem; font-weight: 800; color: var(--text-dim); margin-bottom: 0.25rem; text-transform: uppercase; letter-spacing: 0.05em;">Categories</div>
         {% if all_categories %}
           {% for cat in all_categories %}
           <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" style="padding: 0.55rem 0.75rem; border-radius: 6px; font-size: 0.84rem; color: var(--text-muted); background: rgba(255,255,255,0.02); display: flex; align-items: center; justify-content: space-between; text-decoration: none;">
-            <span>🐾 {{ cat.name }}</span>
-            <span style="font-size: 0.7rem; color: var(--text-dim);">←</span>
+            <span>✦ {{ cat.name }}</span>
+            <span style="font-size: 0.7rem; color: var(--text-dim);">→</span>
           </a>
           {% endfor %}
         {% endif %}
@@ -1260,10 +1265,10 @@
       <!-- Store Info / Contact -->
       <div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-glass); font-size: 0.78rem; color: var(--text-dim); line-height: 1.8;">
         {% if sf.store_phone or store_phone %}
-        <div>📞 تلفن تماس: <a href="tel:{{ sf.store_phone or store_phone }}" style="color: var(--primary); font-weight: 700;">{{ sf.store_phone or store_phone }}</a></div>
+        <div>📞 Phone: <a href="tel:{{ sf.store_phone or store_phone }}" style="color: var(--primary); font-weight: 700;">{{ sf.store_phone or store_phone }}</a></div>
         {% endif %}
         {% if sf.store_hours %}
-        <div>⏰ ساعت کاری: {{ sf.store_hours }}</div>
+        <div>⏰ Hours: {{ sf.store_hours }}</div>
         {% endif %}
       </div>
     </div>
@@ -1280,7 +1285,7 @@
       <div class="cart-drawer-header">
         <div style="display: flex; align-items: center; gap: 0.5rem;">
           <span style="font-size: 1.3rem;">🛒</span>
-          <h3 style="font-size: 1.05rem; font-weight: 800;">سبد خرید شما</h3>
+          <h3 style="font-size: 1.05rem; font-weight: 800;">Shopping Cart</h3>
           <span class="cart-counter-badge" id="drawer-cart-count">0</span>
         </div>
         <button onclick="toggleCartDrawer()" style="background: none; border: none; font-size: 1.4rem; color: var(--text-dim); cursor: pointer;">&times;</button>
@@ -1292,16 +1297,16 @@
 
       <div class="cart-drawer-footer">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
-          <span style="color: var(--text-muted); font-size: 0.92rem; font-weight: 600;">جمع اقلام:</span>
-          <strong id="drawer-cart-subtotal" style="font-size: 1.25rem; color: var(--primary); font-weight: 900;">۰ تومان</strong>
+          <span style="color: var(--text-muted); font-size: 0.92rem; font-weight: 600;">Subtotal:</span>
+          <strong id="drawer-cart-subtotal" style="font-size: 1.25rem; color: var(--primary); font-weight: 900;">$0.00</strong>
         </div>
         <a href="/checkout" id="drawer-checkout-btn" class="btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; padding: 0.9rem 1rem; background: var(--primary); color: #000; border-radius: var(--radius-sm); font-weight: 900; font-size: 1.05rem; text-decoration: none; box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4); text-align: center;">
-          <span>🛍️ تکمیل و ثبت نهایی سفارش</span>
-          <span>←</span>
+          <span>Proceed to Checkout</span>
+          <span>→</span>
         </a>
         <div style="margin-top: 0.65rem; text-align: center;">
           <a href="/cart" onclick="toggleCartDrawer()" style="color: var(--text-dim); font-size: 0.8rem; text-decoration: underline;">
-            مشاهده سبد خرید در صفحه اختصاصی
+            View dedicated cart page
           </a>
         </div>
       </div>
@@ -1311,27 +1316,27 @@
   <!-- Toast Notification -->
   <div class="store-toast" id="store-toast">
     <span id="toast-icon">✨</span>
-    <span id="toast-text">کالا به سبد خرید اضافه شد</span>
+    <span id="toast-text">Item added to cart</span>
   </div>
 
   <!-- Mobile Bottom Bar -->
-  <nav class="mobile-bottom-bar" aria-label="دسترسی سریع موبایل">
+  <nav class="mobile-bottom-bar" aria-label="Mobile Navigation">
     <a href="/" class="mobile-nav-item {% if current_route == 'home' %}active{% endif %}">
       <span class="icon">🏠</span>
-      <span>خانه</span>
+      <span>Home</span>
     </a>
     <a href="/products" class="mobile-nav-item {% if current_route == 'products' %}active{% endif %}">
       <span class="icon">🛍</span>
-      <span>فروشگاه</span>
+      <span>Catalog</span>
     </a>
     <div class="mobile-nav-item" onclick="toggleCartDrawer()" style="cursor: pointer;">
       <span class="icon">🛒</span>
-      <span>سبد خرید</span>
+      <span>Cart</span>
       <span class="cart-counter-badge" id="mobile-cart-badge" style="position: absolute; top: -4px; right: 8px;">0</span>
     </div>
     <a href="/order-track" class="mobile-nav-item {% if current_route == 'track' %}active{% endif %}">
       <span class="icon">📦</span>
-      <span>پیگیری</span>
+      <span>Track</span>
     </a>
   </nav>
 
@@ -1339,72 +1344,72 @@
   <footer class="site-footer">
     <div class="footer-grid">
       <div class="footer-col">
-        <h4>درباره {{ store_name }}</h4>
+        <h4>About {{ store_name }}</h4>
         <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7; margin-bottom: 1rem;">
           {{ sf.footer_about_text or store_description }}
         </p>
         <div style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.8;">
-          📍 نشانی: {{ sf.store_address or store_address }}<br>
-          📞 تلفن پشتیبانی: <a href="tel:{{ sf.store_phone or store_phone }}" style="color: var(--primary);">{{ sf.store_phone or store_phone }}</a><br>
+          📍 Address: {{ sf.store_address or store_address }}<br>
+          📞 Support: <a href="tel:{{ sf.store_phone or store_phone }}" style="color: var(--primary);">{{ sf.store_phone or store_phone }}</a><br>
           {% if sf.store_hours %}
-          ⏰ ساعت پاسخگویی: {{ sf.store_hours }}
+          ⏰ Hours: {{ sf.store_hours }}
           {% endif %}
         </div>
       </div>
 
       <div class="footer-col">
-        <h4>دسترسی سریع</h4>
+        <h4>Quick Links</h4>
         <ul>
-          <li><a href="/">صفحه اصلی</a></li>
-          <li><a href="/products">همه کالاها و غذاها</a></li>
-          <li><a href="/products?sort=popular">پرفروش‌ترین‌های هفته</a></li>
-          <li><a href="/products?in_stock=1">کالاهای موجود در انبار</a></li>
-          <li><a href="/order-track">پیگیری وضعیت سفارش</a></li>
+          <li><a href="/">Home</a></li>
+          <li><a href="/products">All Products</a></li>
+          <li><a href="/products?sort=popular">Best Sellers</a></li>
+          <li><a href="/products?in_stock=1">In-Stock Items</a></li>
+          <li><a href="/order-track">Order Tracking</a></li>
         </ul>
       </div>
 
       <div class="footer-col">
-        <h4>خدمات مشتریان و ارتباط</h4>
+        <h4>Customer Support</h4>
         <ul>
-          <li><a href="/order-track">استعلام کدرهگیری مرسوله</a></li>
+          <li><a href="/order-track">Track Your Shipment</a></li>
           {% if sf.telegram_channel %}
-          <li><a href="{{ sf.telegram_channel }}" target="_blank" rel="noopener">کانال تلگرام</a></li>
+          <li><a href="{{ sf.telegram_channel }}" target="_blank" rel="noopener">Telegram Channel</a></li>
           {% endif %}
           {% if sf.instagram_id %}
-          <li><a href="https://instagram.com/{{ sf.instagram_id|replace('@', '') }}" target="_blank" rel="noopener">پیج اینستاگرام ({{ sf.instagram_id }})</a></li>
+          <li><a href="https://instagram.com/{{ sf.instagram_id|replace('@', '') }}" target="_blank" rel="noopener">Instagram (@{{ sf.instagram_id|replace('@', '') }})</a></li>
           {% endif %}
           {% if sf.telegram_support %}
-          <li><a href="{{ sf.telegram_support }}" target="_blank" rel="noopener">پشتیبانی آنلاین تلگرام</a></li>
+          <li><a href="{{ sf.telegram_support }}" target="_blank" rel="noopener">Online Telegram Support</a></li>
           {% endif %}
           {% if telegram_bot_username %}
-          <li><a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener">ربات و مینی‌اپ فروشگاه</a></li>
+          <li><a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener">Telegram Store Bot</a></li>
           {% endif %}
         </ul>
       </div>
 
       {% if sf.trust_badges_enabled != 'false' and sf.trust_badges_enabled != '0' %}
       <div class="footer-col">
-        <h4>{{ sf.trust_badges_title or 'نماد اعتماد و مجوزها' }}</h4>
+        <h4>{{ sf.trust_badges_title or 'Secure & Certified' }}</h4>
         <div style="display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; background: rgba(255,255,255,0.03); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
           {% if sf.enamad_code %}
             <div class="trust-badge-slot">{{ sf.enamad_code | safe }}</div>
           {% endif %}
-          {% if sf.samandehi_code %}
-            <div class="trust-badge-slot">{{ sf.samandehi_code | safe }}</div>
-          {% endif %}
           {% if sf.custom_trust_html %}
             <div class="trust-badge-slot">{{ sf.custom_trust_html | safe }}</div>
           {% endif %}
-          {% if not sf.enamad_code and not sf.samandehi_code and not sf.custom_trust_html %}
-            <div style="width: 55px; height: 65px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: var(--text-dim); text-align: center;">
-              اینماد<br>مجوز
+          {% if not sf.enamad_code and not sf.custom_trust_html %}
+            <div style="padding: 0.4rem 0.7rem; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; font-size: 0.72rem; color: #38bdf8; font-weight: 700; background: rgba(56, 189, 248, 0.06);">
+              🔒 256-bit SSL
             </div>
-            <div style="width: 55px; height: 65px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: var(--text-dim); text-align: center;">
-              ساماندهی<br>اصالت
+            <div style="padding: 0.4rem 0.7rem; border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 6px; font-size: 0.72rem; color: #818cf8; font-weight: 700; background: rgba(99, 102, 241, 0.06);">
+              💳 Stripe
+            </div>
+            <div style="padding: 0.4rem 0.7rem; border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; font-size: 0.72rem; color: #10b981; font-weight: 700; background: rgba(16, 185, 129, 0.06);">
+              🅿️ PayPal
             </div>
           {% endif %}
           <p style="font-size: 0.72rem; color: var(--text-dim); line-height: 1.4; width: 100%; margin-top: 0.35rem;">
-            {{ sf.trust_security_text or 'خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی' }}
+            {{ sf.trust_security_text or 'Guaranteed safe & secure checkout with 256-bit SSL encryption and verified payment processors.' }}
           </p>
         </div>
       </div>
@@ -1412,13 +1417,13 @@
     </div>
 
     <div class="footer-bottom">
-      {{ sf.footer_copyright or ('تمامی حقوق مادی و معنوی متعلق به ' ~ store_name ~ ' می‌باشد. © ' ~ (current_year or 2026)) }}
+      {{ sf.footer_copyright or ('All rights reserved. © ' ~ store_name ~ ' ' ~ (current_year or 2026)) }}
     </div>
   </footer>
 
   <!-- Store Cart & Client Interactions Script -->
   <script>
-    // LocalStorage Cart Manager
+    // LocalStorage Cart Manager (USD Currency)
     const CartManager = {
       KEY: 'store_cart_v1',
       get() {
@@ -1432,6 +1437,9 @@
         localStorage.setItem(this.KEY, JSON.stringify(items));
         this.updateUI();
       },
+      formatMoney(amt) {
+        return '$' + Number(amt || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      },
       add(item) {
         // item: { id, variation_id, title, var_title, price, image, max_stock }
         let items = this.get();
@@ -1440,7 +1448,7 @@
           if (existing.qty < (item.max_stock || 99)) {
             existing.qty += (item.qty || 1);
           } else {
-            showToast('حداکثر موجودی این محصول انتخاب شده است', '⚠️');
+            showToast('Maximum available stock selected', '⚠️');
             return;
           }
         } else {
@@ -1456,7 +1464,7 @@
           });
         }
         this.save(items);
-        showToast(`«${item.title}» به سبد خرید اضافه شد!`, '🛒');
+        showToast(`"${item.title}" added to cart!`, '🛒');
       },
       remove(id, varId = null) {
         let items = this.get().filter(x => !(x.id === id && (x.variation_id || null) === (varId || null)));
@@ -1473,7 +1481,7 @@
           }
           if (it.max_stock && it.qty > it.max_stock) {
             it.qty = it.max_stock;
-            showToast('حداکثر موجودی محصول در انبار اعمال شد', '⚠️');
+            showToast('Item reached maximum available inventory', '⚠️');
           }
         }
         this.save(items);
@@ -1500,7 +1508,7 @@
         if (b3) b3.textContent = cnt;
 
         const subEl = document.getElementById('drawer-cart-subtotal');
-        if (subEl) subEl.textContent = `${sub.toLocaleString()} تومان`;
+        if (subEl) subEl.textContent = this.formatMoney(sub);
 
         // Render drawer items
         const drawerBox = document.getElementById('cart-drawer-items');
@@ -1513,13 +1521,13 @@
           if (checkoutBtn) {
             checkoutBtn.style.pointerEvents = 'none';
             checkoutBtn.style.opacity = '0.4';
-            checkoutBtn.innerHTML = '<span>سبد خرید شما خالی است</span>';
+            checkoutBtn.innerHTML = '<span>Your cart is empty</span>';
           }
           drawerBox.innerHTML = `
             <div style="text-align: center; padding: 3rem 1rem; color: var(--text-dim);">
               <span style="font-size: 2.8rem; display: block; margin-bottom: 0.5rem;">🛒</span>
-              <p style="font-weight: 700; color: var(--text-muted);">سبد خرید شما خالی است</p>
-              <a href="/products" onclick="toggleCartDrawer()" style="display: inline-block; margin-top: 1rem; color: var(--primary); font-size: 0.85rem; font-weight: 700;">مشاهده کاتالوگ و خرید کالا ←</a>
+              <p style="font-weight: 700; color: var(--text-muted);">Your shopping cart is empty</p>
+              <a href="/products" onclick="toggleCartDrawer()" style="display: inline-block; margin-top: 1rem; color: var(--primary); font-size: 0.85rem; font-weight: 700;">Explore Catalog & Shop Now →</a>
             </div>
           `;
           return;
@@ -1528,7 +1536,7 @@
         if (checkoutBtn) {
           checkoutBtn.style.pointerEvents = 'auto';
           checkoutBtn.style.opacity = '1';
-          checkoutBtn.innerHTML = '<span>🛍️ تکمیل و ثبت نهایی سفارش</span> <span>←</span>';
+          checkoutBtn.innerHTML = '<span>Proceed to Checkout</span> <span>→</span>';
         }
 
         drawerBox.innerHTML = items.map(it => `
@@ -1537,14 +1545,14 @@
             <div style="flex: 1; min-width: 0;">
               <h4 style="font-size: 0.84rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${it.title}</h4>
               ${it.var_title ? `<span style="font-size: 0.72rem; color: var(--secondary); display: block;">${it.var_title}</span>` : ''}
-              <div style="font-size: 0.88rem; font-weight: 800; color: var(--primary); margin-top: 0.2rem;">${(it.price * it.qty).toLocaleString()} تومان</div>
+              <div style="font-size: 0.88rem; font-weight: 800; color: var(--primary); margin-top: 0.2rem;">${this.formatMoney(it.price * it.qty)}</div>
             </div>
             <div style="display: flex; align-items: center; gap: 0.35rem; background: var(--bg-surface); border-radius: 6px; padding: 2px;">
-              <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, 1)" style="background: none; border: none; color: #fff; width: 22px; height: 22px; cursor: pointer; font-weight: bold;">+</button>
-              <span style="font-size: 0.8rem; font-weight: bold; min-width: 16px; text-align: center;">${it.qty}</span>
               <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, -1)" style="background: none; border: none; color: #fff; width: 22px; height: 22px; cursor: pointer; font-weight: bold;">-</button>
+              <span style="font-size: 0.8rem; font-weight: bold; min-width: 16px; text-align: center;">${it.qty}</span>
+              <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, 1)" style="background: none; border: none; color: #fff; width: 22px; height: 22px; cursor: pointer; font-weight: bold;">+</button>
             </div>
-            <button onclick="CartManager.remove(${it.id}, ${it.variation_id ? it.variation_id : 'null'})" style="background: none; border: none; color: #ef4444; font-size: 0.95rem; cursor: pointer; padding: 4px;" title="حذف">🗑</button>
+            <button onclick="CartManager.remove(${it.id}, ${it.variation_id ? it.variation_id : 'null'})" style="background: none; border: none; color: #ef4444; font-size: 0.95rem; cursor: pointer; padding: 4px;" title="Remove">🗑</button>
           </div>
         `).join('');
       }
@@ -1594,7 +1602,7 @@
       const el = document.getElementById(id);
       if (!el) return;
       const step = (el.clientWidth * 0.7) * direction;
-      el.scrollBy({ left: -step, behavior: 'smooth' });
+      el.scrollBy({ left: step, behavior: 'smooth' });
     }
 
     function toggleCatalogFilters() {

@@ -2,27 +2,26 @@ from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, WebAppInfo
 from app.config import settings
 
 def get_main_reply_keyboard(is_admin: bool = False) -> ReplyKeyboardMarkup:
-    """Standard main bottom menu for customers"""
+    """Standard main bottom menu for international customers"""
     is_https = settings.WEBAPP_URL.strip().startswith("https://")
 
     if is_https:
         tma_btn = KeyboardButton(
-            text="📱 فروشگاه آنلاین (Mini App)",
+            text="📱 Online Store (Mini App)",
             web_app=WebAppInfo(url=settings.clean_webapp_url)
         )
     else:
-        # Fallback text button so Telegram doesn't crash on HTTP/localhost
-        tma_btn = KeyboardButton(text="📱 فروشگاه آنلاین (Mini App)")
+        tma_btn = KeyboardButton(text="📱 Online Store (Mini App)")
 
     keyboard = [
         [tma_btn],
-        [KeyboardButton(text="🛍 کاتالوگ محصولات"), KeyboardButton(text="🔍 جستجوی کالا")],
-        [KeyboardButton(text="🛒 سبد خرید"), KeyboardButton(text="📦 پیگیری سفارش‌ها")],
-        [KeyboardButton(text="💰 کیف پول من"), KeyboardButton(text="👥 زیرمجموعه‌گیری و درآمد")],
-        [KeyboardButton(text="💱 تغییر واحد پول (ارز)"), KeyboardButton(text="📞 پشتیبانی و درباره ما")]
+        [KeyboardButton(text="🛍 Product Catalog"), KeyboardButton(text="🔍 Search Products")],
+        [KeyboardButton(text="🛒 Cart"), KeyboardButton(text="📦 Track Orders")],
+        [KeyboardButton(text="💰 My Wallet"), KeyboardButton(text="👥 Referrals & Rewards")],
+        [KeyboardButton(text="💱 Currency (USD / EUR)"), KeyboardButton(text="📞 Support & Contact")]
     ]
     if is_admin:
-        keyboard.append([KeyboardButton(text="👑 ورود به پنل مدیریت فروشگاه")])
+        keyboard.append([KeyboardButton(text="👑 Admin Dashboard")])
 
     return ReplyKeyboardMarkup(
         keyboard=keyboard,
@@ -34,20 +33,20 @@ def get_admin_reply_keyboard() -> ReplyKeyboardMarkup:
     """Persistent bottom keyboard dedicated for store administrators"""
     keyboard = [
         [
-            KeyboardButton(text="👑 پنل مدیریت فروشگاه"),
-            KeyboardButton(text="📊 آمار لحظه‌ای فروش")
+            KeyboardButton(text="👑 Admin Dashboard"),
+            KeyboardButton(text="📊 Real-Time Sales Stats")
         ],
         [
-            KeyboardButton(text="⏳ فیش‌های در انتظار بررسی"),
-            KeyboardButton(text="💾 دانلود فوری بکاپ دیتابیس")
+            KeyboardButton(text="⏳ Pending Orders & Payments"),
+            KeyboardButton(text="💾 Download Database Backup")
         ],
         [
-            KeyboardButton(text="💵 استعلام نرخ ارز و سود"),
-            KeyboardButton(text="⚠️ هشدار کسری موجودی انبار")
+            KeyboardButton(text="💵 Exchange Rates & FX"),
+            KeyboardButton(text="⚠️ Low Inventory Alerts")
         ],
         [
-            KeyboardButton(text="🛍 مشاهده نمای مشتری"),
-            KeyboardButton(text="🆔 شناسه اکانت من (/myid)")
+            KeyboardButton(text="🛍 View Customer Storefront"),
+            KeyboardButton(text="🆔 My Telegram ID (/myid)")
         ]
     ]
     return ReplyKeyboardMarkup(

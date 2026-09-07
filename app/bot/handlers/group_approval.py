@@ -34,10 +34,10 @@ async def cb_approve_receipt(query: CallbackQuery):
         try:
             member = await query.bot.get_chat_member(query.message.chat.id, query.from_user.id)
             if member.status not in ["creator", "administrator"]:
-                await query.answer("⛔️ شما مجاز به تایید این فیش نیستید.", show_alert=True)
+                await query.answer("⛔️ You are not authorized to approve this payment.", show_alert=True)
                 return
         except Exception:
-            await query.answer("⛔️ شما مجاز به تایید این فیش نیستید.", show_alert=True)
+            await query.answer("⛔️ You are not authorized to approve this payment.", show_alert=True)
             return
 
     order_id = int(query.data.split(":")[1])
@@ -52,11 +52,11 @@ async def cb_approve_receipt(query: CallbackQuery):
         order = result.scalar_one_or_none()
 
         if not order:
-            await query.answer("سفارش مورد نظر یافت نشد!", show_alert=True)
+            await query.answer("Order not found.", show_alert=True)
             return
 
         if order.status == OrderStatus.APPROVED.value:
-            await query.answer("این سفارش قبلاً تایید شده است.", show_alert=True)
+            await query.answer("This order has already been approved.", show_alert=True)
             return
 
         order.status = OrderStatus.APPROVED.value
@@ -67,7 +67,7 @@ async def cb_approve_receipt(query: CallbackQuery):
         # Award loyalty points
         await award_loyalty_points(session, order.id)
 
-        # Referral reward calculation (Item 11)
+        # Referral reward calculation
         if order.user and order.user.referrer_id:
             try:
                 from sqlalchemy import func
@@ -86,30 +86,32 @@ async def cb_approve_receipt(query: CallbackQuery):
                 m_lim = int(await get_setting_value(session, "referral_order_limit", str(settings.DEFAULT_REFERRAL_ORDER_LIMIT)))
 
                 if approved_count <= m_lim:
-                    reward_irr = int(order.items_total_irr * (n_pct / 100.0))
-                    if reward_irr > 0:
+                    reward_cents = int((order.items_total_irr or 0) * (n_pct / 100.0))
+                    if reward_cents > 0:
                         referrer = await session.get(User, order.user.referrer_id)
                         if referrer:
-                            referrer.wallet_balance_irr = (referrer.wallet_balance_irr or 0) + reward_irr
+                            referrer.wallet_balance_irr = (referrer.wallet_balance_irr or 0) + reward_cents
                             w_tx = WalletTransaction(
                                 user_id=referrer.id,
-                                amount_irr=reward_irr,
+                                amount_irr=reward_cents,
                                 balance_after_irr=referrer.wallet_balance_irr,
                                 tx_type=WalletTransactionType.AFFILIATE_REWARD.value,
                                 order_id=order.id,
-                                description=f"پاداش معرفی ({n_pct}٪ از سفارش {order.order_number})"
+                                description=f"Referral reward ({n_pct}% from order {order.order_number})"
                             )
                             session.add(w_tx)
                             await session.commit()
 
                             if referrer.telegram_id:
                                 try:
+                                    rew_usd = reward_cents / 100.0
+                                    bal_usd = (referrer.wallet_balance_irr or 0) / 100.0
                                     ref_text = (
-                                        f"🎁 <b>پاداش زیرمجموعه‌گیری به کیف پول شما واریز شد!</b>\n"
-                                        f"━━━━━━━━━━━━━━━━━━━\n"
-                                        f"یکی از دوستان دعوت‌شده توسط شما خریدی به مبلغ {order.items_total_irr:,.0f} تومان انجام داد.\n"
-                                        f"💰 مبلغ <b>{reward_irr:,.0f} تومان</b> ({n_pct}٪) به کیف پول شما افزوده شد.\n"
-                                        f"💳 موجودی جدید کیف پول: <b>{referrer.wallet_balance_irr:,.0f} تومان</b>"
+                                        "🎁 <b>Referral reward credited to your wallet!</b>\n"
+                                        "━━━━━━━━━━━━━━━━━━━\n"
+                                        f"A friend you referred completed an order.\n"
+                                        f"💰 Reward credited: <b>+${rew_usd:,.2f} USD</b> ({n_pct:,.0f}%)\n"
+                                        f"💳 New wallet balance: <b>${bal_usd:,.2f} USD</b>"
                                     )
                                     await query.bot.send_message(chat_id=referrer.telegram_id, text=ref_text, parse_mode="HTML")
                                 except Exception as e:
@@ -154,12 +156,12 @@ async def cb_approve_receipt(query: CallbackQuery):
         except Exception as e:
             logger.warning(f"Failed to notify customer about order approval: {e}")
 
-    await query.answer("✅ فیش واریزی با موفقیت تایید و موجودی انبار کسر شد.")
+    await query.answer("✅ Payment confirmed and order approved.")
     
     # If the callback came from a message with inline keyboard in private chat, edit it
     if query.message.chat.type == "private":
         await query.message.edit_reply_markup(reply_markup=None)
-        await query.message.answer(f"✅ سفارش {order.order_number} تایید شد.")
+        await query.message.answer(f"✅ Order {order.order_number} approved.")
 
 @router.callback_query(F.data.startswith("reject_rcpt:"))
 async def cb_reject_receipt(query: CallbackQuery):
@@ -168,10 +170,10 @@ async def cb_reject_receipt(query: CallbackQuery):
         try:
             member = await query.bot.get_chat_member(query.message.chat.id, query.from_user.id)
             if member.status not in ["creator", "administrator"]:
-                await query.answer("⛔️ شما مجاز به رد این فیش نیستید.", show_alert=True)
+                await query.answer("⛔️ You are not authorized to reject this payment.", show_alert=True)
                 return
         except Exception:
-            await query.answer("⛔️ شما مجاز به رد این فیش نیستید.", show_alert=True)
+            await query.answer("⛔️ You are not authorized to reject this payment.", show_alert=True)
             return
 
     order_id = int(query.data.split(":")[1])
@@ -186,12 +188,12 @@ async def cb_reject_receipt(query: CallbackQuery):
         order = result.scalar_one_or_none()
 
         if not order:
-            await query.answer("سفارش یافت نشد!", show_alert=True)
+            await query.answer("Order not found.", show_alert=True)
             return
 
         order.status = OrderStatus.REJECTED.value
         order.approved_by = admin_name
-        order.reject_reason = "فیش نامعتبر یا عدم احراز واریز"
+        order.reject_reason = "Invalid payment proof or unconfirmed transaction"
         await refund_order_wallet_if_needed(session, order, reason=order.reject_reason)
         await session.commit()
 
@@ -224,19 +226,15 @@ async def cb_reject_receipt(query: CallbackQuery):
         except Exception as e:
             logger.warning(f"Failed to notify customer about order rejection: {e}")
 
-    await query.answer("❌ فیش واریزی رد شد و به مشتری اطلاع داده شد.")
+    await query.answer("❌ Payment rejected and customer notified.")
 
     if query.message.chat.type == "private":
         await query.message.edit_reply_markup(reply_markup=None)
-        await query.message.answer(f"❌ سفارش {order.order_number} رد شد.")
+        await query.message.answer(f"❌ Order {order.order_number} rejected.")
 
 @router.callback_query(F.data.startswith("mark_shipped:"))
 async def cb_mark_shipped_by_member(query: CallbackQuery):
-    """
-    Any group member can click the button after shipping the order.
-    Marks the order as SHIPPED, records member's name, edits topic card,
-    and notifies customer in private chat.
-    """
+    """Marks order as SHIPPED and notifies customer"""
     order_id = int(query.data.split(":")[1])
     member_name = query.from_user.full_name or f"@{query.from_user.username}"
 
@@ -249,11 +247,11 @@ async def cb_mark_shipped_by_member(query: CallbackQuery):
         order = result.scalar_one_or_none()
 
         if not order:
-            await query.answer("سفارش یافت نشد!", show_alert=True)
+            await query.answer("Order not found.", show_alert=True)
             return
 
         if order.status == OrderStatus.SHIPPED.value:
-            await query.answer("این سفارش قبلاً به عنوان ارسال شده ثبت گردیده است.", show_alert=True)
+            await query.answer("This order is already marked as shipped.", show_alert=True)
             return
 
         # Update order status
@@ -288,68 +286,69 @@ async def cb_mark_shipped_by_member(query: CallbackQuery):
         except Exception as e:
             logger.warning(f"Failed to notify customer about shipment: {e}")
 
-    await query.answer("✅ ثبت شد! سفارش به عنوان ارسال شده علامت‌گذاری گردید.")
+    await query.answer("✅ Order marked as shipped.")
 
 @router.callback_query(F.data.startswith("adm_user_role:"))
 async def cb_adm_user_role(query: CallbackQuery):
-    """Toggle customer type between RETAIL and WHOLESALE from supergroup topic"""
+    """Toggle customer type between RETAIL and WHOLESALE"""
     user_id = int(query.data.split(":")[1])
     async with get_session_context() as session:
         user = await session.get(User, user_id)
         if not user:
-            await query.answer("کاربر یافت نشد!", show_alert=True)
+            await query.answer("User not found.", show_alert=True)
             return
 
         new_role = "WHOLESALE" if user.customer_type == "RETAIL" else "RETAIL"
         user.customer_type = new_role
         await session.commit()
 
-        role_name = "عمده‌فروش / همکار" if new_role == "WHOLESALE" else "مشتری عادی"
-        await query.answer(f"سطح کاربر به «{role_name}» تغییر یافت.", show_alert=True)
+        role_name = "Wholesale Partner" if new_role == "WHOLESALE" else "Retail Customer"
+        await query.answer(f"User tier updated to: {role_name}", show_alert=True)
 
         if user.telegram_id:
             try:
                 notify_txt = (
-                    f"🔔 <b>بروزرسانی سطح حساب کاربری</b>\n"
-                    f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"کاربر گرامی، سطح حساب شما توسط مدیریت فروشگاه به <b>«{role_name}»</b> تغییر یافت.\n"
+                    "🔔 <b>Account Tier Updated</b>\n"
+                    "━━━━━━━━━━━━━━━━━━━\n"
+                    f"Your account status has been updated to <b>«{role_name}»</b>.\n"
                 )
                 if new_role == "WHOLESALE":
-                    notify_txt += "از این پس قیمت‌های عمده‌فروشی برای شما در ربات و مینی‌اپ اعمال خواهد شد. ✨"
+                    notify_txt += "Wholesale tiered pricing is now unlocked across our store! ✨"
                 await query.bot.send_message(chat_id=user.telegram_id, text=notify_txt, parse_mode="HTML")
             except Exception:
                 pass
 
 @router.callback_query(F.data.startswith("adm_user_wallet:"))
 async def cb_adm_user_wallet(query: CallbackQuery):
-    """Charge user wallet from supergroup topic"""
+    """Credit user wallet with $20 USD credit"""
     user_id = int(query.data.split(":")[1])
     async with get_session_context() as session:
         user = await session.get(User, user_id)
         if not user:
-            await query.answer("کاربر یافت نشد!", show_alert=True)
+            await query.answer("User not found.", show_alert=True)
             return
 
-        charge_amount = 200000
-        user.wallet_balance_irr = (user.wallet_balance_irr or 0) + charge_amount
+        charge_cents = 2000  # $20.00 USD
+        user.wallet_balance_irr = (user.wallet_balance_irr or 0) + charge_cents
         from app.models.wallet import WalletTransaction, WalletTransactionType
         tx = WalletTransaction(
             user_id=user.id,
-            amount_irr=charge_amount,
+            amount_irr=charge_cents,
             balance_after_irr=user.wallet_balance_irr,
             tx_type=WalletTransactionType.DEPOSIT.value,
-            description=f"شارژ هدیه توسط مدیریت در تاپیک اعضا ({query.from_user.full_name})"
+            description=f"Store credit granted by admin ({query.from_user.full_name})"
         )
         session.add(tx)
         await session.commit()
 
-        await query.answer(f"مبلغ {charge_amount:,.0f} تومان به کیف پول افزوده شد.\nموجودی جدید: {user.wallet_balance_irr:,.0f} تومان", show_alert=True)
+        new_bal_usd = user.wallet_balance_irr / 100.0
+        await query.answer(f"$20.00 USD added to wallet.\nNew balance: ${new_bal_usd:,.2f} USD", show_alert=True)
 
         if user.telegram_id:
             try:
                 await query.bot.send_message(
                     chat_id=user.telegram_id,
-                    text=f"🎁 <b>شارژ هدیه از سوی مدیریت فروشگاه!</b>\n\nمبلغ <b>{charge_amount:,.0f} تومان</b> به کیف پول شما اضافه شد.\n💳 موجودی فعلی: <b>{user.wallet_balance_irr:,.0f} تومان</b>",
+                    text=f"🎁 <b>Store Credit Received!</b>\n\n<b>$20.00 USD</b> has been credited to your account.\n💳 Current balance: <b>${new_bal_usd:,.2f} USD</b>",
                     parse_mode="HTML"
                 )
             except Exception:
@@ -357,27 +356,27 @@ async def cb_adm_user_wallet(query: CallbackQuery):
 
 @router.callback_query(F.data.startswith("adm_user_toggle:"))
 async def cb_adm_user_toggle(query: CallbackQuery):
-    """Block / Unblock user from supergroup topic"""
+    """Block / Unblock user"""
     user_id = int(query.data.split(":")[1])
     async with get_session_context() as session:
         user = await session.get(User, user_id)
         if not user:
-            await query.answer("کاربر یافت نشد!", show_alert=True)
+            await query.answer("User not found.", show_alert=True)
             return
 
         user.is_blocked = not user.is_blocked
         await session.commit()
-        status_txt = "مسدود شد 🚫" if user.is_blocked else "فعال شد 🟢"
-        await query.answer(f"وضعیت کاربر: {status_txt}", show_alert=True)
+        status_txt = "Blocked 🚫" if user.is_blocked else "Active 🟢"
+        await query.answer(f"User status: {status_txt}", show_alert=True)
 
 @router.callback_query(F.data.startswith("adm_user_info:"))
 async def cb_adm_user_info(query: CallbackQuery):
-    """Show details of user from supergroup topic"""
+    """Show details of user"""
     user_id = int(query.data.split(":")[1])
     async with get_session_context() as session:
         user = await session.get(User, user_id)
         if not user:
-            await query.answer("کاربر یافت نشد!", show_alert=True)
+            await query.answer("User not found.", show_alert=True)
             return
 
         from sqlalchemy import func
@@ -385,16 +384,17 @@ async def cb_adm_user_info(query: CallbackQuery):
             select(func.count(Order.id), func.coalesce(func.sum(Order.total_amount_irr), 0))
             .where(Order.user_id == user.id, Order.status == OrderStatus.APPROVED.value)
         )
-        order_count, total_spent = orders_res.one()
+        order_count, total_spent_cents = orders_res.one()
+        bal_usd = (user.wallet_balance_irr or 0) / 100.0
+        spent_usd = float(total_spent_cents or 0) / 100.0
 
         info = (
-            f"👤 کاربر #{user.id}\n"
-            f"نام: {user.full_name}\n"
-            f"شماره: {user.phone_number or 'ثبت نشده'}\n"
-            f"کیف پول: {user.wallet_balance_irr:,.0f} تومان\n"
-            f"سفارشات موفق: {order_count} عدد\n"
-            f"مجموع خرید: {int(total_spent):,.0f} تومان\n"
-            f"نوع حساب: {'عمده‌فروش' if user.customer_type == 'WHOLESALE' else 'عادی'}"
+            f"👤 User #{user.id}\n"
+            f"Name: {user.full_name}\n"
+            f"Phone: {user.phone_number or 'N/A'}\n"
+            f"Wallet: ${bal_usd:,.2f} USD\n"
+            f"Completed Orders: {order_count}\n"
+            f"Total Spent: ${spent_usd:,.2f} USD\n"
+            f"Tier: {'Wholesale' if user.customer_type == 'WHOLESALE' else 'Retail'}"
         )
         await query.answer(info, show_alert=True)
-

@@ -4,7 +4,7 @@ from app.config import settings
 from app.models.product import Category, Product
 
 def get_categories_keyboard(categories: List[Category]) -> InlineKeyboardMarkup:
-    """List of shop categories and filter buttons without duplicating reply keyboard buttons"""
+    """List of shop categories and filter buttons"""
     buttons = []
 
     # 2 columns of categories
@@ -19,11 +19,11 @@ def get_categories_keyboard(categories: List[Category]) -> InlineKeyboardMarkup:
 
     # Brand and Tag filter buttons
     buttons.append([
-        InlineKeyboardButton(text="🏷 فیلتر برندها", callback_data="view_brands"),
-        InlineKeyboardButton(text="#️⃣ فیلتر برچسب‌ها", callback_data="view_tags")
+        InlineKeyboardButton(text="🏷 Filter by Brand", callback_data="view_brands"),
+        InlineKeyboardButton(text="#️⃣ Filter by Tag", callback_data="view_tags")
     ])
     buttons.append([
-        InlineKeyboardButton(text="📦 مشاهده همه محصولات", callback_data="all_prods:1")
+        InlineKeyboardButton(text="📦 View All Products", callback_data="all_prods:1")
     ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
@@ -41,7 +41,7 @@ def get_brands_keyboard(brands: List[str]) -> InlineKeyboardMarkup:
     if row:
         buttons.append(row)
 
-    buttons.append([InlineKeyboardButton(text="🔙 بازگشت به دسته‌بندی‌ها", callback_data="view_categories")])
+    buttons.append([InlineKeyboardButton(text="🔙 Back to Categories", callback_data="view_categories")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 def get_tags_keyboard(tags: List[str]) -> InlineKeyboardMarkup:
@@ -58,7 +58,7 @@ def get_tags_keyboard(tags: List[str]) -> InlineKeyboardMarkup:
     if row:
         buttons.append(row)
 
-    buttons.append([InlineKeyboardButton(text="🔙 بازگشت به دسته‌بندی‌ها", callback_data="view_categories")])
+    buttons.append([InlineKeyboardButton(text="🔙 Back to Categories", callback_data="view_categories")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 def get_products_keyboard(
@@ -67,23 +67,19 @@ def get_products_keyboard(
     filter_val: str = "0",
     page: int = 1,
     has_next: bool = False,
-    currency: str = "IRT",
-    usd_rate: float = 93000.0,
-    eur_rate: float = 100000.0
+    currency: str = "USD",
+    usd_rate: float = 1.0,
+    eur_rate: float = 0.92
 ) -> InlineKeyboardMarkup:
     """Pagination list of products for any filter with multi-currency price badges"""
     buttons = []
-    curr = (currency or "IRT").upper()
+    curr = (currency or "USD").upper()
     for prod in products:
-        stock_badge = "✅" if prod.stock_quantity > 0 else "❌ ناموجود"
-        if curr == "USD":
-            p_val = prod.current_price_irr / (usd_rate or 1.0)
-            price_text = f"${p_val:,.1f}"
-        elif curr == "EUR":
-            p_val = prod.current_price_irr / (eur_rate or 1.0)
-            price_text = f"€{p_val:,.1f}"
+        stock_badge = "✅" if (prod.stock_quantity or 0) > 0 else "❌ Out of Stock"
+        if curr == "EUR":
+            price_text = prod.formatted_price_eur
         else:
-            price_text = f"{prod.current_price_irr:,.0f} ت" if prod.current_price_irr > 0 else "استعلام"
+            price_text = prod.formatted_price_usd
 
         brand_prefix = f"[{prod.brand}] " if prod.brand else ""
         title = f"{brand_prefix}{prod.title} | {price_text} ({stock_badge})"
@@ -101,57 +97,51 @@ def get_products_keyboard(
             return f"search:{filter_val}:{target_page}"
         return f"all_prods:{target_page}"
 
-    # Navigation pagination row
     nav_row = []
     if page > 1:
-        nav_row.append(InlineKeyboardButton(text="⬅️ قبلی", callback_data=make_cb(page - 1)))
-    
-    nav_row.append(InlineKeyboardButton(text=f"صفحه {page}", callback_data="noop"))
-
+        nav_row.append(InlineKeyboardButton(text="⬅️ Prev", callback_data=make_cb(page - 1)))
+    nav_row.append(InlineKeyboardButton(text=f"Page {page}", callback_data="noop"))
     if has_next:
-        nav_row.append(InlineKeyboardButton(text="بعدی ➡️", callback_data=make_cb(page + 1)))
+        nav_row.append(InlineKeyboardButton(text="Next ➡️", callback_data=make_cb(page + 1)))
 
-    if nav_row:
+    if len(nav_row) > 1:
         buttons.append(nav_row)
 
-    buttons.append([
-        InlineKeyboardButton(text="📂 دسته‌بندی‌ها و فیلترها", callback_data="view_categories"),
-        InlineKeyboardButton(text="🛒 سبد خرید", callback_data="view_cart")
-    ])
+    buttons.append([InlineKeyboardButton(text="🔙 Back to Categories", callback_data="view_categories")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 def get_product_detail_keyboard(product: Product, in_cart_qty: int = 0) -> InlineKeyboardMarkup:
-    """Keyboard on single product view with Add/Remove or Variation Selection buttons"""
+    """Buttons displayed under product detail message"""
     buttons = []
 
     if product.is_variable:
         if product.is_in_stock:
             buttons.append([
-                InlineKeyboardButton(text="⚙️ انتخاب مشخصات و تنوع کالا", callback_data=f"prod_vars:{product.id}")
+                InlineKeyboardButton(text="⚙️ Select Option / Variation", callback_data=f"prod_vars:{product.id}")
             ])
         else:
             buttons.append([
-                InlineKeyboardButton(text="❌ کالا ناموجود است", callback_data="noop")
+                InlineKeyboardButton(text="❌ Out of Stock", callback_data="noop")
             ])
-    elif product.stock_quantity > 0:
+    elif (product.stock_quantity or 0) > 0:
         if in_cart_qty == 0:
             buttons.append([
-                InlineKeyboardButton(text="➕ افزودن به سبد خرید", callback_data=f"cart_add:{product.id}")
+                InlineKeyboardButton(text="➕ Add to Cart", callback_data=f"cart_add:{product.id}")
             ])
         else:
             buttons.append([
                 InlineKeyboardButton(text="➖", callback_data=f"cart_sub:{product.id}"),
-                InlineKeyboardButton(text=f"🛒 {in_cart_qty} عدد در سبد", callback_data="view_cart"),
+                InlineKeyboardButton(text=f"🛒 {in_cart_qty} in cart", callback_data="view_cart"),
                 InlineKeyboardButton(text="➕", callback_data=f"cart_add:{product.id}")
             ])
     else:
         buttons.append([
-            InlineKeyboardButton(text="❌ کالا ناموجود است", callback_data="noop")
+            InlineKeyboardButton(text="❌ Out of Stock", callback_data="noop")
         ])
 
     buttons.append([
-        InlineKeyboardButton(text="🛒 تکمیل خرید و پرداخت", callback_data="view_cart"),
-        InlineKeyboardButton(text="🔙 بازگشت به لیست", callback_data="view_categories")
+        InlineKeyboardButton(text="🛒 View Cart & Checkout", callback_data="view_cart"),
+        InlineKeyboardButton(text="🔙 Back to Catalog", callback_data="view_categories")
     ])
 
     return InlineKeyboardMarkup(inline_keyboard=buttons)
@@ -164,22 +154,22 @@ def get_cart_keyboard(cart_items: list) -> InlineKeyboardMarkup:
         title = item["title"]
         qty = item["quantity"]
         buttons.append([
-            InlineKeyboardButton(text=f"❌ حذف {title[:15]}", callback_data=f"cart_del:{cart_key}"),
+            InlineKeyboardButton(text=f"❌ Remove {title[:12]}", callback_data=f"cart_del:{cart_key}"),
             InlineKeyboardButton(text="➖", callback_data=f"cart_sub:{cart_key}"),
-            InlineKeyboardButton(text=f"{qty} عدد", callback_data="noop"),
+            InlineKeyboardButton(text=f"{qty}x", callback_data="noop"),
             InlineKeyboardButton(text="➕", callback_data=f"cart_add:{cart_key}"),
         ])
 
     if cart_items:
         buttons.append([
-            InlineKeyboardButton(text="💳 ثبت سفارش و پرداخت نهایی", callback_data="start_checkout")
+            InlineKeyboardButton(text="💳 Proceed to Checkout", callback_data="start_checkout")
         ])
         buttons.append([
-            InlineKeyboardButton(text="🗑 خالی کردن کل سبد خرید", callback_data="cart_clear")
+            InlineKeyboardButton(text="🗑 Clear Entire Cart", callback_data="cart_clear")
         ])
 
     buttons.append([
-        InlineKeyboardButton(text="🛍 ادامه خرید و افزودن کالا", callback_data="view_categories")
+        InlineKeyboardButton(text="🛍 Continue Shopping", callback_data="view_categories")
     ])
 
     return InlineKeyboardMarkup(inline_keyboard=buttons)
@@ -189,24 +179,20 @@ def get_admin_main_keyboard() -> InlineKeyboardMarkup:
     admin_login_url = settings.clean_webapp_url.replace('/webapp', '/admin/login')
     return InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="📊 آمار فروش و سفارشات", callback_data="admin_stats"),
-            InlineKeyboardButton(text="🧾 فیش‌های در انتظار تایید", callback_data="admin_pending_receipts")
+            InlineKeyboardButton(text="📊 Sales Stats", callback_data="admin_stats"),
+            InlineKeyboardButton(text="🧾 Pending Orders", callback_data="admin_pending_receipts")
         ],
         [
-            InlineKeyboardButton(text="💾 دریافت فایل بکاپ دیتابیس", callback_data="admin_get_backup"),
-            InlineKeyboardButton(text="💵 استعلام و تغییر نرخ دلار", callback_data="admin_update_dollar")
+            InlineKeyboardButton(text="💾 Database Backup", callback_data="admin_get_backup"),
+            InlineKeyboardButton(text="💵 Exchange Rates", callback_data="admin_update_dollar")
         ],
         [
-            InlineKeyboardButton(text="⚠️ بررسی کسری انبار", callback_data="admin_stock_alerts"),
-            InlineKeyboardButton(text="💳 وضعیت کارت‌های بانکی", callback_data="admin_cards_info")
+            InlineKeyboardButton(text="⚠️ Stock Alerts", callback_data="admin_stock_alerts"),
+            InlineKeyboardButton(text="💳 Payment Accounts", callback_data="admin_cards_info")
         ],
         [
-            InlineKeyboardButton(text="📢 ارسال گزارش دستی به گروه", callback_data="admin_send_report"),
-            InlineKeyboardButton(text="⚙️ تنظیم تاپیک‌های سوپرگروه", callback_data="admin_setup_topics")
-        ],
-        [
-            InlineKeyboardButton(text="🛍 مشاهده نمای مشتری", callback_data="admin_view_as_customer"),
-            InlineKeyboardButton(text="🌐 ورود به وب‌پنل مدیریت", url=admin_login_url)
+            InlineKeyboardButton(text="🛍 Customer View", callback_data="admin_view_as_customer"),
+            InlineKeyboardButton(text="🌐 Open Web Admin", url=admin_login_url)
         ]
     ])
 
@@ -223,25 +209,19 @@ def get_shipping_methods_keyboard(methods) -> InlineKeyboardMarkup:
         ])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
-def get_currency_keyboard(current_currency: str = "IRT") -> InlineKeyboardMarkup:
-    """Keyboard to pick preferred currency"""
-    curr = (current_currency or "IRT").upper()
+def get_currency_keyboard(current_currency: str = "USD") -> InlineKeyboardMarkup:
+    """Keyboard to pick preferred currency: USD or EUR"""
+    curr = (current_currency or "USD").upper()
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(
-                text=f"{'✅ ' if curr == 'IRT' else ''}🇮🇷 تومان ایران (IRT)",
-                callback_data="set_curr:IRT"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                text=f"{'✅ ' if curr == 'USD' else ''}🇺🇸 دلار آمریکا (USD $)",
+                text=f"{'✅ ' if curr == 'USD' else ''}🇺🇸 US Dollar (USD $)",
                 callback_data="set_curr:USD"
             )
         ],
         [
             InlineKeyboardButton(
-                text=f"{'✅ ' if curr == 'EUR' else ''}🇪🇺 یورو اروپا (EUR €)",
+                text=f"{'✅ ' if curr == 'EUR' else ''}🇪🇺 Euro (EUR €)",
                 callback_data="set_curr:EUR"
             )
         ]
@@ -252,20 +232,26 @@ def get_international_gateways_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(
-                text="🅿️ پرداخت با پی‌پال (PayPal)",
+                text="💳 Credit / Debit Card (Stripe)",
+                callback_data="gw_choice:STRIPE"
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text="🅿️ PayPal Express",
                 callback_data="gw_choice:PAYPAL"
             )
         ],
         [
             InlineKeyboardButton(
-                text="💳 پرداخت با ویزا کارت (Visa Card)",
-                callback_data="gw_choice:VISA"
+                text="🪙 Crypto (USDT TRC20 / ERC20)",
+                callback_data="gw_choice:CRYPTO"
             )
         ],
         [
             InlineKeyboardButton(
-                text="💳 پرداخت با مسترکارت (MasterCard)",
-                callback_data="gw_choice:MASTERCARD"
+                text="🏦 SEPA / Bank Wire Transfer",
+                callback_data="gw_choice:WIRE_TRANSFER"
             )
         ]
     ])

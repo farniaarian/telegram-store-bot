@@ -212,7 +212,13 @@ async def create_brand(
     if existing.scalars().first():
         return RedirectResponse("/admin/taxonomy?active_tab=brands&error=برند+با+این+نام+قبلا+ثبت+شده+است", status_code=status.HTTP_303_SEE_OTHER)
 
-    slug = persian_slugify(clean_name)
+    base_slug = persian_slugify(clean_name) or "brand"
+    slug = base_slug
+    counter = 2
+    while (await db.execute(select(Brand).where(Brand.slug == slug))).scalars().first():
+        slug = f"{base_slug}-{counter}"
+        counter += 1
+
     b = Brand(
         name=clean_name,
         slug=slug,
@@ -315,14 +321,25 @@ async def sync_brands_from_products(
     product_brands = [row[0].strip() for row in prod_res.all() if row[0] and row[0].strip()]
 
     existing_res = await db.execute(select(Brand.name))
-    existing_brands = {row[0].lower() for row in existing_res.all()}
+    existing_brands = {row[0].lower() for row in existing_res.all() if row[0]}
+
+    existing_slugs_res = await db.execute(select(Brand.slug))
+    existing_slugs = {row[0].lower() for row in existing_slugs_res.all() if row[0]}
 
     added_count = 0
     for b_name in product_brands:
         if b_name.lower() not in existing_brands:
+            base_slug = persian_slugify(b_name) or "brand"
+            slug = base_slug
+            counter = 2
+            while slug.lower() in existing_slugs:
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+            existing_slugs.add(slug.lower())
+
             new_b = Brand(
                 name=b_name,
-                slug=persian_slugify(b_name),
+                slug=slug,
                 description=f"برند تخصصی {b_name}",
                 is_active=True,
                 is_featured=True

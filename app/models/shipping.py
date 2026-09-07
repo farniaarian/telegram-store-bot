@@ -16,5 +16,6 @@ class ShippingMethod(Base):
     @property
     def formatted_cost(self) -> str:
         if self.cost_irr <= 0:
-            return "رایگان"
-        return f"{self.cost_irr:,.0f} تومان"
+            return "Free"
+        cost_usd = float(self.cost_irr) / 100.0
+        return f"${cost_usd:,.2f}"

@@ -1,4 +1,5 @@
 import logging
+import urllib.parse
 from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 from sqlalchemy.future import select
@@ -13,19 +14,19 @@ from app.config import settings
 logger = logging.getLogger("store_bot.wallet_referral")
 router = Router(name="wallet_referral_router")
 
-@router.message(F.text == "💰 کیف پول من")
+@router.message(F.text.in_(["💰 My Wallet", "💰 کیف پول من"]))
 async def show_my_wallet(message: Message):
-    """Display user wallet balance, role, and transaction history"""
+    """Display user wallet balance, tier, and transaction history in USD"""
     tg_id = message.from_user.id
     async with get_session_context() as session:
         res = await session.execute(select(User).where(User.telegram_id == tg_id))
         user = res.scalar_one_or_none()
         if not user:
-            await message.answer("کاربر یافت نشد. لطفاً دستور /start را ارسال فرمایید.")
+            await message.answer("User account not found. Please tap /start to begin.")
             return
 
-        balance = user.wallet_balance_irr or 0
-        role_fa = "🏢 عمده‌فروش / همکار" if user.customer_type == CustomerType.WHOLESALE.value else "🛒 مشتری عادی"
+        balance_usd = float(user.wallet_balance_irr or 0) / 100.0
+        role_en = "🏢 Wholesale Partner" if user.customer_type == CustomerType.WHOLESALE.value else "🛒 Retail Customer"
 
         # Fetch recent 5 transactions
         tx_res = await session.execute(
@@ -38,36 +39,37 @@ async def show_my_wallet(message: Message):
 
         tx_lines = ""
         if recent_txs:
-            tx_lines = "\n\n<b>📜 آخرین تراکنش‌های کیف پول:</b>\n"
+            tx_lines = "\n\n<b>📜 Recent Transactions:</b>\n"
             for tx in recent_txs:
-                sign = "+" if tx.amount_irr > 0 else ""
-                color_icon = "🟢" if tx.amount_irr > 0 else "🔴"
-                tx_lines += f"• {color_icon} {sign}{tx.amount_irr:,.0f} تومان | {tx.description or tx.tx_type}\n"
+                tx_usd = float(tx.amount_irr) / 100.0
+                sign = "+" if tx_usd > 0 else ""
+                color_icon = "🟢" if tx_usd > 0 else "🔴"
+                tx_lines += f"• {color_icon} {sign}${tx_usd:,.2f} USD | {tx.description or tx.tx_type}\n"
         else:
-            tx_lines = "\n\n<i>هنوز تراکنشی در کیف پول شما ثبت نشده است.</i>"
+            tx_lines = "\n\n<i>No transactions recorded in your wallet yet.</i>"
 
         text = (
-            f"💰 <b>کیف پول کاربری شما</b>\n"
-            f"━━━━━━━━━━━━━━━━━━━\n"
-            f"💳 <b>موجودی فعلی:</b> <code>{balance:,.0f} تومان</code>\n"
-            f"👤 <b>سطح حساب:</b> {role_fa}\n"
+            "💰 <b>Your Store Wallet</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"💳 <b>Current Balance:</b> <code>${balance_usd:,.2f} USD</code>\n"
+            f"👤 <b>Account Tier:</b> {role_en}\n"
             f"{tx_lines}\n"
-            f"━━━━━━━━━━━━━━━━━━━\n"
-            f"💡 <i>از موجودی کیف پول خود می‌توانید هنگام خرید در ربات یا مینی‌اپ بدون نیاز به ارسال فیش استفاده فرمایید.</i>"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "💡 <i>You can apply your wallet balance automatically at checkout for any purchase.</i>"
         )
 
         kb = InlineKeyboardMarkup(inline_keyboard=[
             [
-                InlineKeyboardButton(text="👥 کسب درآمد با معرفی دوستان", callback_data="show_referral_info")
+                InlineKeyboardButton(text="👥 Earn Rewards & Refer Friends", callback_data="show_referral_info")
             ],
             [
-                InlineKeyboardButton(text="🛍 مشاهده محصولات و خرید", callback_data="open_catalog")
+                InlineKeyboardButton(text="🛍 Browse Catalog", callback_data="view_categories")
             ]
         ])
 
         await message.answer(text, reply_markup=kb, parse_mode="HTML")
 
-@router.message(F.text == "👥 زیرمجموعه‌گیری و درآمد")
+@router.message(F.text.in_(["👥 Referrals & Rewards", "👥 زیرمجموعه‌گیری و درآمد"]))
 async def show_my_referrals(message: Message):
     """Display referral program, personal invite link, and rewards"""
     tg_id = message.from_user.id
@@ -75,7 +77,7 @@ async def show_my_referrals(message: Message):
         res = await session.execute(select(User).where(User.telegram_id == tg_id))
         user = res.scalar_one_or_none()
         if not user:
-            await message.answer("کاربر یافت نشد. لطفاً دستور /start را ارسال فرمایید.")
+            await message.answer("User account not found. Please tap /start to begin.")
             return
 
         # Referral settings
@@ -96,30 +98,32 @@ async def show_my_referrals(message: Message):
                 WalletTransaction.tx_type == WalletTransactionType.AFFILIATE_REWARD.value
             )
         )
-        total_earned = earn_res.scalar() or 0
+        total_earned_usd = float(earn_res.scalar() or 0) / 100.0
+        balance_usd = float(user.wallet_balance_irr or 0) / 100.0
 
         bot_info = await message.bot.get_me()
         ref_link = f"https://t.me/{bot_info.username}?start=ref_{user.telegram_id}"
 
         text = (
-            f"👥 <b>سامانه بازاریابی و کسب درآمد (دعوت از دوستان)</b>\n"
-            f"━━━━━━━━━━━━━━━━━━━\n"
-            f"با اشتراک‌گذاری لینک اختصاصی خود، به ازای هر خریدی که دوستانتان انجام دهند، "
-            f"<b>{n_pct}٪ از مبلغ {m_lim} سفارش اول آن‌ها</b> به عنوان پاداش نقدی مستقیماً به کیف پول شما واریز می‌شود!\n\n"
-            f"🔗 <b>لینک اختصاصی دعوت شما:</b>\n"
+            "👥 <b>Affiliate & Referral Rewards</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"Share your personal link! When your friends place an order, you earn "
+            f"<b>{n_pct:,.0f}% cash reward from their first {m_lim} orders</b> credited directly to your wallet balance!\n\n"
+            f"🔗 <b>Your Exclusive Invite Link:</b>\n"
             f"<code>{ref_link}</code>\n\n"
-            f"📊 <b>گزارش عملکرد شما:</b>\n"
-            f"• <b>تعداد کاربران دعوت‌شده:</b> {invited_count} نفر\n"
-            f"• <b>مجموع درآمد و پاداش واریزی:</b> {int(total_earned):,.0f} تومان\n"
-            f"• <b>موجودی فعلی کیف پول:</b> {user.wallet_balance_irr:,.0f} تومان\n"
-            f"━━━━━━━━━━━━━━━━━━━\n"
-            f"🎁 <i>پاداش‌های حاصل از زیرمجموعه‌گیری بلافاصله قابل استفاده برای خرید کالا در فروشگاه می‌باشند.</i>"
+            "📊 <b>Your Performance:</b>\n"
+            f"• <b>Friends Referred:</b> {invited_count}\n"
+            f"• <b>Total Rewards Earned:</b> ${total_earned_usd:,.2f} USD\n"
+            f"• <b>Current Wallet Balance:</b> ${balance_usd:,.2f} USD\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "🎁 <i>Referral credits can be redeemed instantly toward future purchases.</i>"
         )
 
-        share_url = f"https://t.me/share/url?url={ref_link}&text={encode_share_text()}"
+        share_msg = urllib.parse.quote("Hey! Check out this awesome online store with worldwide shipping and great prices:")
+        share_url = f"https://t.me/share/url?url={ref_link}&text={share_msg}"
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🚀 اشتراک‌گذاری لینک با دوستان", url=share_url)],
-            [InlineKeyboardButton(text="💰 مشاهده کیف پول من", callback_data="view_wallet_cb")]
+            [InlineKeyboardButton(text="🚀 Share Link with Friends", url=share_url)],
+            [InlineKeyboardButton(text="💰 View My Wallet", callback_data="view_wallet_cb")]
         ])
 
         await message.answer(text, reply_markup=kb, parse_mode="HTML")
@@ -135,8 +139,3 @@ async def cb_view_wallet(query: CallbackQuery):
     await query.message.delete()
     await show_my_wallet(query.message)
     await query.answer()
-
-def encode_share_text() -> str:
-    import urllib.parse
-    msg = "سلام! برای خرید مستقیم و با قیمت روز، وارد این فروشگاه شو:"
-    return urllib.parse.quote(msg)

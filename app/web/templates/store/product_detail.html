@@ -1,6 +1,6 @@
 {% extends "store/base.html" %}
 
-{% block title %}{{ product.title }} | خرید آنلاین | {{ store_name }}{% endblock %}
+{% block title %}{{ product.title }} | Buy Online | {{ store_name }}{% endblock %}
 {% block meta_desc %}{{ product_meta_desc }}{% endblock %}
 {% block canonical %}{{ product_url }}{% endblock %}
 
@@ -24,10 +24,10 @@
 
 {% block content %}
 <!-- Breadcrumbs -->
-<nav aria-label="مسیر راهنما" style="margin-bottom: 1.5rem; font-size: 0.82rem; color: var(--text-dim);">
-  <a href="/" style="color: var(--text-muted);">خانه</a>
+<nav aria-label="Breadcrumb" style="margin-bottom: 1.5rem; font-size: 0.82rem; color: var(--text-dim);">
+  <a href="/" style="color: var(--text-muted);">Home</a>
   <span style="margin: 0 0.4rem;">/</span>
-  <a href="/products" style="color: var(--text-muted);">محصولات</a>
+  <a href="/products" style="color: var(--text-muted);">Products</a>
   {% if product.category %}
     <span style="margin: 0 0.4rem;">/</span>
     <a href="/category/{{ product.category.id }}{% if product.category_slug %}-{{ product.category_slug }}{% endif %}" style="color: var(--text-muted);">{{ product.category.name }}</a>
@@ -39,7 +39,7 @@
 <!-- Main Product Details Container -->
 <div style="display: grid; grid-template-columns: 1fr 1.25fr; gap: 2.5rem; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 2rem; margin-bottom: 3rem;">
 
-  <!-- Right: Image Gallery -->
+  <!-- Left: Image Gallery -->
   <div style="display: flex; flex-direction: column; gap: 1rem;">
     <div style="position: relative; width: 100%; padding-top: 100%; border-radius: var(--radius-md); overflow: hidden; background: #0b0f19; border: 1px solid var(--border-glass);">
       <img id="main-product-img"
@@ -49,9 +49,9 @@
            onerror="this.src='/static/images/default-product.png'">
 
       {% if not product.is_in_stock %}
-        <span class="product-badge-tag" style="background: rgba(239, 68, 68, 0.95); color: #fff; font-size: 0.82rem; padding: 0.35rem 0.85rem;">ناموجود در انبار</span>
+        <span class="product-badge-tag" style="background: rgba(239, 68, 68, 0.95); color: #fff; font-size: 0.82rem; padding: 0.35rem 0.85rem;">Out of Stock</span>
       {% elif product.is_variable %}
-        <span class="product-badge-tag" style="background: rgba(56, 189, 248, 0.95); color: #000; font-size: 0.82rem; padding: 0.35rem 0.85rem;">دارای تنوع وزن / طعم</span>
+        <span class="product-badge-tag" style="background: rgba(56, 189, 248, 0.95); color: #000; font-size: 0.82rem; padding: 0.35rem 0.85rem;">Options Available</span>
       {% endif %}
     </div>
 
@@ -59,33 +59,33 @@
     <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; text-align: center; margin-top: 0.5rem;">
       <div style="background: var(--bg-card); padding: 0.65rem 0.4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
         <span style="font-size: 1.2rem; display: block;">🛡️</span>
-        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">ضمانت اصالت کالا</span>
+        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Authentic</span>
       </div>
       <div style="background: var(--bg-card); padding: 0.65rem 0.4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
         <span style="font-size: 1.2rem; display: block;">📦</span>
-        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">بسته‌بندی بهداشتی</span>
+        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Safe Packaging</span>
       </div>
       <div style="background: var(--bg-card); padding: 0.65rem 0.4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
         <span style="font-size: 1.2rem; display: block;">🚚</span>
-        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">ارسال اکسپرس</span>
+        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Fast Shipping</span>
       </div>
     </div>
   </div>
 
-  <!-- Left: Product Information & Purchase Area -->
+  <!-- Right: Product Information & Purchase Area -->
   <div style="display: flex; flex-direction: column;">
     <!-- Brand & Meta -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
       {% if product.brand %}
         <a href="/brand/{{ product.brand_slug or product.brand }}" style="font-size: 0.88rem; color: var(--secondary); font-weight: 800; display: inline-flex; align-items: center; gap: 0.3rem;">
-          <span>برند:</span>
+          <span>Brand:</span>
           <span>{{ product.brand }}</span>
         </a>
       {% else %}
         <span></span>
       {% endif %}
 
-      <span style="font-size: 0.78rem; color: var(--text-dim); font-family: monospace;">کد کالا: PRD-{{ product.id }}</span>
+      <span style="font-size: 0.78rem; color: var(--text-dim); font-family: monospace;">SKU: PRD-{{ product.id }}</span>
     </div>
 
     <!-- Product Title -->
@@ -99,14 +99,14 @@
         <span>★</span>
         <strong style="color: #fff;">{{ "%.1f"|format(avg_rating or 5.0) }}</strong>
       </div>
-      <span style="color: var(--text-dim); font-size: 0.8rem;">(بر اساس {{ reviews_count or 0 }} نظر ثبت شده)</span>
+      <span style="color: var(--text-dim); font-size: 0.8rem;">(Based on {{ reviews_count or 0 }} customer reviews)</span>
     </div>
 
     <!-- Variation Selector (If variable product) -->
     {% if product.is_variable and product.variations %}
     <div style="margin-bottom: 1.5rem; background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
       <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #fff; margin-bottom: 0.75rem;">
-        انتخاب وزن / طعم:
+        Select Option / Variation:
       </label>
       <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;" id="variation-buttons-box">
         {% for v in product.variations %}
@@ -114,7 +114,8 @@
           <button type="button"
                   class="var-btn {% if loop.first %}active{% endif %}"
                   data-var-id="{{ v.id }}"
-                  data-price="{{ v.current_price_irr or 0 }}"
+                  data-price="{{ v.price_usd or 0 }}"
+                  data-price-eur="{{ v.price_eur or 0 }}"
                   data-stock="{{ v.stock_quantity or 0 }}"
                   data-title="{{ v.title }}"
                   onclick="selectVariation(this)"
@@ -130,22 +131,24 @@
     <!-- Price and Stock Area -->
     <div style="background: rgba(245, 158, 11, 0.06); border: 1px solid var(--border-accent); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.75rem;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-        <span style="font-size: 0.88rem; color: var(--text-muted);">قیمت مصرف‌کننده:</span>
-        <div>
-          <strong id="display-price" style="font-size: 1.6rem; font-weight: 900; color: var(--primary);">
-            {{ "{:,.0f}".format(initial_price or product.current_price_irr or 0) }}
+        <span style="font-size: 0.88rem; color: var(--text-muted);">Retail Price:</span>
+        <div style="text-align: right;">
+          <strong id="display-price-usd" style="font-size: 1.7rem; font-weight: 900; color: var(--primary);">
+            ${{ "%.2f"|format(initial_price or product.price_usd or 0.0) }}
           </strong>
-          <span style="font-size: 0.85rem; color: var(--text-dim);">تومان</span>
+          <span id="display-price-eur" style="font-size: 0.9rem; color: var(--text-dim); margin-left: 0.45rem;">
+            (€{{ "%.2f"|format((initial_price or product.price_usd or 0.0) * 0.92) }})
+          </span>
         </div>
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
-        <span style="color: var(--text-dim);">وضعیت انبار:</span>
+        <span style="color: var(--text-dim);">Availability:</span>
         <span id="display-stock-status">
           {% if product.is_in_stock %}
-            <span style="color: #34d399; font-weight: 700;">🟢 موجود در انبار (آماده ارسال فوری)</span>
+            <span style="color: #34d399; font-weight: 700;">🟢 In Stock (Ships within 24h)</span>
           {% else %}
-            <span style="color: #ef4444; font-weight: 700;">🔴 ناموجود در انبار</span>
+            <span style="color: #ef4444; font-weight: 700;">🔴 Out of Stock</span>
           {% endif %}
         </span>
       </div>
@@ -156,15 +159,15 @@
     <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;">
       <!-- Quantity Selector -->
       <div style="display: flex; align-items: center; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.25rem 0.5rem;">
-        <button onclick="changeQty(1)" style="background: none; border: none; color: #fff; width: 32px; height: 36px; font-size: 1.2rem; cursor: pointer;">+</button>
-        <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_quantity or 99 }}" style="width: 45px; text-align: center; background: none; border: none; color: #fff; font-weight: 800; font-size: 1rem;" readonly>
         <button onclick="changeQty(-1)" style="background: none; border: none; color: #fff; width: 32px; height: 36px; font-size: 1.2rem; cursor: pointer;">-</button>
+        <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_quantity or 99 }}" style="width: 45px; text-align: center; background: none; border: none; color: #fff; font-weight: 800; font-size: 1rem;" readonly>
+        <button onclick="changeQty(1)" style="background: none; border: none; color: #fff; width: 32px; height: 36px; font-size: 1.2rem; cursor: pointer;">+</button>
       </div>
 
       <!-- Add to Cart CTA -->
       <button onclick="addToCartFromDetail()" style="flex: 1; background: var(--primary); color: #000; padding: 0.85rem 1.5rem; border-radius: var(--radius-sm); border: none; font-size: 1rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.6rem; transition: var(--transition);" class="hover-lift">
         <span>🛒</span>
-        <span>افزودن به سبد خرید</span>
+        <span>Add to Cart</span>
       </button>
     </div>
     {% endif %}
@@ -173,7 +176,7 @@
     {% if telegram_bot_username %}
     <a href="https://t.me/{{ telegram_bot_username }}?start=prod_{{ product.id }}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.88rem; font-weight: 700; transition: var(--transition);">
       <span>✈️</span>
-      <span>خرید این کالا از طریق ربات تلگرام</span>
+      <span>Order this item via Telegram Bot</span>
     </a>
     {% endif %}
   </div>
@@ -182,9 +185,9 @@
 <!-- Tabs: Description, Specs, Reviews -->
 <section style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 2rem; margin-bottom: 3.5rem;">
   <div style="display: flex; gap: 1rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem; margin-bottom: 1.5rem; overflow-x: auto;">
-    <button class="tab-btn active" onclick="switchDetailTab('desc', this)">📝 توضیحات و نقد و بررسی</button>
-    <button class="tab-btn" onclick="switchDetailTab('specs', this)">📋 مشخصات فنی</button>
-    <button class="tab-btn" onclick="switchDetailTab('reviews', this)">💬 نظرات کاربران ({{ reviews_count or 0 }})</button>
+    <button class="tab-btn active" onclick="switchDetailTab('desc', this)">📝 Description</button>
+    <button class="tab-btn" onclick="switchDetailTab('specs', this)">📋 Specifications</button>
+    <button class="tab-btn" onclick="switchDetailTab('reviews', this)">💬 Reviews ({{ reviews_count or 0 }})</button>
   </div>
 
   <!-- Tab 1: Description -->
@@ -193,7 +196,7 @@
       {% if product.description %}
         {{ product.description | safe }}
       {% else %}
-        <p>توضیحات تکمیلی برای این محصول به زودی اضافه خواهد شد.</p>
+        <p>Detailed description for this product will be available soon.</p>
       {% endif %}
     </div>
   </div>
@@ -203,24 +206,24 @@
     <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
       <tbody>
         <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); width: 200px; background: rgba(255,255,255,0.02);">نام کالا</td>
+          <td style="padding: 0.75rem; color: var(--text-dim); width: 200px; background: rgba(255,255,255,0.02);">Product Name</td>
           <td style="padding: 0.75rem; color: #fff;">{{ product.title }}</td>
         </tr>
         {% if product.brand %}
         <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">برند سازنده</td>
+          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">Brand</td>
           <td style="padding: 0.75rem; color: #fff;">{{ product.brand }}</td>
         </tr>
         {% endif %}
         {% if product.category %}
         <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">دسته‌بندی</td>
+          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">Category</td>
           <td style="padding: 0.75rem; color: #fff;">{{ product.category.name }}</td>
         </tr>
         {% endif %}
         {% if product.tags %}
         <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">برچسب‌ها / ویژگی‌ها</td>
+          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">Tags & Features</td>
           <td style="padding: 0.75rem; color: #fff;">{{ product.tags }}</td>
         </tr>
         {% endif %}
@@ -232,34 +235,34 @@
   <div id="tab-pane-reviews" class="tab-pane" style="display: none;">
     <!-- Review Form -->
     <div style="background: var(--bg-card); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass); margin-bottom: 2rem;">
-      <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">✍️ ثبت نظر و امتیاز شما</h3>
+      <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">✍️ Write a Review</h3>
       <form onsubmit="submitReview(event)">
         <input type="hidden" id="rev-product-id" value="{{ product.id }}">
         
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
           <div>
-            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">امتیاز شما:</label>
+            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">Rating:</label>
             <select id="rev-rating" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required>
-              <option value="5">⭐⭐⭐⭐⭐ ۵ ستاره - عالی</option>
-              <option value="4">⭐⭐⭐⭐ ۴ ستاره - خوب</option>
-              <option value="3">⭐⭐⭐ ۳ ستاره - معمولی</option>
-              <option value="2">⭐⭐ ۲ ستاره - ضعیف</option>
-              <option value="1">⭐ ۱ ستاره - خیلی ضعیف</option>
+              <option value="5">⭐⭐⭐⭐⭐ 5 Stars - Excellent</option>
+              <option value="4">⭐⭐⭐⭐ 4 Stars - Good</option>
+              <option value="3">⭐⭐⭐ 3 Stars - Average</option>
+              <option value="2">⭐⭐ 2 Stars - Fair</option>
+              <option value="1">⭐ 1 Star - Poor</option>
             </select>
           </div>
           <div>
-            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">نام شما:</label>
-            <input type="text" id="rev-name" placeholder="مثلاً: مریم رضایی" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required>
+            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">Your Name:</label>
+            <input type="text" id="rev-name" placeholder="e.g. Alex Smith" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required>
           </div>
         </div>
 
         <div style="margin-bottom: 1rem;">
-          <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">دیدگاه شما درباره کالا:</label>
-          <textarea id="rev-comment" rows="3" placeholder="کیفیت، تاریخ انقضا و رضایت حیوان خانگی خود را بنویسید..." style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required></textarea>
+          <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">Your Feedback:</label>
+          <textarea id="rev-comment" rows="3" placeholder="Share your experience and thoughts about this item..." style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required></textarea>
         </div>
 
         <button type="submit" id="btn-submit-rev" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.65rem 1.5rem; border: none; border-radius: var(--radius-sm); cursor: pointer;">
-          ارسال دیدگاه
+          Submit Review
         </button>
       </form>
     </div>
@@ -270,7 +273,7 @@
         {% for r in reviews %}
         <div style="background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); margin-bottom: 0.75rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-            <strong style="color: #fff; font-size: 0.9rem;">{{ r.author_name or 'کاربر خریدار' }}</strong>
+            <strong style="color: #fff; font-size: 0.9rem;">{{ r.author_name or 'Verified Customer' }}</strong>
             <span style="color: #fbbf24; font-size: 0.85rem;">{{ '★' * (r.rating or 5) }}</span>
           </div>
           <p style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.6;">{{ r.comment }}</p>
@@ -278,7 +281,7 @@
         {% endfor %}
       {% else %}
         <div style="text-align: center; color: var(--text-dim); padding: 2rem;">
-          هنوز دیدگاهی برای این کالا ثبت نشده است. شما اولین نظر را بنویسید!
+          No reviews yet for this product. Be the first to share your review!
         </div>
       {% endif %}
     </div>
@@ -290,13 +293,13 @@
 <section style="margin-bottom: 3.5rem; position: relative;">
   <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem;">
     <div>
-      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">🐾 محصولات پیشنهادی و مشابه</h2>
-      <p style="font-size: 0.82rem; color: var(--text-dim);">کالاهایی که خریداران این محصول هم پسندیده‌اند</p>
+      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">✨ Related & Recommended Items</h2>
+      <p style="font-size: 0.82rem; color: var(--text-dim);">Customers who viewed this item also appreciated</p>
     </div>
   </div>
 
   <div class="product-slider-wrapper">
-    <button type="button" class="slider-arrow slider-arrow-prev" onclick="scrollSlider('slider-related', -1)" aria-label="قبلی" title="قبلی">›</button>
+    <button type="button" class="slider-arrow slider-arrow-prev" onclick="scrollSlider('slider-related', -1)" aria-label="Previous" title="Previous">‹</button>
     <div class="product-slider-track" id="slider-related">
       {% for product in related_products %}
       <div class="product-slider-item">
@@ -304,7 +307,7 @@
       </div>
       {% endfor %}
     </div>
-    <button type="button" class="slider-arrow slider-arrow-next" onclick="scrollSlider('slider-related', 1)" aria-label="بعدی" title="بعدی">‹</button>
+    <button type="button" class="slider-arrow slider-arrow-next" onclick="scrollSlider('slider-related', 1)" aria-label="Next" title="Next">›</button>
   </div>
 </section>
 {% endif %}
@@ -343,8 +346,16 @@
 <script>
   let selectedVariationId = null;
   let selectedVariationTitle = '';
-  let activePrice = {{ initial_price or product.current_price_irr or 0 }};
+  let activePrice = {{ initial_price or product.price_usd or 0.0 }};
   let activeMaxStock = {{ product.stock_quantity or 99 }};
+
+  function formatUsd(val) {
+    return '$' + Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function formatEur(val) {
+    return '(€' + (Number(val || 0) * 0.92).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')';
+  }
 
   function selectVariation(btn) {
     document.querySelectorAll('.var-btn').forEach(b => b.classList.remove('active'));
@@ -355,12 +366,14 @@
     activePrice = Number(btn.dataset.price);
     activeMaxStock = Number(btn.dataset.stock);
 
-    document.getElementById('display-price').textContent = activePrice.toLocaleString();
+    document.getElementById('display-price-usd').textContent = formatUsd(activePrice);
+    document.getElementById('display-price-eur').textContent = formatEur(activePrice);
+
     const stockEl = document.getElementById('display-stock-status');
     if (activeMaxStock > 0) {
-      stockEl.innerHTML = '<span style="color: #34d399; font-weight: 700;">🟢 موجود در انبار (آماده ارسال)</span>';
+      stockEl.innerHTML = '<span style="color: #34d399; font-weight: 700;">🟢 In Stock (Ready to ship)</span>';
     } else {
-      stockEl.innerHTML = '<span style="color: #ef4444; font-weight: 700;">🔴 ناموجود در این تنوع</span>';
+      stockEl.innerHTML = '<span style="color: #ef4444; font-weight: 700;">🔴 Out of Stock for this option</span>';
     }
 
     const qtyInput = document.getElementById('purchase-qty');
@@ -414,7 +427,7 @@
     e.preventDefault();
     const btn = document.getElementById('btn-submit-rev');
     btn.disabled = true;
-    btn.textContent = 'در حال ثبت...';
+    btn.textContent = 'Submitting...';
 
     try {
       const res = await fetch('/api/store/review', {
@@ -429,17 +442,17 @@
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.detail || 'خطا در ثبت نظر');
+        throw new Error(data.detail || 'Failed to submit review');
       }
 
-      showToast('دیدگاه شما با موفقیت ثبت شد! سپاسگزاریم. ✅', '⭐');
+      showToast('Your review has been submitted successfully! Thank you. ✅', '⭐');
       document.getElementById('rev-comment').value = '';
       setTimeout(() => location.reload(), 1500);
     } catch (err) {
       showToast(err.message, '❌');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'ارسال دیدگاه';
+      btn.textContent = 'Submit Review';
     }
   }
 </script>

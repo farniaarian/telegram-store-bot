@@ -62,6 +62,15 @@ class ProductVariation(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    def __init__(self, **kwargs):
+        if "price" in kwargs:
+            p = kwargs.pop("price")
+            if "current_price_irr" not in kwargs:
+                kwargs["current_price_irr"] = int(p)
+            if "base_price_usd" not in kwargs:
+                kwargs["base_price_usd"] = float(p) / 100.0 if p > 1000 else float(p)
+        super().__init__(**kwargs)
+
     product = relationship("Product", back_populates="variations")
     order_items = relationship("OrderItem", back_populates="variation")
 
@@ -69,14 +78,42 @@ class ProductVariation(Base):
     def is_in_stock(self) -> bool:
         return (self.stock_quantity or 0) > 0
 
+    @property
+    def price_usd(self) -> float:
+        if self.base_price_usd and self.base_price_usd > 0:
+            return float(self.base_price_usd)
+        if self.current_price_irr and self.current_price_irr > 0:
+            return round(float(self.current_price_irr) / 100.0, 2)
+        return 0.0
+
+    @property
+    def price_eur(self) -> float:
+        return round(self.price_usd * 0.92, 2)
+
+    @property
+    def formatted_price_usd(self) -> str:
+        return f"${self.price_usd:,.2f}"
+
+    @property
+    def formatted_price_eur(self) -> str:
+        return f"€{self.price_eur:,.2f}"
+
+    @property
+    def formatted_price(self) -> str:
+        return self.formatted_price_usd
+
     def get_effective_price(self, is_wholesale: bool = False, quantity: int = 1) -> int:
         if self.wholesale_price_irr and self.wholesale_price_irr > 0:
             if is_wholesale or quantity >= (self.min_wholesale_quantity or 1):
                 return self.wholesale_price_irr
-        return self.current_price_irr or 0
+        if self.current_price_irr and self.current_price_irr > 0:
+            return self.current_price_irr
+        if self.base_price_usd and self.base_price_usd > 0:
+            return int(round(self.base_price_usd * 100))
+        return 0
 
     def __repr__(self):
-        return f"<ProductVariation(id={self.id}, title={self.title}, price={self.current_price_irr}, stock={self.stock_quantity})>"
+        return f"<ProductVariation(id={self.id}, title={self.title}, price=${self.price_usd:,.2f}, stock={self.stock_quantity})>"
 
 class Product(Base):
     __tablename__ = "products"
@@ -125,6 +162,15 @@ class Product(Base):
 
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def __init__(self, **kwargs):
+        if "price" in kwargs:
+            p = kwargs.pop("price")
+            if "current_price_irr" not in kwargs:
+                kwargs["current_price_irr"] = int(p)
+            if "base_price_usd" not in kwargs:
+                kwargs["base_price_usd"] = float(p) / 100.0 if p > 1000 else float(p)
+        super().__init__(**kwargs)
 
     category = relationship("Category", back_populates="products")
     order_items = relationship("OrderItem", back_populates="product")
@@ -179,11 +225,39 @@ class Product(Base):
             for v in self.variations
         ]
 
+    @property
+    def price_usd(self) -> float:
+        if self.base_price_usd and self.base_price_usd > 0:
+            return float(self.base_price_usd)
+        if self.current_price_irr and self.current_price_irr > 0:
+            return round(float(self.current_price_irr) / 100.0, 2)
+        return 0.0
+
+    @property
+    def price_eur(self) -> float:
+        return round(self.price_usd * 0.92, 2)
+
+    @property
+    def formatted_price_usd(self) -> str:
+        return f"${self.price_usd:,.2f}"
+
+    @property
+    def formatted_price_eur(self) -> str:
+        return f"€{self.price_eur:,.2f}"
+
+    @property
+    def formatted_price(self) -> str:
+        return self.formatted_price_usd
+
     def get_effective_price(self, is_wholesale: bool = False, quantity: int = 1) -> int:
         if self.wholesale_price_irr and self.wholesale_price_irr > 0:
             if is_wholesale or quantity >= (self.min_wholesale_quantity or 1):
                 return self.wholesale_price_irr
-        return self.current_price_irr
+        if self.current_price_irr and self.current_price_irr > 0:
+            return self.current_price_irr
+        if self.base_price_usd and self.base_price_usd > 0:
+            return int(round(self.base_price_usd * 100))
+        return 0
 
     @property
     def is_in_stock(self) -> bool:
@@ -197,4 +271,4 @@ class Product(Base):
         return 0 < stock <= self.low_stock_threshold
 
     def __repr__(self):
-        return f"<Product(id={self.id}, title={self.title}, type={self.product_type}, price={self.current_price_irr} Toman, stock={self.total_stock})>"
+        return f"<Product(id={self.id}, title={self.title}, type={self.product_type}, price=${self.price_usd:,.2f}, stock={self.total_stock})>"

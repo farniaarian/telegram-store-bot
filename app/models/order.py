@@ -15,17 +15,21 @@ class OrderStatus(str, enum.Enum):
     CANCELLED = "CANCELLED"                 # لغو شده توسط کاربر یا سیستم
 
     @property
-    def fa_title(self) -> str:
+    def en_title(self) -> str:
         titles = {
-            "PENDING_PAYMENT": "⏳ در انتظار واریز",
-            "PENDING_APPROVAL": "🧾 فیش ارسال شده (در انتظار بررسی)",
-            "APPROVED": "✅ تایید شده (پرداخت تایید شد)",
-            "PROCESSING": "📦 در حال آماده‌سازی و بسته‌بندی",
-            "SHIPPED": "🚚 تحویل پست / ارسال شده",
-            "REJECTED": "❌ فیش نامعتبر (رد شده)",
-            "CANCELLED": "🚫 لغو شده",
+            "PENDING_PAYMENT": "⏳ Pending Payment",
+            "PENDING_APPROVAL": "🧾 Awaiting Verification",
+            "APPROVED": "✅ Payment Confirmed",
+            "PROCESSING": "📦 Processing Order",
+            "SHIPPED": "🚚 Shipped / In Transit",
+            "REJECTED": "❌ Payment Rejected",
+            "CANCELLED": "🚫 Cancelled",
         }
         return titles.get(self.value, self.value)
+
+    @property
+    def fa_title(self) -> str:
+        return self.en_title
 
 class Order(Base):
     __tablename__ = "orders"
@@ -53,8 +57,8 @@ class Order(Base):
     is_inventory_deducted = Column(Boolean, default=False, nullable=False)
 
     # Multi-currency & Payment Gateway fields
-    currency = Column(String(8), default="IRT", nullable=False)               # "IRT", "USD", "EUR"
-    payment_gateway_type = Column(String(32), default="IRANIAN_CARD", nullable=False) # "IRANIAN_CARD", "PAYPAL", "VISA", "MASTERCARD"
+    currency = Column(String(8), default="USD", nullable=False)               # "USD", "EUR"
+    payment_gateway_type = Column(String(32), default="STRIPE", nullable=False) # "STRIPE", "PAYPAL", "CRYPTO", "WIRE_TRANSFER"
     payment_account_identifier = Column(String(255), nullable=True)          # Assigned card number or PayPal email
     total_amount_currency = Column(Float, default=0.0, nullable=False)        # Amount in selected currency (e.g. 50.00 USD)
 

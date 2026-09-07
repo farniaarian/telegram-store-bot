@@ -48,30 +48,33 @@ def sanitize_text(text: Optional[str], max_length: int = 1000) -> str:
     return clean[:max_length]
 
 
-def validate_iranian_phone(phone: Optional[str]) -> Optional[str]:
+def validate_phone(phone: Optional[str]) -> Optional[str]:
     """
-    Validates and normalizes Iranian mobile numbers.
-    Accepts formats: 09123456789, +989123456789, 00989123456789, 9123456789
-    Returns normalized 11-digit format: 09XXXXXXXXX or None if invalid.
+    Validates and normalizes international phone numbers (E.164 compatible).
+    Accepts numbers with 7 to 16 digits (optional leading +).
     """
     if not phone:
         return None
-    # Strip non-digits except '+'
     cleaned = re.sub(r"[^\d+]", "", str(phone).strip())
-    # Handle Persian/Arabic numerals if present
-    persian_digits = "۰۱۲۳۴۵۶۷۸۹"
-    arabic_digits = "٠١٢٣٤٥٦٧٨٩"
-    for i in range(10):
-        cleaned = cleaned.replace(persian_digits[i], str(i)).replace(arabic_digits[i], str(i))
+    digits_only = re.sub(r"[^\d]", "", cleaned)
+    if 7 <= len(digits_only) <= 16:
+        return cleaned
+    return None
 
+
+def validate_iranian_phone(phone: Optional[str]) -> Optional[str]:
+    """Compatibility helper for Iranian phone numbers: normalizes +98, 0098, or local digits to 0"""
+    if not phone:
+        return None
+    trans = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+    norm = str(phone).strip().translate(trans)
+    cleaned = re.sub(r"[^\d+]", "", norm)
     if cleaned.startswith("+98"):
         cleaned = "0" + cleaned[3:]
     elif cleaned.startswith("0098"):
         cleaned = "0" + cleaned[4:]
-    elif len(cleaned) == 10 and cleaned.startswith("9"):
+    elif re.match(r"^9\d{9}$", cleaned):
         cleaned = "0" + cleaned
-
-    # Valid Iranian mobile pattern: 09 followed by 9 digits
     if re.match(r"^09\d{9}$", cleaned):
         return cleaned
     return None

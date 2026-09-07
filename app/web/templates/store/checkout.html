@@ -1,91 +1,126 @@
 {% extends "store/base.html" %}
 
-{% block title %}تسویه حساب و نهایی‌سازی خرید | {{ store_name }}{% endblock %}
+{% block title %}Checkout & Secure Payment | {{ store_name }}{% endblock %}
 {% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
-<div style="max-width: 1080px; margin: 0 auto;">
-  <h1 style="font-size: 1.45rem; font-weight: 900; color: #fff; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.5rem;">
-    <span>🛒</span>
-    <span>تسویه حساب و تکمیل سفارش</span>
+<div style="max-width: 1100px; margin: 0 auto;">
+  <h1 style="font-size: 1.5rem; font-weight: 900; color: #fff; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.6rem;">
+    <span>🔒</span>
+    <span>Secure Checkout</span>
   </h1>
 
   <div id="checkout-empty-warning" style="display: none; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 4rem 2rem; text-align: center; color: var(--text-dim);">
-    <span style="font-size: 3rem; display: block; margin-bottom: 1rem;">🛒</span>
-    <h3 style="font-size: 1.2rem; color: #fff; margin-bottom: 0.5rem;">سبد خرید شما خالی است!</h3>
-    <p style="margin-bottom: 1.5rem;">جهت ثبت سفارش، ابتدا کالاهای مورد نظر خود را به سبد خرید اضافه فرمایید.</p>
-    <a href="/products" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.65rem 1.6rem; border-radius: var(--radius-sm); font-size: 0.88rem; display: inline-block;">مشاهده فروشگاه</a>
+    <span style="font-size: 3.5rem; display: block; margin-bottom: 1rem;">🛒</span>
+    <h3 style="font-size: 1.25rem; color: #fff; margin-bottom: 0.5rem;">Your shopping cart is empty!</h3>
+    <p style="margin-bottom: 1.5rem;">Please add items to your cart before proceeding to checkout.</p>
+    <a href="/products" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.75rem 1.8rem; border-radius: var(--radius-sm); font-size: 0.9rem; display: inline-block;">Explore Catalog</a>
   </div>
 
-  <form id="checkout-form" onsubmit="handleCheckoutSubmit(event)" style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 2rem; align-items: start;">
+  <form id="checkout-form" onsubmit="handleCheckoutSubmit(event)" style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 2rem; align-items: start;">
 
-    <!-- Right Column: Shipping & Customer Info -->
-    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-      <!-- Step 1: Customer Info -->
+    <!-- Left Column: Shipping & Payment Details -->
+    <div style="display: flex; flex-direction: column; gap: 1.75rem;">
+
+      <!-- Step 1: Customer Contact & Shipping Address -->
       <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
-        <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
-          <span style="background: var(--primary); color: #000; width: 24px; height: 24px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem;">۱</span>
-          <span>اطلاعات خریدار و تحویل‌گیرنده</span>
+        <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.6rem;">
+          <span style="background: var(--primary); color: #000; width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.82rem; font-weight: 900;">1</span>
+          <span>Contact & Shipping Address</span>
         </h3>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
           <div>
-            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">نام و نام خانوادگی:</label>
-            <input type="text" id="cust-name" required placeholder="مثال: علی محمدی" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem; border-radius: var(--radius-sm);">
+            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">Full Name *</label>
+            <input type="text" id="cust-name" required placeholder="John Doe" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem;">
           </div>
           <div>
-            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">شماره موبایل:</label>
-            <input type="tel" id="cust-phone" required placeholder="مثال: 09121234567" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem; border-radius: var(--radius-sm); direction: ltr; text-align: right;">
+            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">Email Address *</label>
+            <input type="email" id="cust-email" required placeholder="john@example.com" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem;">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+          <div>
+            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">Phone Number (with country code) *</label>
+            <input type="tel" id="cust-phone" required placeholder="+1 555 123 4567" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem;">
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">Country / Region *</label>
+            <select id="cust-country" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer;">
+              <option value="United States">United States (US)</option>
+              <option value="Canada">Canada (CA)</option>
+              <option value="United Kingdom">United Kingdom (UK)</option>
+              <option value="Germany">Germany (DE)</option>
+              <option value="France">France (FR)</option>
+              <option value="Netherlands">Netherlands (NL)</option>
+              <option value="Italy">Italy (IT)</option>
+              <option value="Spain">Spain (ES)</option>
+              <option value="Australia">Australia (AU)</option>
+              <option value="Other">Other International</option>
+            </select>
           </div>
         </div>
 
         <div style="margin-bottom: 1rem;">
-          <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">نشانی دقیق پستی تحویل مرسوله:</label>
-          <textarea id="cust-address" required rows="3" placeholder="استان، شهر، خیابان، کوچه، پلاک، زنگ، واحد..." style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem; border-radius: var(--radius-sm);"></textarea>
+          <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">Street Address *</label>
+          <input type="text" id="cust-address" required placeholder="Street address, apartment, suite, unit" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem;">
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
           <div>
-            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">کد پستی (۱۰ رقمی - اختیاری):</label>
-            <input type="text" id="cust-postal" placeholder="کد پستی" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem; border-radius: var(--radius-sm); direction: ltr; text-align: right;">
+            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">City *</label>
+            <input type="text" id="cust-city" required placeholder="New York" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem;">
           </div>
           <div>
-            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">یادداشت به فروشنده (اختیاری):</label>
-            <input type="text" id="cust-notes" placeholder="ساعات تحویل، هماهنگی..." style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem; border-radius: var(--radius-sm);">
+            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">State / Province *</label>
+            <input type="text" id="cust-state" required placeholder="NY" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem;">
           </div>
+          <div>
+            <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">ZIP / Postal Code *</label>
+            <input type="text" id="cust-postal" required placeholder="10001" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem;">
+          </div>
+        </div>
+
+        <div>
+          <label style="display: block; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem;">Order Notes (Optional)</label>
+          <input type="text" id="cust-notes" placeholder="Special delivery instructions or gate code..." style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.88rem;">
         </div>
       </div>
 
       <!-- Step 2: Shipping Method -->
       <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
-        <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
-          <span style="background: var(--primary); color: #000; width: 24px; height: 24px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem;">۲</span>
-          <span>انتخاب روش ارسال</span>
+        <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.6rem;">
+          <span style="background: var(--primary); color: #000; width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.82rem; font-weight: 900;">2</span>
+          <span>Select Shipping Method</span>
         </h3>
 
         <div style="display: flex; flex-direction: column; gap: 0.75rem;">
           {% if shipping_methods %}
             {% for s in shipping_methods %}
-              <label style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 0.85rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); cursor: pointer;" class="shipping-option">
-                <div style="display: flex; align-items: center; gap: 0.6rem;">
-                  <input type="radio" name="shipping_method" value="{{ s.id }}" data-cost="{{ s.cost_irr or 0 }}" data-title="{{ s.title }}" {% if loop.first %}checked{% endif %} onchange="updateShippingCost()" style="accent-color: var(--primary); width: 17px; height: 17px;">
+              <label style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 0.9rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); cursor: pointer;" class="shipping-option">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                  <input type="radio" name="shipping_method" value="{{ s.id }}" data-cost="{{ s.cost_irr or 0 }}" data-title="{{ s.title }}" {% if loop.first %}checked{% endif %} onchange="updateShippingCost()" style="accent-color: var(--primary); width: 18px; height: 18px;">
                   <div>
-                    <strong style="color: #fff; font-size: 0.88rem; display: block;">{{ s.title }}</strong>
-                    <span style="font-size: 0.75rem; color: var(--text-dim);">{{ s.description or 'ارسال مطمئن با بسته‌بندی ایمن' }}</span>
+                    <strong style="color: #fff; font-size: 0.92rem; display: block;">{{ s.title }}</strong>
+                    <span style="font-size: 0.78rem; color: var(--text-dim);">{{ s.description or 'Fast tracked delivery with signature confirmation' }}</span>
                   </div>
                 </div>
-                <strong style="color: var(--primary); font-size: 0.9rem;">
-                  {% if (s.cost_irr or 0) > 0 %}{{ "{:,.0f}".format(s.cost_irr) }} تومان{% else %}رایگان{% endif %}
+                <strong style="color: var(--primary); font-size: 0.95rem;">
+                  {% if (s.cost_irr or 0) > 0 %}${{ "%.2f"|format(s.cost_irr) }}{% else %}Free{% endif %}
                 </strong>
               </label>
             {% endfor %}
           {% else %}
-            <label style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 0.85rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-              <div style="display: flex; align-items: center; gap: 0.6rem;">
-                <input type="radio" name="shipping_method" value="0" data-cost="45000" data-title="پست پیشتاز سراسری" checked onchange="updateShippingCost()" style="accent-color: var(--primary);">
-                <span>پست پیشتاز سراسری</span>
+            <label style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 0.9rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <input type="radio" name="shipping_method" value="0" data-cost="5.00" data-title="Standard Tracked Shipping" checked onchange="updateShippingCost()" style="accent-color: var(--primary); width: 18px; height: 18px;">
+                <div>
+                  <strong style="color: #fff; font-size: 0.92rem; display: block;">Standard Tracked Shipping</strong>
+                  <span style="font-size: 0.78rem; color: var(--text-dim);">Delivery in 3-5 business days</span>
+                </div>
               </div>
-              <strong style="color: var(--primary);">۴۵,۰۰۰ تومان</strong>
+              <strong style="color: var(--primary); font-size: 0.95rem;">$5.00</strong>
             </label>
           {% endif %}
         </div>
@@ -93,72 +128,115 @@
 
       <!-- Step 3: Payment Method -->
       <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
-        <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
-          <span style="background: var(--primary); color: #000; width: 24px; height: 24px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem;">۳</span>
-          <span>شیوه پرداخت</span>
+        <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.6rem;">
+          <span style="background: var(--primary); color: #000; width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.82rem; font-weight: 900;">3</span>
+          <span>Select Payment Method</span>
         </h3>
 
-        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-          <label style="display: flex; align-items: center; gap: 0.75rem; background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-accent); cursor: pointer;">
-            <input type="radio" name="gateway_type" value="IRANIAN_CARD" checked style="accent-color: var(--primary); width: 18px; height: 18px;">
-            <div>
-              <strong style="color: #fff; font-size: 0.92rem; display: block;">💳 کارت به کارت هوشمند (واریز مستقیم)</strong>
-              <span style="font-size: 0.76rem; color: var(--text-dim);">پس از ثبت سفارش، شماره کارت راند-رابین فروشگاه صادر و امکان آپلود فیش واریزی فراهم می‌شود.</span>
+        <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+          <!-- Stripe / Credit Card -->
+          <label style="display: flex; align-items: center; gap: 0.85rem; background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-accent); cursor: pointer;">
+            <input type="radio" name="gateway_type" value="STRIPE" checked style="accent-color: var(--primary); width: 18px; height: 18px;">
+            <div style="flex: 1;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <strong style="color: #fff; font-size: 0.92rem;">💳 Credit / Debit Card (Stripe)</strong>
+                <span style="font-size: 0.78rem; color: var(--secondary); font-weight: 700;">Visa, MC, Amex</span>
+              </div>
+              <span style="font-size: 0.78rem; color: var(--text-dim); display: block; margin-top: 0.2rem;">Instant encrypted payment processing via Stripe</span>
+            </div>
+          </label>
+
+          <!-- PayPal -->
+          <label style="display: flex; align-items: center; gap: 0.85rem; background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); cursor: pointer;">
+            <input type="radio" name="gateway_type" value="PAYPAL" style="accent-color: var(--primary); width: 18px; height: 18px;">
+            <div style="flex: 1;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <strong style="color: #fff; font-size: 0.92rem;">🅿️ PayPal Express</strong>
+                <span style="font-size: 0.78rem; color: #10b981; font-weight: 700;">Buyer Protection</span>
+              </div>
+              <span style="font-size: 0.78rem; color: var(--text-dim); display: block; margin-top: 0.2rem;">Pay via your PayPal balance or linked cards</span>
+            </div>
+          </label>
+
+          <!-- Crypto / USDT -->
+          <label style="display: flex; align-items: center; gap: 0.85rem; background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); cursor: pointer;">
+            <input type="radio" name="gateway_type" value="CRYPTO" style="accent-color: var(--primary); width: 18px; height: 18px;">
+            <div style="flex: 1;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <strong style="color: #fff; font-size: 0.92rem;">🪙 Crypto (USDT / BTC)</strong>
+                <span style="font-size: 0.78rem; color: #f59e0b; font-weight: 700;">TRC-20 & ERC-20</span>
+              </div>
+              <span style="font-size: 0.78rem; color: var(--text-dim); display: block; margin-top: 0.2rem;">Decentralized payment with 0% processing fees</span>
+            </div>
+          </label>
+
+          <!-- SEPA / Wire Transfer -->
+          <label style="display: flex; align-items: center; gap: 0.85rem; background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); cursor: pointer;">
+            <input type="radio" name="gateway_type" value="WIRE_TRANSFER" style="accent-color: var(--primary); width: 18px; height: 18px;">
+            <div style="flex: 1;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <strong style="color: #fff; font-size: 0.92rem;">🏦 SEPA / Bank Wire Transfer</strong>
+                <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">EU & US Accounts</span>
+              </div>
+              <span style="font-size: 0.78rem; color: var(--text-dim); display: block; margin-top: 0.2rem;">Direct bank transfer with IBAN / Swift / Routing numbers</span>
             </div>
           </label>
         </div>
       </div>
     </div>
 
-    <!-- Left Column: Order Invoice Breakdown -->
+    <!-- Right Column: Order Summary & Review -->
     <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; position: sticky; top: 90px;">
       <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-glass);">
-        📋 خلاصه سفارش و فاکتور
+        Order Summary
       </h3>
 
       <!-- Cart Items List Summary -->
-      <div id="checkout-items-summary" style="display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 1.25rem; max-height: 240px; overflow-y: auto;">
+      <div id="checkout-items-summary" style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem; max-height: 240px; overflow-y: auto;">
         <!-- Populated via JS -->
       </div>
 
       <!-- Coupon Code Input -->
       <div style="margin-bottom: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-glass);">
-        <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">کد تخفیف داری؟</label>
+        <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">Promo Code / Coupon</label>
         <div style="display: flex; gap: 0.5rem;">
-          <input type="text" id="coupon-code-input" placeholder="کد تخفیف" style="flex: 1; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.84rem; text-transform: uppercase;">
-          <button type="button" onclick="applyCoupon()" style="background: var(--bg-card); border: 1px solid var(--border-glass); color: var(--primary); font-weight: 700; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.82rem;">اعمال</button>
+          <input type="text" id="coupon-code-input" placeholder="DISCOUNT10" style="flex: 1; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.55rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.84rem; text-transform: uppercase;">
+          <button type="button" onclick="applyCoupon()" style="background: var(--bg-card); border: 1px solid var(--border-glass); color: var(--primary); font-weight: 700; padding: 0.55rem 1rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.82rem;">Apply</button>
         </div>
         <div id="coupon-feedback" style="font-size: 0.76rem; margin-top: 0.35rem;"></div>
       </div>
 
       <!-- Price Breakdown -->
-      <div style="display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.88rem; margin-bottom: 1.5rem; border-top: 1px solid var(--border-glass); padding-top: 1rem;">
+      <div style="display: flex; flex-direction: column; gap: 0.65rem; font-size: 0.88rem; margin-bottom: 1.5rem; border-top: 1px solid var(--border-glass); padding-top: 1rem;">
         <div style="display: flex; justify-content: space-between;">
-          <span style="color: var(--text-muted);">جمع کل خرید:</span>
-          <strong id="summary-subtotal" style="color: #fff;">۰ تومان</strong>
+          <span style="color: var(--text-muted);">Items Subtotal:</span>
+          <strong id="summary-subtotal" style="color: #fff;">$0.00</strong>
         </div>
         <div style="display: flex; justify-content: space-between;">
-          <span style="color: var(--text-muted);">هزینه ارسال:</span>
-          <strong id="summary-shipping" style="color: #38bdf8;">۰ تومان</strong>
+          <span style="color: var(--text-muted);">Shipping:</span>
+          <strong id="summary-shipping" style="color: #38bdf8;">$0.00</strong>
         </div>
         <div id="discount-row" style="display: none; justify-content: space-between; color: #34d399;">
-          <span>تخفیف:</span>
-          <strong id="summary-discount">-۰ تومان</strong>
+          <span>Discount:</span>
+          <strong id="summary-discount">-$0.00</strong>
         </div>
-        <div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding-top: 0.75rem; border-top: 1px dashed var(--border-glass); color: var(--primary);">
-          <strong>مبلغ نهایی فاکتور:</strong>
-          <strong id="summary-total">۰ تومان</strong>
+        <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 1.2rem; padding-top: 0.85rem; border-top: 1px dashed var(--border-glass); color: var(--primary);">
+          <strong>Total:</strong>
+          <div style="text-align: right;">
+            <strong id="summary-total" style="font-size: 1.35rem; font-weight: 900;">$0.00</strong>
+            <span id="summary-total-eur" style="font-size: 0.85rem; color: var(--text-dim); display: block;">(€0.00)</span>
+          </div>
         </div>
       </div>
 
       <!-- Submit CTA Button -->
-      <button type="submit" id="btn-submit-order" style="width: 100%; background: var(--primary); color: #000; border: none; padding: 0.85rem; border-radius: var(--radius-sm); font-size: 1rem; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
-        <span>🚀</span>
-        <span>ثبت نهایی و دریافت مشخصات واریز</span>
+      <button type="submit" id="btn-submit-order" style="width: 100%; background: var(--primary); color: #000; border: none; padding: 0.95rem; border-radius: var(--radius-sm); font-size: 1.05rem; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: var(--transition);">
+        <span>🔒</span>
+        <span>Place Order Securely</span>
       </button>
 
-      <p style="font-size: 0.72rem; color: var(--text-dim); text-align: center; margin-top: 0.85rem; line-height: 1.5;">
-        با ثبت سفارش، اطلاعات برای انبار و پشتیبانی ارسال شده و پیامک/نوتیفیکیشن تایید برای شما ارسال خواهد شد.
+      <p style="font-size: 0.72rem; color: var(--text-dim); text-align: center; margin-top: 0.9rem; line-height: 1.5;">
+        256-bit SSL encrypted checkout. Your payment details are protected with bank-grade security protocols.
       </p>
     </div>
   </form>
@@ -167,6 +245,14 @@
 <script>
   let appliedDiscount = 0;
   let appliedCouponCode = null;
+
+  function formatUsd(amt) {
+    return '$' + Number(amt || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function formatEur(amt) {
+    return '(€' + (Number(amt || 0) * 0.92).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')';
+  }
 
   function renderCheckoutSummary() {
     const items = CartManager.get();
@@ -183,11 +269,11 @@
 
     const itemsBox = document.getElementById('checkout-items-summary');
     itemsBox.innerHTML = items.map(it => `
-      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.84rem;">
         <span style="color: var(--text-muted); max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
           ${it.title} ${it.var_title ? `(${it.var_title})` : ''} × ${it.qty}
         </span>
-        <strong style="color: #fff;">${(it.price * it.qty).toLocaleString()} ت</strong>
+        <strong style="color: #fff;">${formatUsd(it.price * it.qty)}</strong>
       </div>
     `).join('');
 
@@ -208,14 +294,15 @@
     const shipping = getSelectedShippingCost();
     const finalTotal = Math.max(0, sub + shipping - appliedDiscount);
 
-    document.getElementById('summary-subtotal').textContent = `${sub.toLocaleString()} تومان`;
-    document.getElementById('summary-shipping').textContent = shipping > 0 ? `${shipping.toLocaleString()} تومان` : 'رایگان';
-    document.getElementById('summary-total').textContent = `${finalTotal.toLocaleString()} تومان`;
+    document.getElementById('summary-subtotal').textContent = formatUsd(sub);
+    document.getElementById('summary-shipping').textContent = shipping > 0 ? formatUsd(shipping) : 'Free';
+    document.getElementById('summary-total').textContent = formatUsd(finalTotal);
+    document.getElementById('summary-total-eur').textContent = formatEur(finalTotal);
 
     const discRow = document.getElementById('discount-row');
     if (appliedDiscount > 0) {
       discRow.style.display = 'flex';
-      document.getElementById('summary-discount').textContent = `-${appliedDiscount.toLocaleString()} تومان`;
+      document.getElementById('summary-discount').textContent = '-' + formatUsd(appliedDiscount);
     } else {
       discRow.style.display = 'none';
     }
@@ -234,13 +321,13 @@
       });
       const data = await res.json();
       if (!res.ok || !data.valid) {
-        throw new Error(data.detail || 'کد تخفیف معتبر نیست');
+        throw new Error(data.detail || 'Invalid or expired promo code');
       }
 
-      appliedDiscount = data.discount_amount;
+      appliedDiscount = Number(data.discount_amount);
       appliedCouponCode = code;
       feedback.style.color = '#34d399';
-      feedback.textContent = `کد تخفیف اعمال شد: ${appliedDiscount.toLocaleString()} تومان کسر شد ✅`;
+      feedback.textContent = `Promo applied: ${formatUsd(appliedDiscount)} discount! ✅`;
       updateTotals();
     } catch (err) {
       appliedDiscount = 0;
@@ -255,21 +342,26 @@
     e.preventDefault();
     const items = CartManager.get();
     if (!items || items.length === 0) {
-      showToast('سبد خرید شما خالی است', '⚠️');
+      showToast('Your shopping cart is empty', '⚠️');
       return;
     }
 
     const btn = document.getElementById('btn-submit-order');
     btn.disabled = true;
-    btn.innerHTML = '<span>⏳</span><span>در حال ثبت سفارش...</span>';
+    btn.innerHTML = '<span>⏳</span><span>Processing order...</span>';
 
     const selectedShipping = document.querySelector('input[name="shipping_method"]:checked');
     const shippingMethodId = selectedShipping ? parseInt(selectedShipping.value) : null;
 
+    const fullAddress = `${document.getElementById('cust-address').value.trim()}, ${document.getElementById('cust-city').value.trim()}, ${document.getElementById('cust-state').value.trim()}, ${document.getElementById('cust-country').value.trim()}`;
+
     const payload = {
       customer_name: document.getElementById('cust-name').value.trim(),
+      email: document.getElementById('cust-email').value.trim(),
       phone: document.getElementById('cust-phone').value.trim(),
-      address: document.getElementById('cust-address').value.trim(),
+      country: document.getElementById('cust-country').value.trim(),
+      city: document.getElementById('cust-city').value.trim(),
+      address: fullAddress,
       postal_code: document.getElementById('cust-postal').value.trim() || null,
       customer_notes: document.getElementById('cust-notes').value.trim() || null,
       shipping_method_id: shippingMethodId,
@@ -290,7 +382,7 @@
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.detail || 'خطا در ثبت سفارش');
+        throw new Error(data.detail || 'Failed to create order');
       }
 
       // Clear cart
@@ -301,7 +393,7 @@
     } catch (err) {
       showToast(err.message, '❌');
       btn.disabled = false;
-      btn.innerHTML = '<span>🚀</span><span>ثبت نهایی و دریافت مشخصات واریز</span>';
+      btn.innerHTML = '<span>🔒</span><span>Place Order Securely</span>';
     }
   }
 

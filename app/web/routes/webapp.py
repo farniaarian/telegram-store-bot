@@ -243,12 +243,6 @@ async def webapp_bootstrap(
         except Exception as e:
             logger.exception(f"Error querying products in webapp_bootstrap: {e}")
 
-        # Fallback popular pet brands if none found yet
-        if not brands_set:
-            brands_set.update(["رویال کنین", "رفلکس", "جیم کت", "شایر", "مانلی", "جوزرا"])
-        if not tags_set:
-            tags_set.update(["غذای_خشک", "کنسرو", "تشویقی", "پوچ", "خاک_گربه", "گربه", "سگ"])
-
         # Shipping Methods
         shipping_methods = []
         try:
@@ -260,9 +254,9 @@ async def webapp_bootstrap(
             shipping_methods = [
                 {
                     "id": s.id,
-                    "title": s.title or "ارسال",
+                    "title": s.title or "Shipping",
                     "cost_irr": s.cost_irr or 0,
-                    "formatted_cost": s.formatted_cost if hasattr(s, "formatted_cost") else f"{s.cost_irr or 0:,} تومان",
+                    "formatted_cost": f"${float(s.cost_irr or 0):.2f}",
                     "description": s.description or ""
                 }
                 for s in ship_res.scalars().all()
@@ -276,13 +270,13 @@ async def webapp_bootstrap(
             eur_rate = await get_eur_rate(db)
         except Exception as e:
             logger.error(f"Error reading pricing config: {e}")
-            usd_rate = float(settings.DEFAULT_USD_RATE)
-            margin_percent = float(settings.DEFAULT_MARGIN_PERCENT)
-            fixed_fee = float(settings.DEFAULT_FIXED_FEE)
-            eur_rate = round(usd_rate * 1.08)
+            usd_rate = 1.0
+            margin_percent = 0.0
+            fixed_fee = 0.0
+            eur_rate = 0.92
 
         # Active payment gateways in system
-        active_gateways = ["IRANIAN_CARD"]
+        active_gateways = ["STRIPE", "PAYPAL", "CRYPTO", "WIRE_TRANSFER"]
         try:
             gw_res = await db.execute(select(BankCard.gateway_type).where(BankCard.is_active.is_(True)).distinct())
             gws = list(gw_res.scalars().all())
@@ -290,7 +284,6 @@ async def webapp_bootstrap(
                 active_gateways = gws
         except Exception as e:
             logger.warning(f"Error querying bank card gateways: {e}")
-
 
         global_data = {
             "categories": categories,
@@ -657,15 +650,13 @@ async def webapp_create_order(
                 min_q = var_obj.min_wholesale_quantity or 1
                 ws_price = var_obj.wholesale_price_irr
                 is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (ws_price is not None and ws_price > 0)
-                unit_price = ws_price if is_item_wholesale else (var_obj.current_price_irr or 0)
-                unit_price = unit_price or 0
+                unit_price = var_obj.get_effective_price(is_wholesale=is_user_wholesale, quantity=item.quantity)
                 title = f"{p.title} ({var_obj.title})"
             else:
                 min_q = p.min_wholesale_quantity or 1
                 ws_price = p.wholesale_price_irr
                 is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (ws_price is not None and ws_price > 0)
-                unit_price = ws_price if is_item_wholesale else (p.current_price_irr or 0)
-                unit_price = unit_price or 0
+                unit_price = p.get_effective_price(is_wholesale=is_user_wholesale, quantity=item.quantity)
                 title = p.title
 
             if is_item_wholesale:

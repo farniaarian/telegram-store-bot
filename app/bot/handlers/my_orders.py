@@ -5,30 +5,40 @@ from aiogram.fsm.context import FSMContext
 from sqlalchemy.future import select
 from sqlalchemy import desc
 from sqlalchemy.orm import selectinload
-import jdatetime
 
 from app.database import get_session_context
 from app.models.user import User
 from app.models.order import Order, OrderStatus
 from app.models.card import BankCard
 from app.bot.states import CheckoutStates
+from app.services.currency import get_eur_rate, DEFAULT_EUR_USD_RATE
 
 logger = logging.getLogger("store_bot.my_orders")
 router = Router(name="my_orders_router")
 
-@router.message(F.text.in_(["📦 پیگیری سفارش‌ها", "📦 پیگیری سفارش‌های من", "پیگیری سفارش", "پیگیری سفارشات"]))
-async def show_my_orders(message: Message):
+@router.message(F.text.in_(["📦 Track Orders", "📦 My Orders", "Track Orders", "📦 پیگیری سفارش‌ها", "پیگیری سفارش"]))
+@router.callback_query(F.data == "my_orders")
+async def show_my_orders(event: Message | CallbackQuery):
     """List recent orders placed by this customer with interactive actions"""
+    is_cb = isinstance(event, CallbackQuery)
+    user_id = event.from_user.id
+    message = event.message if is_cb else event
+
+    if is_cb:
+        await event.answer()
+
     async with get_session_context() as session:
         user_res = await session.execute(
-            select(User).where(User.telegram_id == message.from_user.id)
+            select(User).where(User.telegram_id == user_id)
         )
         user = user_res.scalar_one_or_none()
+        eur_rate = await get_eur_rate(session)
+
         if not user:
             await message.answer(
-                "📦 <b>شما هنوز هیچ سفارشی در فروشگاه ثبت نکرده‌اید!</b>\n\n"
-                "پس از ثبت اولین خرید، می‌توانید وضعیت پرداخت و ارسال مرسوله خود را در اینجا پیگیری کنید.\n\n"
-                "🛍 برای شروع خرید، از دکمه «<b>🛍 کاتالوگ محصولات</b>» استفاده فرمایید.",
+                "📦 <b>You have not placed any orders yet!</b>\n\n"
+                "Once you make a purchase, you can track payment status and parcel dispatch right here.\n\n"
+                "🛍 Tap «<b>🛍 Product Catalog</b>» in the menu to start shopping.",
                 parse_mode="HTML"
             )
             return
@@ -44,69 +54,50 @@ async def show_my_orders(message: Message):
 
         if not orders:
             await message.answer(
-                "📦 <b>شما هنوز هیچ سفارشی در فروشگاه ثبت نکرده‌اید!</b>\n\n"
-                "پس از ثبت اولین خرید، می‌توانید وضعیت پرداخت و ارسال مرسوله خود را در اینجا پیگیری کنید.\n\n"
-                "🛍 برای شروع خرید، از دکمه «<b>🛍 کاتالوگ محصولات</b>» استفاده فرمایید.",
+                "📦 <b>You have not placed any orders yet!</b>\n\n"
+                "Once you make a purchase, you can track payment status and parcel dispatch right here.\n\n"
+                "🛍 Tap «<b>🛍 Product Catalog</b>» in the menu to start shopping.",
                 parse_mode="HTML"
             )
             return
 
         await message.answer(
-            f"📦 <b>لیست {len(orders)} سفارش اخیر شما:</b>\n"
-            f"<i>برای سفارش‌های در انتظار پرداخت، می‌توانید مستقیماً فیش واریزی خود را ارسال فرمایید.</i>",
+            f"📦 <b>Your Recent Orders ({len(orders)}):</b>\n"
+            "<i>Select any order below to view details or complete pending payment.</i>",
             parse_mode="HTML"
         )
 
         for o in orders:
-            j_date = jdatetime.datetime.fromgregorian(datetime=o.created_at).strftime("%Y/%m/%d - %H:%M")
-            status_badge = OrderStatus(o.status).fa_title if o.status in OrderStatus.__members__ else o.status
+            order_date = o.created_at.strftime("%b %d, %Y - %H:%M UTC")
+            status_badge = OrderStatus(o.status).en_title if o.status in OrderStatus.__members__ else o.status
             items_summary = ", ".join([f"{it.product_title} (×{it.quantity})" for it in o.items])
 
+            total_usd = float(o.total_amount_irr or 0) / 100.0
+            total_eur = total_usd * (eur_rate or DEFAULT_EUR_USD_RATE)
+
             card_lines = [
-                f"🔖 <b>شماره سفارش:</b> <code>{o.order_number}</code>",
-                f"🗓 <b>تاریخ ثبت:</b> {j_date}",
-                f"🛍 <b>اقلام:</b> {items_summary}",
-                f"💰 <b>مبلغ نهایی:</b> <b>{o.total_amount_irr:,.0f} تومان</b>",
-                f"🚦 <b>وضعیت:</b> {status_badge}"
+                f"🔖 <b>Order Ref:</b> <code>{o.order_number}</code>",
+                f"🗓 <b>Date:</b> {order_date}",
+                f"🛍 <b>Items:</b> {items_summary}",
+                f"💰 <b>Total Amount:</b> <b>${total_usd:,.2f} USD</b> (€{total_eur:,.2f} EUR)",
+                f"🚦 <b>Status:</b> {status_badge}"
             ]
 
-            deliv_type = getattr(o, "delivery_type", "POST") or "POST"
-            deliv_type = deliv_type.upper()
-
             if o.status == OrderStatus.SHIPPED.value:
-                if deliv_type == "COURIER":
-                    card_lines.append("🛵 <b>روش ارسال: پیک موتوری</b>")
-                    if o.courier_name:
-                        card_lines.append(f"👤 <b>پیک / سفیر:</b> {o.courier_name}")
-                    if o.courier_phone:
-                        card_lines.append(f"📞 <b>تلفن تماس راننده:</b> <code>{o.courier_phone}</code>")
-                    if o.shipping_note:
-                        card_lines.append(f"⏱ <b>توضیحات:</b> {o.shipping_note}")
-                elif deliv_type == "IN_PERSON":
-                    card_lines.append("🏪 <b>روش تحویل: مراجعه حضوری</b>")
-                    if o.pickup_address:
-                        card_lines.append(f"📍 <b>آدرس:</b> {o.pickup_address}")
-                    if o.pickup_hours:
-                        card_lines.append(f"🕒 <b>ساعات مراجعه:</b> {o.pickup_hours}")
-                    if o.courier_phone:
-                        card_lines.append(f"📞 <b>تلفن هماهنگی:</b> <code>{o.courier_phone}</code>")
-                    if o.shipping_note:
-                        card_lines.append(f"📝 <b>توضیحات:</b> {o.shipping_note}")
-                else:
-                    if o.tracking_code:
-                        card_lines.append(f"📮 <b>کد رهگیری پستی:</b> <code>{o.tracking_code}</code>")
-                        card_lines.append(f"🔗 <a href=\"https://tracking.post.ir/?id={o.tracking_code}\">رهگیری آنلاین مرسوله در سامانه پست</a>")
-                    if o.shipping_note:
-                        card_lines.append(f"📝 <b>توضیحات ارسال:</b> {o.shipping_note}")
+                if o.tracking_code:
+                    card_lines.append(f"📮 <b>Tracking Number:</b> <code>{o.tracking_code}</code>")
+                    card_lines.append(f"🔗 <a href=\"https://www.17track.net/en/track?nums={o.tracking_code}\">Track Package Online</a>")
+                if o.shipping_note:
+                    card_lines.append(f"📝 <b>Carrier Note:</b> {o.shipping_note}")
 
             if o.reject_reason and o.status == OrderStatus.REJECTED.value:
-                card_lines.append(f"⚠️ <i>علت رد فیش: {o.reject_reason}</i>")
+                card_lines.append(f"⚠️ <i>Reason: {o.reject_reason}</i>")
 
             kb = None
             if o.status == OrderStatus.PENDING_PAYMENT.value:
-                card_lines.append("⚠️ <i>این سفارش در انتظار پرداخت است. جهت تکمیل سفارش دکمه زیر را لمس کنید:</i>")
+                card_lines.append("⚠️ <i>Awaiting payment. Tap below to complete payment or submit proof:</i>")
                 kb = InlineKeyboardMarkup(inline_keyboard=[
-                    [InlineKeyboardButton(text="💳 پرداخت و ارسال فیش واریزی 📤", callback_data=f"pay_order:{o.id}")]
+                    [InlineKeyboardButton(text="💳 Submit Payment Proof 📤", callback_data=f"pay_order:{o.id}")]
                 ])
 
             await message.answer(
@@ -126,14 +117,13 @@ async def cb_pay_order(query: CallbackQuery, state: FSMContext):
         )
         order = o_res.scalar_one_or_none()
         if not order:
-            await query.answer("سفارش یافت نشد!", show_alert=True)
+            await query.answer("Order not found.", show_alert=True)
             return
 
         if order.status != OrderStatus.PENDING_PAYMENT.value:
-            await query.answer("این سفارش در انتظار پرداخت نمی‌باشد.", show_alert=True)
+            await query.answer("This order is not awaiting payment.", show_alert=True)
             return
 
-        # Find assigned bank card or default active card
         card = order.bank_card
         if not card:
             c_res = await session.execute(
@@ -141,29 +131,29 @@ async def cb_pay_order(query: CallbackQuery, state: FSMContext):
             )
             card = c_res.scalars().first()
 
-        card_info = ""
+        account_info = ""
         if card:
-            card_info = (
-                f"💳 <b>شماره کارت بانکی:</b>\n<code>{card.formatted_card_number}</code>\n"
-                f"👤 <b>نام صاحب حساب:</b> {card.cardholder_name}\n"
-                f"🏦 <b>بانک عامل:</b> {card.bank_name}\n"
+            account_info = (
+                f"💳 <b>Payment Method:</b> {card.gateway_type}\n"
+                f"👤 <b>Beneficiary / Account:</b> {card.cardholder_name}\n"
+                f"🏛 <b>Account / Address:</b> <code>{card.card_number}</code>\n"
             )
             if card.iban:
-                card_info += f"🔢 <b>شماره شبا:</b> <code>{card.iban}</code>\n"
+                account_info += f"🔢 <b>IBAN / SWIFT:</b> <code>{card.iban}</code>\n"
             if card.instructions:
-                card_info += f"ℹ️ <i>{card.instructions}</i>\n"
+                account_info += f"ℹ️ <i>{card.instructions}</i>\n"
 
+        total_usd = float(order.total_amount_irr or 0) / 100.0
         msg_text = (
-            f"🧾 <b>اطلاعات پرداخت سفارش شماره <code>{order.order_number}</code>:</b>\n"
-            f"━━━━━━━━━━━━━━━━━━━\n"
-            f"💰 <b>مبلغ قابل پرداخت:</b> <b>{order.total_amount_irr:,.0f} تومان</b>\n\n"
-            f"{card_info}\n"
-            f"📸 <b>لطفاً تصویر فیش واریزی یا اسکرین‌شات رسید تراکنش خود را ارسال فرمایید:</b>\n"
-            f"<i>(عکس یا فایل تصویری رسید را در همین گفتگو ارسال نمایید)</i>"
+            f"🧾 <b>Payment Instructions for Order <code>{order.order_number}</code>:</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"💰 <b>Total Payable:</b> <b>${total_usd:,.2f} USD</b>\n\n"
+            f"{account_info}\n"
+            "📸 <b>Please send a screenshot or photo of your payment transfer:</b>\n"
+            "<i>(Upload the receipt image directly in this chat)</i>"
         )
 
         await query.message.answer(msg_text, parse_mode="HTML")
         await state.set_state(CheckoutStates.waiting_for_receipt_photo)
-        await state.update_data(order_id=order.id)
+        await state.update_data(order_id=order.id, order_number=order.order_number)
         await query.answer()
-

@@ -257,23 +257,23 @@ async def init_db():
         if not existing:
             default_methods = [
                 ShippingMethod(
-                    title="پیک موتوری (ویژه تهران)",
-                    cost_irr=60000,
-                    description="تحویل در همان روز کاری برای شهر تهران",
+                    title="Standard Shipping (3-5 Business Days)",
+                    cost_irr=500,  # $5.00
+                    description="Reliable ground & postal delivery across US and Europe",
                     is_active=True,
                     sort_order=1
                 ),
                 ShippingMethod(
-                    title="پست پیشتاز (سراسر کشور)",
-                    cost_irr=40000,
-                    description="تحویل بین ۲ الی ۴ روز کاری در تمام نقاط ایران",
+                    title="Express Courier (1-2 Business Days)",
+                    cost_irr=1500,  # $15.00
+                    description="Priority express courier delivery with real-time tracking",
                     is_active=True,
                     sort_order=2
                 ),
                 ShippingMethod(
-                    title="تحویل حضوری در فروشگاه",
-                    cost_irr=0,
-                    description="مراجعه حضوری به دفتر فروشگاه جهت تحویل سفارش",
+                    title="Free International Delivery",
+                    cost_irr=0,  # $0.00
+                    description="Complimentary shipping for qualifying orders or promotions",
                     is_active=True,
                     sort_order=3
                 ),
@@ -288,235 +288,43 @@ async def init_db():
         if not existing_card:
             default_accounts = [
                 BankCard(
-                    gateway_type="IRANIAN_CARD",
-                    currency="IRT",
-                    card_number="6037991812345678",
-                    cardholder_name="علی محمدی",
-                    bank_name="بانک ملی ایران",
-                    iban="IR120170000000123456789012",
+                    gateway_type="STRIPE",
+                    currency="USD",
+                    card_number="Stripe Checkout",
+                    cardholder_name="Global Retail LLC",
+                    bank_name="Stripe Credit & Debit Cards",
+                    instructions="Secure online card payments powered by Stripe (Visa, Mastercard, Amex, Apple Pay).",
                     is_active=True
                 ),
                 BankCard(
                     gateway_type="PAYPAL",
                     currency="USD",
-                    card_number="pay@storebot.com",
-                    cardholder_name="Store Bot Global LLC",
+                    card_number="payments@globalstore.com",
+                    cardholder_name="Global Commerce Inc",
                     bank_name="PayPal",
-                    instructions="لطفاً شناسه سفارش را در قسمت Note پرداخت پی‌پال درج فرمایید.",
+                    instructions="Pay securely using your PayPal account balance or linked credit card.",
                     is_active=True
                 ),
                 BankCard(
-                    gateway_type="VISA",
+                    gateway_type="CRYPTO",
                     currency="USD",
-                    card_number="4111222233334444",
-                    cardholder_name="Global Trade Admin",
-                    bank_name="Chase Visa",
-                    iban="US33CHAS12345678901234",
-                    instructions="واریز مستقیم ارزی با ویزا کارت",
+                    card_number="TX9yZ14aBqUe8k7Pm3vWnRtLy9Xq2ZhFp8",
+                    cardholder_name="USDT (TRC-20)",
+                    bank_name="Crypto Gateway",
+                    instructions="Direct crypto transfer. Network confirmation will automatically update your order.",
                     is_active=True
                 ),
                 BankCard(
-                    gateway_type="MASTERCARD",
+                    gateway_type="WIRE_TRANSFER",
                     currency="EUR",
-                    card_number="5500000000000004",
-                    cardholder_name="Global Trade Europe",
-                    bank_name="Citibank Europe MasterCard",
+                    card_number="DE89 3704 0044 0532 0130 00",
+                    cardholder_name="Global Retail Europe SE",
+                    bank_name="Deutsche Bank SE / SEPA",
                     iban="DE89370400440532013000",
-                    instructions="واریز دلاری / یورویی با مسترکارت بین‌المللی",
+                    instructions="SEPA / European Bank Wire Transfer. Please include your Order Reference in the transfer memo.",
                     is_active=True
                 ),
             ]
             session.add_all(default_accounts)
             await session.commit()
 
-        # Seed default Pet Shop categories and products if empty
-        from app.models.product import Category, Product
-        cat_res = await session.execute(select(Category))
-        existing_cat = cat_res.scalars().first()
-        if not existing_cat:
-            c_cat = Category(name="🐱 غذای گربه", description="انواع غذای خشک، پوچ و کنسرو گربه", is_active=True)
-            c_dog = Category(name="🐶 غذای سگ", description="انواع غذای خشک، کنسرو و پته سگ", is_active=True)
-            c_treats = Category(name="🦴 تشویقی و اسنک", description="تشویقی‌های مدادی، دورپیچ و بیسکویت", is_active=True)
-            c_hygiene = Category(name="🏖 خاک بستر و بهداشتی", description="خاک گربه، شامپو و پد بهداشتی", is_active=True)
-            c_supp = Category(name="💊 ویتامین و مکمل", description="خمیر مالت، قطره مولتی‌ویتامین و مفاصل", is_active=True)
-            c_acc = Category(name="🎾 لوازم نگهداری و بازی", description="باکس حمل، ظرف غذا و اسباب‌بازی", is_active=True)
-
-            session.add_all([c_cat, c_dog, c_treats, c_hygiene, c_supp, c_acc])
-            await session.commit()
-
-            # Add sample pet products
-            sample_pet_products = [
-                Product(
-                    category_id=c_cat.id,
-                    title="غذای خشک گربه عقیم‌شده رویال کنین (Royal Canin Sterilised 2kg)",
-                    brand="رویال کنین",
-                    tags="غذای_خشک, عقیم_شده, پرفروش, گربه",
-                    description="فرمول اختصاصی برای کنترل وزن و سلامت مجاری ادراری گربه‌های عقیم‌شده.",
-                    base_price_usd=28.0,
-                    current_price_irr=3100000,
-                    stock_quantity=15,
-                    is_active=True
-                ),
-                Product(
-                    category_id=c_dog.id,
-                    title="غذای خشک سگ بالغ رفلکس پلاس مینی (Reflex Plus Mini Adult 3kg)",
-                    brand="رفلکس",
-                    tags="غذای_خشک, سگ, نژاد_کوچک, پرفروش",
-                    description="حاوی گوشت مرغ و برنج با کروکت‌های متناسب با فک سگ‌های نژاد کوچک.",
-                    base_price_usd=22.0,
-                    current_price_irr=2450000,
-                    stock_quantity=20,
-                    is_active=True
-                ),
-                Product(
-                    category_id=c_cat.id,
-                    title="پوچ گربه رویال کنین مدل اینستینکتور (Royal Canin Instinctive Gravy 85g)",
-                    brand="رویال کنین",
-                    tags="پوچ, سوپ, گربه, خوش_خوراک",
-                    description="تکه‌های گوشت در سس لذیذ، بسیار خوش‌خوراک برای سخت‌پسندترین گربه‌ها.",
-                    base_price_usd=2.2,
-                    current_price_irr=250000,
-                    stock_quantity=50,
-                    is_active=True
-                ),
-                Product(
-                    category_id=c_treats.id,
-                    title="تشویقی مدادی گربه جیم کت با طعم سالمون و قزل‌آلا (GimCat Sticks)",
-                    brand="جیم کت",
-                    tags="تشویقی, مدادی, گربه, پرفروش",
-                    description="حاوی بیش از ۹۰٪ گوشت و ماهی خالص بدون قند افزوده و غلات.",
-                    base_price_usd=4.5,
-                    current_price_irr=500000,
-                    stock_quantity=35,
-                    is_active=True
-                ),
-                Product(
-                    category_id=c_dog.id,
-                    title="کنسرو پته سگ شایر با طعم گوشت گوساله (Shayer 400g)",
-                    brand="شایر",
-                    tags="کنسرو, سگ, گوشت, پته",
-                    description="کنسرو طبیعی بدون مواد نگهدارنده سرشار از پروتئین و مواد معدنی.",
-                    base_price_usd=1.8,
-                    current_price_irr=195000,
-                    stock_quantity=40,
-                    is_active=True
-                ),
-                Product(
-                    category_id=c_hygiene.id,
-                    title="خاک بستر گربه کربن‌دار سوپر کلامپ مانلی (Maneli Super Clump 10L)",
-                    brand="مانلی",
-                    tags="خاک_گربه, ضد_بو, سوپر_کلامپ, پرفروش",
-                    description="کلامپینگ فوق‌العاده سریع با کربن فعال جهت جذب ۱۰۰٪ بو و گردوغبار صفر.",
-                    base_price_usd=6.0,
-                    current_price_irr=680000,
-                    stock_quantity=25,
-                    is_active=True
-                ),
-                Product(
-                    category_id=c_supp.id,
-                    title="خمیر مالت آنتی هربال گربه جیم کت (GimCat Malt-Soft Extra 100g)",
-                    brand="جیم کت",
-                    tags="مالت, آنتی_هربال, مکمل, گربه",
-                    description="دفع طبیعی گلوله‌های مویی انباشته‌شده در معده گربه با فیبر بالا.",
-                    base_price_usd=9.5,
-                    current_price_irr=1080000,
-                    stock_quantity=18,
-                    is_active=True
-                ),
-                Product(
-                    category_id=c_dog.id,
-                    title="غذای خشک توله سگ ژرمن شپرد جوزرا (Josera Puppy 15kg)",
-                    brand="جوزرا",
-                    tags="پاپی, غذای_خشک, جوزرا, سگ",
-                    description="فرمول سوپرپریمیوم ساخت آلمان مناسب رشد استخوان‌ها و عضلات توله سگ.",
-                    base_price_usd=75.0,
-                    current_price_irr=8400000,
-                    stock_quantity=8,
-                    is_active=True
-                ),
-            ]
-            session.add_all(sample_pet_products)
-            await session.commit()
-
-        # Backfill brands & tags for any existing products that lack them
-        try:
-            p_res = await session.execute(select(Product))
-            db_products = p_res.scalars().all()
-            brand_map = [
-                ("رویال کنین", "رویال کنین"), ("royal canin", "رویال کنین"),
-                ("رفلکس", "رفلکس"), ("reflex", "رفلکس"),
-                ("جیم کت", "جیم کت"), ("gimcat", "جیم کت"),
-                ("شایر", "شایر"), ("shayer", "شایر"),
-                ("مانلی", "مانلی"), ("maneli", "مانلی"),
-                ("جوزرا", "جوزرا"), ("josera", "جوزرا"),
-                ("هپی کت", "هپی کت"), ("happy cat", "هپی کت"),
-                ("ونپی", "ونپی"), ("wanpy", "ونپی"),
-                ("فریسکیز", "فریسکیز"), ("friskies", "فریسکیز"),
-                ("سلبن", "سلبن"), ("celebon", "سلبن"),
-                ("نوتری پت", "نوتری پت"), ("nutripet", "نوتری پت"),
-            ]
-            tag_map = [
-                ("غذای خشک", "غذای_خشک"),
-                ("کنسرو", "کنسرو"),
-                ("پوچ", "پوچ"),
-                ("سوپ", "سوپ"),
-                ("تشویقی", "تشویقی"),
-                ("خاک", "خاک_گربه"),
-                ("مالت", "مالت"),
-                ("مکمل", "مکمل"),
-                ("گربه", "گربه"),
-                ("سگ", "سگ"),
-                ("عقیم", "عقیم_شده"),
-                ("توله", "پاپی"),
-                ("پاپی", "پاپی"),
-            ]
-            changed = False
-            for prod in db_products:
-                if not prod.brand:
-                    t_lower = (prod.title or "").lower()
-                    for kw, b_val in brand_map:
-                        if kw.lower() in t_lower:
-                            prod.brand = b_val
-                            changed = True
-                            break
-                if not prod.tags:
-                    t_lower = (prod.title or "").lower()
-                    found = []
-                    for kw, t_val in tag_map:
-                        if kw.lower() in t_lower and t_val not in found:
-                            found.append(t_val)
-                    if found:
-                        prod.tags = ", ".join(found)
-                        changed = True
-            if changed:
-                await session.commit()
-        except Exception:
-            pass
-
-        # Seed default brands if table is empty
-        try:
-            from app.models.product import Brand
-            from app.services.seo import persian_slugify
-            b_res = await session.execute(select(Brand))
-            if not b_res.scalars().first():
-                seed_brands = [
-                    ("رویال کنین", "تخصصی‌ترین برند فرانسوی غذای سگ و گربه"),
-                    ("رفلکس", "برند پرطرفدار سوپرپرمیوم با فرمولاسیون متعادل"),
-                    ("جیم کت", "تولیدکننده تخصصی انواع خمیر مالت و تشویقی‌های لذیذ"),
-                    ("جوزرا", "غذای باکیفیت و ارگانیک آلمانی برای حیوانات خانگی"),
-                    ("شایر", "کنسروها و پته‌های ۱۰۰٪ طبیعی با گوشت خالص"),
-                    ("مانلی", "ملزومات نگهداری، بهداشتی و خاک بستر تخصصی"),
-                    ("ونپی", "انواع اسنک‌ها و بستنی‌های خوش‌طعم و پروتئینی"),
-                    ("هپی کت", "تغذیه اصیل بر پایه پروتئین‌های مغذی با طعم بی‌نظیر"),
-                ]
-                for b_name, b_desc in seed_brands:
-                    session.add(Brand(
-                        name=b_name,
-                        slug=persian_slugify(b_name),
-                        description=b_desc,
-                        is_active=True,
-                        is_featured=True
-                    ))
-                await session.commit()
-        except Exception:
-            pass

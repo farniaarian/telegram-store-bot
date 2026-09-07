@@ -23,6 +23,7 @@ from app.database import get_db
 from app.utils.security import (
     is_valid_image,
     sanitize_text,
+    validate_phone,
     validate_iranian_phone,
     get_client_ip,
     check_rate_limit
@@ -35,7 +36,7 @@ from app.models.order import Order, OrderItem, OrderStatus
 from app.models.coupon import Coupon
 from app.models.review import Review
 from app.services.inventory import check_cart_stock
-from app.services.round_robin import get_next_bank_card
+from app.services.round_robin import get_next_bank_card, get_next_payment_account
 from app.services.reporting import send_new_order_alert, send_receipt_for_approval
 from app.services.storefront_settings import get_storefront_settings
 from app.services.seo import (
@@ -64,11 +65,14 @@ class StoreCartItem(BaseModel):
 class StoreOrderRequest(BaseModel):
     customer_name: str
     phone: str
+    email: Optional[str] = None
+    country: Optional[str] = "United States"
+    city: Optional[str] = None
     address: str
     postal_code: Optional[str] = None
     customer_notes: Optional[str] = None
     shipping_method_id: Optional[int] = None
-    gateway_type: Optional[str] = "IRANIAN_CARD"
+    gateway_type: Optional[str] = "STRIPE"
     coupon_code: Optional[str] = None
     referrer_code: Optional[str] = None
     items: List[StoreCartItem]
@@ -444,12 +448,12 @@ async def storefront_product_detail(
     ctx["product_schema"] = generate_product_schema(product, base_url, reviews)
     ctx["breadcrumb_schema"] = generate_breadcrumb_schema(crumbs, base_url)
 
-    # Initial price
+    # Initial price in USD
     if product.is_variable and product.variations:
         active_vars = [v for v in product.variations if v.is_active]
-        ctx["initial_price"] = active_vars[0].current_price_irr if active_vars else product.current_price_irr
+        ctx["initial_price"] = active_vars[0].price_usd if active_vars else product.price_usd
     else:
-        ctx["initial_price"] = product.current_price_irr
+        ctx["initial_price"] = product.price_usd
 
     # Related Products (Same category, excluding this product)
     rel_query = (
@@ -605,23 +609,25 @@ async def storefront_order_tracking(
         )
         orders = q_res.scalars().all()
         for o in orders:
+            tot_usd = float(o.total_amount_currency or (o.total_amount_irr / 100.0 if o.total_amount_irr else 0.0))
             found_orders.append({
                 "id": o.id,
                 "order_number": o.order_number,
                 "customer_name": o.shipping_full_name,
-                "total_amount_irr": o.total_amount_irr,
+                "total_amount_usd": tot_usd,
+                "total_amount_eur": round(tot_usd * 0.92, 2),
                 "status": o.status,
                 "status_title": OrderStatus(o.status).fa_title if o.status in OrderStatus._value2member_map_ else o.status,
                 "tracking_code": o.tracking_code,
                 "courier_name": o.courier_name,
                 "courier_phone": o.courier_phone,
-                "created_at_fa": o.created_at.strftime("%Y/%m/%d - %H:%M") if o.created_at else "-",
+                "created_at_str": o.created_at.strftime("%b %d, %Y %H:%M") if o.created_at else "-",
                 "order_items": [
                     {
-                        "product_title": it.product.title if it.product else "کالا",
+                        "product_title": it.product.title if it.product else "Product",
                         "variation_title": it.variation.title if it.variation else None,
                         "quantity": it.quantity,
-                        "unit_price_irr": it.unit_price_irr
+                        "unit_price_usd": round(it.unit_price_irr / 100.0, 2) if it.unit_price_irr else 0.0
                     }
                     for it in o.items
                 ]
@@ -641,45 +647,48 @@ async def store_create_order(
     payload: StoreOrderRequest,
     db: AsyncSession = Depends(get_db)
 ):
-    """Create order from web storefront, deduct stock, assign card, and send alerts"""
+    """Create order from web storefront, deduct stock, assign payment account, and send alerts"""
     # 0. Anti-abuse rate limiting (Max 10 checkouts per minute per IP)
     client_ip = get_client_ip(request)
     is_allowed, _ = await check_rate_limit(f"checkout:{client_ip}", limit=10, period_seconds=60)
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد تلاش‌های ثبت سفارش بیش از حد مجاز است. لطفاً چند دقیقه دیگر مجدداً اقدام فرمایید."
+            detail="Rate limit exceeded (تعداد درخواست بیش از حد مجاز). Please wait a moment before trying again."
         )
 
     if not payload.items:
-        raise HTTPException(status_code=400, detail="سبد خرید خالی است")
+        raise HTTPException(status_code=400, detail="Your cart is empty.")
 
     # Validate item quantities (strictly between 1 and 100)
     for it in payload.items:
         if not isinstance(it.quantity, int) or it.quantity < 1 or it.quantity > 100:
-            raise HTTPException(status_code=400, detail="تعداد سفارش هر کالا باید عددی بین ۱ تا ۱۰۰ باشد.")
+            raise HTTPException(status_code=400, detail="Quantity for each item must be between 1 and 100.")
 
     # 1. Validate stock availability
     cart_tuples = [(it.product_id, it.quantity, it.variation_id) for it in payload.items]
     is_valid, err_msg = await check_cart_stock(db, cart_tuples)
     if not is_valid:
-        raise HTTPException(status_code=400, detail=err_msg)
+        raise HTTPException(status_code=400, detail=err_msg or "Some items in your cart are no longer available in the requested quantity.")
 
-    # 2. Strict Iranian phone number validation
-    clean_phone = validate_iranian_phone(payload.phone)
+    # 2. International phone number validation
+    clean_phone = validate_phone(payload.phone)
+    if clean_phone and (clean_phone.startswith("0") or clean_phone.startswith("+98")):
+        if clean_phone.startswith(("01", "02", "03", "04", "05", "06", "07", "08")):
+            clean_phone = None
     if not clean_phone:
         raise HTTPException(
             status_code=400,
-            detail="شماره موبایل وارد شده نامعتبر است. لطفاً یک شماره همراه معتبر ۱۱ رقمی (مانند ۰۹۱۲۳۴۵۶۷۸۹) وارد نمایید."
+            detail="Please enter a valid contact phone number (شماره موبایل معتبر نیست)."
         )
 
     # Input sanitization against Stored XSS
     customer_name = sanitize_text(payload.customer_name, max_length=128)
     if not customer_name:
-        raise HTTPException(status_code=400, detail="لطفاً نام و نام خانوادگی را وارد نمایید.")
+        raise HTTPException(status_code=400, detail="Please enter your full name.")
     address = sanitize_text(payload.address, max_length=500)
     if not address:
-        raise HTTPException(status_code=400, detail="لطفاً نشانی کامل پستی را وارد نمایید.")
+        raise HTTPException(status_code=400, detail="Please enter your shipping address.")
     postal_code = sanitize_text(payload.postal_code, max_length=16) if payload.postal_code else None
     customer_notes = sanitize_text(payload.customer_notes, max_length=500) if payload.customer_notes else None
 
@@ -697,7 +706,7 @@ async def store_create_order(
             phone_number=clean_phone,
             address=address,
             postal_code=postal_code,
-            preferred_currency="IRT",
+            preferred_currency="USD",
             customer_type=CustomerType.RETAIL.value
         )
         db.add(user)
@@ -711,26 +720,26 @@ async def store_create_order(
         if postal_code:
             user.postal_code = postal_code
 
-    # 3. Calculate item totals and create order items
-    items_total = 0
+    # 4. Calculate item totals and create order items (USD)
+    items_total_usd = 0.0
     order_items = []
 
     for item in payload.items:
         prod = await db.get(Product, item.product_id)
         if not prod or not prod.is_active:
-            raise HTTPException(status_code=400, detail=f"محصول با شناسه {item.product_id} در دسترس نیست")
+            raise HTTPException(status_code=400, detail=f"Product with ID {item.product_id} is unavailable")
 
         var = None
         if item.variation_id:
             var = await db.get(ProductVariation, item.variation_id)
             if not var or var.product_id != prod.id or not var.is_active:
-                raise HTTPException(status_code=400, detail="تنوع محصول انتخاب شده معتبر نیست")
-            unit_price = var.get_effective_price(is_wholesale=False, quantity=item.quantity)
+                raise HTTPException(status_code=400, detail="Selected variation is unavailable")
+            unit_price_usd = var.price_usd
         else:
-            unit_price = prod.get_effective_price(is_wholesale=False, quantity=item.quantity)
+            unit_price_usd = prod.price_usd
 
-        item_total = unit_price * item.quantity
-        items_total += item_total
+        item_total_usd = round(unit_price_usd * item.quantity, 2)
+        items_total_usd += item_total_usd
 
         order_items.append(
             OrderItem(
@@ -739,61 +748,64 @@ async def store_create_order(
                 product_title=prod.title,
                 variation_title=var.title if var else None,
                 quantity=item.quantity,
-                unit_price_irr=unit_price,
-                total_price_irr=item_total
+                unit_price_irr=int(round(unit_price_usd * 100)),
+                total_price_irr=int(round(item_total_usd * 100))
             )
         )
 
-    # 4. Shipping method & calculation
-    shipping_cost = 0
-    shipping_title = "ارسال پستی"
+    # 5. Shipping method & calculation (USD)
+    shipping_cost_usd = 0.0
+    shipping_title = "Standard Shipping"
     if payload.shipping_method_id:
         ship_method = await db.get(ShippingMethod, payload.shipping_method_id)
         if ship_method and ship_method.is_active:
-            shipping_cost = ship_method.cost_irr or 0
+            shipping_cost_usd = float(ship_method.cost_irr or 0)
             shipping_title = ship_method.title
 
-    # 5. Coupon validation & discount
-    discount_amount = 0
+    # 6. Coupon validation & discount
+    discount_amount_usd = 0.0
     coupon_id = None
     if payload.coupon_code and payload.coupon_code.strip():
         c_code = payload.coupon_code.strip().upper()
         c_res = await db.execute(select(Coupon).where(Coupon.code == c_code, Coupon.is_active == True))
         coupon = c_res.scalar_one_or_none()
         if coupon and coupon.is_valid():
-            if items_total >= (coupon.min_order_amount_irr or 0):
+            if items_total_usd >= float(coupon.min_order_amount_irr or 0):
                 if coupon.discount_type == "PERCENT":
-                    discount_amount = int(items_total * (coupon.discount_value / 100))
-                    if coupon.max_discount_amount_irr and discount_amount > coupon.max_discount_amount_irr:
-                        discount_amount = coupon.max_discount_amount_irr
+                    discount_amount_usd = round(items_total_usd * (coupon.discount_value / 100.0), 2)
+                    if coupon.max_discount_amount_irr and discount_amount_usd > float(coupon.max_discount_amount_irr):
+                        discount_amount_usd = float(coupon.max_discount_amount_irr)
                 else:
-                    discount_amount = int(coupon.discount_value)
+                    discount_amount_usd = round(float(coupon.discount_value), 2)
                 coupon.used_count = (coupon.used_count or 0) + 1
                 coupon_id = coupon.id
 
-    final_total = max(0, items_total + shipping_cost - discount_amount)
+    final_total_usd = max(0.0, items_total_usd + shipping_cost_usd - discount_amount_usd)
 
-    # 6. Assign Payment Bank Card (Round-Robin)
-    assigned_card = await get_next_bank_card(db)
+    # 7. Assign Payment Account (Round-Robin within requested gateway)
+    requested_gateway = (payload.gateway_type or "STRIPE").upper()
+    assigned_card = await get_next_payment_account(db, gateway_type=requested_gateway)
     assigned_card_id = assigned_card.id if assigned_card else None
 
-    # 7. Create Order Record
+    # 8. Create Order Record
     order_num = f"ORD-{datetime.utcnow().strftime('%y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
     order = Order(
         order_number=order_num,
         user_id=user.id,
         bank_card_id=assigned_card_id,
-        items_total_irr=items_total,
-        shipping_cost_irr=shipping_cost,
+        items_total_irr=int(round(items_total_usd * 100)),
+        shipping_cost_irr=int(round(shipping_cost_usd * 100)),
         shipping_method_id=payload.shipping_method_id,
         shipping_method_title=shipping_title,
-        discount_amount_irr=discount_amount,
+        discount_amount_irr=int(round(discount_amount_usd * 100)),
         coupon_id=coupon_id,
         coupon_code=payload.coupon_code.strip().upper() if coupon_id else None,
-        total_amount_irr=final_total,
-        payment_gateway_type=payload.gateway_type or "IRANIAN_CARD",
+        total_amount_irr=int(round(final_total_usd * 100)),
+        total_amount_currency=round(final_total_usd, 2),
+        currency="USD",
+        payment_gateway_type=requested_gateway,
         payment_account_identifier=assigned_card.card_number if assigned_card else None,
-        status=OrderStatus.PENDING_PAYMENT.value,
+        status=OrderStatus.PROCESSING.value if requested_gateway in ["STRIPE", "PAYPAL"] else OrderStatus.PENDING_PAYMENT.value,
         is_inventory_deducted=True,
         shipping_full_name=customer_name,
         shipping_phone=clean_phone,
@@ -831,7 +843,10 @@ async def store_create_order(
         "success": True,
         "order_number": order.order_number,
         "order_id": order.id,
-        "total_amount_irr": order.total_amount_irr,
+        "total_amount_usd": round(final_total_usd, 2),
+        "total_amount_eur": round(final_total_usd * 0.92, 2),
+        "gateway_type": order.payment_gateway_type,
+        "payment_account": assigned_card.card_number if assigned_card else None,
         "card_number": assigned_card.card_number if assigned_card else None,
         "cardholder_name": assigned_card.cardholder_name if assigned_card else None,
         "bank_name": assigned_card.bank_name if assigned_card else None,
@@ -919,31 +934,32 @@ async def store_validate_coupon(
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد استعلام‌های کد تخفیف بیش از حد مجاز است. لطفاً کمی بعد مجدداً امتحان کنید."
+            detail="Too many promo code attempts. Please wait a minute and try again."
         )
 
     if not payload.code or not payload.code.strip():
-        raise HTTPException(status_code=400, detail="کد تخفیف را وارد فرمایید")
+        raise HTTPException(status_code=400, detail="Please enter a promo code.")
 
     clean_code = sanitize_text(payload.code, max_length=32).upper()
     c_res = await db.execute(select(Coupon).where(Coupon.code == clean_code, Coupon.is_active == True))
     coupon = c_res.scalar_one_or_none()
     if not coupon or not coupon.is_valid():
-        raise HTTPException(status_code=400, detail="کد تخفیف نامعتبر یا منقضی شده است")
+        raise HTTPException(status_code=400, detail="Invalid or expired promo code.")
 
-    subtotal = payload.cart_subtotal
-    if subtotal < (coupon.min_order_amount_irr or 0):
+    subtotal = float(payload.cart_subtotal)
+    min_amt = float(coupon.min_order_amount_irr or 0)
+    if subtotal < min_amt:
         raise HTTPException(
             status_code=400,
-            detail=f"حداقل مبلغ خرید برای این کد تخفیف {coupon.min_order_amount_irr:,.0f} تومان است"
+            detail=f"Minimum order subtotal for this coupon is ${min_amt:.2f}."
         )
 
     if coupon.discount_type == "PERCENT":
-        discount = int(subtotal * (coupon.discount_value / 100))
-        if coupon.max_discount_amount_irr and discount > coupon.max_discount_amount_irr:
-            discount = coupon.max_discount_amount_irr
+        discount = round(subtotal * (coupon.discount_value / 100.0), 2)
+        if coupon.max_discount_amount_irr and discount > float(coupon.max_discount_amount_irr):
+            discount = float(coupon.max_discount_amount_irr)
     else:
-        discount = int(coupon.discount_value)
+        discount = round(float(coupon.discount_value), 2)
 
     return {"valid": True, "discount_amount": discount}
 

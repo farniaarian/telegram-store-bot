@@ -1,23 +1,23 @@
 {% extends "store/base.html" %}
 
-{% block title %}{{ page_title or 'محصولات فروشگاه' }} | {{ store_name }}{% endblock %}
+{% block title %}{{ page_title or 'All Products' }} | {{ store_name }}{% endblock %}
 {% block meta_desc %}{{ page_meta_desc or store_description }}{% endblock %}
 
 {% block content %}
 <!-- Breadcrumbs -->
-<nav aria-label="مسیر راهنما" style="margin-bottom: 1.25rem; font-size: 0.82rem; color: var(--text-dim);">
-  <a href="/" style="color: var(--text-muted);">خانه</a>
+<nav aria-label="Breadcrumb" style="margin-bottom: 1.25rem; font-size: 0.82rem; color: var(--text-dim);">
+  <a href="/" style="color: var(--text-muted);">Home</a>
   <span style="margin: 0 0.4rem;">/</span>
   {% if current_category %}
-    <a href="/products" style="color: var(--text-muted);">محصولات</a>
+    <a href="/products" style="color: var(--text-muted);">Products</a>
     <span style="margin: 0 0.4rem;">/</span>
     <span style="color: var(--primary);">{{ current_category.name }}</span>
   {% elif current_brand %}
-    <a href="/products" style="color: var(--text-muted);">محصولات</a>
+    <a href="/products" style="color: var(--text-muted);">Products</a>
     <span style="margin: 0 0.4rem;">/</span>
-    <span style="color: var(--primary);">برند {{ current_brand }}</span>
+    <span style="color: var(--primary);">Brand {{ current_brand }}</span>
   {% else %}
-    <span style="color: var(--primary);">همه محصولات</span>
+    <span style="color: var(--primary);">All Products</span>
   {% endif %}
 </nav>
 
@@ -26,16 +26,16 @@
   <div>
     <h1 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">
       {% if search_query %}
-        نتایج جستجو برای: «<span style="color: var(--primary);">{{ search_query }}</span>»
+        Search results for: "<span style="color: var(--primary);">{{ search_query }}</span>"
       {% elif current_category %}
         {{ current_category.name }}
       {% elif current_brand %}
-        محصولات برند {{ current_brand }}
+        {{ current_brand }} Products
       {% else %}
-        کاتالوگ و لیست محصولات
+        Product Catalog
       {% endif %}
     </h1>
-    <span style="font-size: 0.82rem; color: var(--text-dim);">تعداد کل کالاهای یافت‌شده: {{ total_count }} محصول</span>
+    <span style="font-size: 0.82rem; color: var(--text-dim);">{{ total_count }} products available</span>
   </div>
 
   <!-- Sorting Controls -->
@@ -45,12 +45,12 @@
     {% if active_brand %}<input type="hidden" name="brand" value="{{ active_brand }}">{% endif %}
     {% if in_stock_only %}<input type="hidden" name="in_stock" value="1">{% endif %}
 
-    <label for="sort-select" style="font-size: 0.82rem; color: var(--text-muted);">مرتب‌سازی:</label>
+    <label for="sort-select" style="font-size: 0.82rem; color: var(--text-muted);">Sort By:</label>
     <select id="sort-select" name="sort" onchange="this.form.submit()" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.45rem 0.85rem; font-size: 0.84rem; cursor: pointer;">
-      <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>✨ جدیدترین‌ها</option>
-      <option value="popular" {% if sort_by == 'popular' %}selected{% endif %}>🔥 پرفروش‌ترین‌ها</option>
-      <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>💰 ارزان‌ترین</option>
-      <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>💎 گران‌ترین</option>
+      <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>✨ Newest</option>
+      <option value="popular" {% if sort_by == 'popular' %}selected{% endif %}>🔥 Best Sellers</option>
+      <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>💰 Price: Low to High</option>
+      <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>💎 Price: High to Low</option>
     </select>
   </form>
 </div>
@@ -58,12 +58,12 @@
 <!-- Mobile Filter Button Bar (<= 900px) -->
 <div class="mobile-filter-bar">
   <button type="button" class="mobile-filter-btn" onclick="toggleCatalogFilters()">
-    <span>⚙️ فیلترها و دسته‌بندی‌ها</span>
+    <span>⚙️ Filters & Categories</span>
     {% if active_cat_id or active_brand or in_stock_only %}
-      <span style="background: var(--primary); color: #000; font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 999px; font-weight: 900;">فعال</span>
+      <span style="background: var(--primary); color: #000; font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 999px; font-weight: 900;">Active</span>
     {% endif %}
   </button>
-  <span style="font-size: 0.8rem; color: var(--text-dim);">{{ total_count }} کالا یافت شد</span>
+  <span style="font-size: 0.8rem; color: var(--text-dim);">{{ total_count }} items</span>
 </div>
 
 <!-- Mobile Filter Backdrop -->
@@ -75,19 +75,19 @@
   <!-- Sidebar Filters -->
   <aside class="catalog-sidebar">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-glass);">
-      <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin: 0;">⚙️ فیلترها</h3>
+      <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin: 0;">⚙️ Filters</h3>
       <div style="display: flex; align-items: center; gap: 0.6rem;">
         {% if active_cat_id or active_brand or in_stock_only or search_query %}
-          <a href="/products" style="font-size: 0.76rem; color: #ef4444; font-weight: 700;">حذف فیلترها ✕</a>
+          <a href="/products" style="font-size: 0.76rem; color: #ef4444; font-weight: 700;">Reset All ✕</a>
         {% endif %}
-        <button type="button" class="catalog-sidebar-close" onclick="toggleCatalogFilters()" aria-label="بستن فیلترها">&times;</button>
+        <button type="button" class="catalog-sidebar-close" onclick="toggleCatalogFilters()" aria-label="Close filters">&times;</button>
       </div>
     </div>
 
     <!-- In-Stock Toggle -->
     <div style="margin-bottom: 1.5rem; background: rgba(255,255,255,0.02); padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
       <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 0.85rem; color: #f1f5f9; margin: 0;">
-        <span>فقط کالاهای موجود</span>
+        <span>In-Stock Only</span>
         <input type="checkbox" id="in-stock-filter" {% if in_stock_only %}checked{% endif %}
                onchange="window.location.href = updateQueryParam('in_stock', this.checked ? '1' : null)"
                style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;">
@@ -96,16 +96,16 @@
 
     <!-- Categories Filter -->
     <div style="margin-bottom: 1.5rem;">
-      <h4 style="font-size: 0.85rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem;">دسته‌بندی‌ها</h4>
+      <h4 style="font-size: 0.85rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem;">Categories</h4>
       <div style="display: flex; flex-direction: column; gap: 0.35rem; max-height: 240px; overflow-y: auto;">
         <a href="{{ remove_query_param('category_id') }}"
            style="font-size: 0.82rem; padding: 0.45rem 0.6rem; border-radius: 6px; display: flex; justify-content: space-between; text-decoration: none; {% if not active_cat_id %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
-          <span>همه دسته‌ها</span>
+          <span>All Categories</span>
         </a>
         {% for cat in all_categories %}
         <a href="{{ set_query_param('category_id', cat.id) }}"
            style="font-size: 0.82rem; padding: 0.45rem 0.6rem; border-radius: 6px; display: flex; justify-content: space-between; text-decoration: none; {% if active_cat_id == cat.id %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
-          <span>🐾 {{ cat.name }}</span>
+          <span>✦ {{ cat.name }}</span>
         </a>
         {% endfor %}
       </div>
@@ -114,11 +114,11 @@
     <!-- Brands Filter -->
     {% if all_brands %}
     <div>
-      <h4 style="font-size: 0.85rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem;">برندها</h4>
+      <h4 style="font-size: 0.85rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem;">Brands</h4>
       <div style="display: flex; flex-direction: column; gap: 0.35rem; max-height: 240px; overflow-y: auto;">
         <a href="{{ remove_query_param('brand') }}"
            style="font-size: 0.82rem; padding: 0.45rem 0.6rem; border-radius: 6px; display: flex; justify-content: space-between; text-decoration: none; {% if not active_brand %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
-          <span>همه برندها</span>
+          <span>All Brands</span>
         </a>
         {% for b in all_brands %}
         <a href="{{ set_query_param('brand', b.name) }}"
@@ -133,7 +133,7 @@
     <!-- Mobile Apply Button -->
     <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem;" class="catalog-sidebar-close">
       <button type="button" onclick="toggleCatalogFilters()" style="flex: 1; background: var(--primary); color: #000; border: none; padding: 0.65rem; border-radius: var(--radius-sm); font-weight: 800; font-size: 0.85rem; cursor: pointer;">
-        مشاهده کالاها
+        View Results
       </button>
     </div>
   </aside>
@@ -151,7 +151,7 @@
       {% if total_pages > 1 %}
       <div style="display: flex; justify-content: center; align-items: center; gap: 0.4rem; margin-top: 2rem; flex-wrap: wrap;">
         {% if current_page > 1 %}
-          <a href="{{ set_query_param('page', current_page - 1) }}" rel="prev" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.45rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.84rem; text-decoration: none;">قبلی ←</a>
+          <a href="{{ set_query_param('page', current_page - 1) }}" rel="prev" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.45rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.84rem; text-decoration: none;">← Prev</a>
         {% endif %}
 
         {% for p in range(1, total_pages + 1) %}
@@ -165,7 +165,7 @@
         {% endfor %}
 
         {% if current_page < total_pages %}
-          <a href="{{ set_query_param('page', current_page + 1) }}" rel="next" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.45rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.84rem; text-decoration: none;">→ بعدی</a>
+          <a href="{{ set_query_param('page', current_page + 1) }}" rel="next" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.45rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.84rem; text-decoration: none;">Next →</a>
         {% endif %}
       </div>
       {% endif %}
@@ -173,9 +173,9 @@
     {% else %}
       <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 3.5rem 1.5rem; text-align: center; color: var(--text-dim);">
         <span style="font-size: 3.2rem; display: block; margin-bottom: 0.75rem;">🔍</span>
-        <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">کالایی با این مشخصات یافت نشد!</h3>
-        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.5rem;">لطفاً عبارت دیگری را جستجو کنید یا فیلترهای انتخابی را تغییر دهید.</p>
-        <a href="/products" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.65rem 1.5rem; border-radius: var(--radius-sm); font-size: 0.88rem; display: inline-block; text-decoration: none;">مشاهده همه کالاها</a>
+        <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">No products match your criteria</h3>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.5rem;">Try adjusting search keywords or clearing active filters.</p>
+        <a href="/products" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.65rem 1.5rem; border-radius: var(--radius-sm); font-size: 0.88rem; display: inline-block; text-decoration: none;">Browse All Products</a>
       </div>
     {% endif %}
   </section>

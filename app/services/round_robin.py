@@ -9,9 +9,9 @@ from app.models.card import BankCard
 
 logger = logging.getLogger("store_bot.round_robin")
 
-async def get_next_payment_account(session: AsyncSession, gateway_type: str = "IRANIAN_CARD") -> Optional[BankCard]:
+async def get_next_payment_account(session: AsyncSession, gateway_type: str = "STRIPE") -> Optional[BankCard]:
     """
-    Selects the next active payment account (Iranian Card, PayPal, Visa, MasterCard)
+    Selects the next active payment account (Stripe, PayPal, Crypto USDT, SEPA Wire)
     in Round-Robin fashion within the requested gateway_type.
     Chooses the active account with the lowest `usage_count`.
     Ties broken by earliest `last_used_at` or `id`.
@@ -27,6 +27,16 @@ async def get_next_payment_account(session: AsyncSession, gateway_type: str = "I
     account = result.scalars().first()
 
     if not account:
+        # Fallback to any active payment account
+        fb_query = (
+            select(BankCard)
+            .where(BankCard.is_active.is_(True))
+            .order_by(asc(BankCard.usage_count), asc(BankCard.id))
+        )
+        fb_res = await session.execute(fb_query)
+        account = fb_res.scalars().first()
+
+    if not account:
         logger.warning(f"No active payment accounts available for gateway: {gateway_type}!")
         return None
 
@@ -39,5 +49,5 @@ async def get_next_payment_account(session: AsyncSession, gateway_type: str = "I
     return account
 
 async def get_next_bank_card(session: AsyncSession) -> Optional[BankCard]:
-    """Backward-compatible wrapper for Iranian Card-to-Card"""
-    return await get_next_payment_account(session, gateway_type="IRANIAN_CARD")
+    """Default payment account selector"""
+    return await get_next_payment_account(session, gateway_type="STRIPE")

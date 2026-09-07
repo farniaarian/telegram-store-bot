@@ -35,7 +35,8 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
                     title="غذای خشک رویال کنین تست",
                     brand="Royal-Canin",
                     category_id=self.test_category_id,
-                    price=450000,
+                    current_price_irr=450000,
+                    base_price_usd=45.0,
                     stock_quantity=10,
                     is_active=True
                 )
@@ -136,10 +137,10 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             # 1. Check Home page contains navigation segments
             home = client.get("/")
             self.assertEqual(home.status_code, 200)
-            self.assertIn("صفحه اصلی", home.text)
-            self.assertIn("فروشگاه و محصولات", home.text)
-            self.assertIn("دسته‌بندی‌ها", home.text)
-            self.assertIn("پیگیری سفارش", home.text)
+            self.assertIn("Home", home.text)
+            self.assertIn("Catalog", home.text)
+            self.assertIn("Categories", home.text)
+            self.assertIn("Track Order", home.text)
 
             # 2. Check Category URL does NOT return 500 error
             cat_url = f"/category/{self.test_category_id}"
@@ -155,4 +156,4 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             # 4. Check domain loopback parameter ?storefront=1
             sf_param_res = client.get("/?storefront=1")
             self.assertEqual(sf_param_res.status_code, 200)
-            self.assertIn("فروشگاه", sf_param_res.text)
+            self.assertTrue("Store" in sf_param_res.text or "فروشگاه" in sf_param_res.text)

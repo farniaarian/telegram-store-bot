@@ -25,17 +25,17 @@ class Coupon(Base):
     def is_valid(self, order_amount_irr: int = 0) -> tuple[bool, str]:
         """Validate coupon availability, expiration, usage limit, and minimum order amount"""
         if not self.is_active:
-            return False, "این کد تخفیف غیرفعال است."
+            return False, "This coupon code is inactive."
 
         if self.expires_at and datetime.utcnow() > self.expires_at:
-            return False, "مهلت استفاده از این کد تخفیف به پایان رسیده است."
+            return False, "This coupon code has expired."
 
         if self.max_uses is not None and self.used_count >= self.max_uses:
-            return False, "ظرفیت استفاده از این کد تخفیف تکمیل شده است."
+            return False, "This coupon code has reached its maximum usage limit."
 
         if self.min_order_amount_irr and order_amount_irr < self.min_order_amount_irr:
-            min_formatted = f"{self.min_order_amount_irr:,.0f} تومان"
-            return False, f"حداقل مبلغ سفارش برای استفاده از این کد تخفیف {min_formatted} می‌باشد."
+            min_usd = float(self.min_order_amount_irr) / 100.0
+            return False, f"Minimum order amount to apply this coupon is ${min_usd:,.2f}."
 
         return True, ""
 

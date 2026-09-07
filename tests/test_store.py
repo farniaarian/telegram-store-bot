@@ -12,7 +12,7 @@ from app.models.product import Category, Product
 from app.models.card import BankCard
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.user import User
-from app.services.currency import compute_toman_price, fetch_live_usd_rate, update_all_product_prices, convert_product_price, format_currency_amount
+from app.services.currency import compute_selling_price, compute_toman_price, fetch_live_usd_rate, update_all_product_prices, convert_product_price, format_currency_amount
 from app.services.round_robin import get_next_bank_card, get_next_payment_account
 from app.services.inventory import deduct_order_inventory, check_cart_stock
 
@@ -42,26 +42,23 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
 
     def test_price_formula(self):
         """Test formula: ((usd_price * rate) * (1 + margin/100)) + fee rounded to 1000"""
-        # E.g. $10 * 90,000 = 900,000. With 10% margin = 990,000. + 10,000 fee = 1,000,000.
-        price = compute_toman_price(
-            usd_price=10.0,
-            dollar_rate=90000.0,
+        # E.g. $10 with 10% margin = $11.00. + $1.00 fee = $12.00
+        price = compute_selling_price(
+            base_cost_usd=10.0,
             margin_percent=10.0,
-            fixed_fee=10000.0,
-            rounding_unit=1000
+            fixed_fee=1.00,
+            margin_mode="MARKUP"
         )
-        self.assertEqual(price, 1000000)
+        self.assertEqual(price, 12.00)
 
-        # Non-round fee: $15.5 * 93,250 * 1.15 + 20,000
-        calc = compute_toman_price(
-            usd_price=15.5,
-            dollar_rate=93250.0,
-            margin_percent=15.0,
-            fixed_fee=20000.0,
-            rounding_unit=1000
+        # MARGIN mode: $10 / (1 - 0.20) = $12.50
+        price_margin = compute_selling_price(
+            base_cost_usd=10.0,
+            margin_percent=20.0,
+            fixed_fee=0.0,
+            margin_mode="MARGIN"
         )
-        self.assertTrue(calc % 1000 == 0)
-        self.assertGreater(calc, 1600000)
+        self.assertEqual(price_margin, 12.50)
 
     async def test_round_robin_card_rotation(self):
         """Test that Round-Robin cycles evenly among active cards"""
@@ -276,27 +273,18 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
             backup_file.unlink()
 
     async def test_currency_conversion_and_formatting(self):
-        """Test price conversion across IRT (تومان), USD, and EUR with global profit margin included"""
-        # E.g. $100 base * 95,000 * 1.20 margin = 11,400,000 Toman
-        p = Product(title="گوشی هوشمند", base_price_usd=100.0, current_price_irr=11400000)
-        usd_rate = 95000.0
-        eur_rate = 102600.0
+        """Test price conversion across USD ($) and EUR (€) directly"""
+        p = Product(title="Smartphone", base_price_usd=100.0, current_price_irr=10000)
 
-        # Toman
-        val_irt, str_irt = convert_product_price(p, "IRT", usd_rate, eur_rate)
-        self.assertEqual(val_irt, 11400000.0)
-        self.assertIn("تومان", str_irt)
-        self.assertNotIn("ریال", str_irt) # Strictly Toman, never Rial!
+        # USD
+        val_usd, str_usd = convert_product_price(p, "USD", 1.0, 0.92)
+        self.assertEqual(val_usd, 100.0)
+        self.assertEqual(str_usd, "$100.00")
 
-        # USD (includes 20% profit margin: 11,400,000 / 95,000 = $120.00)
-        val_usd, str_usd = convert_product_price(p, "USD", usd_rate, eur_rate)
-        self.assertEqual(val_usd, 120.0)
-        self.assertEqual(str_usd, "$120.00")
-
-        # EUR (includes 20% profit margin: 11,400,000 / 102,600 = €111.11)
-        val_eur, str_eur = convert_product_price(p, "EUR", usd_rate, eur_rate)
-        self.assertAlmostEqual(val_eur, 111.11, places=1)
-        self.assertTrue(str_eur.startswith("€"))
+        # EUR
+        val_eur, str_eur = convert_product_price(p, "EUR", 1.0, 0.92)
+        self.assertEqual(val_eur, 92.00)
+        self.assertEqual(str_eur, "€92.00")
 
     async def test_categorized_payment_accounts_round_robin(self):
         """Test round-robin distribution within distinct payment categories"""

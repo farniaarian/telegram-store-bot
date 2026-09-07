@@ -6,11 +6,11 @@
          onerror="this.src='/static/images/default-product.png'">
     
     {% if not product.is_in_stock %}
-      <span class="product-badge-tag" style="background: rgba(239, 68, 68, 0.9); color: #fff;">ناموجود</span>
+      <span class="product-badge-tag" style="background: rgba(239, 68, 68, 0.9); color: #fff;">Out of Stock</span>
     {% elif product.is_variable %}
-      <span class="product-badge-tag" style="background: rgba(56, 189, 248, 0.9); color: #000;">دارای تنوع</span>
+      <span class="product-badge-tag" style="background: rgba(56, 189, 248, 0.9); color: #000;">Options Available</span>
     {% elif product.is_low_stock %}
-      <span class="product-badge-tag" style="background: rgba(245, 158, 11, 0.95); color: #000;">تنها چند عدد باقیست</span>
+      <span class="product-badge-tag" style="background: rgba(245, 158, 11, 0.95); color: #000;">Low Stock</span>
     {% endif %}
   </a>
 
@@ -29,20 +29,20 @@
       <div class="product-price-box">
         {% if product.is_in_stock %}
           <span class="product-price-current">
-            {{ "{:,.0f}".format(product.min_price_irr or product.current_price_irr or 0) }}
-            <span class="product-price-unit">تومان</span>
+            ${{ "{:,.2f}".format(product.price_usd or 0) }}
+            <span class="product-price-unit" style="font-size: 0.72rem; color: var(--text-dim); margin-left: 3px;">(€{{ "{:,.2f}".format(product.price_eur or 0) }})</span>
           </span>
           {% if product.is_variable %}
-            <span style="font-size: 0.68rem; color: var(--text-dim);">شروع قیمت</span>
+            <span style="font-size: 0.68rem; color: var(--text-dim); display: block;">From</span>
           {% endif %}
         {% else %}
-          <span style="font-size: 0.88rem; font-weight: 700; color: #ef4444;">ناموجود</span>
+          <span style="font-size: 0.88rem; font-weight: 700; color: #ef4444;">Out of Stock</span>
         {% endif %}
       </div>
 
       {% if product.is_in_stock %}
         {% if product.is_variable %}
-          <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}" class="btn-card-add" title="انتخاب طعم یا وزن">
+          <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}" class="btn-card-add" title="Select Options">
             <span>⚙️</span>
           </a>
         {% else %}
@@ -50,12 +50,12 @@
                   onclick="CartManager.add({
                     id: {{ product.id }},
                     title: '{{ product.title|replace('\'', '\\\'') }}',
-                    price: {{ product.current_price_irr or 0 }},
+                    price: {{ product.price_usd or 0 }},
                     image: '{{ product.image_url or '/static/images/default-product.png' }}',
                     max_stock: {{ product.stock_quantity or 99 }}
                   })"
-                  title="افزودن به سبد خرید"
-                  aria-label="افزودن {{ product.title }} به سبد خرید">
+                  title="Add to Cart"
+                  aria-label="Add {{ product.title }} to Cart">
             <span>+</span>
           </button>
         {% endif %}

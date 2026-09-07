@@ -24,14 +24,14 @@ router = Router(name="catalog_router")
 
 PAGE_SIZE = 6
 
-@router.message(F.text.in_(["🛍 مشاهده محصولات و خرید", "🛍 کاتالوگ محصولات"]))
+@router.message(F.text.in_(["🛍 Product Catalog", "🛍 مشاهده محصولات و خرید", "🛍 کاتالوگ محصولات"]))
 async def show_catalog_menu(message: Message):
     """Show categories on menu click"""
     async with get_session_context() as session:
         result = await session.execute(select(Category).where(Category.is_active.is_(True)))
         categories = result.scalars().all()
         kb = get_categories_keyboard(categories)
-        await message.answer("📂 <b>دسته‌بندی‌ها و فیلترهای محصولات فروشگاه:</b>", reply_markup=kb)
+        await message.answer("📂 <b>Product Categories & Filters:</b>", reply_markup=kb, parse_mode="HTML")
 
 @router.callback_query(F.data == "view_categories")
 async def cb_view_categories(query: CallbackQuery):
@@ -242,21 +242,21 @@ async def execute_product_search(keyword: str, page: int = 1):
         display_prods = prods[:PAGE_SIZE]
         return display_prods, has_next
 
-@router.message(F.text == "🔍 جستجوی کالا")
+@router.message(F.text.in_(["🔍 Search Products", "🔍 جستجوی کالا"]))
 @router.callback_query(F.data == "start_search")
 async def start_search_flow(event: Message | CallbackQuery, state: FSMContext):
     """Prompt user for search keyword"""
     await state.set_state(CatalogSearchStates.waiting_for_keyword)
     msg_text = (
-        "🔍 <b>جستجوی در محصولات maneli.pet:</b>\n"
+        "🔍 <b>Search Catalog:</b>\n"
         "━━━━━━━━━━━━━━━━━━━\n"
-        "لطفاً نام محصول، برند (مانند <b>رویال کنین، رفلکس، جوزرا، جیم‌کت یا شایر</b>) یا نوع محصول (مثل غذای خشک، کنسرو، خاک گربه، تشویقی) را تایپ و ارسال کنید:"
+        "Type any product name, brand, or tag to search our catalog:"
     )
     if isinstance(event, CallbackQuery):
-        await event.message.answer(msg_text)
+        await event.message.answer(msg_text, parse_mode="HTML")
         await event.answer()
     else:
-        await event.answer(msg_text)
+        await event.answer(msg_text, parse_mode="HTML")
 
 @router.message(Command("search"))
 async def cmd_search_shortcut(message: Message, state: FSMContext):
@@ -270,19 +270,19 @@ async def cmd_search_shortcut(message: Message, state: FSMContext):
     display_prods, has_next = await execute_product_search(kw, page=1)
 
     if not display_prods:
-        await message.answer(f"🔍 موردی برای عبارت <b>«{kw}»</b> یافت نشد.\nمی‌توانید کلمه دیگری را جستجو کنید:")
+        await message.answer(f"🔍 No products found matching: <b>\"{kw}\"</b>.\nPlease try another search keyword:", parse_mode="HTML")
         await state.set_state(CatalogSearchStates.waiting_for_keyword)
         return
 
     kb = get_products_keyboard(display_prods, filter_type="search", filter_val=kw, page=1, has_next=has_next)
-    await message.answer(f"🔍 نتایج جستجو برای <b>«{kw}»</b> ({len(display_prods)} مورد در این صفحه):", reply_markup=kb)
+    await message.answer(f"🔍 Search results for <b>\"{kw}\"</b> ({len(display_prods)} on this page):", reply_markup=kb, parse_mode="HTML")
 
 @router.message(CatalogSearchStates.waiting_for_keyword)
 async def process_search_keyword(message: Message, state: FSMContext):
     """Handle keyword input from customer"""
     kw = message.text.strip()
     if len(kw) < 2:
-        await message.answer("لطفاً عبارتی حداقل ۲ حرفی برای جستجو وارد فرمایید:")
+        await message.answer("Please enter at least 2 characters to search:")
         return
 
     await state.clear()
@@ -290,14 +290,15 @@ async def process_search_keyword(message: Message, state: FSMContext):
 
     if not display_prods:
         await message.answer(
-            f"🔍 هیچ کالایی با مشخصه <b>«{kw}»</b> یافت نشد.\n\n"
-            "می‌توانید از منوی زیر دسته‌بندی‌ها را مشاهده فرمایید یا عبارت دیگری را جستجو کنید:",
-            reply_markup=get_categories_keyboard([])
+            f"🔍 No items found matching <b>\"{kw}\"</b>.\n\n"
+            "Browse our categories below or try different keywords:",
+            reply_markup=get_categories_keyboard([]),
+            parse_mode="HTML"
         )
         return
 
     kb = get_products_keyboard(display_prods, filter_type="search", filter_val=kw, page=1, has_next=has_next)
-    await message.answer(f"🔍 نتایج جستجو برای <b>«{kw}»</b>:\nبرای مشاهده مشخصات روی کالا ضربه بزنید 👇", reply_markup=kb)
+    await message.answer(f"🔍 Search results for <b>\"{kw}\"</b>:\nTap below to view product details 👇", reply_markup=kb, parse_mode="HTML")
 
 @router.callback_query(F.data.startswith("search:"))
 async def cb_search_pagination(query: CallbackQuery):
@@ -308,12 +309,12 @@ async def cb_search_pagination(query: CallbackQuery):
 
     display_prods, has_next = await execute_product_search(kw, page=page)
     if not display_prods:
-        await query.answer("صفحه دیگری یافت نشد.", show_alert=True)
+        await query.answer("No more pages available.", show_alert=True)
         return
 
     kb = get_products_keyboard(display_prods, filter_type="search", filter_val=kw, page=page, has_next=has_next)
-    text = f"🔍 نتایج جستجو برای <b>«{kw}»</b> (صفحه {page}):\nبرای خرید روی کالا کلیک کنید 👇"
-    await query.message.edit_text(text, reply_markup=kb)
+    text = f"🔍 Search results for <b>\"{kw}\"</b> (Page {page}):\nTap any product to view details 👇"
+    await query.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
     await query.answer()
 
 @router.callback_query(F.data.startswith("prod:"))
@@ -329,48 +330,33 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
     async with get_session_context() as session:
         product = await session.get(Product, prod_id)
         if not product or not product.is_active:
-            await query.answer("متاسفانه این کالا در دسترس نیست.", show_alert=True)
+            await query.answer("This product is currently unavailable.", show_alert=True)
             return
 
         # Get user currency
         u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
         user = u_res.scalar_one_or_none()
-        currency = user.preferred_currency if user else "IRT"
+        currency = user.preferred_currency if user else "USD"
 
-        usd_rate, _, _ = await get_pricing_config(session)
-        eur_rate = await get_eur_rate(session)
-        if product.is_variable:
-            min_p = product.min_price_irr
-            max_p = product.max_price_irr
-            if min_p == max_p or max_p == 0:
-                price_str = f"{min_p:,.0f} تومان"
-            else:
-                price_str = f"از {min_p:,.0f} تا {max_p:,.0f} تومان"
-            total_stk = product.total_stock
-            stock_status = (
-                f"✅ <b>موجود در انبار</b> ({total_stk} عدد در {len(product.variations)} تنوع/وزن)"
-                if total_stk > 0
-                else "❌ <b>اتمام موجودی</b>"
-            )
-            alt_price = ""
-        else:
-            _, price_str = convert_product_price(product, currency, usd_rate, eur_rate)
-            stock_status = (
-                f"✅ <b>موجود در انبار</b> ({product.stock_quantity} عدد)"
-                if product.stock_quantity > 0
-                else "❌ <b>اتمام موجودی (ناموجود)</b>"
-            )
-            alt_price = f" ({product.current_price_irr:,.0f} تومان)" if currency != "IRT" else (f"\n💵 مبنا: ${product.base_price_usd:,.2f}" if product.base_price_usd else "")
-        brand_info = f"\n🏷 <b>برند:</b> {product.brand}" if product.brand else ""
-        tags_info = f"\n#️⃣ <b>برچسب‌ها:</b> {product.tags}" if product.tags else ""
-        desc_info = f"\n\n📝 <b>توضیحات:</b>\n{product.description}" if product.description else ""
+        price_str = product.formatted_price_usd if currency == "USD" else product.formatted_price_eur
+        alt_price = f" ({product.formatted_price_eur})" if currency == "USD" else f" ({product.formatted_price_usd})"
+
+        stock_count = product.stock_quantity or 0
+        stock_status = (
+            f"✅ <b>In Stock</b> ({stock_count} units ready to ship)"
+            if stock_count > 0
+            else "❌ <b>Out of Stock</b>"
+        )
+        brand_info = f"\n🏷 <b>Brand:</b> {product.brand}" if product.brand else ""
+        tags_info = f"\n#️⃣ <b>Tags:</b> {product.tags}" if product.tags else ""
+        desc_info = f"\n\n📝 <b>Description:</b>\n{product.description}" if product.description else ""
 
         caption = (
             f"🛍 <b>{product.title}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
-            f"💰 <b>قیمت روز:</b> <b>{price_str}</b>{alt_price}"
+            f"💰 <b>Price:</b> <b>{price_str}</b>{alt_price}"
             f"{brand_info}{tags_info}\n"
-            f"📦 <b>وضعیت انبار:</b> {stock_status}"
+            f"📦 <b>Availability:</b> {stock_status}"
             f"{desc_info}\n"
             f"━━━━━━━━━━━━━━━━━━━"
         )
