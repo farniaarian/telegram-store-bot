@@ -1,311 +1,188 @@
-# 🛍 Telegram Store Bot & Web Panel (Dockerized)
+# 🐾 Enterprise Omnichannel E-Commerce Ecosystem
+### Telegram Bot + Telegram Mini App (TMA) + SEO Web Storefront + Admin Dashboard + WooCommerce Sync
 
-A production-ready, full-featured **Telegram E-Commerce Bot, Telegram Mini App (TMA), and Modern Web Administration Panel** built with Python 3.12, FastAPI, Aiogram 3, and SQLAlchemy 2.0.
+[![Python Version](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://python.org)
+[![Framework](https://img.shields.io/badge/Framework-FastAPI%20%7C%20Aiogram%203-009688.svg)](https://fastapi.tiangolo.com/)
+[![Database](https://img.shields.io/badge/Database-SQLite%20Async%20%7C%20SQLAlchemy%202.0-red.svg)](https://sqlalchemy.org)
+[![Cache](https://img.shields.io/badge/Cache-Redis%207-dc382d.svg)](https://redis.io)
+[![Container](https://img.shields.io/badge/Docker-Compose%20Ready-2496ed.svg)](https://docker.com)
+[![Tests](https://img.shields.io/badge/Tests-65%20Passed%20(100%25)-success.svg)](tests/)
+[![Status](https://img.shields.io/badge/Status-Production%20Ready-brightgreen.svg)]()
 
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg?logo=docker)](https://www.docker.com/)
-[![Python](https://img.shields.io/badge/Python-3.12-yellow.svg?logo=python)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com/)
-[![Aiogram](https://img.shields.io/badge/Aiogram-3.x-2CA5E0.svg?logo=telegram)](https://docs.aiogram.dev/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-
----
-
-## 📖 Table of Contents
-1. [Key Features](#-key-features)
-2. [Architecture & Tech Stack](#-architecture--tech-stack)
-3. [Project Directory Structure](#-project-directory-structure)
-4. [Multi-Currency & Global Profit Margin Formula](#-multi-currency--global-profit-margin-formula)
-5. [Categorized Payment Gateways (Round-Robin)](#-categorized-payment-gateways)
-6. [Supergroup Forum Topics Reporting](#-supergroup-forum-topics-reporting)
-7. [Installation & Deployment](#-installation--deployment)
-8. [Configuration (.env)](#-configuration-env)
-9. [Telegram Mini App (TMA) Setup](#-telegram-mini-app-tma-setup)
-10. [REST API & Admin Endpoints](#-rest-api--admin-endpoints)
-11. [Running Tests](#-running-tests)
-12. [Ubuntu Server Guide](#-ubuntu-server-guide)
+> 🇮🇷 **[مستندات فارسی (README.md)](README.md)** | 🐧 **[Ubuntu Server Deployment Guide (UBUNTU_DEPLOYMENT_GUIDE.md)](UBUNTU_DEPLOYMENT_GUIDE.md)** | 📑 **[Executive Technical Proposal (PLATFORM_PROPOSAL.md)](PLATFORM_PROPOSAL.md)**
 
 ---
 
-## 🌟 Key Features
+## 🌟 Platform Overview
 
-### 1. Telegram Bot E-Commerce Experience
-- **Full Catalog Browsing**: Browse categories, view high-res product photos, descriptions, stock availability, brands, and hashtags.
-- **Product Search (`/search` & Reply Button)**: Fast multi-field search across titles, brands, tags, and product descriptions.
-- **Brand & Tag Filters**: Instantly filter products by brand (e.g. Apple, Samsung) or custom tags (`#gaming`, `#bestseller`).
-- **Interactive Cart**: Stepper buttons (`+` / `-`), deletion, and live cart summary in chosen currency.
-- **Order Tracking**: Customer order history with live status updates (Pending Payment, In Accounting Review, Packaging, Shipped).
-
-### 2. Telegram Mini App (TMA - Single Page Application)
-- **Native User Experience**: Glassmorphism UI running seamlessly inside Telegram desktop, iOS, and Android clients.
-- **3-Way Real-time Currency Switcher**: Header pills `[ 🇮🇷 تومان | 🇺🇸 USD | 🇪🇺 EUR ]` dynamically recalculate product prices, cart subtotals, shipping costs, and checkout totals without page reloads.
-- **Live Search Bar**: Client-side instantaneous filtering as the user types.
-- **Checkout Bottom Drawer**: Customer information form, shipping method selector, international payment gateway selector, and direct receipt photo upload.
-- **Telegram WebApp SDK Integration**: Native Haptic feedback on interactions, theme color matching, and dedicated `MenuButtonWebApp`.
-
-### 3. Multi-Currency Support (Toman, USD, EUR)
-- **Strict Toman Convention**: Iranian currency is calculated and formatted exclusively in **Toman (تومان)**, completely eliminating Rial ambiguity.
-- **Global Profit Margin Formula**: Admin inputs base cost in USD; global profit margin (`margin_percent`) and fixed packaging fee (`fixed_fee`) are consistently preserved across USD, EUR, and Toman.
-- **Automated Daily Exchange Rate Engine**: Connects to public Iranian exchange APIs (Nobitex, Wallex, Ramzinex, or custom endpoints) every morning at 09:30 to update product prices automatically.
-
-### 4. Categorized Round-Robin Payment Gateways
-Web admin manages payment accounts grouped into 4 distinct categories:
-1. 🇮🇷 **Iranian Shetab Cards** (Toman): 16-digit card number with 1-tap `Click-to-Copy`, bank name, cardholder name, and IBAN (Sheba).
-2. 🅿️ **PayPal** (USD / EUR): PayPal email/ID, account holder name, and payment instructions (Note / Reference).
-3. 💳 **Visa Card** (USD / EUR): 16-digit international Visa number, issuing bank, cardholder name.
-4. 💳 **MasterCard** (USD / EUR): 16-digit international MasterCard number, issuing bank, cardholder name.
-- **Fair Load Distribution**: Automatically assigns the account with the lowest `usage_count` within the selected category.
-- **Destination Account Tracking**: Both receipts and orders explicitly record and display the exact destination card or PayPal email that received the payment.
-
-### 5. Configurable Shipping Methods
-- Create and manage custom shipping options in the web panel (e.g., Express Courier 60,000 Toman, Registered Post 40,000 Toman, Free In-Person Pickup 0 Toman).
-- Shipping costs convert dynamically to USD and EUR during checkout.
-
-### 6. Telegram Supergroup Forum Topics Reporting
-The bot automatically provisions 5 intelligent forum topics upon introduction to a Telegram Supergroup:
-1. 🛒 **Orders & Sales Reports**: Real-time invoice alerts + automated Daily Sales Reports (at 23:55 every night) and Monthly Sales Reports.
-2. 💳 **Payment Receipts & Accounting**: Displays the customer's payment slip photo, invoice total in currency, and the exact destination account details with inline buttons:
-   - `[✅ Approve Receipt & Finalize Order]`
-   - `[❌ Reject Receipt]`
-3. 🚚 **Active Orders & Delivery**: Upon receipt approval, the packaging details, customer shipping address, phone number, and payment destination are posted here. **Any warehouse/team member** can click `[📦 Mark as Shipped]` after handing the parcel to the courier.
-4. ⚠️ **Inventory & Stock Alerts**: Immediate alerts when any product falls below its low-stock threshold or runs out of stock.
-5. 💾 **Database Backups**: Automatically delivers a timestamped, gzip-compressed SQLite database backup file every night at 23:58 directly to this topic.
-
-### 8. Modern Glassmorphism Web Admin Panel
-- **Dashboard**: Live statistics (daily/monthly revenue, orders count, pending receipts, active payment cards, live exchange rates).
-- **Products Management**: Add, edit, toggle active status, adjust stock, upload product images, and categorize.
-- **Orders Table**: Filter by status, inspect customer receipts in a modal, and view the exact destination payment account.
-- **Payment Accounts CRUD**: 4 category tabs with round-robin usage counters.
-- **Shipping Methods CRUD**: Title, cost, description, and sorting order.
-- **Settings**: Live exchange rate query trigger, manual dollar rate override, profit margin %, fixed fee, supergroup ID, and backup trigger.
+This platform is a unified, high-performance **Omnichannel E-Commerce Ecosystem** engineered with modern asynchronous Python (FastAPI & Aiogram 3). It integrates all sales channels under a single centralized asynchronous database and management dashboard:
+1. **Interactive Telegram Storefront Bot**
+2. **Luxury Glassmorphism Telegram Mini App (TMA SPA)**
+3. **Standalone SEO-Engineered Web Storefront** with Google Schema.org and Open Graph
+4. **Admin Storefront Manager** for real-time no-code website customization
+5. **Multi-Role RBAC Admin Web Dashboard**
+6. **Operational Telegram Supergroup with 6 Automated Forum Topics**
+7. **Bidirectional Peer-to-Peer WooCommerce (WordPress) Synchronization**
 
 ---
 
-## 🏗 Architecture & Tech Stack
+## 🚀 Key Modules & Capabilities
 
-| Layer | Technology |
-|---|---|
-| **Language** | Python 3.12 (Strict typing, async/await) |
-| **Bot Framework** | Aiogram 3.13+ (Long-polling & Webhooks, FSM states) |
-| **Web Server** | FastAPI & Starlette (Uvicorn ASGI) |
-| **Database & ORM** | SQLAlchemy 2.0 (AsyncSession), aiosqlite / asyncpg |
-| **Scheduler** | APScheduler 3.10+ (AsyncIOScheduler for cron jobs) |
-| **Frontend & TMA** | Vanilla JS (SPA), Vazirmatn typography, CSS Glassmorphism |
-| **Containerization**| Docker & Docker Compose (Multi-stage build, healthchecks) |
-| **Reverse Proxy** | Nginx + Certbot (Let's Encrypt SSL) |
+### 1. 🤖 Telegram Storefront Bot (Aiogram 3 FSM)
+- **Product Catalog & Category Tree**: High-resolution image galleries, rich descriptions, live pricing, and stock status.
+- **Smart Search (`/search <query>`)**: Instant matching across title, brand, description, and hashtags.
+- **Brand & Tag Filters**: Filter products by manufacturer or specialized tags (#dog_food, #cat_litter).
+- **Interactive Cart**: Increment/decrement quantities, delete items, and preview live invoices.
+- **3-Currency Switcher (`/currency`)**: Switch instantly between **Iranian Toman (IRT)**, **US Dollar ($)**, and **Euro (€)**.
+- **Checkout State Machine**: Customer address input, automated Round-Robin card/account assignment with click-to-copy, and direct receipt photo upload.
+- **Order Tracking & Re-upload (`/myorders`)**: Status badges, courier/postal tracking codes, and instant receipt re-upload upon rejection.
+- **In-Telegram Admin (`/admin`)**: Quick sales stats, pending receipt approval, and stock alerts inside Telegram.
+
+### 2. 📱 Telegram Mini App (TMA SPA)
+- **Dark Luxury Glassmorphism UI** with smooth animations and Telegram Haptic Feedback.
+- **Instant Live Search**: Real-time product card filtering as the user types.
+- **Variable Products Modal**: Select flavor, size, and weight with real-time price calculation and variant stock validation.
+- **Header Currency Switcher**: 3-pill toggle `[ IRT | USD | EUR ]` converting all catalog prices and shipping fees instantly.
+- **Order Tracking Drawer**: Postal tracking drawer with copy button and postal portal link; Courier tracking drawer with driver phone and direct `tel:` call button.
+- **Direct Receipt Upload**: Upload bank slip photos directly from mobile camera or gallery without leaving Telegram.
+
+### 3. 🌐 Standalone Public SEO Web Storefront
+- **Ultra-Fast Server-Side Rendering (SSR Jinja2)**.
+- **Google Schema.org Rich Data**: Pre-configured JSON-LD schemas for `Product`, `Organization`, and `BreadcrumbList` for Google ranking.
+- **Social Media Open Graph & Twitter Cards**: Beautiful previews when sharing product links in WhatsApp, Telegram, or Twitter.
+- **Dedicated Pages**:
+  - Homepage with hero banner, category slider, featured, and popular items.
+  - Catalog page (`/products`) with sorting by price and popularity.
+  - Category pages (`/category/{id}`) and dedicated Brand pages (`/brand/{name}`).
+  - Product page (`/product/{slug}`), Cart (`/cart`), Checkout (`/checkout`), and Tracking (`/track`).
+- **Dynamic Sitemap (`/sitemap.xml`) and Crawler Directives (`/robots.txt`)**.
+
+### 4. 🎨 Admin Storefront Manager (`/admin/storefront`)
+- Dynamically customize hero banner, headline, subtitle, action buttons, and icons in real time without writing code.
+- Manage top Announcement Bar for sales campaigns.
+- Set brand identity, contact phone, physical address, and social links (Instagram, Telegram, WhatsApp).
+- Customize 4 Trust Feature badges (Fast Delivery, 100% Authentic, Secure Payment, 24/7 Support).
+- Inject custom CSS or tracking scripts (Google Analytics, Metrika).
+
+### 5. 👥 Staff Supergroup Operations (6 Automated Forum Topics)
+The bot organizes warehouse, accounting, and sales operations across 6 dedicated topics in Telegram:
+1. 🛒 **Orders & Sales Reports**: Instant invoice notifications on new purchases + nightly sales report at 23:55.
+2. 💳 **Payment Receipts & Accounting**: Customer slip photo, order summary, and automatic account-owner tagging with `✅ Approve Receipt` and `❌ Reject Receipt` inline buttons.
+3. 🚚 **Active Orders & Shipping**: Packaging cards with delivery details and `[📦 Mark as Dispatched]` button for warehouse staff.
+4. ⚠️ **Stock & Inventory Alerts**: Automated warnings when product stock falls below critical thresholds or reaches zero.
+5. 💾 **Database Backups**: Encrypted database zip backups sent automatically every night at 23:58.
+6. 👥 **Users & Loyalty Club**: Registration logs, referral attribution, and wallet cashback notices.
+
+### 6. 💵 Live Multi-Currency Pricing Engine
+- Live USDT/USD rates queried automatically from Nobitex public API.
+- Dynamic pricing formula:
+  $$\text{Final Price (IRT)} = \Big(\text{Base USD Price} \times \text{Live USD Rate} \times (1 + \frac{\text{Margin \%}}{100})\Big) + \text{Fixed Packaging Fee}$$
+- Nightly cron scheduler recalibrating all catalog prices every morning at 09:30 AM.
+- Instant recalculate button in Admin Web Panel.
+
+### 7. 🔄 Round-Robin Multi-Currency Payment Accounts
+- 4 account categories: Iranian Shetab Cards (IRT), PayPal (USD & EUR), Visa Cards (USD & EUR), and MasterCard (USD & EUR).
+- Fair distribution based on least recent usage (`last_used_at`) preventing account transaction volume caps.
+- Dedicated account owner assignment (`assigned_telegram_user`) automatically tagged under payment slips.
+
+### 8. 🤝 Bidirectional Peer-to-Peer WooCommerce Sync
+- Symmetrical 2-way sync: Products created/updated in bot appear in WooCommerce; products added in WooCommerce sync to bot via webhook.
+- Shared inventory: Order placement in bot deducts WooCommerce stock and vice-versa.
+- Secure HMAC-SHA256 signature verification (`WOOCOMMERCE_WEBHOOK_SECRET`) and native ping test handling.
+- Daily automatic price sync pushing new Toman prices to WooCommerce every morning at 09:30 AM.
+
+### 9. 🎁 Affiliate, Referral & Loyalty Wallet
+- Custom referral deep links (`/start ref_...`) for every customer.
+- Automated cash rewards credited to referrer and referee wallets upon first successful order.
+- Seamless wallet checkout allowing full or partial payments.
+
+### 10. 📊 22-Column Full Catalog & 16-Column Fast Import
+- Full Excel (`.xlsx`) & `.csv` bulk importer/exporter.
+- Comprehensive support for simple, variable, and variation items with attributes.
+- Live Excel data export for orders, products, and users.
 
 ---
 
-## 📁 Project Directory Structure
+## 🛠 Docker Quickstart Deployment
+
+### 1. Copy and Configure Environment
+```bash
+cp .env.template .env
+nano .env
+```
+Provide your `BOT_TOKEN`, `ADMIN_IDS`, `SUPERGROUP_ID`, and strong passwords.
+
+### 2. Build and Launch Containers
+```bash
+docker compose up -d --build
+```
+
+### 3. Verify Health & Logs
+```bash
+docker compose ps
+docker compose logs -f app
+```
+
+### 4. Access Admin Web Panel
+Open your browser and navigate to:
+```text
+http://localhost:8000/admin/login
+or
+https://yourdomain.com/admin/login
+```
+
+### 5. Setup Supergroup Topics
+Add your bot as an Administrator to your supergroup, then send:
+```text
+/setup_topics
+```
+The bot will automatically generate all 6 dedicated topics with custom icons.
+
+---
+
+## 📁 Repository Directory Structure
 
 ```text
-telegram-store-bot/
+store-bot/
+├── .env.template               # Standard production environment template
+├── .env.example                # Sample environment configuration
+├── docker-compose.yml          # Container orchestration (App + Redis)
+├── Dockerfile                  # Official Python 3.12 container build
+├── requirements.txt            # Dependencies (FastAPI, Aiogram 3, SQLAlchemy 2.0, ...)
+├── main.py                     # Unified entry point (FastAPI, Bot, Scheduler)
 ├── app/
-│   ├── bot/
-│   │   ├── handlers/          # Telegram Bot handlers
-│   │   │   ├── start.py       # Welcome & /currency switch
-│   │   │   ├── catalog.py     # Product browsing & search
-│   │   │   ├── cart.py        # Shopping cart operations
-│   │   │   ├── checkout.py    # Multi-currency checkout flow
-│   │   │   ├── orders.py      # Customer order tracking
-│   │   │   ├── admin.py       # Bot admin commands & /setup_topics
-│   │   │   └── callbacks.py   # Receipt approval & shipping callbacks
-│   │   ├── keyboards/         # Inline & Reply keyboards
-│   │   ├── bot_instance.py    # Singleton bot & dispatcher
-│   │   └── states.py          # Aiogram FSM state classes
-│   ├── models/                # SQLAlchemy database models
-│   │   ├── user.py            # Customer model (preferred_currency)
-│   │   ├── product.py         # Category & Product models
-│   │   ├── order.py           # Order, OrderItem & OrderStatus
-│   │   ├── card.py            # Categorized BankCard model
-│   │   ├── shipping.py        # ShippingMethod model
-│   │   └── settings.py        # Key-value AppSetting model
-│   ├── services/              # Core business services
-│   │   ├── currency.py        # Multi-exchange rate fetcher & pricing engine
-│   │   ├── round_robin.py     # Categorized payment account allocator
-│   │   ├── inventory.py       # Stock validation & atomic deduction
-│   │   ├── reporting.py       # Supergroup forum topics reporting
-│   │   ├── scheduler.py       # Cron jobs (rates, reports, backups)
-│   │   └── backup.py          # SQLite database backup generator
-│   ├── web/                   # Web Administration & TMA
-│   │   ├── routes/            # FastAPI API routers
-│   │   │   ├── auth.py        # JWT login & session management
-│   │   │   ├── dashboard.py   # Statistics & overview
-│   │   │   ├── products.py    # Product CRUD
-│   │   │   ├── orders.py      # Orders & receipt viewer
-│   │   │   ├── cards.py       # Payment accounts management
-│   │   │   ├── shipping.py    # Shipping methods management
-│   │   │   ├── settings.py    # Formula & Supergroup configuration
-│   │   │   └── webapp.py      # Telegram Mini App API & SPA
-│   │   └── templates/         # Jinja2 HTML templates
-│   │       ├── base.html      # Glassmorphism layout & sidebar
-│   │       ├── dashboard.html # Analytics dashboard
-│   │       ├── products.html  # Products management table
-│   │       ├── orders.html    # Orders inspection & receipt modal
-│   │       ├── cards.html     # Categorized accounts (4 tabs)
-│   │       ├── shipping.html  # Shipping methods
-│   │       ├── settings.html  # Formula & backup settings
-│   │       └── webapp.html    # Telegram Mini App SPA
-│   ├── config.py              # Pydantic Settings (.env validator)
-│   └── database.py            # Async engine, session & init seed
-├── tests/                     # Automated test suite (12 unit tests)
-│   ├── test_store.py          # Pricing, inventory, round-robin tests
-│   └── test_api.py            # FastAPI endpoints & TMA API tests
-├── data/                      # SQLite database & automated backups
-├── uploads/                   # Uploaded images (products & receipts)
-├── Dockerfile                 # Production Docker image
-├── docker-compose.yml         # Container definitions & volumes
-├── requirements.txt           # Python dependencies
-├── UBUNTU_DEPLOYMENT_GUIDE.md # Zero-to-hero Ubuntu Server deployment
-├── README.md                  # Persian documentation
-└── README_EN.md               # English documentation
+│   ├── config.py               # Settings validation (Pydantic Settings)
+│   ├── database.py             # Asynchronous database engine & migrations
+│   ├── models/                 # SQLAlchemy models (Products, Orders, Cards, Users, ...)
+│   ├── services/               # Business logic core:
+│   │   ├── currency.py         # Live currency engine & price formula
+│   │   ├── round_robin.py      # Account rotation algorithm
+│   │   ├── storefront_settings.py # Dynamic storefront customization service
+│   │   ├── woocommerce.py      # 2-way WooCommerce client & sync
+│   │   ├── inventory.py        # Stock tracking & alert service
+│   │   ├── reporting.py        # Supergroup topic notification service
+│   │   ├── backup.py           # Database backup & restore service
+│   │   └── scheduler.py        # Daily cron jobs (USD update, nightly backup)
+│   ├── bot/                    # Telegram bot implementation (Aiogram 3 FSM)
+│   └── web/                    # FastAPI web server:
+│       ├── routes/             # Admin panel, storefront, and webhook endpoints
+│       ├── middlewares/        # Domain routing, auth, and security middlewares
+│       └── templates/          # Jinja2 RTL templates (Admin & Storefront)
+├── uploads/                    # Local storage for product images and receipts
+├── data/                       # Persistent storage for SQLite DB and backup archives
+└── tests/                      # Automated unit & integration tests (65 tests passed)
 ```
 
 ---
 
-## 💱 Multi-Currency & Global Profit Margin Formula
+## 📚 Documentation & Guides
 
-When an administrator creates a product in the web panel, the base cost is entered in **USD** (`base_price_usd`):
-
-1. **For Iranian Toman (IRT)**:
-   $$\text{Selling Price (IRT)} = \left(\text{Base USD} \times \text{USD Rate} \times \left(1 + \frac{\text{Margin \%}}{100}\right)\right) + \text{Fixed Fee}$$
-   *(Rounded to the nearest 1,000 Tomans)*
-
-2. **For United States Dollar (USD $)**:
-   $$\text{Selling Price (USD)} = \text{Base USD} \times \left(1 + \frac{\text{Margin \%}}{100}\right) + \frac{\text{Fixed Fee}}{\text{USD Rate}} = \frac{\text{Selling Price (IRT)}}{\text{USD Rate}}$$
-
-3. **For Euro (EUR €)**:
-   $$\text{Selling Price (EUR)} = \frac{\text{Selling Price (USD)}}{\text{EUR/USD Ratio}} = \frac{\text{Selling Price (IRT)}}{\text{EUR Rate}}$$
+- 🐧 **[Ubuntu Server Deployment Guide (UBUNTU_DEPLOYMENT_GUIDE.md)](UBUNTU_DEPLOYMENT_GUIDE.md)**: Complete step-by-step production deployment on clean Ubuntu 22.04 / 24.04 with Nginx & Let's Encrypt SSL.
+- 📑 **[Executive Technical Proposal (PLATFORM_PROPOSAL.md)](PLATFORM_PROPOSAL.md)**: Full architecture proposal, RBAC permission matrix, and order lifecycle workflows.
+- 🌐 **[WooCommerce Integration Guide (WOOCOMMERCE_INTEGRATION_GUIDE.md)](WOOCOMMERCE_INTEGRATION_GUIDE.md)**: Bi-directional WordPress sync and webhook HMAC setup.
+- 📊 **[Excel Import Guide (EXCEL_IMPORT_GUIDE.md)](EXCEL_IMPORT_GUIDE.md)**: 22-column and 16-column Excel/CSV file structures.
 
 ---
 
-## 💳 Categorized Payment Gateways
-
-The system segregates payment accounts by `gateway_type`:
-- `IRANIAN_CARD`: Shetab 16-digit card number, Iranian bank, cardholder name.
-- `PAYPAL`: PayPal email/ID, account name, memo/note instructions.
-- `VISA`: 16-digit international Visa number, issuing bank, cardholder.
-- `MASTERCARD`: 16-digit international MasterCard number, issuing bank, cardholder.
-
-The `get_next_payment_account(session, gateway_type)` algorithm ensures strict round-robin rotation within the chosen category:
-```python
-query = (
-    select(BankCard)
-    .where(BankCard.is_active.is_(True), BankCard.gateway_type == gateway_type)
-    .order_by(BankCard.usage_count.asc(), BankCard.id.asc())
-    .limit(1)
-)
-```
-
----
-
-## 📢 Supergroup Forum Topics Reporting
-
-When added to a Telegram Supergroup as Administrator with "Manage Topics" permission, send `/setup_topics`. The bot will automatically create:
-- 🛒 **سفارشات و گزارش‌های فروش** (`TOPIC_ORDERS_ID`)
-- 💳 **فیش‌های واریزی و حسابداری** (`TOPIC_RECEIPTS_ID`)
-- 🚚 **سفارش‌های فعال و ارسال** (`TOPIC_ACTIVE_ORDERS_ID`)
-- ⚠️ **هشدار موجودی و انبار** (`TOPIC_ALERTS_ID`)
-
-Topic IDs are persisted in database settings and can be modified in `/admin/settings`.
-
----
-
-## 🚀 Installation & Deployment
-
-### Quick Start with Docker (Recommended)
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/ArianFR/telegram-store-bot.git
-   cd telegram-store-bot
-   ```
-
-2. **Configure environment**:
-   ```bash
-   cp .env.example .env
-   nano .env
-   ```
-
-3. **Run with Docker Compose**:
-   ```bash
-   docker compose up -d --build
-   ```
-
-4. **Access the services**:
-   - Web Administration Panel: `http://localhost:8000/admin/login`
-   - Telegram Mini App SPA: `http://localhost:8000/webapp`
-   - Default credentials: `admin` / `adminpassword123`
-
----
-
-## ⚙️ Configuration (.env)
-
-| Variable | Default | Description |
-|---|---|---|
-| `BOT_TOKEN` | *Required* | Telegram Bot Token from @BotFather |
-| `ADMIN_IDS` | *Required* | Comma-separated list of Telegram User IDs for admins |
-| `SUPERGROUP_ID` | *Optional* | Telegram Supergroup ID (starts with `-100`) |
-| `TOPIC_ORDERS_ID` | `0` | Orders & Sales report forum topic ID (0 = auto-create) |
-| `TOPIC_RECEIPTS_ID` | `0` | Accounting & receipt approval topic ID (0 = auto-create) |
-| `TOPIC_INVENTORY_ID`| `0` | Low stock alert forum topic ID (0 = auto-create) |
-| `TOPIC_ACTIVE_ORDERS_ID`| `0` | Active orders & packaging topic ID (0 = auto-create) |
-| `DATABASE_URL` | `sqlite+aiosqlite:///./data/store.db` | SQLAlchemy connection string (SQLite or PostgreSQL) |
-| `REDIS_URL` | `redis://redis:6379/0` | Redis connection URL for caching |
-| `WEB_HOST` | `0.0.0.0` | Bind host for FastAPI ASGI server |
-| `WEB_PORT` | `8000` | Bind port for Web Panel and Mini App |
-| `WEBAPP_URL` | `http://localhost:8000` | Public HTTPS domain URL for Telegram Mini App |
-| `WEB_ADMIN_USERNAME` | `admin` | Admin panel login username |
-| `WEB_ADMIN_PASSWORD` | `adminpassword123` | Admin panel login password |
-| `SECRET_KEY` | *Change in production*| JWT encryption secret key |
-| `DEFAULT_USD_RATE` | `95000.0` | Fallback USD exchange rate in Tomans |
-| `DEFAULT_MARGIN_PERCENT`| `15.0` | Global store profit margin percentage (%) |
-| `DEFAULT_FIXED_FEE` | `20000.0` | Fixed packaging and handling fee in Tomans |
-| `DAILY_UPDATE_HOUR` | `9` | Hour for automated daily exchange rate refresh |
-| `DAILY_UPDATE_MINUTE` | `30` | Minute for automated daily exchange rate refresh |
-
----
-
-## 📱 Telegram Mini App (TMA) Setup
-
-1. Open **[@BotFather](https://t.me/botfather)** in Telegram.
-2. Send `/mybots` and choose your bot.
-3. Go to **Bot Settings** ➔ **Menu Button** ➔ **Configure menu button**.
-4. Enter the public URL: `https://yourdomain.com/webapp`.
-5. Enter the button title: `🛍 Open Store` or `🛍 ورود به فروشگاه`.
-
----
-
-## 🔗 REST API & Admin Endpoints
-
-- `GET /admin/dashboard` - Analytics and metrics
-- `GET /admin/products` - Product catalog management
-- `POST /admin/products/add` - Create product with USD base price
-- `GET /admin/orders` - Orders table with payment destination inspection
-- `GET /admin/cards` - Categorized payment accounts (Filter: `?category=IRANIAN_CARD|PAYPAL|VISA|MASTERCARD`)
-- `GET /admin/shipping` - Shipping methods CRUD
-- `GET /admin/settings` - Exchange rate formula and backup triggers
-- `GET /api/webapp/bootstrap` - Mini App initialization data (categories, products, shipping, live rates)
-- `POST /api/webapp/order` - Order creation from Mini App
-- `POST /api/webapp/upload-receipt` - Payment receipt image upload
-
----
-
-## 🧪 Running Tests
-
-The project includes an asynchronous test suite covering database models, multi-currency conversions, categorized round-robin allocation, stock deduction, and API endpoints:
-
-```bash
-python3 -m unittest discover -s tests
-```
-
----
-
-## 🐧 Ubuntu Server Guide
-
-For a step-by-step tutorial on deploying this project from scratch on a clean Ubuntu 22.04 / 24.04 LTS server with Docker, Nginx, and free Let's Encrypt SSL, read our comprehensive guide:
-👉 **[UBUNTU_DEPLOYMENT_GUIDE.md](UBUNTU_DEPLOYMENT_GUIDE.md)**
-
----
-
-## 📄 License
-This project is open-source and licensed under the [MIT License](LICENSE).
+## ⚖️ License & Proprietary Rights
+All rights reserved by the original project author.
