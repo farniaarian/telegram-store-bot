@@ -12,24 +12,35 @@ logger = logging.getLogger("store_bot.storefront_settings")
 CACHE_KEY_STOREFRONT = "storefront_dynamic_settings"
 
 DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
-    # Brand & Identity
-    "store_name": settings.STORE_NAME or "پت‌شاپ آنلاین مانلی",
-    "store_slogan": "تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور",
-    "store_description": settings.STORE_DESCRIPTION or "مرجع تخصصی خرید آنلاین غذا و ملزومات حیوانات خانگی با ضمانت اصالت کالا و ارسال سریع",
-    "store_keywords": "پت شاپ, غذای سگ, غذای گربه, رویال کنین, رفلکس, خرید آنلاین غذای حیوانات, ملزومات پت",
-    "store_phone": settings.STORE_PHONE or "021-12345678",
-    "store_address": settings.STORE_ADDRESS or "تهران، سعادت‌آباد",
-    "store_hours": "شنبه تا پنجشنبه ۹ الی ۲۱ • جمعه‌ها ۱۰ الی ۱۶",
-    "telegram_channel": "@maneli_pet",
-    "telegram_support": "@maneli_support",
-    "instagram_id": "maneli.petshop",
-    "storefront_domain": settings.STOREFRONT_DOMAIN or "",
-    "storefront_url": settings.STOREFRONT_URL or "",
+    # Brand & Identity (100% Variable)
+    "store_name": getattr(settings, "STORE_NAME", "فروشگاه آنلاین") or "فروشگاه آنلاین",
+    "store_slogan": getattr(settings, "STORE_SLOGAN", "تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور"),
+    "store_description": getattr(settings, "STORE_DESCRIPTION", "مرجع تخصصی خرید آنلاین کالا با ضمانت اصالت و ارسال سریع"),
+    "store_keywords": getattr(settings, "STORE_KEYWORDS", "فروشگاه آنلاین, خرید اینترنتی, فروشگاه تلگرام, سفارش آنلاین"),
+    "store_phone": getattr(settings, "STORE_PHONE", "021-12345678"),
+    "store_address": getattr(settings, "STORE_ADDRESS", "تهران، خیابان ولیعصر"),
+    "store_hours": getattr(settings, "STORE_HOURS", "شنبه تا پنجشنبه ۹ الی ۲۱ • جمعه‌ها ۱۰ الی ۱۶"),
+    "store_logo_url": getattr(settings, "STORE_LOGO_URL", ""),
+    "store_favicon_url": getattr(settings, "STORE_FAVICON_URL", ""),
+    "brand_logo_icon": getattr(settings, "STORE_BRAND_ICON", "🛍️"),
+    "store_theme_color": getattr(settings, "STORE_THEME_COLOR", "#f59e0b"),
+    "telegram_channel": getattr(settings, "TELEGRAM_CHANNEL", ""),
+    "telegram_support": getattr(settings, "TELEGRAM_SUPPORT", ""),
+    "instagram_id": getattr(settings, "INSTAGRAM_ID", ""),
+    "storefront_domain": getattr(settings, "STOREFRONT_DOMAIN", "") or "",
+    "storefront_url": getattr(settings, "STOREFRONT_URL", "") or "",
+
+    # Currency
+    "currency": getattr(settings, "STORE_CURRENCY", "IRT"),
+    "currency_symbol": getattr(settings, "STORE_CURRENCY_SYMBOL", "تومان"),
+
+    # Telegram Bot
+    "bot_welcome_message": getattr(settings, "BOT_WELCOME_MESSAGE", ""),
 
     # Hero Banner
-    "hero_badge": "🐾 جشنواره تخفیف‌های شگفت‌انگیز فصل",
-    "hero_title": "بهترین انتخاب‌ها برای پت دلبند شما",
-    "hero_subtitle": "تنوع بی‌نظیر انواع غذای خشک، کنسرو، پوچ، ویتامین و تشویقی با ضمانت ۱۰۰٪ اصالت برندهای معتبر فرانسوی و آلمانی",
+    "hero_badge": "✨ جشنواره تخفیف‌های شگفت‌انگیز فروشگاه",
+    "hero_title": "بهترین انتخاب‌ها با بالاترین کیفیت و ضمانت",
+    "hero_subtitle": "تنوع گسترده کالاها، ارسال سریع و تضمین ۱۰۰٪ اصالت سفارش‌ها",
     "hero_cta_primary_text": "🛍 مشاهده محصولات و خرید",
     "hero_cta_primary_link": "/products",
     "hero_cta_secondary_text": "📦 پیگیری آنلاین سفارش",
@@ -38,21 +49,21 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
 
     # Top Announcement Bar
     "announcement_enabled": "true",
-    "announcement_text": "🐾 تضمین ۱۰۰٪ اصالت کالا و تاریخ مصرف معتبر • ارسال فوری با بسته‌بندی ایمن به سراسر کشور",
+    "announcement_text": "✨ تضمین ۱۰۰٪ اصالت کالا و تاریخ مصرف معتبر • ارسال فوری با بسته‌بندی ایمن به سراسر کشور",
     "announcement_link": "",
 
     # Value Props / Features
     "feature_1_title": "ضمانت ۱۰۰٪ اصالت کالا",
-    "feature_1_desc": "واردات مستقیم معتبرترین برندهای اروپایی با هولوگرام",
+    "feature_1_desc": "ارائه کالاها با تضمین اصالت و بسته‌بندی اورجینال",
     "feature_2_title": "ارسال سریع و مطمئن",
     "feature_2_desc": "تحویل روزانه در تهران و پست پیشتاز به تمام شهرهای ایران",
-    "feature_3_title": "پشتیبانی تخصصی",
-    "feature_3_desc": "مشاوره تغذیه و سلامت پت توسط کارشناسان در تلگرام و تلفن",
+    "feature_3_title": "پشتیبانی تخصصی و ۲۴ ساعته",
+    "feature_3_desc": "مشاوره خرید و پیگیری سفارش‌ها توسط کارشناسان در تلگرام و تلفن",
     "feature_4_title": "تضمین بهترین قیمت",
-    "feature_4_desc": "قیمت‌گذاری منصفانه با نرخ روز و تخفیف‌های ویژه همراهان",
+    "feature_4_desc": "قیمت‌گذاری منصفانه و تخفیف‌های ویژه همراهان و مشتریان وفادار",
 
     # Footer
-    "footer_about_text": "پت‌شاپ آنلاین مانلی مرجع تخصصی عرضه غذای خشک و مرطوب، تشویقی، مکمل‌های تقویتی و لوازم نگهداری سگ و گربه در ایران است. کلیه محصولات با تضمین سلامت فیزیکی و اصالت کالا عرضه می‌شوند.",
+    "footer_about_text": "فروشگاه اینترنتی ما مرجع تخصصی عرضه باکیفیت‌ترین محصولات با ضمانت اصالت کالا، بهترین قیمت و ارسال سریع به سراسر کشور است.",
     "footer_copyright": "تمامی حقوق مادی و معنوی برای این فروشگاه محفوظ است.",
 
     # Trust Badges & Enamad
@@ -119,3 +130,10 @@ async def update_storefront_settings(db: AsyncSession, data: Dict[str, Any]) -> 
     _memory_sf_cache = None
     await cache_delete(CACHE_KEY_STOREFRONT)
     return await get_storefront_settings(db)
+
+
+async def get_storefront_setting(db: AsyncSession, key: str, default: Any = None) -> Any:
+    """Convenience helper to fetch a single storefront setting value"""
+    cfg = await get_storefront_settings(db)
+    return cfg.get(key, default)
+

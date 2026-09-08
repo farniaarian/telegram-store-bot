@@ -99,7 +99,7 @@ async def cmd_start(message: Message, command: CommandObject = None):
                     prod_kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
 
                     caption = (
-                        f"🐾 <b>{prod.title}</b>\n"
+                        f"🛍️ <b>{prod.title}</b>\n"
                         f"━━━━━━━━━━━━━━━━━━━\n"
                         f"{prod.description[:250] if prod.description else ''}\n\n"
                         f"👇 برای مشاهده جزییات، انتخاب تنوع و خرید دکمه زیر را لمس کنید:"
@@ -109,15 +109,38 @@ async def cmd_start(message: Message, command: CommandObject = None):
         except Exception as e:
             logger.warning(f"Error handling product deep link: {e}")
 
-    welcome_text = (
-        f"سلام <b>{message.from_user.first_name}</b> عزیز! 👋\n"
-        f"به پت‌شاپ آنلاین <b>maneli.pet</b> خوش آمدید! 🐾\n\n"
-        f"🐱 عرضه بهترین غذاهای خشک و کنسروی سگ و گربه با ضمانت اصالت\n"
-        f"🦴 انواع تشویقی، مکمل‌های تقویتی، خاک بستر و ملزومات حیوانات خانگی\n"
-        f"🔹 قیمت‌ها بر اساس <b>نرخ روز ارز</b> به صورت لحظه‌ای محاسبه می‌شوند.\n"
-        f"🔹 پشتیبانی از پرداخت ریالی (کارت به کارت شتاب) و ارزی (PayPal، Visa، MasterCard).\n\n"
-        f"👇 برای شروع خرید، از منوی کیبورد زیر انتخاب فرمایید:"
-    )
+    # Fetch dynamic storefront branding
+    from app.services.storefront_settings import get_storefront_settings
+    store_name = settings.STORE_NAME
+    custom_welcome = ""
+    store_slogan = settings.STORE_SLOGAN
+    currency_symbol = settings.STORE_CURRENCY_SYMBOL
+    currency_code = settings.STORE_CURRENCY
+    try:
+        async with get_session_context() as sf_session:
+            sf_cfg = await get_storefront_settings(sf_session)
+            store_name = sf_cfg.get("store_name") or store_name
+            store_slogan = sf_cfg.get("store_slogan") or store_slogan
+            custom_welcome = sf_cfg.get("bot_welcome_message") or ""
+            currency_symbol = sf_cfg.get("currency_symbol") or currency_symbol
+            currency_code = sf_cfg.get("currency") or currency_code
+    except Exception as e:
+        logger.warning(f"Could not load dynamic storefront branding for bot: {e}")
+
+    first_name = message.from_user.first_name if message.from_user else "کاربر گرامی"
+
+    if custom_welcome and custom_welcome.strip():
+        welcome_text = custom_welcome.replace("{first_name}", first_name).replace("{store_name}", store_name)
+    else:
+        welcome_text = (
+            f"سلام <b>{first_name}</b> عزیز! 👋\n"
+            f"به فروشگاه آنلاین <b>{store_name}</b> خوش آمدید! ✨\n\n"
+            f"🛍️ {store_slogan}\n"
+            f"🔹 تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور\n"
+            f"🔹 قیمت‌ها با واحد <b>{currency_symbol}</b> محاسبه می‌شوند.\n"
+            f"🔹 پشتیبانی از پرداخت آنلاین شتابی و کارت به کارت\n\n"
+            f"👇 برای شروع خرید، از منوی کیبورد زیر انتخاب فرمایید:"
+        )
 
     reply_kb = get_main_reply_keyboard(is_admin=False)
     await message.answer(welcome_text, reply_markup=reply_kb, parse_mode="HTML")
@@ -128,25 +151,34 @@ async def tma_clicked_handler(message: Message):
     url = settings.clean_webapp_url
     is_https = settings.WEBAPP_URL.strip().startswith("https://")
 
+    from app.services.storefront_settings import get_storefront_settings
+    store_name = settings.STORE_NAME
+    try:
+        async with get_session_context() as sf_session:
+            sf_cfg = await get_storefront_settings(sf_session)
+            store_name = sf_cfg.get("store_name") or store_name
+    except Exception:
+        pass
+
     if is_https:
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📱 ورود به مینی‌اپ maneli.pet", web_app=WebAppInfo(url=url))]
+            [InlineKeyboardButton(text=f"📱 ورود به مینی‌اپ {store_name}", web_app=WebAppInfo(url=url))]
         ])
-        await message.answer("برای ورود به مینی‌اپ فروشگاه دکمه زیر را لمس کنید:", reply_markup=kb)
+        await message.answer(f"برای ورود به مینی‌اپ {store_name} دکمه زیر را لمس کنید:", reply_markup=kb)
     else:
         user_tg_id = message.from_user.id if message.from_user else ""
         browser_url = f"{url}?telegram_id={user_tg_id}" if user_tg_id else url
         text = (
-            "📱 <b>پت‌شاپ آنلاین تحت وب maneli.pet (Telegram Mini App)</b>\n"
+            f"📱 <b>فروشگاه آنلاین {store_name} (Telegram Mini App)</b>\n"
             "━━━━━━━━━━━━━━━━━━━\n"
             "⚠️ <b>توجه مهم امنیتی تلگرام:</b>\n"
             "مینی‌اپ‌های تلگرام طبق ضوابط امنیتی رسمی تلگرام، صرفاً در صورت اتصال به آدرس دارای <b>گواهینامه امنیتی SSL معتبر (پروتکل https://)</b> در پنجره داخلی تلگرام باز می‌شوند.\n\n"
             f"🔗 <b>آدرس تنظیم‌شده فعلی:</b>\n"
             f"<code>{url}</code>\n\n"
             "🌐 <b>مشاهده مستقیم در مرورگر:</b>\n"
-            f"👉 <a href=\"{browser_url}\">کلیک کنید: ورود به پت‌شاپ در مرورگر وب</a>\n\n"
+            f"👉 <a href=\"{browser_url}\">کلیک کنید: ورود به فروشگاه در مرورگر وب</a>\n\n"
             "💡 <b>چگونه مینی‌اپ را داخل خود تلگرام باز کنیم؟</b>\n"
-            "کافیست دامنه اختصاصی خود را طبق بخش ۶ راهنمای <code>UBUNTU_DEPLOYMENT_GUIDE.md</code> متصل نموده و در فایل <code>.env</code> قرار دهید:\n"
+            "کافیست دامنه اختصاصی خود را طبق راهنمای <code>MULTI_INSTANCE_GUIDE.md</code> یا <code>UBUNTU_DEPLOYMENT_GUIDE.md</code> متصل نموده و در فایل <code>.env</code> قرار دهید:\n"
             "<code>WEBAPP_URL=https://shop.yourdomain.com</code>"
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[
@@ -157,17 +189,38 @@ async def tma_clicked_handler(message: Message):
 @router.message(F.text == "📞 پشتیبانی و درباره ما")
 async def support_info(message: Message):
     """About & Contact text"""
+    from app.services.storefront_settings import get_storefront_settings
+    store_name = settings.STORE_NAME
+    store_phone = settings.STORE_PHONE
+    store_hours = settings.STORE_HOURS
+    store_address = settings.STORE_ADDRESS
+    support_id = settings.TELEGRAM_SUPPORT or "@SupportAdmin"
+    desc = settings.STORE_DESCRIPTION
+    try:
+        async with get_session_context() as sf_session:
+            sf_cfg = await get_storefront_settings(sf_session)
+            store_name = sf_cfg.get("store_name") or store_name
+            store_phone = sf_cfg.get("store_phone") or store_phone
+            store_hours = sf_cfg.get("store_hours") or store_hours
+            store_address = sf_cfg.get("store_address") or store_address
+            support_id = sf_cfg.get("telegram_support") or support_id
+            desc = sf_cfg.get("store_description") or desc
+    except Exception:
+        pass
+
     text = (
-        "ℹ️ <b>درباره پت‌شاپ آنلاین maneli.pet</b> 🐾\n"
-        "━━━━━━━━━━━━━━━━━━━\n"
-        "پت‌شاپ مانلی با تعهد به سلامت و کیفیت زندگی حیوانات خانگی، برترین برندهای بین‌المللی و داخلی غذای سگ، گربه، تشویقی و بهداشتی را با بهترین قیمت و ضمانت اصالت عرضه می‌نماید.\n\n"
-        "📌 <b>ساعات کاری پشتیبانی:</b> همه روزه ۹ الی ۲۱\n"
-        "🚚 <b>ارسال سفارشات:</b> ارسال فوری با پیک در تهران و پست پیشتاز به سراسر کشور\n"
-        "💬 <b>ارتباط با پشتیبانی:</b> @SupportAdmin\n"
-        "━━━━━━━━━━━━━━━━━━━\n"
-        "با خیال آسوده خرید کنید ✨"
+        f"ℹ️ <b>درباره فروشگاه آنلاین {store_name}</b> 🤝\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"{desc}\n\n"
+        f"📌 <b>ساعات کاری پشتیبانی:</b> {store_hours}\n"
+        f"🚚 <b>ارسال سفارشات:</b> تحویل فوری در تهران و ارسال به سراسر کشور\n"
+        f"📍 <b>نشانی:</b> {store_address}\n"
+        f"📞 <b>تلفن تماس:</b> {store_phone}\n"
+        f"💬 <b>ارتباط با پشتیبانی:</b> {support_id}\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"با خیال آسوده خرید کنید ✨"
     )
-    await message.answer(text)
+    await message.answer(text, parse_mode="HTML")
 
 from app.bot.keyboards.inline import get_categories_keyboard, get_currency_keyboard
 from app.services.currency import get_pricing_config, get_eur_rate

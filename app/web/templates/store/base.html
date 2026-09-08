@@ -26,6 +26,9 @@
   <meta name="twitter:description" content="{% block tw_desc %}{{ store_description }}{% endblock %}">
   <meta name="twitter:image" content="{% block tw_image %}{{ base_url }}/static/images/og-store.jpg{% endblock %}">
 
+  <!-- Favicon -->
+  <link rel="icon" href="{{ sf.store_favicon_url or '/static/images/default-favicon.png' }}">
+
   <!-- Persian Typography (Vazirmatn) & Preconnect -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,7 +42,7 @@
       --bg-card: rgba(26, 36, 61, 0.7);
       --border-glass: rgba(255, 255, 255, 0.08);
       --border-accent: rgba(245, 158, 11, 0.35);
-      --primary: #f59e0b;
+      --primary: {{ sf.store_theme_color or '#f59e0b' }};
       --primary-hover: #d97706;
       --primary-glow: rgba(245, 158, 11, 0.25);
       --secondary: #38bdf8;
@@ -1115,7 +1118,11 @@
           ☰
         </button>
         <a href="/" class="brand-logo" title="{{ store_name }}">
-          <span class="badge-icon">{{ sf.brand_logo_icon or '🐱' }}</span>
+          {% if sf.store_logo_url %}
+          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" style="height: 38px; width: auto; object-fit: contain; border-radius: 4px;">
+          {% else %}
+          <span class="badge-icon">{{ sf.brand_logo_icon or '🛍️' }}</span>
+          {% endif %}
           <div>
             <span class="brand-text">{{ store_name }}</span>
             {% if store_slogan %}
@@ -1209,7 +1216,11 @@
     <div class="mobile-drawer" onclick="event.stopPropagation()">
       <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid var(--border-glass); margin-bottom: 1.25rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 1.1rem; color: #fff;">
-          <span style="font-size: 1.5rem;">{{ sf.brand_logo_icon or '🐱' }}</span>
+          {% if sf.store_logo_url %}
+          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" style="height: 32px; width: auto; object-fit: contain; border-radius: 4px;">
+          {% else %}
+          <span style="font-size: 1.5rem;">{{ sf.brand_logo_icon or '🛍️' }}</span>
+          {% endif %}
           <span>{{ store_name }}</span>
         </div>
         <button onclick="toggleMobileMenu()" style="background: none; border: none; font-size: 1.5rem; color: var(--text-dim); cursor: pointer; line-height: 1;">&times;</button>
@@ -1217,7 +1228,7 @@
 
       <!-- Mobile Search Form -->
       <form action="/products" method="GET" style="position: relative; margin-bottom: 1.25rem;">
-        <input type="text" name="q" placeholder="جستجوی غذا یا کالا..." value="{{ search_query or '' }}" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 2.2rem 0.6rem 0.85rem; color: #fff; font-size: 0.85rem;">
+        <input type="text" name="q" placeholder="جستجوی محصولات و کالاها..." value="{{ search_query or '' }}" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 2.2rem 0.6rem 0.85rem; color: #fff; font-size: 0.85rem;">
         <button type="submit" style="position: absolute; right: 0.65rem; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-dim); cursor: pointer;">🔍</button>
       </form>
 

@@ -78,6 +78,46 @@ async def update_storefront_manager(
     if "trust_badges_enabled" in form_data:
         data_to_update["trust_badges_enabled"] = "true"
 
+    import uuid
+    import inspect
+    from app.config import settings
+
+    # Handle optional logo file upload
+    logo_file = form_data.get("logo_file")
+    if logo_file and hasattr(logo_file, "filename") and logo_file.filename:
+        ext = Path(logo_file.filename).suffix.lower()
+        if ext in (".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif"):
+            branding_dir = settings.UPLOAD_DIR / "branding"
+            branding_dir.mkdir(parents=True, exist_ok=True)
+            fname = f"logo_{uuid.uuid4().hex[:8]}{ext}"
+            dest = branding_dir / fname
+            read_fn = getattr(logo_file, "read", None)
+            if callable(read_fn):
+                read_res = read_fn()
+                content = await read_res if inspect.isawaitable(read_res) else read_res
+                if content and len(content) <= 5 * 1024 * 1024:
+                    with open(dest, "wb") as f:
+                        f.write(content)
+                    data_to_update["store_logo_url"] = f"/uploads/branding/{fname}"
+
+    # Handle optional favicon file upload
+    favicon_file = form_data.get("favicon_file")
+    if favicon_file and hasattr(favicon_file, "filename") and favicon_file.filename:
+        ext = Path(favicon_file.filename).suffix.lower()
+        if ext in (".ico", ".png", ".svg", ".webp"):
+            branding_dir = settings.UPLOAD_DIR / "branding"
+            branding_dir.mkdir(parents=True, exist_ok=True)
+            fname = f"favicon_{uuid.uuid4().hex[:8]}{ext}"
+            dest = branding_dir / fname
+            read_fn = getattr(favicon_file, "read", None)
+            if callable(read_fn):
+                read_res = read_fn()
+                content = await read_res if inspect.isawaitable(read_res) else read_res
+                if content and len(content) <= 2 * 1024 * 1024:
+                    with open(dest, "wb") as f:
+                        f.write(content)
+                    data_to_update["store_favicon_url"] = f"/uploads/branding/{fname}"
+
     try:
         await update_storefront_settings(db, data_to_update)
         return RedirectResponse(

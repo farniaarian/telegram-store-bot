@@ -3,10 +3,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: telegram_store_app
+    container_name: ${COMPOSE_PROJECT_NAME:-store}_app
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-8000}:8000"
+      - "127.0.0.1:${WEB_PORT:-8000}:8000"
     env_file:
       - .env
     volumes:
@@ -25,10 +25,9 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: telegram_store_redis
+    container_name: ${COMPOSE_PROJECT_NAME:-store}_redis
     restart: unless-stopped
-    ports:
-      - "6379:6379"
+    # Redis port is internal to docker network; not exposed to host to avoid multi-instance port conflicts
     volumes:
       - redis_data:/data
     command: redis-server --save 60 1 --loglevel warning
@@ -39,7 +38,7 @@ services:
   # and uncomment the service below:
   # postgres:
   #   image: postgres:16-alpine
-  #   container_name: telegram_store_db
+  #   container_name: ${COMPOSE_PROJECT_NAME:-store}_db
   #   restart: unless-stopped
   #   environment:
   #     POSTGRES_DB: store_db
