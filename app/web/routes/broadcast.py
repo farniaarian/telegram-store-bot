@@ -21,6 +21,7 @@ from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
 from app.services.broadcast import get_audience_counts, get_audience_users, send_telegram_broadcast
+from app.utils.security import is_valid_image
 
 logger = logging.getLogger("store_bot.routes.broadcast")
 
@@ -184,9 +185,22 @@ async def api_send_broadcast(
     if photo and photo.filename:
         ext = os.path.splitext(photo.filename)[1].lower()
         if ext in [".jpg", ".jpeg", ".png", ".webp"]:
+            content = await photo.read()
+            # SEC: Validate magic bytes — reject disguised executables/scripts
+            if not is_valid_image(content):
+                raise HTTPException(
+                    status_code=400,
+                    detail="فایل تصویر ارسالی معتبر نیست (فرمت‌های مجاز: JPEG, PNG, WEBP)."
+                )
+            # SEC: Enforce max 5 MB on broadcast photos
+            MAX_PHOTO_SIZE = 5 * 1024 * 1024
+            if len(content) > MAX_PHOTO_SIZE:
+                raise HTTPException(
+                    status_code=413,
+                    detail="حجم تصویر انتخابی بیش از حد مجاز است (حداکثر ۵ مگابایت)."
+                )
             saved_filename = f"bc_{uuid.uuid4().hex[:12]}{ext}"
             file_dest = UPLOAD_DIR / saved_filename
-            content = await photo.read()
             with open(file_dest, "wb") as f:
                 f.write(content)
             photo_path = str(file_dest)
@@ -201,7 +215,13 @@ async def api_send_broadcast(
     clean_btn_text = button_text.strip() if button_text and button_text.strip() else None
     clean_btn_url = button_url.strip() if button_url and button_url.strip() else None
     if clean_btn_text and not clean_btn_url:
-        clean_btn_url = "https://t.me" # fallback url if missing
+        clean_btn_url = "https://t.me"  # fallback url if missing
+    # SEC: Block dangerous URI schemes in button URLs (javascript:, data:, etc.)
+    if clean_btn_url and not clean_btn_url.lower().startswith(("https://", "http://", "tg://", "tel:", "mailto:")):
+        raise HTTPException(
+            status_code=400,
+            detail="آدرس دکمه پیام باید با https://, http://, tg://, tel: یا mailto: شروع شود."
+        )
 
     # Dispatch messages
     sent_count, failed_count = await send_telegram_broadcast(
