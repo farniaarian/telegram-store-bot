@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
-from typing import List
-from pydantic import Field, AliasChoices
+from typing import List, Any
+from pydantic import Field, AliasChoices, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,22 +27,38 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/store.db"
 
+    # Multi-Instance & Server Deployment
+    COMPOSE_PROJECT_NAME: str = "store"
+
     # Web Admin & Mini App
     WEB_HOST: str = "0.0.0.0"
-    WEB_PORT: int = 8000
+    WEB_PORT: int = Field(default=8000, validation_alias=AliasChoices("WEB_PORT", "APP_PORT", "PORT"))
     WEBAPP_URL: str = "http://localhost:8000"
     WEB_ADMIN_USERNAME: str = "admin"
     WEB_ADMIN_PASSWORD: str = "adminpassword123"
     SECRET_KEY: str = "supersecretkey-change-me-in-production-123456789"
 
-    # Storefront & SEO Settings
-    STORE_NAME: str = "پت شاپ آنلاین مانلی"
-    STORE_DESCRIPTION: str = "مرکز تخصصی خوراک و ملزومات سگ و گربه با تضمین اصالت کالا و ارسال سریع"
-    STORE_PHONE: str = "021-12345678"
-    STORE_ADDRESS: str = "تهران، خیابان ولیعصر"
-    STOREFRONT_DOMAIN: str = ""   # e.g. "shop.maneli.pet" or "maneli.pet"
-    ADMIN_DOMAIN: str = ""        # e.g. "bot.maneli.pet"
-    STOREFRONT_URL: str = ""      # e.g. "https://shop.maneli.pet"
+    # Storefront, Branding & SEO Settings (100% Variable)
+    STORE_NAME: str = Field(default="My Online Store", validation_alias=AliasChoices("STORE_NAME", "APP_NAME"))
+    STORE_SLOGAN: str = "Premium Quality Products with Worldwide Delivery"
+    STORE_DESCRIPTION: str = "Your premier destination for curated goods with guaranteed authenticity and fast delivery."
+    STORE_KEYWORDS: str = "online store, fast shipping, secure checkout, premium products"
+    STORE_PHONE: str = "+1 (800) 555-0199"
+    STORE_ADDRESS: str = "100 Broadway, New York, NY 10005, USA"
+    STORE_HOURS: str = "Monday - Friday: 9 AM - 8 PM EST"
+    STORE_LOGO_URL: str = ""
+    STORE_FAVICON_URL: str = ""
+    STORE_BRAND_ICON: str = "🛍️"
+    STORE_THEME_COLOR: str = "#3b82f6"
+    STORE_CURRENCY: str = "USD"
+    STORE_CURRENCY_SYMBOL: str = "$"
+    TELEGRAM_CHANNEL: str = "@store_updates"
+    TELEGRAM_SUPPORT: str = "@store_support"
+    INSTAGRAM_ID: str = ""
+    BOT_WELCOME_MESSAGE: str = ""
+    STOREFRONT_DOMAIN: str = ""   # e.g. "shop.yourdomain.com"
+    ADMIN_DOMAIN: str = ""        # e.g. "bot.yourdomain.com"
+    STOREFRONT_URL: str = ""      # e.g. "https://shop.yourdomain.com"
 
     # Pricing & Currency
     DEFAULT_USD_RATE: float = 93000.0
@@ -63,6 +79,16 @@ class Settings(BaseSettings):
     # Paths
     UPLOAD_DIR: Path = BASE_DIR / "uploads"
     DATA_DIR: Path = BASE_DIR / "data"
+
+    @model_validator(mode="before")
+    @classmethod
+    def resolve_port_aliases(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            for k in ("APP_PORT", "PORT"):
+                if k in data and data[k] is not None:
+                    data["WEB_PORT"] = int(data[k])
+                    break
+        return data
 
     model_config = SettingsConfigDict(
         env_file=str(BASE_DIR / ".env"),
@@ -96,4 +122,5 @@ settings = Settings()
 settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 (settings.UPLOAD_DIR / "products").mkdir(parents=True, exist_ok=True)
 (settings.UPLOAD_DIR / "receipts").mkdir(parents=True, exist_ok=True)
+(settings.UPLOAD_DIR / "branding").mkdir(parents=True, exist_ok=True)
 settings.DATA_DIR.mkdir(parents=True, exist_ok=True)

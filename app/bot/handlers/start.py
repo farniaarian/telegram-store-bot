@@ -110,14 +110,37 @@ async def cmd_start(message: Message, command: CommandObject = None):
         except Exception as e:
             logger.warning(f"Error handling product deep link: {e}")
 
-    welcome_text = (
-        f"Hello <b>{message.from_user.first_name}</b>! 👋\n"
-        f"Welcome to our official store! 🛍️\n\n"
-        f"✨ Discover premium products with fast tracked worldwide delivery\n"
-        f"💳 Secure checkout via Credit Card, PayPal, Crypto (USDT), and Bank Wire\n"
-        f"🔹 Live currency display in <b>USD ($)</b> and <b>EUR (€)</b>\n\n"
-        f"👇 Tap below to browse catalog or launch the Mini App:"
-    )
+    # Fetch dynamic storefront branding
+    from app.services.storefront_settings import get_storefront_settings
+    store_name = settings.STORE_NAME
+    custom_welcome = ""
+    store_slogan = settings.STORE_SLOGAN
+    currency_symbol = settings.STORE_CURRENCY_SYMBOL
+    currency_code = settings.STORE_CURRENCY
+    try:
+        async with get_session_context() as sf_session:
+            sf_cfg = await get_storefront_settings(sf_session)
+            store_name = sf_cfg.get("store_name") or store_name
+            store_slogan = sf_cfg.get("store_slogan") or store_slogan
+            custom_welcome = sf_cfg.get("bot_welcome_message") or ""
+            currency_symbol = sf_cfg.get("currency_symbol") or currency_symbol
+            currency_code = sf_cfg.get("currency") or currency_code
+    except Exception as e:
+        logger.warning(f"Could not load dynamic storefront branding for bot: {e}")
+
+    first_name = message.from_user.first_name if message.from_user else "Customer"
+
+    if custom_welcome and custom_welcome.strip():
+        welcome_text = custom_welcome.replace("{first_name}", first_name).replace("{store_name}", store_name)
+    else:
+        welcome_text = (
+            f"Hello <b>{first_name}</b>! 👋\n"
+            f"Welcome to <b>{store_name}</b>! 🛍️\n\n"
+            f"✨ {store_slogan}\n"
+            f"💳 Secure checkout via Credit Card, PayPal, Crypto (USDT), and Bank Wire\n"
+            f"🔹 Live currency display in <b>{currency_code} ({currency_symbol})</b>\n\n"
+            f"👇 Tap below to browse catalog or launch the Mini App:"
+        )
 
     reply_kb = get_main_reply_keyboard(is_admin=False)
     await message.answer(welcome_text, reply_markup=reply_kb, parse_mode="HTML")

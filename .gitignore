@@ -37,6 +37,8 @@ uploads/receipts/*
 !uploads/receipts/.gitkeep
 uploads/products/*
 !uploads/products/.gitkeep
+uploads/branding/*
+!uploads/branding/.gitkeep
 
 # IDE and OS
 .DS_Store

@@ -26,7 +26,7 @@
   </div>
   {% endif %}
 
-  <form method="POST" action="/admin/storefront" id="sf-form">
+  <form method="POST" action="/admin/storefront" id="sf-form" enctype="multipart/form-data">
 
     <!-- Top Action Bar -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; background: var(--bg-surface); padding: 1rem 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass);">
@@ -167,6 +167,95 @@
 
     <!-- TAB 3: Brand & Contact Info -->
     <div id="tab-brand" class="tab-content" style="display: none;">
+      <!-- Card 1: Logo, Visuals & Theme Color -->
+      <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+          <span>🎨</span>
+          <span>لوگو، فاوآیکون و رنگ سازمانی برند (Visual Identity)</span>
+        </h3>
+
+        <!-- Logo Row -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; align-items: start;">
+          <div class="form-group">
+            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+              آپلود فایل لوگوی فروشگاه (Logo Image)
+            </label>
+            <input type="file" name="logo_file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="form-control" style="padding: 0.4rem;">
+            <small style="font-size: 0.74rem; color: var(--text-dim);">فرمت‌های PNG، SVG، JPG یا WebP (حداکثر ۵ مگابایت)</small>
+            
+            <div style="margin-top: 0.6rem;">
+              <label style="font-size: 0.78rem; color: var(--text-muted);">یا آدرس مستقیم لوگو (URL):</label>
+              <input type="text" name="store_logo_url" id="store_logo_url_input" value="{{ sf.store_logo_url }}" class="form-control" style="font-size: 0.85rem;" placeholder="https://example.com/logo.png">
+            </div>
+          </div>
+
+          <div style="background: rgba(255,255,255,0.03); border: 1px dashed var(--border-glass); border-radius: var(--radius-md); padding: 1rem; text-align: center;">
+            <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">پیش‌نمایش لوگوی فعلی:</label>
+            {% if sf.store_logo_url %}
+              <img src="{{ sf.store_logo_url }}" alt="Logo Preview" style="max-height: 70px; max-width: 100%; object-fit: contain; border-radius: 6px;">
+            {% else %}
+              <div style="padding: 1rem; color: var(--text-dim); font-size: 0.8rem;">لوگوی تصویری تنظیم نشده است. آیکون اموجی نمایش داده می‌شود.</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Favicon & Brand Icon & Theme Color -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; margin-bottom: 1rem;">
+          <div class="form-group">
+            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+              فاوآیکون تب مرورگر (Favicon)
+            </label>
+            <input type="file" name="favicon_file" accept=".ico,image/png,image/svg+xml" class="form-control" style="padding: 0.4rem;">
+            <input type="text" name="store_favicon_url" value="{{ sf.store_favicon_url }}" class="form-control" style="font-size: 0.8rem; margin-top: 0.4rem;" placeholder="یا لینک مستقیم فاوآیکون">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+              آیکون / اموجی پیش‌فرض برند
+            </label>
+            <input type="text" name="brand_logo_icon" value="{{ sf.brand_logo_icon or '🛍️' }}" class="form-control" style="font-size: 1.1rem; text-align: center;" placeholder="🛍️">
+            <small style="font-size: 0.74rem; color: var(--text-dim);">در صورت نبود لوگوی تصویری استفاده می‌شود.</small>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+              رنگ سازمانی و تم فروشگاه
+            </label>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <input type="color" id="theme_color_picker" value="{{ sf.store_theme_color or '#3b82f6' }}" style="border: none; background: transparent; width: 42px; height: 38px; cursor: pointer;" onchange="document.getElementById('theme_color_text').value = this.value">
+              <input type="text" name="store_theme_color" id="theme_color_text" value="{{ sf.store_theme_color or '#3b82f6' }}" class="form-control" style="font-family: monospace;" onchange="document.getElementById('theme_color_picker').value = this.value">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Currency & Pricing Display -->
+      <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+          <span>💵</span>
+          <span>واحد پولی و نماد ارزی فروشگاه (Currency)</span>
+        </h3>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+          <div class="form-group">
+            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+              کد ارز پایه (Currency Code)
+            </label>
+            <input type="text" name="currency" value="{{ sf.currency or 'USD' }}" class="form-control" placeholder="مثال: USD, EUR, GBP, CAD, AED" required>
+            <small style="font-size: 0.74rem; color: var(--text-dim);">کد رسمی واحد پولی مورد استفاده در فاکتورها و تسویه‌حساب.</small>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+              علامت و سمبل ارز (Symbol)
+            </label>
+            <input type="text" name="currency_symbol" value="{{ sf.currency_symbol or '$' }}" class="form-control" style="font-size: 1.05rem; font-weight: 700;" placeholder="$, €, £, د.إ" required>
+            <small style="font-size: 0.74rem; color: var(--text-dim);">علامتی که قبل یا بعد از مبالغ قیمت کالاها درج می‌شود.</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Brand Identity & Contact Info -->
       <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
         <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
           <span>🏷️</span>
@@ -193,13 +282,13 @@
             <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
               شماره تلفن تماس و پشتیبانی
             </label>
-            <input type="text" name="store_phone" value="{{ sf.store_phone }}" class="form-control" placeholder="021-12345678">
+            <input type="text" name="store_phone" value="{{ sf.store_phone }}" class="form-control" placeholder="+1 (800) 555-0199">
           </div>
           <div class="form-group">
             <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
               ساعات کاری و پاسخگویی
             </label>
-            <input type="text" name="store_hours" value="{{ sf.store_hours }}" class="form-control" placeholder="شنبه تا پنجشنبه ۹ الی ۲۱">
+            <input type="text" name="store_hours" value="{{ sf.store_hours }}" class="form-control" placeholder="دوشنبه تا جمعه ۹ الی ۲۰">
           </div>
         </div>
 
@@ -207,10 +296,10 @@
           <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
             نشانی و آدرس دفتر / انبار مرکزی
           </label>
-          <input type="text" name="store_address" value="{{ sf.store_address }}" class="form-control" placeholder="تهران، سعادت‌آباد">
+          <input type="text" name="store_address" value="{{ sf.store_address }}" class="form-control" placeholder="100 Broadway, New York, NY 10005">
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
           <div class="form-group">
             <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
               آیدی کانال تلگرام
@@ -229,6 +318,15 @@
             </label>
             <input type="text" name="instagram_id" value="{{ sf.instagram_id }}" class="form-control" placeholder="page_id">
           </div>
+        </div>
+
+        <!-- Bot Welcome Message -->
+        <div class="form-group">
+          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            پیام خوش‌آمدگویی اختصاصی ربات تلگرام (/start)
+          </label>
+          <textarea name="bot_welcome_message" rows="4" class="form-control" placeholder="متن پیام دلخواه شما هنگام استارت ربات توسط مشتری. در صورت خالی بودن، پیام استاندارد سیستم ارسال خواهد شد. می‌توانید از تگ‌های {first_name} و {store_name} استفاده فرمایید.">{{ sf.bot_welcome_message }}</textarea>
+          <small style="font-size: 0.74rem; color: var(--text-dim);">این پیام مستقیماً در پاسخ به دستور /start برای مشتریان جدید و قدیمی ارسال می‌گردد.</small>
         </div>
       </div>
     </div>

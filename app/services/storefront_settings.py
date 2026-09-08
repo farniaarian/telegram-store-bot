@@ -13,22 +13,29 @@ CACHE_KEY_STOREFRONT = "storefront_dynamic_settings"
 
 DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     # Brand & Identity
-    "store_name": settings.STORE_NAME or "Global Commerce Store",
-    "store_slogan": "Premium Quality Products with Fast Worldwide Shipping",
-    "store_description": settings.STORE_DESCRIPTION or "Your premier destination for curated goods with guaranteed authenticity, secure payments, and worldwide delivery.",
-    "store_keywords": "online shopping, international store, fast shipping, secure checkout, premium goods",
-    "store_phone": settings.STORE_PHONE or "+1 (800) 555-0199",
-    "store_address": settings.STORE_ADDRESS or "100 Broadway, New York, NY 10005, USA",
-    "store_hours": "Monday - Friday: 9 AM - 8 PM EST • Saturday: 10 AM - 6 PM EST",
-    "telegram_channel": "@global_store_updates",
-    "telegram_support": "@global_store_support",
-    "instagram_id": "globalstore_official",
-    "storefront_domain": settings.STOREFRONT_DOMAIN or "",
-    "storefront_url": settings.STOREFRONT_URL or "",
+    "store_name": getattr(settings, "STORE_NAME", "My Online Store") or "My Online Store",
+    "store_slogan": getattr(settings, "STORE_SLOGAN", "Quality Products with Fast Delivery"),
+    "store_description": getattr(settings, "STORE_DESCRIPTION", "Your premier destination for curated goods with guaranteed authenticity and fast delivery."),
+    "store_keywords": getattr(settings, "STORE_KEYWORDS", "online store, fast shipping, secure checkout, premium products"),
+    "store_phone": getattr(settings, "STORE_PHONE", "+1 (800) 555-0199"),
+    "store_address": getattr(settings, "STORE_ADDRESS", "100 Broadway, New York, NY 10005, USA"),
+    "store_hours": getattr(settings, "STORE_HOURS", "Monday - Friday: 9 AM - 8 PM EST"),
+    "store_logo_url": getattr(settings, "STORE_LOGO_URL", ""),
+    "store_favicon_url": getattr(settings, "STORE_FAVICON_URL", ""),
+    "brand_logo_icon": getattr(settings, "STORE_BRAND_ICON", "🛍️"),
+    "store_theme_color": getattr(settings, "STORE_THEME_COLOR", "#3b82f6"),
+    "telegram_channel": getattr(settings, "TELEGRAM_CHANNEL", "@store_updates"),
+    "telegram_support": getattr(settings, "TELEGRAM_SUPPORT", "@store_support"),
+    "instagram_id": getattr(settings, "INSTAGRAM_ID", ""),
+    "storefront_domain": getattr(settings, "STOREFRONT_DOMAIN", "") or "",
+    "storefront_url": getattr(settings, "STOREFRONT_URL", "") or "",
 
     # Currency
-    "currency": "USD",
-    "currency_symbol": "$",
+    "currency": getattr(settings, "STORE_CURRENCY", "USD"),
+    "currency_symbol": getattr(settings, "STORE_CURRENCY_SYMBOL", "$"),
+
+    # Telegram Bot
+    "bot_welcome_message": getattr(settings, "BOT_WELCOME_MESSAGE", ""),
 
     # Hero Banner
     "hero_badge": "✨ Special Launch Offer — Worldwide Shipping",
@@ -56,8 +63,8 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     "feature_4_desc": "Encrypted checkout supporting Stripe, Visa, MasterCard, PayPal, and Crypto.",
 
     # Footer
-    "footer_about_text": "Global Commerce Store is a premier online retailer delivering excellence to customers across North America, Europe, and internationally.",
-    "footer_copyright": "© 2026 Global Commerce Store. All rights reserved.",
+    "footer_about_text": "Delivering excellence to customers across North America, Europe, and internationally with guaranteed quality and secure payment.",
+    "footer_copyright": "© 2026 All rights reserved.",
 
     # Trust Badges & Guarantees
     "trust_badges_enabled": "true",
@@ -123,3 +130,10 @@ async def update_storefront_settings(db: AsyncSession, data: Dict[str, Any]) -> 
     _memory_sf_cache = None
     await cache_delete(CACHE_KEY_STOREFRONT)
     return await get_storefront_settings(db)
+
+
+async def get_storefront_setting(db: AsyncSession, key: str, default: Any = "") -> str:
+    """Convenience helper to get a single dynamic storefront setting"""
+    cfg = await get_storefront_settings(db)
+    return cfg.get(key, default)
+

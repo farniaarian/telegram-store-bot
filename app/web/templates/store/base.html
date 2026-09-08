@@ -7,9 +7,10 @@
   
   <!-- SEO & Meta Tags -->
   <meta name="description" content="{% block meta_desc %}{{ store_description }}{% endblock %}">
-  <meta name="keywords" content="{% block meta_keywords %}online shopping, international store, fast shipping, secure checkout, retail{% endblock %}">
+  <meta name="keywords" content="{% block meta_keywords %}{{ sf.store_keywords or 'online shopping, international store, fast shipping, secure checkout, retail' }}{% endblock %}">
   <meta name="robots" content="{% block meta_robots %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endblock %}">
   <link rel="canonical" href="{% block canonical %}{{ canonical_url }}{% endblock %}">
+  <link rel="icon" href="{{ sf.store_favicon_url or '/static/images/default-favicon.png' }}">
   
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="{% block og_type %}website{% endblock %}">
@@ -39,7 +40,7 @@
       --bg-card: rgba(26, 36, 61, 0.7);
       --border-glass: rgba(255, 255, 255, 0.08);
       --border-accent: rgba(245, 158, 11, 0.35);
-      --primary: #f59e0b;
+      --primary: {{ sf.store_theme_color or '#f59e0b' }};
       --primary-hover: #d97706;
       --primary-glow: rgba(245, 158, 11, 0.25);
       --secondary: #38bdf8;
@@ -1115,7 +1116,11 @@
           ☰
         </button>
         <a href="/" class="brand-logo" title="{{ store_name }}">
+          {% if sf.store_logo_url %}
+          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" style="max-height: 38px; max-width: 140px; object-fit: contain; border-radius: 6px;">
+          {% else %}
           <span class="badge-icon">{{ sf.brand_logo_icon or '🛍️' }}</span>
+          {% endif %}
           <div>
             <span class="brand-text">{{ store_name }}</span>
             {% if store_slogan %}
@@ -1214,7 +1219,11 @@
     <div class="mobile-drawer" onclick="event.stopPropagation()">
       <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; border-bottom: 1px solid var(--border-glass); margin-bottom: 1.25rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 800; font-size: 1.1rem; color: #fff;">
+          {% if sf.store_logo_url %}
+          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" style="max-height: 32px; max-width: 100px; object-fit: contain; border-radius: 4px;">
+          {% else %}
           <span style="font-size: 1.5rem;">{{ sf.brand_logo_icon or '🛍️' }}</span>
+          {% endif %}
           <span>{{ store_name }}</span>
         </div>
         <button onclick="toggleMobileMenu()" style="background: none; border: none; font-size: 1.5rem; color: var(--text-dim); cursor: pointer; line-height: 1;">&times;</button>
