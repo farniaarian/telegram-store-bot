@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from aiogram import Router, F
 from aiogram.types import CallbackQuery
 from sqlalchemy.future import select
@@ -61,7 +61,7 @@ async def cb_approve_receipt(query: CallbackQuery):
 
         order.status = OrderStatus.APPROVED.value
         order.approved_by = admin_name
-        order.approved_at = datetime.utcnow()
+        order.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await session.commit()
         
         # Award loyalty points
@@ -257,7 +257,7 @@ async def cb_mark_shipped_by_member(query: CallbackQuery):
         # Update order status
         order.status = OrderStatus.SHIPPED.value
         order.shipped_by = member_name
-        order.shipped_at = datetime.utcnow()
+        order.shipped_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await session.commit()
 
         # Bi-directional sync with WooCommerce

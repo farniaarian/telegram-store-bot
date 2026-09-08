@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from fastapi import APIRouter, Request, Form, Response, status, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -73,7 +73,7 @@ async def process_login(
             )
         if verify_password(password, admin.password_hash):
             authenticated = True
-            admin.last_login_at = datetime.utcnow()
+            admin.last_login_at = datetime.now(timezone.utc).replace(tzinfo=None)
             await db.commit()
     elif clean_user == settings.WEB_ADMIN_USERNAME and password == settings.WEB_ADMIN_PASSWORD:
         # Auto-seed Developer account from .env
@@ -84,7 +84,7 @@ async def process_login(
             role=AdminRole.DEVELOPER,
             permissions_json="[]",
             is_active=True,
-            last_login_at=datetime.utcnow()
+            last_login_at=datetime.now(timezone.utc).replace(tzinfo=None)
         )
         db.add(admin)
         await db.commit()

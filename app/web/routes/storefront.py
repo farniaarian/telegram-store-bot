@@ -5,7 +5,7 @@ import hashlib
 import logging
 from pathlib import Path
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 import aiofiles
 import secrets
@@ -141,7 +141,7 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
         "website_schema": generate_website_schema(base_url),
         "org_schema": generate_organization_schema(base_url),
         "telegram_bot_username": tg_bot_username,
-        "current_year": datetime.utcnow().year
+        "current_year": datetime.now(timezone.utc).replace(tzinfo=None).year
     }
 
 # ==========================================
@@ -795,7 +795,7 @@ async def store_create_order(
     assigned_card_id = assigned_card.id if assigned_card else None
 
     # 8. Create Order Record
-    order_num = f"ORD-{datetime.utcnow().strftime('%y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
+    order_num = f"ORD-{datetime.now(timezone.utc).replace(tzinfo=None).strftime('%y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
     order = Order(
         order_number=order_num,
         user_id=user.id,

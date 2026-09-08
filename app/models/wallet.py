@@ -1,5 +1,5 @@
 import enum
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, BigInteger, String, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -33,7 +33,7 @@ class WalletTransaction(Base):
     transaction_type = Column(String(32), default=WalletTransactionType.DEPOSIT.value, nullable=False)
     description = Column(String(500), nullable=True)
     order_id = Column(Integer, nullable=True) # Optional related order ID
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     user = relationship("User", back_populates="wallet_transactions")
 

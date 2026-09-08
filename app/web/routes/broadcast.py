@@ -1,7 +1,7 @@
 import os
 import uuid
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
@@ -246,7 +246,7 @@ async def api_send_broadcast(
         sent_count=sent_count,
         failed_count=failed_count,
         sender_admin=admin.full_name or admin.username,
-        created_at=datetime.utcnow()
+        created_at=datetime.now(timezone.utc).replace(tzinfo=None)
     )
     db.add(log)
     await db.commit()

@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy.future import select
 from sqlalchemy import asc
@@ -41,7 +41,7 @@ async def get_next_payment_account(session: AsyncSession, gateway_type: str = "S
         return None
 
     account.usage_count += 1
-    account.last_used_at = datetime.utcnow()
+    account.last_used_at = datetime.now(timezone.utc).replace(tzinfo=None)
     await session.commit()
     await session.refresh(account)
 

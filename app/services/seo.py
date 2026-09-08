@@ -1,7 +1,7 @@
 import re
 import html
 from typing import List, Optional, Any, Union
-from datetime import datetime
+from datetime import datetime, timezone
 from app.config import settings
 
 def persian_slugify(text: str) -> str:
@@ -184,7 +184,7 @@ def generate_sitemap_xml(
     Generate dynamic Google-compliant XML sitemap (sitemap.xml) with image extensions.
     """
     clean_base = base_url.rstrip("/")
-    now_str = datetime.utcnow().strftime("%Y-%m-%d")
+    now_str = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%d")
 
     xml_lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',

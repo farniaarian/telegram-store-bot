@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 from app.database import Base
@@ -14,7 +14,7 @@ class Review(Base):
     comment = Column(Text, nullable=True)
     is_approved = Column(Boolean, default=False, index=True)
     
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
     
     user = relationship("User", back_populates="reviews")
     product = relationship("Product", back_populates="reviews")

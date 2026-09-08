@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, Request, Depends, Body, status, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
@@ -163,7 +163,7 @@ async def api_edit_order(
     # Status specific actions
     if new_status == OrderStatus.APPROVED.value:
         if not order.approved_at:
-            order.approved_at = datetime.utcnow()
+            order.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
         order.approved_by = f"وب‌پنل ({admin})"
 
         # Deduct inventory if not previously approved
@@ -186,7 +186,7 @@ async def api_edit_order(
 
     elif new_status == OrderStatus.SHIPPED.value:
         if not order.shipped_at:
-            order.shipped_at = datetime.utcnow()
+            order.shipped_at = datetime.now(timezone.utc).replace(tzinfo=None)
         order.shipped_by = f"وب‌پنل ({admin})"
 
     elif new_status in [OrderStatus.REJECTED.value, OrderStatus.CANCELLED.value]:
@@ -254,7 +254,7 @@ async def api_approve_order(
     admin_display = admin.full_name or admin.username
     order.status = OrderStatus.APPROVED.value
     order.approved_by = f"وب‌پنل ({admin_display})"
-    order.approved_at = datetime.utcnow()
+    order.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
     await db.commit()
     
     # Award loyalty points
@@ -371,7 +371,7 @@ async def mark_order_shipped(
         order.status = OrderStatus.SHIPPED.value
         order.shipped_by = f"وب‌پنل ({admin_display})"
         if not order.shipped_at:
-            order.shipped_at = datetime.utcnow()
+            order.shipped_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await db.commit()
 
         # Sync order status to WooCommerce
@@ -436,7 +436,7 @@ async def api_dispatch_tracking(
         if target_status == OrderStatus.SHIPPED.value:
             order.shipped_by = f"وب‌پنل ({admin_display})"
             if not order.shipped_at:
-                order.shipped_at = datetime.utcnow()
+                order.shipped_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
     await db.commit()
 

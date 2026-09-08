@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from collections import defaultdict
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import HTMLResponse
@@ -32,7 +32,7 @@ async def dashboard_view(
     usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
 
     # Today UTC start
-    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = datetime.now(timezone.utc).replace(tzinfo=None).replace(hour=0, minute=0, second=0, microsecond=0)
 
     # Sales metrics
     tot_rev_res = await db.execute(
@@ -96,7 +96,7 @@ async def api_chart_data(
     db: AsyncSession = Depends(get_db)
 ):
     # Calculate last 30 days
-    thirty_days_ago = datetime.utcnow() - timedelta(days=30)
+    thirty_days_ago = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=30)
     
     # Fetch orders from last 30 days
     orders_res = await db.execute(
@@ -119,7 +119,7 @@ async def api_chart_data(
     # Initialize last 30 days with 0
     labels = []
     for i in range(29, -1, -1):
-        day = (datetime.utcnow() - timedelta(days=i)).strftime('%Y-%m-%d')
+        day = (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=i)).strftime('%Y-%m-%d')
         labels.append(day)
         sales_by_day[day] = 0
         orders_by_day[day] = 0
