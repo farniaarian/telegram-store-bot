@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, String, BigInteger, Boolean, DateTime
 from app.database import Base
 
@@ -11,7 +11,7 @@ class ShippingMethod(Base):
     description = Column(String(255), nullable=True) # e.g. "تحویل همان روز کاری"
     is_active = Column(Boolean, default=True, nullable=False)
     sort_order = Column(Integer, default=0, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     @property
     def formatted_cost(self) -> str:

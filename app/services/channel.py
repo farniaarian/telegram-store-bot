@@ -2,7 +2,7 @@ import re
 import os
 import logging
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, Dict, Any, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -301,7 +301,7 @@ async def send_product_to_channel(
             )
 
         product.is_channel_posted = True
-        product.channel_posted_at = datetime.utcnow()
+        product.channel_posted_at = datetime.now(timezone.utc).replace(tzinfo=None)
         product.channel_message_id = sent_msg.message_id
         await session.commit()
 

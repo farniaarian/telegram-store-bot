@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict
 import jdatetime
 from aiogram import Bot
@@ -329,7 +329,7 @@ async def send_daily_sales_report(bot: Bot, session: AsyncSession):
         return
 
     # Filter orders from start of today UTC
-    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = datetime.now(timezone.utc).replace(tzinfo=None).replace(hour=0, minute=0, second=0, microsecond=0)
     
     result = await session.execute(
         select(Order)
@@ -379,7 +379,7 @@ async def send_monthly_sales_report(bot: Bot, session: AsyncSession):
         return
 
     # Last 30 days
-    month_start = datetime.utcnow() - timedelta(days=30)
+    month_start = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=30)
     
     result = await session.execute(
         select(Order)

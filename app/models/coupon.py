@@ -1,5 +1,5 @@
 import enum
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, BigInteger, String, Float, Boolean, DateTime
 from app.database import Base
 
@@ -20,14 +20,14 @@ class Coupon(Base):
     used_count = Column(Integer, default=0, nullable=False)
     expires_at = Column(DateTime, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     def is_valid(self, order_amount_irr: int = 0) -> tuple[bool, str]:
         """Validate coupon availability, expiration, usage limit, and minimum order amount"""
         if not self.is_active:
             return False, "این کد تخفیف غیرفعال است."
 
-        if self.expires_at and datetime.utcnow() > self.expires_at:
+        if self.expires_at and datetime.now(timezone.utc).replace(tzinfo=None) > self.expires_at:
             return False, "مهلت استفاده از این کد تخفیف به پایان رسیده است."
 
         if self.max_uses is not None and self.used_count >= self.max_uses:

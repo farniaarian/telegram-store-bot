@@ -2,7 +2,7 @@ import os
 import shutil
 import gzip
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 import jdatetime
@@ -41,7 +41,7 @@ async def create_database_backup() -> Optional[Path]:
     backup_dir = settings.DATA_DIR / "backups"
     backup_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%d_%H%M%S")
     backup_filename = f"store_backup_{timestamp}.sqlite.gz"
     backup_path = backup_dir / backup_filename
 

@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
@@ -84,7 +84,7 @@ async def show_admin_panel(message: Message):
 
     async with get_session_context() as session:
         # Quick stats
-        today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = datetime.now(timezone.utc).replace(tzinfo=None).replace(hour=0, minute=0, second=0, microsecond=0)
         pending_res = await session.execute(
             select(func.count(Order.id)).where(Order.status == OrderStatus.PENDING_APPROVAL.value)
         )
@@ -113,7 +113,7 @@ async def cb_admin_stats(query: CallbackQuery):
         return
 
     async with get_session_context() as session:
-        today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = datetime.now(timezone.utc).replace(tzinfo=None).replace(hour=0, minute=0, second=0, microsecond=0)
 
         # Today orders
         today_res = await session.execute(
@@ -393,7 +393,7 @@ async def handle_admin_stats_msg(message: Message):
     if not (await check_is_admin(message.from_user.id)):
         return
     async with get_session_context() as session:
-        today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = datetime.now(timezone.utc).replace(tzinfo=None).replace(hour=0, minute=0, second=0, microsecond=0)
         today_res = await session.execute(select(Order).where(Order.created_at >= today_start))
         today_orders = today_res.scalars().all()
         today_revenue = sum(o.total_amount_irr for o in today_orders if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value])

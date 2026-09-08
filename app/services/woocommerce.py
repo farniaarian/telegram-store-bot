@@ -2,7 +2,7 @@ import logging
 import re
 import ssl
 from typing import Optional, Dict, Any, List, Tuple
-from datetime import datetime
+from datetime import datetime, timezone
 import httpx
 from sqlalchemy.future import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -382,7 +382,7 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                         image_url=image_url,
                         category_id=cat_id,
                         is_active=(stock_status != "outofstock"),
-                        wc_sync_at=datetime.utcnow()
+                        wc_sync_at=datetime.now(timezone.utc).replace(tzinfo=None)
                     )
                     session.add(prod)
                     created_count += 1
@@ -403,7 +403,7 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                     if cat_id:
                         prod.category_id = cat_id
                     prod.is_active = (stock_status != "outofstock")
-                    prod.wc_sync_at = datetime.utcnow()
+                    prod.wc_sync_at = datetime.now(timezone.utc).replace(tzinfo=None)
                     updated_count += 1
 
                 # Check for variable product type
@@ -639,7 +639,7 @@ async def push_product_to_wc(session: AsyncSession, product: Product) -> Optiona
             if wc_id:
                 resp = await client.put(f"/products/{wc_id}", json=payload)
                 if resp.status_code == 200:
-                    product.wc_sync_at = datetime.utcnow()
+                    product.wc_sync_at = datetime.now(timezone.utc).replace(tzinfo=None)
                     await session.commit()
                     logger.info(f"Updated product #{product.id} on WooCommerce (WC ID: {wc_id})")
                 elif resp.status_code == 404:
@@ -652,7 +652,7 @@ async def push_product_to_wc(session: AsyncSession, product: Product) -> Optiona
                     data = resp.json()
                     wc_id = data.get("id")
                     product.wc_product_id = wc_id
-                    product.wc_sync_at = datetime.utcnow()
+                    product.wc_sync_at = datetime.now(timezone.utc).replace(tzinfo=None)
                     await session.commit()
                     logger.info(f"Created product #{product.id} on WooCommerce with WC ID #{wc_id}")
                 else:
@@ -899,7 +899,7 @@ async def handle_wc_webhook(topic: str, payload: dict, session: AsyncSession) ->
             prod.current_price_irr = current_price
             prod.stock_quantity = max(0, stock_quantity)
             prod.is_active = (stock_status != "outofstock")
-            prod.wc_sync_at = datetime.utcnow()
+            prod.wc_sync_at = datetime.now(timezone.utc).replace(tzinfo=None)
         else:
             prod = Product(
                 wc_product_id=wc_id,
@@ -908,7 +908,7 @@ async def handle_wc_webhook(topic: str, payload: dict, session: AsyncSession) ->
                 current_price_irr=current_price,
                 stock_quantity=max(0, stock_quantity),
                 is_active=(stock_status != "outofstock"),
-                wc_sync_at=datetime.utcnow()
+                wc_sync_at=datetime.now(timezone.utc).replace(tzinfo=None)
             )
             session.add(prod)
 

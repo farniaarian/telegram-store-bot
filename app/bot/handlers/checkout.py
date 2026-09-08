@@ -1,7 +1,7 @@
 import os
 import uuid
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message, ReplyKeyboardRemove, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.fsm.context import FSMContext
@@ -317,7 +317,7 @@ async def cb_checkout_pay_wallet(query: CallbackQuery, state: FSMContext):
         # Full payment scenario
         if wallet_balance >= final_total:
             user.wallet_balance_irr -= final_total
-            order_num = f"ORD-{datetime.utcnow().strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+            order_num = f"ORD-{datetime.now(timezone.utc).replace(tzinfo=None).strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
 
             new_order = Order(
                 order_number=order_num,
@@ -628,7 +628,7 @@ async def process_receipt_upload(message: Message, state: FSMContext):
         return
 
     # Generate unique order number
-    order_num = f"ORD-{datetime.utcnow().strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+    order_num = f"ORD-{datetime.now(timezone.utc).replace(tzinfo=None).strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
 
     # Download file to local storage
     file_info = await message.bot.get_file(file_id)
