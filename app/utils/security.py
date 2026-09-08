@@ -80,28 +80,43 @@ def validate_iranian_phone(phone: Optional[str]) -> Optional[str]:
     return None
 
 
+def _is_private_ip(ip: str) -> bool:
+    """Returns True if IP is loopback or RFC-1918 private (trusted reverse proxy)."""
+    import ipaddress
+    try:
+        addr = ipaddress.ip_address(ip)
+        return addr.is_loopback or addr.is_private
+    except ValueError:
+        return False
+
+
 def get_client_ip(request: Request) -> str:
     """
-    Extracts true client IP address honoring trusted reverse proxy headers (X-Real-IP, X-Forwarded-For).
+    Extracts true client IP address.
+    Proxy headers (X-Real-IP, X-Forwarded-For) are ONLY trusted when the
+    direct TCP client is a private/loopback address (i.e. a legitimate Nginx
+    reverse proxy on the same host or internal network). If the direct
+    connection is from a public IP, headers are ignored to prevent spoofing.
     """
     if not request:
         return "127.0.0.1"
-    
-    # 1. Check X-Real-IP
-    real_ip = request.headers.get("x-real-ip")
-    if real_ip and real_ip.strip():
-        return real_ip.strip().split(",")[0].strip()
-    
-    # 2. Check X-Forwarded-For (first IP is the originating client)
-    forwarded_for = request.headers.get("x-forwarded-for")
-    if forwarded_for and forwarded_for.strip():
-        return forwarded_for.split(",")[0].strip()
-    
-    # 3. Fallback to direct client host
-    if request.client and request.client.host:
-        return request.client.host.strip()
-    
-    return "127.0.0.1"
+
+    direct_host = request.client.host.strip() if (request.client and request.client.host) else ""
+    proxy_is_trusted = _is_private_ip(direct_host) if direct_host else False
+
+    if proxy_is_trusted:
+        # 1. Check X-Real-IP (set by Nginx proxy_set_header X-Real-IP $remote_addr)
+        real_ip = request.headers.get("x-real-ip")
+        if real_ip and real_ip.strip():
+            return real_ip.strip().split(",")[0].strip()
+
+        # 2. Check X-Forwarded-For (first IP is the originating client)
+        forwarded_for = request.headers.get("x-forwarded-for")
+        if forwarded_for and forwarded_for.strip():
+            return forwarded_for.split(",")[0].strip()
+
+    # 3. Fallback to direct client host (public or no proxy)
+    return direct_host or "127.0.0.1"
 
 
 async def check_rate_limit(key: str, limit: int, period_seconds: int) -> Tuple[bool, int]:

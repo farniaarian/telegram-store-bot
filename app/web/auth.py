@@ -15,8 +15,7 @@ from app.models.admin_user import AdminUser, AdminRole
 
 ALGORITHM = "HS256"
 COOKIE_NAME = "store_admin_session"
-ACCESS_TOKEN_EXPIRE_DAYS = 7
-ACCESS_TOKEN_EXPIRE_DAYS = 7
+ACCESS_TOKEN_EXPIRE_DAYS = 1  # Admin sessions expire daily for security; re-login required each day
 
 
 def hash_password(password: str) -> str:

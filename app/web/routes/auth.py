@@ -115,7 +115,7 @@ async def process_login(
             value=token,
             httponly=True,
             secure=is_secure,
-            max_age=7 * 24 * 3600,
+            max_age=1 * 24 * 3600,  # 1 day, matches ACCESS_TOKEN_EXPIRE_DAYS
             samesite="lax"
         )
         return resp

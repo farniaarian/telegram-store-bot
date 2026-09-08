@@ -610,6 +610,12 @@ async def storefront_order_tracking(
         orders = q_res.scalars().all()
         for o in orders:
             tot_usd = float(o.total_amount_currency or (o.total_amount_irr / 100.0 if o.total_amount_irr else 0.0))
+            # SEC: Mask phone number to protect customer PII (e.g. +1-555-***-6789)
+            raw_phone = o.shipping_phone or ""
+            if len(raw_phone) >= 8:
+                masked_phone = raw_phone[:4] + "***" + raw_phone[-4:]
+            else:
+                masked_phone = "***"
             found_orders.append({
                 "id": o.id,
                 "order_number": o.order_number,
@@ -621,6 +627,7 @@ async def storefront_order_tracking(
                 "tracking_code": o.tracking_code,
                 "courier_name": o.courier_name,
                 "courier_phone": o.courier_phone,
+                "masked_phone": masked_phone,
                 "created_at_str": o.created_at.strftime("%b %d, %Y %H:%M") if o.created_at else "-",
                 "order_items": [
                     {
