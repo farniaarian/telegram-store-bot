@@ -367,16 +367,40 @@ async def handle_setup_topics(event: Message | CallbackQuery):
         # Provision topics
         conf = await ensure_supergroup_topics(bot, session)
 
-    res_text = (
-        "✅ <b>Supergroup topics configured successfully:</b>\n"
-        "━━━━━━━━━━━━━━━━━━━\n"
-        f"🛒 <b>Orders & Reports:</b> Topic #{conf.get('topic_orders_id', 'N/A')}\n"
-        f"💳 <b>Receipts & Accounting:</b> Topic #{conf.get('topic_receipts_id', 'N/A')}\n"
-        f"🚚 <b>Active Orders & Shipping:</b> Topic #{conf.get('topic_active_orders_id', 'N/A')}\n"
-        f"⚠️ <b>Inventory Alerts:</b> Topic #{conf.get('topic_inventory_id', 'N/A')}\n"
-        f"💾 <b>Database Backups:</b> Topic #{conf.get('topic_backups_id', 'N/A')}\n"
-        "━━━━━━━━━━━━━━━━━━━"
+    errors = conf.get("_errors", [])
+    has_valid_topics = any(
+        conf.get(k) and conf.get(k) != 0 for k in [
+            "topic_orders_id", "topic_receipts_id", "topic_active_orders_id",
+            "topic_inventory_id", "topic_backups_id", "topic_users_id"
+        ]
     )
+
+    if errors or not has_valid_topics:
+        err_items = "\n".join([f"  ▫️ {e}" for e in errors]) if errors else "  ▫️ Telegram did not return valid topic IDs"
+        res_text = (
+            "⚠️ <b>Error setting up Supergroup Topics:</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"{err_items}\n\n"
+            "🔍 <b>Troubleshooting:</b>\n"
+            "1. In Supergroup Settings (Edit Group), ensure <b>Topics</b> is turned <b>ON</b>.\n"
+            "2. Ensure the Bot is an <b>Administrator</b> with <b>Manage Topics</b> permission.\n"
+            "3. Run this command directly inside the supergroup to automatically register the Chat ID.\n\n"
+            "💡 <b>Manual Setup:</b>\n"
+            "Create topics manually in Telegram, right-click 'Copy Link' to get the topic ID number at the end, and save them in the Web Admin Panel under <b>Store Settings</b>."
+        )
+    else:
+        res_text = (
+            "✅ <b>Supergroup topics configured successfully:</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"🛒 <b>Orders & Reports:</b> Topic #{conf.get('topic_orders_id', 'N/A')}\n"
+            f"💳 <b>Receipts & Accounting:</b> Topic #{conf.get('topic_receipts_id', 'N/A')}\n"
+            f"🚚 <b>Active Orders & Shipping:</b> Topic #{conf.get('topic_active_orders_id', 'N/A')}\n"
+            f"⚠️ <b>Inventory Alerts:</b> Topic #{conf.get('topic_inventory_id', 'N/A')}\n"
+            f"💾 <b>Database Backups:</b> Topic #{conf.get('topic_backups_id', 'N/A')}\n"
+            f"👤 <b>User Management:</b> Topic #{conf.get('topic_users_id', 'N/A')}\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "✨ The bot will now route operational alerts to these dedicated topics."
+        )
     if isinstance(event, CallbackQuery):
         await event.message.answer(res_text, parse_mode="HTML")
         await event.answer()
