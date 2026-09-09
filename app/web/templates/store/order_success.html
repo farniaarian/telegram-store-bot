@@ -41,7 +41,102 @@
       </div>
     </div>
 
-    {% if order.payment_gateway_type in ['CRYPTO', 'WIRE_TRANSFER'] and bank_card %}
+    {% if order.payment_gateway_type in ['CRYPTO', 'CRYPTO_WALLET'] and bank_card %}
+    <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-sm); padding: 1.25rem; margin-top: 1rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <h4 style="font-size: 0.95rem; font-weight: 800; color: #34d399; margin: 0;">💎 Crypto Deposit Wallet</h4>
+        <span style="background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 2px 8px; border-radius: 99px; font-size: 0.75rem; font-weight: 700;">
+          {{ bank_card.bank_name or 'USDT (TRC-20)' }}
+        </span>
+      </div>
+      
+      <div style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.7; margin-bottom: 1rem;">
+        <div style="margin-bottom: 0.5rem;">
+          <span style="color: var(--text-dim); display: block; font-size: 0.78rem;">Wallet Deposit Address:</span>
+          <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(0,0,0,0.3); padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); margin-top: 4px;">
+            <code id="wallet-addr-text" style="color: #34d399; font-family: monospace; font-size: 0.9rem; word-break: break-all; flex: 1;">{{ bank_card.card_number }}</code>
+            <button onclick="navigator.clipboard.writeText('{{ bank_card.card_number }}'); this.textContent = 'Copied!'; setTimeout(() => this.textContent = 'Copy', 2000);" style="background: #10b981; color: #000; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; cursor: pointer;">
+              Copy
+            </button>
+          </div>
+        </div>
+
+        {% if bank_card.iban %}
+        <div style="margin-bottom: 0.5rem;">
+          <span style="color: var(--text-dim); font-size: 0.78rem;">Memo / Tag:</span>
+          <strong style="color: #fbbf24; font-family: monospace; margin-left: 0.35rem;">{{ bank_card.iban }}</strong>
+        </div>
+        {% endif %}
+
+        {% if bank_card.instructions %}
+        <div style="margin-top: 0.5rem; padding: 0.5rem; background: rgba(255,255,255,0.03); border-radius: 4px; font-size: 0.8rem; color: var(--text-dim);">
+          ℹ️ {{ bank_card.instructions }}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- TXID Submission Form -->
+      <div id="txid-section" style="border-top: 1px solid rgba(16, 185, 129, 0.2); padding-top: 1rem;">
+        {% if order.crypto_txid %}
+        <div style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 6px; padding: 0.75rem; font-size: 0.84rem;">
+          <div style="color: #34d399; font-weight: 700; margin-bottom: 0.25rem;">✅ Transaction Hash Registered:</div>
+          <code style="color: #fff; font-family: monospace; font-size: 0.82rem; word-break: break-all;">{{ order.crypto_txid }}</code>
+          <div style="color: var(--text-dim); font-size: 0.78rem; margin-top: 0.35rem;">Status: Under Admin Review ⏳</div>
+        </div>
+        {% else %}
+        <div id="txid-input-box">
+          <label style="display: block; font-size: 0.82rem; color: #f1f5f9; font-weight: 700; margin-bottom: 0.35rem;">
+            🔗 Submit Transaction Hash (TXID):
+          </label>
+          <div style="display: flex; gap: 0.5rem;">
+            <input type="text" id="inp-txid" placeholder="Paste blockchain TXID / TxHash here..." style="flex: 1; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 0.6rem 0.85rem; color: #fff; font-size: 0.85rem; font-family: monospace;">
+            <button onclick="submitTxid()" id="btn-submit-txid" style="background: #10b981; color: #000; border: none; padding: 0.6rem 1.25rem; border-radius: 6px; font-size: 0.85rem; font-weight: 800; cursor: pointer; white-space: nowrap;">
+              Submit TXID
+            </button>
+          </div>
+          <div id="txid-msg" style="font-size: 0.78rem; margin-top: 0.35rem; display: none;"></div>
+        </div>
+        <script>
+          async function submitTxid() {
+            const val = document.getElementById('inp-txid').value.trim();
+            const btn = document.getElementById('btn-submit-txid');
+            const msg = document.getElementById('txid-msg');
+            if (!val || val.length < 8) {
+              msg.style.display = 'block';
+              msg.style.color = '#ef4444';
+              msg.textContent = 'Please enter a valid transaction hash (at least 8 characters).';
+              return;
+            }
+            btn.disabled = true;
+            btn.textContent = 'Submitting...';
+            try {
+              const res = await fetch('/api/store/submit-txid', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ order_id: {{ order.id }}, txid: val })
+              });
+              const data = await res.json();
+              if (res.ok && data.success) {
+                msg.style.display = 'block';
+                msg.style.color = '#34d399';
+                msg.textContent = '✅ Transaction hash submitted successfully! Your order is being processed.';
+                setTimeout(() => location.reload(), 1500);
+              } else {
+                throw new Error(data.detail || 'Submission failed.');
+              }
+            } catch (err) {
+              msg.style.display = 'block';
+              msg.style.color = '#ef4444';
+              msg.textContent = err.message;
+              btn.disabled = false;
+              btn.textContent = 'Submit TXID';
+            }
+          }
+        </script>
+        {% endif %}
+      </div>
+    </div>
+    {% elif order.payment_gateway_type == 'WIRE_TRANSFER' and bank_card %}
     <div style="background: var(--bg-card); border: 1px solid var(--border-accent); border-radius: var(--radius-sm); padding: 1.1rem; margin-top: 1rem;">
       <h4 style="font-size: 0.88rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">Transfer Details:</h4>
       <div style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.7;">

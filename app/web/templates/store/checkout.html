@@ -387,6 +387,13 @@
 
       // Clear cart
       CartManager.clear();
+
+      // If automated crypto invoice created, redirect to payment gateway
+      if (data.crypto_pay_url) {
+        window.location.href = data.crypto_pay_url;
+        return;
+      }
+
       // Redirect to Order Success page
       window.location.href = `/order/success/${data.order_number}`;
 

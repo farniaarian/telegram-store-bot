@@ -200,6 +200,8 @@ async def init_db():
                 ("pickup_hours", "VARCHAR(128)"),
                 ("shipping_note", "TEXT"),
                 ("wc_order_id", "INTEGER"),
+                ("crypto_txid", "VARCHAR(255)"),
+                ("crypto_amount", "FLOAT DEFAULT 0.0"),
             ],
             "product_variations": [
                 ("wholesale_price_usd", "FLOAT"),

@@ -147,7 +147,7 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
         .where(Order.id == order_id)
     )
     order = result.scalar_one_or_none()
-    if not order or not order.receipt_image_url:
+    if not order or (not order.receipt_image_url and not order.crypto_txid):
         return
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
@@ -155,12 +155,18 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
     ship_info = f"\n🚚 <b>روش ارسال:</b> {order.shipping_method_title} ({order.shipping_cost_irr:,.0f} ت)" if order.shipping_method_title else ""
 
     # Currency format
-    curr = order.currency or "IRT"
+    curr = order.currency or "USD"
     if curr in ["USD", "EUR"]:
         sym = "$" if curr == "USD" else "€"
-        price_display = f"<b>{sym}{order.total_amount_currency:,.2f} {curr}</b> ({order.total_amount_irr:,.0f} تومان معادل)"
+        price_display = f"<b>{sym}{order.total_amount_currency:,.2f} {curr}</b>"
     else:
         price_display = f"<b>{order.total_amount_irr:,.0f} تومان</b>"
+
+    crypto_info = ""
+    if order.crypto_amount and order.crypto_amount > 0:
+        crypto_info += f"\n💎 <b>مبلغ رمزارز:</b> <b>{order.crypto_amount:,.2f} USDT</b>"
+    if order.crypto_txid:
+        crypto_info += f"\n🔗 <b>هش تراکنش (TXID):</b> <code>{order.crypto_txid}</code>"
 
     # Precise destination account info with assigned Telegram admin
     assigned_mention = ""
@@ -171,32 +177,39 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
         owner = order.bank_card.cardholder_name
         card_num = order.bank_card.formatted_card_number
         mention_tag = order.bank_card.telegram_mention_tag
-        mention_row = f"\n🔹 <b>مسئول کارت:</b> {mention_tag} 🔔" if mention_tag else ""
-        if mention_tag:
-            assigned_alert_line = f"\n━━━━━━━━━━━━━━━━━━━\n🔔 {mention_tag} لطفاً فیش و واریزی به این کارت را هرچه سریع‌تر بررسی فرمایید."
+        is_crypto = getattr(order.bank_card, "gateway_type", "") in ["CRYPTO_WALLET", "CRYPTO"]
+        
+        if is_crypto:
+            mention_row = f"\n🔹 <b>مسئول ولت:</b> {mention_tag} 🔔" if mention_tag else ""
+            if mention_tag:
+                assigned_alert_line = f"\n━━━━━━━━━━━━━━━━━━━\n🔔 {mention_tag} لطفاً هش و واریزی به این ولت را هرچه سریع‌تر بررسی فرمایید."
+        else:
+            mention_row = f"\n🔹 <b>مسئول کارت:</b> {mention_tag} 🔔" if mention_tag else ""
+            if mention_tag:
+                assigned_alert_line = f"\n━━━━━━━━━━━━━━━━━━━\n🔔 {mention_tag} لطفاً فیش و واریزی به این کارت را هرچه سریع‌تر بررسی فرمایید."
 
         dest_card_text = (
             f"🔹 <b>درگاه:</b> {gw_title}\n"
-            f"🔹 <b>بانک/سرویس:</b> {bank}\n"
-            f"🔹 <b>صاحب حساب:</b> {owner}\n"
-            f"🔹 <b>شماره کارت / اکانت مقصد:</b>\n"
+            f"🔹 <b>بانک/شبکه:</b> {bank}\n"
+            f"🔹 <b>صاحب حساب/ولت:</b> {owner}\n"
+            f"🔹 <b>شماره کارت / آدرس ولت مقصد:</b>\n"
             f"<code>{card_num}</code>{mention_row}"
         )
     elif order.payment_account_identifier:
-        dest_card_text = f"🔹 <b>حساب مقصد:</b> <code>{order.payment_account_identifier}</code> ({order.payment_gateway_type})"
+        dest_card_text = f"🔹 <b>حساب/ولت مقصد:</b> <code>{order.payment_account_identifier}</code> ({order.payment_gateway_type})"
     else:
         dest_card_text = "نامشخص"
 
     caption = (
-        f"💳 <b>فیش پرداختی جدید برای بررسی</b>\n"
+        f"💳 <b>رسید پرداختی جدید برای بررسی</b>\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
         f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
         f"👤 <b>مشتری:</b> {order.shipping_full_name} ({customer_tag})\n"
         f"📞 <b>شماره تماس:</b> <code>{order.shipping_phone}</code>\n"
-        f"💰 <b>مبلغ فاکتور:</b> {price_display}{ship_info}\n"
+        f"💰 <b>مبلغ فاکتور:</b> {price_display}{ship_info}{crypto_info}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
-        f"🏦 <b>واریز شده به این حساب/کارت:</b>\n{dest_card_text}\n"
-        f"🗓 <b>زمان ارسال فیش:</b> {j_now}\n"
+        f"🏦 <b>واریز شده به این حساب/ولت:</b>\n{dest_card_text}\n"
+        f"🗓 <b>زمان ارسال رسید:</b> {j_now}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
         f"⏳ <b>وضعیت:</b> در انتظار بررسی ادمین{assigned_alert_line}"
     )
@@ -209,26 +222,35 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
     ])
 
     try:
-        kwargs = {
-            "chat_id": supergroup_id,
-            "caption": caption,
-            "parse_mode": "HTML",
-            "reply_markup": keyboard
-        }
-        if topic_id:
-            kwargs["message_thread_id"] = topic_id
-
-        # Use telegram file_id if available, otherwise local file
-        if order.receipt_telegram_file_id:
-            photo = order.receipt_telegram_file_id
+        if order.receipt_image_url or order.receipt_telegram_file_id:
+            kwargs = {
+                "chat_id": supergroup_id,
+                "caption": caption,
+                "parse_mode": "HTML",
+                "reply_markup": keyboard
+            }
+            if topic_id:
+                kwargs["message_thread_id"] = topic_id
+            if order.receipt_telegram_file_id:
+                photo = order.receipt_telegram_file_id
+            else:
+                photo = FSInputFile(order.receipt_image_url)
+            sent_msg = await bot.send_photo(photo=photo, **kwargs)
         else:
-            photo = FSInputFile(order.receipt_image_url)
+            kwargs = {
+                "chat_id": supergroup_id,
+                "text": caption,
+                "parse_mode": "HTML",
+                "reply_markup": keyboard
+            }
+            if topic_id:
+                kwargs["message_thread_id"] = topic_id
+            sent_msg = await bot.send_message(**kwargs)
 
-        sent_msg = await bot.send_photo(photo=photo, **kwargs)
         order.supergroup_message_id = sent_msg.message_id
         await session.commit()
     except Exception as e:
-        logger.error(f"Error sending receipt photo to supergroup: {e}")
+        logger.error(f"Error sending receipt alert to supergroup: {e}")
 
 async def update_receipt_status_in_group(
     bot: Bot,

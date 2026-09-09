@@ -42,6 +42,7 @@ async def cards_list(
         "PAYPAL": sum(1 for c in all_cards if c.gateway_type == "PAYPAL"),
         "VISA": sum(1 for c in all_cards if c.gateway_type == "VISA"),
         "MASTERCARD": sum(1 for c in all_cards if c.gateway_type == "MASTERCARD"),
+        "CRYPTO_WALLET": sum(1 for c in all_cards if c.gateway_type in ["CRYPTO_WALLET", "CRYPTO"]),
     }
 
     return templates.TemplateResponse(
@@ -97,7 +98,7 @@ async def add_bank_card(
     db: AsyncSession = Depends(get_db)
 ):
     clean_val = card_number.strip()
-    if gateway_type != "PAYPAL":
+    if gateway_type not in ["PAYPAL", "CRYPTO_WALLET", "CRYPTO"]:
         digits = "".join(filter(str.isdigit, clean_val))
         if len(digits) == 16:
             clean_val = digits
@@ -143,7 +144,7 @@ async def edit_bank_card(
         return RedirectResponse("/admin/cards", status_code=status.HTTP_302_FOUND)
 
     clean_val = card_number.strip()
-    if gateway_type != "PAYPAL":
+    if gateway_type not in ["PAYPAL", "CRYPTO_WALLET", "CRYPTO"]:
         digits = "".join(filter(str.isdigit, clean_val))
         if len(digits) == 16:
             clean_val = digits

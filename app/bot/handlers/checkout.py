@@ -23,6 +23,7 @@ from app.services.round_robin import get_next_payment_account
 from app.services.currency import get_pricing_config, get_eur_rate, DEFAULT_EUR_USD_RATE
 from app.services.inventory import check_cart_stock
 from app.services.reporting import send_new_order_alert, send_receipt_for_approval
+from app.services.crypto_gateway import CryptoGatewayService
 
 logger = logging.getLogger("store_bot.checkout")
 router = Router(name="checkout_router")
@@ -443,7 +444,10 @@ async def process_international_gateway_choice(query: CallbackQuery, state: FSMC
     total_usd = final_total / 100.0
 
     async with get_session_context() as session:
-        account = await get_next_payment_account(session, gateway_type=gateway_type)
+        if gateway_type in ["CRYPTO", "CRYPTO_WALLET"]:
+            account = await get_next_payment_account(session, gateway_type="CRYPTO_WALLET") or await get_next_payment_account(session, gateway_type="CRYPTO")
+        else:
+            account = await get_next_payment_account(session, gateway_type=gateway_type)
         eur_rate = await get_eur_rate(session)
 
         # Get or create User
@@ -480,6 +484,7 @@ async def process_international_gateway_choice(query: CallbackQuery, state: FSMC
             payment_gateway_type=gateway_type,
             payment_account_identifier=account_ident,
             total_amount_currency=total_usd,
+            crypto_amount=total_usd if gateway_type in ["CRYPTO", "CRYPTO_WALLET"] else 0.0,
             total_amount_irr=final_total,
             items_total_irr=items_total,
             discount_amount_irr=data.get("discount_amount", 0),
@@ -558,24 +563,58 @@ async def process_international_gateway_choice(query: CallbackQuery, state: FSMC
         kb = InlineKeyboardMarkup(inline_keyboard=[
             [InlineKeyboardButton(text="📦 View Order Status", callback_data="my_orders")]
         ])
-    elif gateway_type == "CRYPTO":
-        crypto_addr = account.card_number if account else "TRC20_USDT_DEFAULT_ADDRESS"
-        msg = (
-            "🪙 <b>Cryptocurrency Payment (USDT TRC20 / ERC20)</b>\n"
-            "━━━━━━━━━━━━━━━━━━━\n"
-            f"🔖 <b>Order Reference:</b> <code>{order_num}</code>\n"
-            f"💰 <b>Amount:</b> <b>{total_usd:,.2f} USDT</b>\n\n"
-            f"🪙 <b>Network:</b> {account.bank_name if account else 'TRC20 (Tron)'}\n"
-            f"📍 <b>Deposit Wallet Address:</b>\n"
-            f"<code>{crypto_addr}</code>\n"
-            f"<i>(Tap to copy wallet address)</i>\n"
-            f"{instr}\n"
-            "━━━━━━━━━━━━━━━━━━━\n"
-            "📸 <b>Next Step:</b> Transfer the exact USDT amount, then reply with your Transaction Hash (TxHash) or screenshot to confirm."
-        )
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📦 View Order Status", callback_data="my_orders")]
-        ])
+    elif gateway_type in ["CRYPTO", "CRYPTO_WALLET"]:
+        auto_inv = None
+        if CryptoGatewayService.is_automated_gateway_enabled():
+            auto_inv = await CryptoGatewayService.create_invoice(
+                order_number=order_num,
+                amount=total_usd,
+                currency="USD",
+                description=f"Bot Order {order_num}"
+            )
+            if auto_inv.get("success"):
+                async with get_session_context() as session:
+                    o_db = await session.get(Order, order_id)
+                    if o_db:
+                        o_db.crypto_txid = auto_inv.get("track_id")
+                        o_db.crypto_amount = total_usd
+                        await session.commit()
+
+        if auto_inv and auto_inv.get("pay_url"):
+            msg = (
+                "⚡ <b>Automated Crypto Gateway Payment</b>\n"
+                "━━━━━━━━━━━━━━━━━━━\n"
+                f"🔖 <b>Order Reference:</b> <code>{order_num}</code>\n"
+                f"💰 <b>Total Due:</b> <b>${total_usd:,.2f} USD</b>\n"
+                f"🌐 <b>Gateway:</b> {auto_inv.get('provider', 'Crypto Gateway')}\n\n"
+                "Tap the button below to complete payment securely with USDT, BTC, ETH, TON, etc.\n"
+                "Your order will be approved automatically upon blockchain confirmation!\n"
+                "━━━━━━━━━━━━━━━━━━━\n"
+                "<i>(Or send your TXID / receipt screenshot here)</i>"
+            )
+            kb = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="⚡ Pay with Crypto Now", url=auto_inv["pay_url"])],
+                [InlineKeyboardButton(text="📦 View Order Status", callback_data="my_orders")]
+            ])
+        else:
+            crypto_addr = account.card_number if account else "TRC20_USDT_DEFAULT_ADDRESS"
+            memo_row = f"\n🔹 <b>Memo / Tag:</b> <code>{account.iban}</code>" if account and account.iban else ""
+            msg = (
+                "🪙 <b>Cryptocurrency Payment (USDT TRC20 / ERC20)</b>\n"
+                "━━━━━━━━━━━━━━━━━━━\n"
+                f"🔖 <b>Order Reference:</b> <code>{order_num}</code>\n"
+                f"💰 <b>Amount:</b> <b>{total_usd:,.2f} USDT</b>\n\n"
+                f"🪙 <b>Network:</b> {account.bank_name if account else 'TRC20 (Tron)'}\n"
+                f"📍 <b>Deposit Wallet Address:</b>\n"
+                f"<code>{crypto_addr}</code>{memo_row}\n"
+                f"<i>(Tap to copy wallet address)</i>\n"
+                f"{instr}\n"
+                "━━━━━━━━━━━━━━━━━━━\n"
+                "📸 <b>Next Step:</b> Transfer the exact USDT amount, then reply with your Transaction Hash (TxHash) or screenshot to confirm."
+            )
+            kb = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="📦 View Order Status", callback_data="my_orders")]
+            ])
     else:  # WIRE_TRANSFER / SEPA
         bank_name = account.bank_name if account else "International Wire / SEPA"
         holder = account.cardholder_name if account else "Global Store LLC"
@@ -685,9 +724,76 @@ async def process_receipt_upload(message: Message, state: FSMContext):
         parse_mode="HTML"
     )
 
+@router.message(CheckoutStates.waiting_for_receipt_photo, F.text)
+async def process_receipt_text_txid(message: Message, state: FSMContext):
+    """Handle text message as Transaction ID (TXID) / blockchain hash"""
+    txid_text = message.text.strip()
+    if txid_text.startswith("/"):
+        return
+    if len(txid_text) < 8:
+        await message.answer("Please send a valid Transaction Hash (TXID) or photo of your receipt.")
+        return
+
+    data = await state.get_data()
+    existing_order_id = data.get("order_id")
+    if not existing_order_id:
+        await message.answer("No active order awaiting payment proof. Please start from the main menu.")
+        await state.clear()
+        return
+
+    async with get_session_context() as session:
+        o_res = await session.execute(
+            select(Order).options(selectinload(Order.user)).where(Order.id == existing_order_id)
+        )
+        order = o_res.scalar_one_or_none()
+        if not order:
+            await message.answer("Order not found or expired.")
+            await state.clear()
+            return
+
+        order.crypto_txid = txid_text
+        order.status = OrderStatus.PENDING_APPROVAL.value
+        await session.commit()
+        order_id = order.id
+        order_num = order.order_number
+        order_total_usd = order.total_amount_currency or (order.total_amount_irr / 100.0)
+        cust_name = order.shipping_full_name or (order.user.full_name if order.user else "Customer")
+
+    # Post notifications
+    async with get_session_context() as session:
+        await send_receipt_for_approval(message.bot, session, order_id)
+
+    for admin_id in settings.admin_ids:
+        if admin_id:
+            try:
+                await message.bot.send_message(
+                    chat_id=admin_id,
+                    text=(
+                        f"🔔 <b>Blockchain TXID submitted for order!</b>\n"
+                        f"Order: <code>{order_num}</code>\n"
+                        f"TXID: <code>{txid_text}</code>\n"
+                        f"Total: ${order_total_usd:,.2f} USD\n"
+                        f"Customer: {cust_name}\n"
+                        f"Please verify in the Receipts topic or Admin panel."
+                    ),
+                    parse_mode="HTML"
+                )
+            except Exception as e:
+                logger.warning(f"Could not notify admin {admin_id}: {e}")
+
+    await state.clear()
+    await message.answer(
+        f"🎉 <b>Transaction Hash recorded for order <code>{order_num}</code>!</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"🔗 <b>TXID:</b> <code>{txid_text}</code>\n"
+        "Your payment is being verified by our team.\n\n"
+        "Thank you for your order! ✨",
+        parse_mode="HTML"
+    )
+
 @router.message(CheckoutStates.waiting_for_receipt_photo)
 async def invalid_receipt_message(message: Message):
     await message.answer(
-        "ℹ️ If you have completed your payment, please send an image or screenshot of your receipt/confirmation.\n"
+        "ℹ️ If you have completed your payment, please send an image, screenshot, or blockchain TXID.\n"
         "You can type /start at any time to return to the main menu."
     )
