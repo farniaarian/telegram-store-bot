@@ -169,6 +169,7 @@ store-bot/
 
 ## 📚 مستندات تکمیلی پروژه
 
+- 🏢 **[راهنمای استقرار چند فروشگاه مستقل روی یک سرور (MULTI_INSTANCE_GUIDE.md)](MULTI_INSTANCE_GUIDE.md)**: راه‌اندازی همزمان چندین فروشگاه با برند، دیتابیس، ربات و دامنه‌های مجزا بدون تداخل پورت.
 - 🐧 **[راهنمای جامع استقرار سرور اوبونتو (UBUNTU_DEPLOYMENT_GUIDE.md)](UBUNTU_DEPLOYMENT_GUIDE.md)**: استقرار صفر تا صد روی سرور خام اوبونتو با Nginx و SSL رایگان بدون هیچ سوال یا ابهام.
 - 📑 **[شناسنامه و پروپوزال فنی پلتفرم (PLATFORM_PROPOSAL.md)](PLATFORM_PROPOSAL.md)**: تشریح کامل معماری پلتفرم، ماتریس دسترسی RBAC و دیاگرام‌های اجرایی.
 - 🌐 **[راهنمای اتصال به ووکامرس (WOOCOMMERCE_INTEGRATION_GUIDE.md)](WOOCOMMERCE_INTEGRATION_GUIDE.md)**: نحوه سینک دوطرفه با وردپرس و تنظیمات وب‌هوک.

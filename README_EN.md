@@ -177,6 +177,7 @@ store-bot/
 
 ## 📚 Documentation & Guides
 
+- 🏢 **[Multi-Instance Deployment Guide (MULTI_INSTANCE_GUIDE.md)](MULTI_INSTANCE_GUIDE.md)**: Deploy multiple independent store instances with separate branding, databases, bots, and domains without port conflicts.
 - 🐧 **[Ubuntu Server Deployment Guide (UBUNTU_DEPLOYMENT_GUIDE.md)](UBUNTU_DEPLOYMENT_GUIDE.md)**: Complete step-by-step production deployment on clean Ubuntu 22.04 / 24.04 with Nginx & Let's Encrypt SSL.
 - 📑 **[Executive Technical Proposal (PLATFORM_PROPOSAL.md)](PLATFORM_PROPOSAL.md)**: Full architecture proposal, RBAC permission matrix, and order lifecycle workflows.
 - 🌐 **[WooCommerce Integration Guide (WOOCOMMERCE_INTEGRATION_GUIDE.md)](WOOCOMMERCE_INTEGRATION_GUIDE.md)**: Bi-directional WordPress sync and webhook HMAC setup.
