@@ -791,6 +791,14 @@ async def store_create_order(
 
     assigned_card_id = assigned_card.id if assigned_card else None
 
+    # Allocate unique payment delta for Bank SMS matching
+    delta = 0
+    if gw_type == "IRANIAN_CARD" and getattr(settings, "BANK_SMS_AUTO_VERIFY_ENABLED", True):
+        from app.services.unique_amount import allocate_unique_payment_delta
+        delta = await allocate_unique_payment_delta(db, final_total, assigned_card_id)
+
+    final_total_with_delta = final_total + delta
+
     # 7. Create Order Record
     order_num = f"ORD-{datetime.now(timezone.utc).replace(tzinfo=None).strftime('%y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
     order = Order(
@@ -804,7 +812,8 @@ async def store_create_order(
         discount_amount_irr=discount_amount,
         coupon_id=coupon_id,
         coupon_code=payload.coupon_code.strip().upper() if coupon_id else None,
-        total_amount_irr=final_total,
+        total_amount_irr=final_total_with_delta,
+        payment_delta_irr=delta,
         payment_gateway_type=gw_type,
         payment_account_identifier=assigned_card.card_number if assigned_card else None,
         status=OrderStatus.PENDING_PAYMENT.value,

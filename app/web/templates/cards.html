@@ -9,6 +9,10 @@
     <span>📊</span>
     <span>خروجی اکسل حساب‌ها</span>
   </a>
+  <button class="btn btn-secondary" onclick="openModal('sms-webhook-modal')" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">
+    <span>⚡</span>
+    <span>اتصال پیامک خودکار بانک</span>
+  </button>
   <button class="btn btn-primary" onclick="openModal('add-card-modal')">
     <span>➕</span>
     <span>افزودن حساب پرداخت جدید</span>
@@ -159,6 +163,71 @@
         {% endfor %}
       </tbody>
     </table>
+  </div>
+</div>
+
+<!-- SMS Webhook Configuration & Simulator Modal -->
+<div class="modal-backdrop" id="sms-webhook-modal">
+  <div class="modal-card" style="max-width: 650px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+      <h3 style="font-size: 1.2rem; font-weight: 700; color: #34d399;">⚡ اتصال وب‌هوک و تایید خودکار پیامک بانک</h3>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('sms-webhook-modal')">✕</button>
+    </div>
+
+    <!-- Status Badge -->
+    <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-sm); padding: 0.85rem; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between;">
+      <div>
+        <span style="color: var(--text-dim); font-size: 0.82rem; display: block;">وضعیت پردازش خودکار:</span>
+        <strong style="color: #34d399; font-size: 0.95rem;">
+          {% if bank_sms_enabled %}🟢 فعال (آماده دریافت وب‌هوک و تایید ۳ ثانیه‌ای){% else %}🔴 غیرفعال در تنظیمات سرور{% endif %}
+        </strong>
+      </div>
+      <span class="badge badge-success" style="font-size: 0.8rem;">Iran Shetab SMS</span>
+    </div>
+
+    <!-- Webhook URL & Secret -->
+    <div class="form-group" style="margin-bottom: 1rem;">
+      <label class="form-label" style="font-size: 0.85rem;">آدرس وب‌هوک برای ارسال پیامک (Webhook URL)</label>
+      <div style="display: flex; gap: 0.5rem;">
+        <input type="text" class="form-control" id="txt-sms-webhook-url" value="{{ bank_sms_webhook_url }}" readonly style="font-family: monospace; font-size: 0.85rem; background: rgba(0,0,0,0.3);">
+        <button class="btn btn-secondary" onclick="navigator.clipboard.writeText('{{ bank_sms_webhook_url }}'); this.textContent = 'کپی شد!'; setTimeout(() => this.textContent = 'کپی', 2000);">کپی</button>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom: 1.25rem;">
+      <label class="form-label" style="font-size: 0.85rem;">کلید محرمانه وب‌هوک (X-SMS-Secret Header)</label>
+      <div style="display: flex; gap: 0.5rem;">
+        <input type="text" class="form-control" id="txt-sms-secret" value="{{ bank_sms_secret }}" readonly style="font-family: monospace; font-size: 0.85rem; background: rgba(0,0,0,0.3);">
+        <button class="btn btn-secondary" onclick="navigator.clipboard.writeText('{{ bank_sms_secret }}'); this.textContent = 'کپی شد!'; setTimeout(() => this.textContent = 'کپی', 2000);">کپی</button>
+      </div>
+    </div>
+
+    <!-- Quick 3-Step Setup Guide -->
+    <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1.5rem; font-size: 0.82rem; line-height: 1.7; color: var(--text-dim);">
+      <strong style="color: #fff; display: block; margin-bottom: 0.5rem;">📱 راهنمای راه‌اندازی سریع در ۳ مرحله (با اپلیکیشن اندروید):</strong>
+      ۱. اپلیکیشن رایگان و متن‌باز <b>SMS Forwarder</b> (یا Tasker) را روی گوشی متصل به سیم‌کارت بانک نصب کنید.<br>
+      ۲. یک قانون جدید (Rule) تعریف کرده و نوع مقصد را <b>Webhook (POST)</b> قرار دهید.<br>
+      ۳. آدرس وب‌هوک بالا را وارد کرده و در بخش Headers، هدر <code>X-SMS-Secret</code> را برابر با کلید محرمانه قرار دهید.<br>
+      <i>از این پس به محض واریز وجه توسط مشتری، ربات کمتر از ۳ ثانیه سفارش را تایید و پیامک را تطبیق می‌دهد!</i>
+    </div>
+
+    <!-- SMS Simulator Tool -->
+    <div style="border-top: 1px solid var(--border-glass); padding-top: 1.25rem;">
+      <h4 style="font-size: 0.95rem; font-weight: 700; color: #fff; margin-bottom: 0.75rem;">🧪 شبیه‌ساز و تست زنده پیامک بانک (SMS Simulator)</h4>
+      <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.5rem;">
+        می‌توانید متن هر پیامک بانکی را اینجا پیست کنید تا صحت استخراج مبلغ، بانک و شماره پیگیری را بررسی نمایید:
+      </p>
+      <textarea id="inp-sim-sms" class="form-control" rows="3" placeholder="مثال: بانک ملی ایران&#10;واریز به 603799******1234&#10;مبلغ: 5,000,370 ریال&#10;پیگیری: 987654" style="font-family: monospace; font-size: 0.85rem;"></textarea>
+      
+      <div style="margin-top: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
+        <button class="btn btn-primary btn-sm" id="btn-run-sim" onclick="runSmsSimulator()">
+          <span>🔍</span>
+          <span>آنالیز و تست تطبیق پیامک</span>
+        </button>
+      </div>
+
+      <div id="sim-result-box" style="margin-top: 1rem; display: none;"></div>
+    </div>
   </div>
 </div>
 
@@ -383,6 +452,80 @@
 
     updateEditModalFields(d.gateway || 'IRANIAN_CARD');
     openModal('edit-card-modal');
+  }
+
+  async function runSmsSimulator() {
+    const text = document.getElementById('inp-sim-sms').value.trim();
+    const btn = document.getElementById('btn-run-sim');
+    const resBox = document.getElementById('sim-result-box');
+
+    if (!text) {
+      alert('لطفاً متن پیامک را وارد فرمایید.');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳</span><span>در حال پردازش...</span>';
+    resBox.style.display = 'block';
+    resBox.innerHTML = '<div style="color: var(--text-dim); font-size: 0.85rem;">در حال آنالیز توکن‌های پیامک...</div>';
+
+    try {
+      const res = await fetch('/api/admin/bank-sms/test-simulator', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sms_text: text })
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        throw new Error(data.detail || 'خطا در پردازش پیامک');
+      }
+
+      const p = data.parsed;
+      const m = data.match_result;
+
+      let matchHtml = '';
+      if (m && m.matched) {
+        matchHtml = `
+          <div style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; border-radius: 6px; padding: 0.75rem; margin-top: 0.75rem; color: #34d399; font-size: 0.85rem;">
+            ✅ <b>سفارش منطبق یافت شد!</b> شماره سفارش: <code>${m.order_number}</code> (شناسه: #${m.order_id})
+          </div>
+        `;
+      } else {
+        matchHtml = `
+          <div style="background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.3); border-radius: 6px; padding: 0.75rem; margin-top: 0.75rem; color: #fbbf24; font-size: 0.82rem;">
+            ℹ️ ${m && m.reason ? m.reason : 'در حال حاضر هیچ سفارش معلقی با این مبلغ در دیتابیس ثبت نشده است.'}
+          </div>
+        `;
+      }
+
+      resBox.innerHTML = `
+        <div style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-glass); border-radius: 6px; padding: 1rem; font-size: 0.85rem;">
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+            <span class="badge ${p.is_deposit ? 'badge-success' : 'badge-danger'}">
+              ${p.is_deposit ? '🟢 تراکنش واریز شناسایی شد' : '🔴 واریز تشخیص داده نشد'}
+            </span>
+            ${p.bank_name ? `<span class="badge" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8;">🏦 ${p.bank_name}</span>` : ''}
+            ${p.card_last4 ? `<span class="badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc;">💳 ۴ رقم کارت: ${p.card_last4}</span>` : ''}
+            ${p.reference_id ? `<span class="badge" style="background: rgba(251, 146, 60, 0.2); color: #fb923c;">🔖 پیگیری: ${p.reference_id}</span>` : ''}
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.82rem; color: var(--text-dim);">
+            <div>مبلغ به تومان: <strong style="color: #34d399; font-size: 0.95rem;">${p.amount_toman ? p.amount_toman.toLocaleString('fa-IR') + ' تومان' : 'یافت نشد'}</strong></div>
+            <div>مبلغ به ریال: <strong style="color: #fff;">${p.amount_rial ? p.amount_rial.toLocaleString('fa-IR') + ' ریال' : 'یافت نشد'}</strong></div>
+            ${p.balance_toman ? `<div>موجودی پس از واریز: <strong>${p.balance_toman.toLocaleString('fa-IR')} تومان</strong></div>` : ''}
+          </div>
+
+          ${matchHtml}
+        </div>
+      `;
+
+    } catch (err) {
+      resBox.innerHTML = `<div style="color: #ef4444; font-size: 0.85rem;">❌ خطا: ${err.message}</div>`;
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<span>🔍</span><span>آنالیز و تست تطبیق پیامک</span>';
+    }
   }
 </script>
 {% endblock %}

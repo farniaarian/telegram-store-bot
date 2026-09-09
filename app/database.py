@@ -202,6 +202,7 @@ async def init_db():
                 ("wc_order_id", "INTEGER"),
                 ("crypto_txid", "VARCHAR(255)"),
                 ("crypto_amount", "FLOAT DEFAULT 0.0"),
+                ("payment_delta_irr", "BIGINT DEFAULT 0"),
             ],
             "product_variations": [
                 ("wholesale_price_usd", "FLOAT"),

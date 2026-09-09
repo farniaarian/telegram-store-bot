@@ -59,6 +59,7 @@ class Order(Base):
     total_amount_currency = Column(Float, default=0.0, nullable=False)        # Amount in selected currency (e.g. 50.00 USD)
     crypto_txid = Column(String(255), nullable=True)                          # Blockchain TXID / Hash or Gateway TrackID
     crypto_amount = Column(Float, default=0.0, nullable=True)                 # Amount in Crypto token (e.g. 15.5 USDT)
+    payment_delta_irr = Column(BigInteger, default=0, nullable=False)         # Unique Toman suffix delta for SMS matching (e.g. 37 Tomans)
 
     status = Column(String(32), default=OrderStatus.PENDING_PAYMENT.value, nullable=False)
 

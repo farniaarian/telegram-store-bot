@@ -252,26 +252,109 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
 
         u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
         user = u_res.scalar_one_or_none()
-        wallet_balance = (user.wallet_balance_irr or 0) if user else 0
+        if not user:
+            user = User(
+                telegram_id=query.from_user.id,
+                username=query.from_user.username,
+                full_name=data.get("shipping_name"),
+                customer_type=CustomerType.RETAIL.value,
+                preferred_currency="IRT",
+                is_blocked=False,
+                wallet_balance_irr=0
+            )
+            session.add(user)
+            await session.flush()
+
+        user.phone_number = data.get("shipping_phone")
+        user.address = data.get("shipping_address")
+        user.postal_code = data.get("shipping_postal_code")
+        wallet_balance = (user.wallet_balance_irr or 0)
+
+        # Allocate unique payment delta for Bank SMS matching
+        delta = 0
+        if getattr(settings, "BANK_SMS_AUTO_VERIFY_ENABLED", True):
+            from app.services.unique_amount import allocate_unique_payment_delta
+            delta = await allocate_unique_payment_delta(session, final_total, card.id)
+
+        final_with_delta = final_total + delta
+        order_num = f"ORD-{datetime.now(timezone.utc).replace(tzinfo=None).strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+
+        order = Order(
+            order_number=order_num,
+            user_id=user.id,
+            bank_card_id=card.id,
+            currency="IRT",
+            payment_gateway_type="IRANIAN_CARD",
+            payment_account_identifier=card.card_number,
+            total_amount_currency=0.0,
+            crypto_amount=0.0,
+            total_amount_irr=final_with_delta,
+            payment_delta_irr=delta,
+            items_total_irr=items_total,
+            discount_amount_irr=data.get("discount_amount", 0),
+            coupon_id=data.get("coupon_id"),
+            coupon_code=data.get("coupon_code"),
+            wallet_paid_amount_irr=data.get("wallet_paid_amount", 0),
+            is_wholesale=any(it.get("is_wholesale") for it in items),
+            shipping_cost_irr=shipping_cost,
+            shipping_method_id=method.id,
+            shipping_method_title=method.title,
+            status=OrderStatus.PENDING_PAYMENT.value,
+            shipping_full_name=data.get("shipping_name"),
+            shipping_phone=data.get("shipping_phone"),
+            shipping_address=data.get("shipping_address"),
+            shipping_postal_code=data.get("shipping_postal_code"),
+        )
+        session.add(order)
+        await session.flush()
+
+        for it in items:
+            order_item = OrderItem(
+                order_id=order.id,
+                product_id=it["product_id"],
+                variation_id=it.get("variation_id"),
+                variation_title=it.get("variation_title"),
+                product_title=it["title"],
+                quantity=it["quantity"],
+                unit_price_irr=it["unit_price"],
+                total_price_irr=it["total_price"],
+                is_wholesale_price=it.get("is_wholesale", False)
+            )
+            session.add(order_item)
+
+        await session.commit()
+        order_id = order.id
 
     await state.update_data(
+        order_id=order_id,
+        order_number=order_num,
         assigned_card_id=card.id,
         payment_gateway_type="IRANIAN_CARD",
         assigned_identifier=card.card_number,
         currency="IRT",
-        currency_amount=0.0
+        currency_amount=0.0,
+        final_total=final_with_delta,
+        payment_delta=delta
     )
     await state.set_state(CheckoutStates.waiting_for_receipt_photo)
 
     iban_text = f"\n🔹 شماره شبا: <code>{card.iban}</code>" if card.iban else ""
     cost_display = f"{shipping_cost:,.0f} تومان" if shipping_cost > 0 else "رایگان"
 
+    sms_auto_note = ""
+    if delta > 0:
+        sms_auto_note = (
+            "\n⚡ <b>تایید خودکار آنی (۳ ثانیه):</b>\n"
+            f"سیستم ما به وب‌هوک پیامک بانک متصل است! لطفاً مبلغ را <b>دقیقاً معادل {final_with_delta:,.0f} تومان</b> واریز فرمایید تا سفارش شما به محض دریافت پیامک بانک به صورت ۱۰۰٪ خودکار تایید و ثبت نهایی شود.\n"
+        )
+
     payment_instruction = (
         "💳 <b>صورتحساب نهایی و کارت اختصاصی پرداخت</b>\n"
         "━━━━━━━━━━━━━━━━━━━\n"
+        f"🔖 <b>شماره سفارش:</b> <code>{order_num}</code>\n"
         f"🛍 <b>جمع کل کالاها:</b> {items_total:,.0f} تومان\n"
         f"🚚 <b>روش ارسال انتخابی:</b> {method.title} ({cost_display})\n"
-        f"💰 <b>مجموع کل قابل پرداخت:</b> <b>{final_total:,.0f} تومان</b>\n"
+        f"💰 <b>مبلغ دقیق قابل پرداخت:</b> <b>{final_with_delta:,.0f} تومان</b>\n"
         "━━━━━━━━━━━━━━━━━━━\n"
         f"🏦 <b>بانک:</b> {card.bank_name}\n"
         f"👤 <b>بنام:</b> {card.cardholder_name}\n"
@@ -280,10 +363,11 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
         f"<i>(روی شماره کارت ضربه بزنید تا کپی شود)</i>\n"
         f"{iban_text}\n"
         "━━━━━━━━━━━━━━━━━━━\n"
-        "📸 <b>دستورالعمل نهایی:</b>\n"
+        f"{sms_auto_note}"
+        "📸 <b>دستورالعمل واریز:</b>\n"
         "۱. مبلغ فوق را به شماره کارت بالا واریز فرمایید.\n"
-        "۲. سپس <b>تصویر فیش یا اسکرین‌شات رسید واریزی</b> را همینجا بفرستید.\n"
-        "<i>(عکس فیش واضح و شماره پیگیری واریز خوانا باشد)</i>"
+        "۲. پس از واریز، می‌توانید تصویر فیش را نیز ارسال فرمایید.\n"
+        "<i>(در صورت واریز مبلغ دقیق، تایید پیامکی ظرف چند ثانیه خودکار انجام خواهد شد)</i>"
     )
 
     kb_rows = []
@@ -452,20 +536,34 @@ async def process_coupon_code(message: Message, state: FSMContext):
 
     total_after_disc = max(0, items_total - discount)
     final_total = total_after_disc + shipping_cost
+    delta = data.get("payment_delta", 0)
+    final_with_delta = final_total + delta
+
+    existing_order_id = data.get("order_id")
+    if existing_order_id:
+        async with get_session_context() as session:
+            o_rec = await session.get(Order, existing_order_id)
+            if o_rec:
+                o_rec.discount_amount_irr = discount
+                o_rec.coupon_id = coupon.id
+                o_rec.coupon_code = coupon.code
+                o_rec.total_amount_irr = final_with_delta
+                await session.commit()
 
     await state.update_data(
         coupon_id=coupon.id,
         coupon_code=coupon.code,
         discount_amount=discount,
-        final_total=final_total
+        final_total=final_with_delta
     )
     await state.set_state(CheckoutStates.waiting_for_receipt_photo)
 
+    sms_hint = f" (شامل {delta} تومان خرد جهت تایید خودکار پیامکی)" if delta > 0 else ""
     await message.answer(
         f"✅ <b>کد تخفیف «{coupon.code}» با موفقیت اعمال شد!</b>\n"
         f"🎁 مبلغ تخفیف: <b>{discount:,.0f} تومان</b>\n"
-        f"💰 مبلغ نهایی جدید قابل پرداخت: <b>{final_total:,.0f} تومان</b>\n\n"
-        f"لطفاً مبلغ فوق را واریز و عکس فیش را بفرستید (یا از دکمه پرداخت با کیف پول استفاده فرمایید)."
+        f"💰 مبلغ نهایی جدید قابل پرداخت: <b>{final_with_delta:,.0f} تومان</b>{sms_hint}\n\n"
+        f"لطفاً مبلغ فوق را واریز فرمایید (به محض واریز، تایید خودکار پیامکی انجام خواهد شد)."
     )
 
 @router.callback_query(CheckoutStates.waiting_for_payment_gateway, F.data.startswith("gw_choice:"))
@@ -726,6 +824,15 @@ async def process_receipt_upload(message: Message, state: FSMContext):
             if not order:
                 await message.answer("سفارش مورد نظر یافت نشد یا منقضی شده است.")
                 await state.clear()
+                return
+
+            if order.status in [OrderStatus.APPROVED.value, OrderStatus.PROCESSING.value, OrderStatus.SHIPPED.value]:
+                await state.clear()
+                await message.answer(
+                    f"✅ <b>پرداخت سفارش <code>{order.order_number}</code> قبلاً به‌صورت خودکار تایید شده است!</b>\n"
+                    "سفارش شما در صف آماده‌سازی و ارسال قرار دارد و نیازی به ارسال مجدد رسید نیست. 🌸",
+                    parse_mode="HTML"
+                )
                 return
 
             file_info = await message.bot.get_file(file_id)

@@ -31,6 +31,12 @@
       لطفاً مبلغ فاکتور (<strong style="color: var(--primary); font-size: 1.05rem;">{{ "{:,.0f}".format(order.total_amount_irr) }} تومان</strong>) را به آدرس یا شماره کارت زیر واریز فرمایید:
     </p>
 
+    {% if order.payment_delta_irr and order.payment_delta_irr > 0 %}
+    <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.84rem; color: #34d399; line-height: 1.6;">
+      ⚡ <b>تایید خودکار ۳ ثانیه‌ای با پیامک بانک:</b> لطفاً مبلغ را <b>دقیقاً معادل {{ "{:,.0f}".format(order.total_amount_irr) }} تومان</b> واریز فرمایید تا سفارش شما به صورت کاملاً خودکار تایید و ارسال شود.
+    </div>
+    {% endif %}
+
     <!-- Bank Card Visual Display -->
     <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1px solid var(--border-accent); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1.5rem; position: relative;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">

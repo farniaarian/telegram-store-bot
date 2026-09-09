@@ -87,6 +87,11 @@ class Settings(BaseSettings):
     NOWPAYMENTS_IPN_SECRET: str = ""
     CRYPTO_GATEWAY_PROVIDER: str = "OXAPAY"  # "OXAPAY" or "NOWPAYMENTS"
 
+    # Bank SMS Auto-Verification (Iranian Shetab Card-to-Card)
+    BANK_SMS_AUTO_VERIFY_ENABLED: bool = True
+    BANK_SMS_WEBHOOK_SECRET: str = "sms-secret-token-change-in-production"
+    BANK_SMS_MATCH_WINDOW_MINUTES: int = 60
+
     # Paths
     UPLOAD_DIR: Path = BASE_DIR / "uploads"
     DATA_DIR: Path = BASE_DIR / "data"

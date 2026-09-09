@@ -18,6 +18,7 @@ from app.web.routes.webapp import router as webapp_router
 from app.web.routes.woocommerce import router as woocommerce_router
 from app.web.routes.storefront import router as storefront_router
 from app.web.routes.crypto_payments import router as crypto_router
+from app.web.routes.bank_sms import router as bank_sms_router
 from app.web.middlewares.domain import DomainRoutingMiddleware
 from app.web.middlewares.security_headers import SecurityHeadersMiddleware
 
@@ -145,6 +146,9 @@ app.include_router(storefront_router)
 
 # Include Automated Crypto Payment Gateway Routes
 app.include_router(crypto_router)
+
+# Include Automated Bank SMS Webhook Routes
+app.include_router(bank_sms_router)
 
 if __name__ == "__main__":
     import uvicorn

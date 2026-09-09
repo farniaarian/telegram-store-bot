@@ -13,6 +13,7 @@ from app.models.card import BankCard
 from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
 from app.services.excel_exporter import export_cards_to_excel
+from app.config import settings
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -54,6 +55,9 @@ async def cards_list(
             "cards": cards,
             "selected_category": category or "ALL",
             "counts": counts,
+            "bank_sms_webhook_url": f"{str(request.base_url).rstrip('/')}/api/payments/bank-sms-webhook",
+            "bank_sms_secret": settings.BANK_SMS_WEBHOOK_SECRET,
+            "bank_sms_enabled": getattr(settings, "BANK_SMS_AUTO_VERIFY_ENABLED", True),
         }
     )
 
