@@ -48,11 +48,12 @@ async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str,
         logger.info("SUPERGROUP_ID is not configured yet. Skipping topic creation.")
         return conf
 
+    errors = []
     topics_to_create = [
-        ("topic_orders_id", "🛒 سفارشات و گزارش‌های فروش", conf["topic_orders_id"]),
-        ("topic_receipts_id", "💳 فیش‌های واریزی و حسابداری", conf["topic_receipts_id"]),
-        ("topic_inventory_id", "⚠️ هشدار موجودی و انبار", conf["topic_inventory_id"]),
-        ("topic_active_orders_id", "🚚 سفارش‌های فعال و ارسال", conf["topic_active_orders_id"]),
+        ("topic_orders_id", "🛒 سفارشات و گزارش‌های فروش", conf.get("topic_orders_id")),
+        ("topic_receipts_id", "💳 فیش‌های واریزی و حسابداری", conf.get("topic_receipts_id")),
+        ("topic_inventory_id", "⚠️ هشدار موجودی و انبار", conf.get("topic_inventory_id")),
+        ("topic_active_orders_id", "🚚 سفارش‌های فعال و ارسال", conf.get("topic_active_orders_id")),
         ("topic_backups_id", "💾 بکاپ‌های پایگاه داده", conf.get("topic_backups_id")),
         ("topic_users_id", "👤 اعضای جدید و مدیریت کاربران", conf.get("topic_users_id")),
     ]
@@ -78,7 +79,12 @@ async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str,
 
                 logger.info(f"Created topic '{topic_name}' with thread ID: {thread_id}")
             except Exception as e:
-                logger.error(f"Failed to auto-create topic '{topic_name}' in supergroup {supergroup_id}: {e}")
+                err_msg = str(e)
+                logger.error(f"Failed to auto-create topic '{topic_name}' in supergroup {supergroup_id}: {err_msg}")
+                errors.append(f"{topic_name}: {err_msg}")
+
+    if errors:
+        conf["_errors"] = errors
 
     return conf
 

@@ -370,17 +370,40 @@ async def handle_setup_topics(event: Message | CallbackQuery):
         # Provision topics
         conf = await ensure_supergroup_topics(bot, session)
 
-    res_text = (
-        "✅ <b>تاپیک‌های سوپرگروه با موفقیت تنظیم شدند:</b>\n"
-        "━━━━━━━━━━━━━━━━━━━\n"
-        f"🛒 <b>سفارشات و گزارش‌ها:</b> تاپیک #{conf.get('topic_orders_id', 'نامشخص')}\n"
-        f"💳 <b>فیش‌های واریزی و حسابداری:</b> تاپیک #{conf.get('topic_receipts_id', 'نامشخص')}\n"
-        f"🚚 <b>سفارش‌های فعال و ارسال:</b> تاپیک #{conf.get('topic_active_orders_id', 'نامشخص')}\n"
-        f"⚠️ <b>هشدار انبار:</b> تاپیک #{conf.get('topic_inventory_id', 'نامشخص')}\n"
-        f"💾 <b>بکاپ‌های دیتابیس:</b> تاپیک #{conf.get('topic_backups_id', 'نامشخص')}\n"
-        "━━━━━━━━━━━━━━━━━━━\n"
-        "✨ اکنون ربات تمام رویدادها را به صورت دسته‌بندی شده به تاپیک مربوطه ارسال می‌کند."
+    errors = conf.get("_errors", [])
+    has_valid_topics = any(
+        conf.get(k) and conf.get(k) != 0 for k in [
+            "topic_orders_id", "topic_receipts_id", "topic_active_orders_id",
+            "topic_inventory_id", "topic_backups_id", "topic_users_id"
+        ]
     )
+
+    if errors or not has_valid_topics:
+        err_items = "\n".join([f"  ▫️ {e}" for e in errors]) if errors else "  ▫️ تلگرام هیچ تاپیکی ایجاد نکرد (عدم بازگشت شناسه)"
+        res_text = (
+            "⚠️ <b>خطا در ساخت تاپیک‌های سوپرگروه:</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"{err_items}\n\n"
+            "🔍 <b>راهنمای حل مشکل در تلگرام:</b>\n"
+            "۱. در تنظیمات سوپرگروه (Edit Group)، گزینه <b>Topics (موضوعات)</b> باید حتماً <b>فعال (ON)</b> باشد.\n"
+            "۲. ربات باید در گروه <b>Admin</b> باشد و دسترسی <b>Manage Topics (مدیریت موضوعات)</b> به آن داده شده باشد.\n"
+            "۳. این دستور را مستقیماً داخل همان سوپرگروه ارسال کنید تا شناسه چت به طور دقیق تنظیم شود.\n\n"
+            "💡 <b>روش دستی (سریع و آسان):</b>\n"
+            "می‌توانید تاپیک‌ها را دستی در گروه بسازید، روی هر کدام راست‌کلیک کرده و 'Copy Link' را بزنید. عدد انتهای لینک (مثلاً <code>42</code>) را در وب‌پنل بخش <b>«تنظیمات فروشگاه ⬅️ سوپرگروه»</b> وارد و ذخیره کنید."
+        )
+    else:
+        res_text = (
+            "✅ <b>تاپیک‌های سوپرگروه با موفقیت تنظیم شدند:</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"🛒 <b>سفارشات و گزارش‌ها:</b> تاپیک #{conf.get('topic_orders_id', 'نامشخص')}\n"
+            f"💳 <b>فیش‌های واریزی و حسابداری:</b> تاپیک #{conf.get('topic_receipts_id', 'نامشخص')}\n"
+            f"🚚 <b>سفارش‌های فعال و ارسال:</b> تاپیک #{conf.get('topic_active_orders_id', 'نامشخص')}\n"
+            f"⚠️ <b>هشدار انبار:</b> تاپیک #{conf.get('topic_inventory_id', 'نامشخص')}\n"
+            f"💾 <b>بکاپ‌های دیتابیس:</b> تاپیک #{conf.get('topic_backups_id', 'نامشخص')}\n"
+            f"👤 <b>مدیریت کاربران:</b> تاپیک #{conf.get('topic_users_id', 'نامشخص')}\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "✨ اکنون ربات تمام رویدادها را به صورت دسته‌بندی شده به تاپیک مربوطه ارسال می‌کند."
+        )
     if isinstance(event, CallbackQuery):
         await event.message.answer(res_text, parse_mode="HTML")
         await event.answer()
