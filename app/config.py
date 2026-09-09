@@ -64,9 +64,9 @@ class Settings(BaseSettings):
     # Pricing & Currency
     DEFAULT_USD_RATE: float = 93000.0
     DEFAULT_AED_RATE: float = 26000.0
-    DEFAULT_PRICING_BASE_CURRENCY: str = "USD"  # "USD" or "AED"
-    DEFAULT_AUTO_UPDATE_PRICES: bool = True
-    DEFAULT_RATE_CHANGE_THRESHOLD: float = 0.0  # Min price delta in Tomans to trigger repricing
+    DEFAULT_PRICING_BASE_CURRENCY: str = Field(default="USD", validation_alias=AliasChoices("DEFAULT_PRICING_BASE_CURRENCY", "PRICING_BASE_CURRENCY"))  # "USD" or "AED"
+    DEFAULT_AUTO_UPDATE_PRICES: bool = Field(default=True, validation_alias=AliasChoices("DEFAULT_AUTO_UPDATE_PRICES", "AUTO_UPDATE_PRICES"))
+    DEFAULT_RATE_CHANGE_THRESHOLD: float = Field(default=0.0, validation_alias=AliasChoices("DEFAULT_RATE_CHANGE_THRESHOLD", "RATE_CHANGE_THRESHOLD"))  # Min price delta in Tomans to trigger repricing
     DEFAULT_MARGIN_PERCENT: float = 15.0
     DEFAULT_FIXED_FEE: float = 20000.0
     DAILY_UPDATE_HOUR: int = 9
