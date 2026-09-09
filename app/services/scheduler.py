@@ -5,7 +5,11 @@ from aiogram import Bot
 
 from app.config import settings
 from app.database import get_session_context
-from app.services.currency import fetch_live_usd_rate, update_all_product_prices
+from app.services.currency import (
+    fetch_live_rate_by_currency,
+    update_all_product_prices,
+    get_extended_pricing_config
+)
 from app.services.reporting import send_daily_sales_report, send_monthly_sales_report
 from app.services.backup import send_daily_backup_to_telegram
 
@@ -22,13 +26,33 @@ async def job_daily_database_backup(bot: Bot):
         logger.error(f"Error during daily database backup: {e}")
 
 async def job_daily_currency_update(bot: Bot):
-    """Fetches live USD rate and recalculates product prices every morning"""
+    """Fetches live rate (USD or AED) and recalculates product prices every morning based on settings"""
     logger.info("Running scheduled daily currency update...")
     try:
-        new_rate = await fetch_live_usd_rate()
         async with get_session_context() as session:
-            count = await update_all_product_prices(session, new_rate=new_rate)
-            logger.info(f"Scheduled currency update complete. Updated {count} products (Rate: {new_rate}).")
+            conf = await get_extended_pricing_config(session)
+            if not conf["auto_update_enabled"]:
+                logger.info("Auto currency update is disabled in settings. Skipping daily job.")
+                return
+
+            base_curr = conf["base_currency"]
+            custom_url = conf.get("custom_api_url") or None
+            new_rate = await fetch_live_rate_by_currency(currency_code=base_curr, custom_url=custom_url)
+
+            if not new_rate:
+                logger.warning(f"Could not fetch live rate for {base_curr}. Skipping scheduled price update.")
+                return
+
+            count = await update_all_product_prices(
+                session=session,
+                new_rate=new_rate,
+                target_currency=base_curr,
+                force=False  # Respects rate_change_threshold
+            )
+            logger.info(
+                f"Scheduled currency update complete for {base_curr}. "
+                f"Rate: {new_rate:,.1f} Toman. Updated: {count} items."
+            )
     except Exception as e:
         logger.error(f"Error during scheduled currency update: {e}")
 

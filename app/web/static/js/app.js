@@ -78,10 +78,11 @@ async function triggerDollarUpdate() {
     const res = await fetch('/admin/api/update-rates', { method: 'POST' });
     const data = await res.json();
     if (res.ok && data.success) {
-      showToast(`نرخ دلار به روز شد: ${Number(data.rate).toLocaleString()} تومان (${data.updated_count} کالا آپدیت شد)`, 'success');
+      const currName = (data.currency === 'AED') ? 'درهم امارات' : 'دلار';
+      showToast(`نرخ ${currName} به روز شد: ${Number(data.rate).toLocaleString()} تومان (${data.updated_count} کالا آپدیت شد)`, 'success');
       setTimeout(() => location.reload(), 1200);
     } else {
-      showToast(data.detail || 'خطا در استعلام نرخ دلار', 'danger');
+      showToast(data.detail || 'خطا در استعلام نرخ ارز', 'danger');
     }
   } catch (err) {
     showToast('خطا در برقراری ارتباط با سرور', 'danger');

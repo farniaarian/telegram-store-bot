@@ -22,13 +22,77 @@
         <h3 style="font-size: 1.15rem; font-weight: 700;">فرمول و نرخ روز دلار</h3>
         <p style="font-size: 0.8rem; color: var(--text-dim);">تنظیم نرخ ارز، شیوه محاسبه سود و پیش‌نمایش شفاف قیمت‌ها</p>
       </div>
+      <span class="badge" style="background: {% if auto_update_enabled %}rgba(74, 222, 128, 0.15); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.3);{% else %}rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);{% endif %} font-size: 0.85rem; padding: 0.35rem 0.75rem;">
+        {% if auto_update_enabled %}آپدیت خودکار فعال ✅{% else %}آپدیت خودکار غیرفعال ⏸{% endif %}
+      </span>
     </div>
 
     <form method="POST" action="/admin/settings/pricing">
-      <div class="form-group">
-        <label class="form-label">نرخ روز دلار (تومان)</label>
-        <input type="number" name="usd_rate" class="form-control" value="{{ usd_rate|int }}" required>
-        <small style="font-size: 0.75rem; color: var(--text-dim);">نرخ فعلی مبنای تبدیل قیمت‌های دلاری به تومان در ربات و سایت</small>
+      <!-- 1. Auto update toggle -->
+      <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-glass); border-radius: 8px; padding: 0.9rem; margin-bottom: 1.25rem;">
+        <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; margin: 0;">
+          <div>
+            <div style="font-weight: 700; font-size: 0.95rem; color: #fff;">⚡ بروزرسانی خودکار روزانه قیمت‌ها (Scheduler)</div>
+            <small style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-top: 0.2rem;">
+              در صورت فعال بودن، هر روز صبح نرخ زنده استعلام شده و در صورت عبور از آستانه، قیمت کالاها بازنویسی می‌شود.
+            </small>
+          </div>
+          <input type="checkbox" name="auto_update_enabled" value="true" {% if auto_update_enabled %}checked{% endif %} style="width: 1.3rem; height: 1.3rem; accent-color: #38bdf8; cursor: pointer;">
+        </label>
+      </div>
+
+      <!-- 2. Base currency selector -->
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <label class="form-label" style="font-weight: 700;">ارز پایه محاسبات قیمت کالاها</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem; border: 1px solid {% if pricing_base_currency == 'USD' %}#38bdf8{% else %}var(--border-glass){% endif %}; border-radius: 8px; cursor: pointer; background: {% if pricing_base_currency == 'USD' %}rgba(56, 189, 248, 0.12){% else %}rgba(255, 255, 255, 0.02){% endif %}; transition: all 0.2s;">
+            <input type="radio" name="pricing_base_currency" value="USD" {% if pricing_base_currency == 'USD' %}checked{% endif %} style="accent-color: #38bdf8;">
+            <span style="font-size: 1.3rem;">🇺🇸</span>
+            <div>
+              <div style="font-weight: 700; font-size: 0.9rem;">دلار آمریکا (USD)</div>
+              <small style="font-size: 0.72rem; color: var(--text-dim);">کالاها بر مبنای نرخ دلار محاسبه می‌شوند</small>
+            </div>
+          </label>
+          <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem; border: 1px solid {% if pricing_base_currency == 'AED' %}#38bdf8{% else %}var(--border-glass){% endif %}; border-radius: 8px; cursor: pointer; background: {% if pricing_base_currency == 'AED' %}rgba(56, 189, 248, 0.12){% else %}rgba(255, 255, 255, 0.02){% endif %}; transition: all 0.2s;">
+            <input type="radio" name="pricing_base_currency" value="AED" {% if pricing_base_currency == 'AED' %}checked{% endif %} style="accent-color: #38bdf8;">
+            <span style="font-size: 1.3rem;">🇦🇪</span>
+            <div>
+              <div style="font-weight: 700; font-size: 0.9rem;">درهم امارات (AED)</div>
+              <small style="font-size: 0.72rem; color: var(--text-dim);">کالاها بر مبنای نرخ درهم محاسبه می‌شوند</small>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. Rates for USD & AED -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">نرخ روز دلار (تومان)</label>
+          <input type="number" id="input_usd_rate" name="usd_rate" class="form-control" value="{{ usd_rate|int }}" required oninput="calcAedFromUsd()">
+          <small style="font-size: 0.75rem; color: var(--text-dim);">نرخ مبنای خرید دلاری محصولات</small>
+        </div>
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label class="form-label">نرخ روز درهم امارات (تومان)</label>
+            <button type="button" onclick="calcAedFromUsd()" style="background: none; border: none; color: #38bdf8; font-size: 0.72rem; cursor: pointer; text-decoration: underline; padding: 0;">محاسبه از دلار (÷ ۳.۶۷)</button>
+          </div>
+          <input type="number" id="input_aed_rate" name="aed_rate" class="form-control" value="{{ aed_rate|int }}" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">نرخ مبنا در صورت انتخاب درهم</small>
+        </div>
+      </div>
+
+      <!-- 4. Rate change threshold & Daily update hour -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">آستانه نوسان نرخ برای آپدیت (تومان)</label>
+          <input type="number" name="rate_change_threshold" class="form-control" value="{{ rate_change_threshold|int }}" min="0" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً ۱۰: اگر نوسان کمتر از ۱۰ تومان باشد، قیمت‌ها دست‌نخورده می‌ماند (0=بدون آستانه)</small>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ساعت استعلام خودکار روزانه (صبح)</label>
+          <input type="number" name="daily_hour" class="form-control" value="{{ daily_hour }}" min="0" max="23" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً عدد ۹ یعنی هر روز ساعت ۰۹:۳۰ صبح نرخ استعلام و قیمت‌ها به‌روزرسانی می‌شوند.</small>
+        </div>
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
@@ -60,20 +124,16 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">لینک اختصاصی وب‌سرویس قیمت دلار (اختیاری)</label>
-        <input type="url" name="custom_usd_api_url" class="form-control" value="{{ custom_usd_api_url }}" placeholder="https://api.myexchange.com/usdt">
+        <label class="form-label">لینک اختصاصی وب‌سرویس نرخ ارز (اختیاری)</label>
+        <input type="url" name="custom_usd_api_url" class="form-control" value="{{ custom_usd_api_url }}" placeholder="https://api.myexchange.com/rates">
         <small style="font-size: 0.75rem; color: var(--text-dim);">در صورت خالی بودن، به ترتیب از نوبیتکس، والکس، رمزینکس و تترلند استعلام می‌شود.</small>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">ساعت استعلام خودکار روزانه (صبح)</label>
-        <input type="number" name="daily_hour" class="form-control" value="{{ daily_hour }}" min="0" max="23" required>
-        <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً عدد ۹ یعنی هر روز ساعت ۰۹:۳۰ صبح نرخ استعلام و قیمت‌ها به‌روزرسانی می‌شوند.</small>
       </div>
 
       <!-- Transparent Breakdown Preview -->
       <div style="background: rgba(56, 189, 248, 0.08); border: 1px dashed rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 1rem; margin-top: 1rem;">
-        <div style="font-weight: 700; font-size: 0.85rem; color: #38bdf8; margin-bottom: 0.5rem;">📊 نمونه محاسبه شفاف قیمت (برای کالای ۲۰ دلاری):</div>
+        <div style="font-weight: 700; font-size: 0.85rem; color: #38bdf8; margin-bottom: 0.5rem;">
+          📊 نمونه محاسبه شفاف قیمت (برای کالای {{ sample_foreign_price|int }} {% if pricing_base_currency == 'AED' %}درهمی{% else %}دلاری{% endif %}):
+        </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.8rem;">
           <div>قیمت خرید خام: <strong>{{ "{:,.0f}".format(sample_breakdown.base_toman) }} ت</strong></div>
           <div>سود پیش‌بینی‌شده: <strong style="color: #4ade80;">{{ "{:,.0f}".format(sample_breakdown.profit_toman) }} ت</strong></div>
@@ -316,4 +376,16 @@
   </div>
 
 </div>
+
+<script>
+function calcAedFromUsd() {
+  const usdInput = document.getElementById('input_usd_rate');
+  const aedInput = document.getElementById('input_aed_rate');
+  if (!usdInput || !aedInput) return;
+  const usd = parseFloat(usdInput.value) || 0;
+  if (usd > 0) {
+    aedInput.value = Math.round(usd / 3.6725);
+  }
+}
+</script>
 {% endblock %}

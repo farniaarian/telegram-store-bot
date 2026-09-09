@@ -162,6 +162,7 @@ DATABASE_URL=sqlite+aiosqlite:///./data/store.db
 REDIS_URL=redis://redis:6379/0
 
 # ۵. وب‌سرور و مدیریت:
+COMPOSE_PROJECT_NAME=store
 WEB_HOST=0.0.0.0
 WEB_PORT=8000
 WEBAPP_URL=https://shop.yourdomain.com
@@ -169,11 +170,19 @@ WEB_ADMIN_USERNAME=admin
 WEB_ADMIN_PASSWORD=MyStrongPassword2026!
 SECRET_KEY=9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
 
-# ۶. فروشگاه وب مستقل و سئو:
+# ۶. فروشگاه وب مستقل، برندینگ و سئو:
 STORE_NAME=پت شاپ آنلاین مانلی
+STORE_SLOGAN=خرید آنلاین با بهترین کیفیت و تضمین اصالت
 STORE_DESCRIPTION=مرکز تخصصی خوراک و ملزومات حیوانات خانگی با ارسال سریع و اصالت کالا
+STORE_KEYWORDS=پت شاپ آنلاین, خرید غذای سگ و گربه, فروشگاه حیوانات خانگی
 STORE_PHONE=021-12345678
 STORE_ADDRESS=تهران، خیابان ولیعصر
+STORE_HOURS=شنبه تا چهارشنبه ۹ الی ۱۸ | پنج‌شنبه ۹ الی ۱۴
+STORE_THEME_COLOR=#f59e0b
+STORE_CURRENCY=IRT
+STORE_CURRENCY_SYMBOL=تومان
+TELEGRAM_CHANNEL=@your_channel
+TELEGRAM_SUPPORT=@your_support
 STOREFRONT_DOMAIN=shop.yourdomain.com
 STOREFRONT_URL=https://shop.yourdomain.com
 ADMIN_DOMAIN=bot.yourdomain.com

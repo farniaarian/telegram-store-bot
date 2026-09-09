@@ -14,7 +14,10 @@ from app.services.currency import (
     get_setting_value,
     set_setting_value,
     get_pricing_config,
+    get_extended_pricing_config,
     fetch_live_usd_rate,
+    fetch_live_aed_rate,
+    fetch_live_rate_by_currency,
     update_all_product_prices,
     get_pricing_breakdown
 )
@@ -32,22 +35,31 @@ async def settings_view(
     admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
-    usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
+    pricing_conf = await get_extended_pricing_config(db)
+    usd_rate = pricing_conf["usd_rate"]
+    aed_rate = pricing_conf["aed_rate"]
+    pricing_base_currency = pricing_conf["base_currency"]
+    auto_update_enabled = pricing_conf["auto_update_enabled"]
+    rate_change_threshold = pricing_conf["rate_change_threshold"]
+    margin_percent = pricing_conf["margin_percent"]
+    fixed_fee = pricing_conf["fixed_fee"]
+    margin_mode = pricing_conf["margin_mode"]
+    margin_scope = pricing_conf["margin_scope"]
+    custom_usd_api_url = pricing_conf["custom_api_url"]
+
     sg_conf = await get_supergroup_config(db)
     daily_hour = await get_setting_value(db, "daily_hour", str(settings.DAILY_UPDATE_HOUR))
     admin_ids_str = await get_setting_value(db, "admin_ids", settings.ADMIN_IDS)
-
-    margin_mode = await get_setting_value(db, "margin_mode", "MARKUP")
-    margin_scope = await get_setting_value(db, "margin_scope", "PER_PRODUCT")
-    custom_usd_api_url = await get_setting_value(db, "custom_usd_api_url", "")
 
     referral_reward_percent = await get_setting_value(db, "referral_reward_percent", str(settings.DEFAULT_REFERRAL_REWARD_PERCENT))
     referral_order_limit = await get_setting_value(db, "referral_order_limit", str(settings.DEFAULT_REFERRAL_ORDER_LIMIT))
     loyalty_conf = await get_loyalty_config(db)
 
+    # Base price unit in sample breakdown (20 USD or 70 AED)
+    sample_foreign_price = 70.0 if pricing_base_currency == "AED" else 20.0
     sample_breakdown = get_pricing_breakdown(
-        usd_price=20.0,
-        dollar_rate=usd_rate,
+        usd_price=sample_foreign_price,
+        dollar_rate=pricing_conf["effective_rate"],
         margin_percent=margin_percent,
         fixed_fee=fixed_fee,
         margin_mode=margin_mode
@@ -67,6 +79,10 @@ async def settings_view(
             "active_page": "settings",
             "current_admin": admin,
             "usd_rate": usd_rate,
+            "aed_rate": aed_rate,
+            "pricing_base_currency": pricing_base_currency,
+            "auto_update_enabled": auto_update_enabled,
+            "rate_change_threshold": rate_change_threshold,
             "margin_percent": margin_percent,
             "fixed_fee": fixed_fee,
             "daily_hour": daily_hour,
@@ -77,6 +93,7 @@ async def settings_view(
             "referral_order_limit": referral_order_limit,
             "loyalty_conf": loyalty_conf,
             "sample_breakdown": sample_breakdown,
+            "sample_foreign_price": sample_foreign_price,
             "supergroup_id": sg_conf["supergroup_id"],
             "topic_orders_id": sg_conf["topic_orders_id"],
             "topic_receipts_id": sg_conf["topic_receipts_id"],
@@ -97,6 +114,10 @@ async def settings_view(
 @router.post("/settings/pricing")
 async def update_pricing_settings(
     usd_rate: float = Form(...),
+    aed_rate: Optional[float] = Form(None),
+    pricing_base_currency: str = Form("USD"),
+    auto_update_enabled: Optional[str] = Form(None),
+    rate_change_threshold: float = Form(0.0),
     margin_percent: float = Form(...),
     fixed_fee: float = Form(...),
     daily_hour: int = Form(9),
@@ -106,7 +127,17 @@ async def update_pricing_settings(
     admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
+    base_curr = pricing_base_currency.upper() if pricing_base_currency and pricing_base_currency.upper() in ("USD", "AED") else "USD"
+    is_auto = "true" if (auto_update_enabled in ["on", "true", "1", "yes"]) else "false"
+
+    final_aed = aed_rate if (aed_rate is not None and aed_rate > 0) else round(usd_rate / 3.6725, 1)
+
     await set_setting_value(db, "usd_rate", str(usd_rate), "Dollar rate in Tomans")
+    await set_setting_value(db, "aed_rate", str(final_aed), "Dirham (AED) rate in Tomans")
+    await set_setting_value(db, "pricing_base_currency", base_curr, "Base currency for pricing: USD or AED")
+    await set_setting_value(db, "auto_update_prices", is_auto, "Enable automated daily pricing updates")
+    await set_setting_value(db, "rate_change_threshold", str(max(0.0, rate_change_threshold)), "Rate change threshold in Tomans")
+
     await set_setting_value(db, "margin_percent", str(margin_percent), "Profit margin percentage")
     await set_setting_value(db, "fixed_fee", str(fixed_fee), "Fixed fee in Tomans")
     await set_setting_value(db, "daily_hour", str(daily_hour), "Daily morning update hour")
@@ -114,12 +145,13 @@ async def update_pricing_settings(
     await set_setting_value(db, "margin_scope", margin_scope, "Margin scope: GLOBAL or PER_PRODUCT")
 
     if custom_usd_api_url is not None:
-        await set_setting_value(db, "custom_usd_api_url", custom_usd_api_url.strip(), "Custom USD API URL")
+        await set_setting_value(db, "custom_usd_api_url", custom_usd_api_url.strip(), "Custom USD/AED API URL")
 
-    # Recalculate products immediately with new rate and settings
-    await update_all_product_prices(db, new_rate=usd_rate)
+    # Recalculate products immediately with new rate, base currency, and settings (forced on manual save)
+    active_rate = final_aed if base_curr == "AED" else usd_rate
+    await update_all_product_prices(db, new_rate=active_rate, target_currency=base_curr, force=True)
 
-    return RedirectResponse("/admin/settings", status_code=status.HTTP_302_FOUND)
+    return RedirectResponse("/admin/settings?success=pricing_saved", status_code=status.HTTP_302_FOUND)
 
 @router.post("/settings/referral")
 async def update_referral_settings(
@@ -190,15 +222,23 @@ async def api_trigger_update_rates(
     admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
-    custom_url = await get_setting_value(db, "custom_usd_api_url", "")
-    rate = await fetch_live_usd_rate(custom_url=custom_url if custom_url else None)
-    if not rate:
-        usd_rate, _, _ = await get_pricing_config(db)
-        rate = usd_rate
+    conf = await get_extended_pricing_config(db)
+    base_curr = conf["base_currency"]
+    custom_url = conf.get("custom_api_url") or None
 
-    count = await update_all_product_prices(db, new_rate=rate)
+    rate = await fetch_live_rate_by_currency(currency_code=base_curr, custom_url=custom_url)
+    if not rate:
+        rate = conf["effective_rate"]
+
+    count = await update_all_product_prices(
+        db,
+        new_rate=rate,
+        target_currency=base_curr,
+        force=True  # Always force reprice on manual button click
+    )
     return JSONResponse({
         "success": True,
+        "currency": base_curr,
         "rate": rate,
         "updated_count": count
     })

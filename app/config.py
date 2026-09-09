@@ -24,8 +24,9 @@ class Settings(BaseSettings):
     DEFAULT_REFERRAL_REWARD_PERCENT: float = 5.0
     DEFAULT_REFERRAL_ORDER_LIMIT: int = 1
 
-    # Database
+    # Database & Cache
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/store.db"
+    REDIS_URL: str = "redis://redis:6379/0"
 
     # Multi-Instance & Server Deployment
     COMPOSE_PROJECT_NAME: str = "store"
@@ -62,6 +63,10 @@ class Settings(BaseSettings):
 
     # Pricing & Currency
     DEFAULT_USD_RATE: float = 93000.0
+    DEFAULT_AED_RATE: float = 26000.0
+    DEFAULT_PRICING_BASE_CURRENCY: str = "USD"  # "USD" or "AED"
+    DEFAULT_AUTO_UPDATE_PRICES: bool = True
+    DEFAULT_RATE_CHANGE_THRESHOLD: float = 0.0  # Min price delta in Tomans to trigger repricing
     DEFAULT_MARGIN_PERCENT: float = 15.0
     DEFAULT_FIXED_FEE: float = 20000.0
     DAILY_UPDATE_HOUR: int = 9
