@@ -1,7 +1,7 @@
 import asyncio
 import os
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 
 # Set test environment
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./data/test_store.db"
@@ -188,7 +188,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
             order = await session.get(Order, order_id)
             order.status = OrderStatus.SHIPPED.value
             order.shipped_by = "علی (پرسنل ارسال)"
-            order.shipped_at = datetime.utcnow()
+            order.shipped_at = datetime.now(timezone.utc).replace(tzinfo=None)
             await session.commit()
 
         async with get_session_context() as session:

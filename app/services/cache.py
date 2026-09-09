@@ -4,10 +4,12 @@ import logging
 from typing import Any, Optional
 import redis.asyncio as redis
 
+from app.config import settings
+
 logger = logging.getLogger("store_bot.cache")
 
-# Read from env, fallback to localhost
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+# Read from settings, fallback to env or localhost
+REDIS_URL = getattr(settings, "REDIS_URL", None) or os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
 _redis_client: Optional[redis.Redis] = None
 

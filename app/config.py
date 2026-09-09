@@ -24,8 +24,9 @@ class Settings(BaseSettings):
     DEFAULT_REFERRAL_REWARD_PERCENT: float = 5.0
     DEFAULT_REFERRAL_ORDER_LIMIT: int = 1
 
-    # Database
+    # Database & Cache
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/store.db"
+    REDIS_URL: str = "redis://redis:6379/0"
 
     # Multi-Instance & Server Deployment
     COMPOSE_PROJECT_NAME: str = "store"

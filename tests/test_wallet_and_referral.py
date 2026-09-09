@@ -1,6 +1,6 @@
 import io
 import unittest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import openpyxl
 from sqlalchemy.future import select
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
@@ -113,7 +113,7 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
                 code="EXPIRED50",
                 discount_type="FIXED_TOMAN",
                 discount_value=50000,
-                expires_at=datetime.utcnow() - timedelta(days=1),
+                expires_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=1),
                 is_active=True
             )
             session.add_all([c_pct, c_expired])
