@@ -252,6 +252,12 @@ def get_international_gateways_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [
             InlineKeyboardButton(
+                text="💎 پرداخت با رمزارز / تتر (Crypto / USDT)",
+                callback_data="gw_choice:CRYPTO_WALLET"
+            )
+        ],
+        [
+            InlineKeyboardButton(
                 text="🅿️ پرداخت با پی‌پال (PayPal)",
                 callback_data="gw_choice:PAYPAL"
             )

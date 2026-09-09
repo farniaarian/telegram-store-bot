@@ -24,6 +24,9 @@
   <a href="/admin/cards?category=IRANIAN_CARD" class="btn {% if selected_category == 'IRANIAN_CARD' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 99px; font-size: 0.85rem;">
     🇮🇷 کارت‌های شتاب ({{ counts.IRANIAN_CARD }})
   </a>
+  <a href="/admin/cards?category=CRYPTO_WALLET" class="btn {% if selected_category == 'CRYPTO_WALLET' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 99px; font-size: 0.85rem;">
+    💎 کیف‌پول‌های رمزارز ({{ counts.CRYPTO_WALLET or 0 }})
+  </a>
   <a href="/admin/cards?category=PAYPAL" class="btn {% if selected_category == 'PAYPAL' %}btn-primary{% else %}btn-secondary{% endif %}" style="border-radius: 99px; font-size: 0.85rem;">
     🅿️ حساب‌های پی‌پال ({{ counts.PAYPAL }})
   </a>
@@ -67,6 +70,8 @@
           <td>
             {% if c.gateway_type == 'IRANIAN_CARD' %}
               <span class="badge badge-success">🇮🇷 شتاب ایرانی</span>
+            {% elif c.gateway_type == 'CRYPTO_WALLET' %}
+              <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">💎 ولت رمزارز</span>
             {% elif c.gateway_type == 'PAYPAL' %}
               <span class="badge" style="background: rgba(0, 112, 186, 0.2); color: #38bdf8; border: 1px solid rgba(0, 112, 186, 0.4);">🅿️ پی‌پال (PayPal)</span>
             {% elif c.gateway_type == 'VISA' %}
@@ -170,6 +175,7 @@
         <label class="form-label">دسته و نوع درگاه پرداخت *</label>
         <select name="gateway_type" class="form-control" id="modal-gateway-type" onchange="updateModalFields(this.value)" required>
           <option value="IRANIAN_CARD">🇮🇷 کارت بانکی شتاب ایرانی (کارت‌به‌کارت تومان)</option>
+          <option value="CRYPTO_WALLET">💎 کیف‌پول رمزارز (Crypto / USDT, TON, BTC)</option>
           <option value="PAYPAL">🅿️ حساب پی‌پال (PayPal ID / Email)</option>
           <option value="VISA">💳 ویزا کارت (Visa Card - دلار و یورو)</option>
           <option value="MASTERCARD">💳 مسترکارت (MasterCard - دلار و یورو)</option>
@@ -180,8 +186,11 @@
         <label class="form-label">ارز پشتیبانی‌شده *</label>
         <select name="currency" class="form-control" id="modal-currency" required>
           <option value="IRT">تومان ایران (IRT)</option>
+          <option value="USDT">تتر (USDT)</option>
+          <option value="TON">تون‌کوین (TON)</option>
           <option value="USD">دلار آمریکا (USD $)</option>
           <option value="EUR">یورو اروپا (EUR €)</option>
+          <option value="BTC">بیت‌کوین (BTC)</option>
         </select>
       </div>
 
@@ -239,6 +248,7 @@
         <label class="form-label">دسته و نوع درگاه پرداخت *</label>
         <select name="gateway_type" class="form-control" id="edit-gateway-type" onchange="updateEditModalFields(this.value)" required>
           <option value="IRANIAN_CARD">🇮🇷 کارت بانکی شتاب ایرانی (کارت‌به‌کارت تومان)</option>
+          <option value="CRYPTO_WALLET">💎 کیف‌پول رمزارز (Crypto / USDT, TON, BTC)</option>
           <option value="PAYPAL">🅿️ حساب پی‌پال (PayPal ID / Email)</option>
           <option value="VISA">💳 ویزا کارت (Visa Card - دلار و یورو)</option>
           <option value="MASTERCARD">💳 مسترکارت (MasterCard - دلار و یورو)</option>
@@ -249,8 +259,11 @@
         <label class="form-label">ارز پشتیبانی‌شده *</label>
         <select name="currency" class="form-control" id="edit-currency" required>
           <option value="IRT">تومان ایران (IRT)</option>
+          <option value="USDT">تتر (USDT)</option>
+          <option value="TON">تون‌کوین (TON)</option>
           <option value="USD">دلار آمریکا (USD $)</option>
           <option value="EUR">یورو اروپا (EUR €)</option>
+          <option value="BTC">بیت‌کوین (BTC)</option>
         </select>
       </div>
 
@@ -299,19 +312,33 @@
   function updateModalFields(gwType) {
     const lblCard = document.getElementById('lbl-card-number');
     const inpCard = document.getElementById('inp-card-number');
+    const lblBank = document.getElementById('lbl-bank-name');
+    const inpBank = document.getElementById('inp-bank-name');
     const currSelect = document.getElementById('modal-currency');
 
-    if (gwType === 'PAYPAL') {
+    if (gwType === 'CRYPTO_WALLET') {
+      lblCard.textContent = 'آدرس کیف‌پول رمزارز (Wallet Address) *';
+      inpCard.placeholder = 'مثال: TXYZ... یا EQ... یا 0x... یا bc1...';
+      lblBank.textContent = 'شبکه یا توکن رمزارز (مانند USDT-TRC20 یا TON) *';
+      inpBank.placeholder = 'مثال: Tether USDT (TRC-20) یا TON';
+      currSelect.value = 'USDT';
+    } else if (gwType === 'PAYPAL') {
       lblCard.textContent = 'ایمیل حساب پی‌پال یا PayPal.Me ID *';
       inpCard.placeholder = 'payments@company.com';
+      lblBank.textContent = 'نام ارائه‌دهنده (PayPal) *';
+      inpBank.placeholder = 'PayPal';
       currSelect.value = 'USD';
     } else if (gwType === 'VISA' || gwType === 'MASTERCARD') {
       lblCard.textContent = 'شماره ۱۶ رقمی کارت *';
       inpCard.placeholder = '4111-2222-3333-4444';
+      lblBank.textContent = 'نام بانک صادرکننده *';
+      inpBank.placeholder = 'Chase, Bank of America, ...';
       currSelect.value = 'USD';
     } else {
       lblCard.textContent = 'شماره کارت ۱۶ رقمی شتاب *';
       inpCard.placeholder = '6037-9918-1234-5678';
+      lblBank.textContent = 'نام بانک صادرکننده کارت *';
+      inpBank.placeholder = 'بانک ملی، ملت، صادرات و...';
       currSelect.value = 'IRT';
     }
   }
@@ -319,17 +346,24 @@
   function updateEditModalFields(gwType) {
     const lblCard = document.getElementById('lbl-edit-card-number');
     const inpCard = document.getElementById('edit-card-number');
-    const currSelect = document.getElementById('edit-currency');
+    const lblBank = document.getElementById('lbl-edit-bank-name');
 
-    if (gwType === 'PAYPAL') {
+    if (gwType === 'CRYPTO_WALLET') {
+      lblCard.textContent = 'آدرس کیف‌پول رمزارز (Wallet Address) *';
+      inpCard.placeholder = 'مثال: TXYZ... یا EQ... یا 0x...';
+      lblBank.textContent = 'شبکه یا توکن رمزارز (مانند USDT-TRC20 یا TON) *';
+    } else if (gwType === 'PAYPAL') {
       lblCard.textContent = 'ایمیل حساب پی‌پال یا PayPal.Me ID *';
       inpCard.placeholder = 'payments@company.com';
+      lblBank.textContent = 'نام ارائه‌دهنده (PayPal) *';
     } else if (gwType === 'VISA' || gwType === 'MASTERCARD') {
       lblCard.textContent = 'شماره ۱۶ رقمی کارت *';
       inpCard.placeholder = '4111-2222-3333-4444';
+      lblBank.textContent = 'نام بانک صادرکننده *';
     } else {
       lblCard.textContent = 'شماره کارت ۱۶ رقمی شتاب *';
       inpCard.placeholder = '6037-9918-1234-5678';
+      lblBank.textContent = 'نام بانک صادرکننده کارت *';
     }
   }
 

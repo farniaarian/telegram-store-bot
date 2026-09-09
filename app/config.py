@@ -81,6 +81,12 @@ class Settings(BaseSettings):
     WOOCOMMERCE_USD_META_KEY: str = "_usd_price"
     WOOCOMMERCE_WEBHOOK_SECRET: str = ""
 
+    # Crypto Payment Gateway (Automated via OxaPay / NowPayments)
+    OXAPAY_API_KEY: str = ""
+    NOWPAYMENTS_API_KEY: str = ""
+    NOWPAYMENTS_IPN_SECRET: str = ""
+    CRYPTO_GATEWAY_PROVIDER: str = "OXAPAY"  # "OXAPAY" or "NOWPAYMENTS"
+
     # Paths
     UPLOAD_DIR: Path = BASE_DIR / "uploads"
     DATA_DIR: Path = BASE_DIR / "data"

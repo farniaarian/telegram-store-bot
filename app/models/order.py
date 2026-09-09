@@ -54,9 +54,11 @@ class Order(Base):
 
     # Multi-currency & Payment Gateway fields
     currency = Column(String(8), default="IRT", nullable=False)               # "IRT", "USD", "EUR"
-    payment_gateway_type = Column(String(32), default="IRANIAN_CARD", nullable=False) # "IRANIAN_CARD", "PAYPAL", "VISA", "MASTERCARD"
-    payment_account_identifier = Column(String(255), nullable=True)          # Assigned card number or PayPal email
+    payment_gateway_type = Column(String(32), default="IRANIAN_CARD", nullable=False) # "IRANIAN_CARD", "PAYPAL", "VISA", "MASTERCARD", "CRYPTO_WALLET", "CRYPTO_AUTOMATED"
+    payment_account_identifier = Column(String(255), nullable=True)          # Assigned card number, PayPal email, or Crypto wallet
     total_amount_currency = Column(Float, default=0.0, nullable=False)        # Amount in selected currency (e.g. 50.00 USD)
+    crypto_txid = Column(String(255), nullable=True)                          # Blockchain TXID / Hash or Gateway TrackID
+    crypto_amount = Column(Float, default=0.0, nullable=True)                 # Amount in Crypto token (e.g. 15.5 USDT)
 
     status = Column(String(32), default=OrderStatus.PENDING_PAYMENT.value, nullable=False)
 

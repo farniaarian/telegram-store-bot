@@ -35,7 +35,8 @@ from app.models.order import Order, OrderItem, OrderStatus
 from app.models.coupon import Coupon
 from app.models.review import Review
 from app.services.inventory import check_cart_stock
-from app.services.round_robin import get_next_bank_card
+from app.services.round_robin import get_next_bank_card, get_next_payment_account
+from app.services.crypto_gateway import CryptoGatewayService
 from app.services.reporting import send_new_order_alert, send_receipt_for_approval
 from app.services.storefront_settings import get_storefront_settings
 from app.services.seo import (
@@ -780,8 +781,14 @@ async def store_create_order(
 
     final_total = max(0, items_total + shipping_cost - discount_amount)
 
-    # 6. Assign Payment Bank Card (Round-Robin)
-    assigned_card = await get_next_bank_card(db)
+    # 6. Assign Payment Account (Round-Robin based on gateway_type)
+    gw_type = payload.gateway_type or "IRANIAN_CARD"
+    assigned_card = None
+    if gw_type in ["CRYPTO_WALLET", "CRYPTO_AUTOMATED"]:
+        assigned_card = await get_next_payment_account(db, gateway_type="CRYPTO_WALLET")
+    if not assigned_card:
+        assigned_card = await get_next_bank_card(db)
+
     assigned_card_id = assigned_card.id if assigned_card else None
 
     # 7. Create Order Record
@@ -798,7 +805,7 @@ async def store_create_order(
         coupon_id=coupon_id,
         coupon_code=payload.coupon_code.strip().upper() if coupon_id else None,
         total_amount_irr=final_total,
-        payment_gateway_type=payload.gateway_type or "IRANIAN_CARD",
+        payment_gateway_type=gw_type,
         payment_account_identifier=assigned_card.card_number if assigned_card else None,
         status=OrderStatus.PENDING_PAYMENT.value,
         is_inventory_deducted=True,
@@ -828,6 +835,21 @@ async def store_create_order(
 
     await db.commit()
 
+    # If automated crypto gateway is enabled and chosen, generate payment link
+    crypto_pay_url = None
+    if gw_type in ["CRYPTO_WALLET", "CRYPTO_AUTOMATED"] and CryptoGatewayService.is_automated_gateway_enabled():
+        calc_amount = round(final_total / 95000.0, 2)
+        inv = await CryptoGatewayService.create_invoice(
+            order_number=order.order_number,
+            amount=calc_amount,
+            currency="USD",
+            description=f"Store Order {order.order_number}",
+            callback_url=f"{settings.clean_webapp_url}/api/crypto/webhook/{settings.CRYPTO_GATEWAY_PROVIDER.lower()}",
+            return_url=f"{settings.clean_webapp_url}/api/crypto/callback/success"
+        )
+        if inv.get("success"):
+            crypto_pay_url = inv.get("pay_url")
+
     # Send notifications to Telegram Supergroup
     try:
         await send_new_order_alert(bot, db, order.id)
@@ -839,9 +861,13 @@ async def store_create_order(
         "order_number": order.order_number,
         "order_id": order.id,
         "total_amount_irr": order.total_amount_irr,
+        "payment_gateway_type": order.payment_gateway_type,
         "card_number": assigned_card.card_number if assigned_card else None,
         "cardholder_name": assigned_card.cardholder_name if assigned_card else None,
         "bank_name": assigned_card.bank_name if assigned_card else None,
+        "iban": assigned_card.iban if assigned_card else None,
+        "instructions": assigned_card.instructions if assigned_card else None,
+        "crypto_pay_url": crypto_pay_url
     }
 
 
@@ -911,6 +937,39 @@ async def store_upload_receipt(
         logger.warning(f"Could not send receipt approval alert for order {order.id}: {e}")
 
     return {"success": True, "message": "رسید با موفقیت ثبت شد و در صف بررسی قرار گرفت"}
+
+
+class SubmitTxidRequest(BaseModel):
+    order_id: int
+    txid: str
+
+@router.post("/api/store/submit-txid")
+async def store_submit_txid(
+    payload: SubmitTxidRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    """Submit blockchain transaction hash (TXID) for crypto order"""
+    order = await db.get(Order, payload.order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+
+    if order.status not in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]:
+        raise HTTPException(status_code=400, detail="امکان ثبت هش برای این سفارش وجود ندارد")
+
+    clean_txid = sanitize_text(payload.txid.strip())
+    if len(clean_txid) < 8:
+        raise HTTPException(status_code=400, detail="هش تراکنش نامعتبر است")
+
+    order.crypto_txid = clean_txid
+    order.status = OrderStatus.PENDING_APPROVAL.value
+    await db.commit()
+
+    try:
+        await send_receipt_for_approval(bot, db, order.id)
+    except Exception as e:
+        logger.warning(f"Could not send receipt approval alert for order {order.id}: {e}")
+
+    return {"success": True, "message": "هش تراکنش با موفقیت ثبت و در صف بررسی قرار گرفت"}
 
 
 @router.post("/api/store/validate-coupon")

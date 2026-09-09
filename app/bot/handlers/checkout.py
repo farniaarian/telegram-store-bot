@@ -22,6 +22,7 @@ from app.services.round_robin import get_next_bank_card, get_next_payment_accoun
 from app.services.currency import get_pricing_config, get_eur_rate, format_currency_amount
 from app.services.inventory import check_cart_stock
 from app.services.reporting import send_new_order_alert, send_receipt_for_approval
+from app.services.crypto_gateway import CryptoGatewayService
 
 logger = logging.getLogger("store_bot.checkout")
 router = Router(name="checkout_router")
@@ -288,6 +289,7 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
     kb_rows = []
     if wallet_balance > 0:
         kb_rows.append([InlineKeyboardButton(text=f"💰 پرداخت با کیف پول (موجودی: {wallet_balance:,.0f} ت)", callback_data="checkout_pay_wallet")])
+    kb_rows.append([InlineKeyboardButton(text="💎 پرداخت با رمزارز / تتر (Crypto / USDT)", callback_data="checkout_switch_crypto")])
     kb_rows.append([InlineKeyboardButton(text="🎟 ثبت کد تخفیف", callback_data="checkout_apply_coupon")])
 
     await query.message.answer(payment_instruction, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows))
@@ -491,7 +493,50 @@ async def process_international_gateway_choice(query: CallbackQuery, state: FSMC
 
     instr = f"\n📝 <b>راهنما:</b> {account.instructions}" if account.instructions else ""
 
-    if gateway_type == "PAYPAL":
+    if gateway_type == "CRYPTO_WALLET":
+        auto_enabled = CryptoGatewayService.is_automated_gateway_enabled()
+        memo_info = f"\n🔹 <b>ممو / Destination Tag:</b> <code>{account.iban}</code>\n<i>(حتماً ممو را در کیف‌پول مبدا وارد نمایید)</i>" if account.iban else ""
+        
+        calc_crypto = round(curr_amount, 2)
+        await state.update_data(crypto_amount=calc_crypto)
+
+        crypto_kb_rows = []
+        if auto_enabled:
+            inv = await CryptoGatewayService.create_invoice(
+                order_number=f"TMP-{uuid.uuid4().hex[:6].upper()}",
+                amount=calc_crypto,
+                currency="USD",
+                description="International Store Order",
+                callback_url=f"{settings.clean_webapp_url}/api/crypto/webhook/{settings.CRYPTO_GATEWAY_PROVIDER.lower()}",
+                return_url=f"{settings.clean_webapp_url}/api/crypto/callback/success"
+            )
+            if inv.get("success") and inv.get("pay_url"):
+                crypto_kb_rows.append([
+                    InlineKeyboardButton(text="⚡️ پرداخت آنلاین آنی با رمزارز (Crypto Gateway)", url=inv["pay_url"])
+                ])
+
+        payment_info = (
+            "💎 <b>اطلاعات پرداخت با رمزارز / تتر (Crypto / USDT)</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"💰 <b>مبلغ قابل پرداخت:</b> <b>{calc_crypto:,.2f} USDT</b>\n\n"
+            f"🌐 <b>شبکه انتقال:</b> <b>{account.bank_name}</b>\n"
+            f"👤 <b>نام ولت:</b> {account.cardholder_name}\n"
+            f"📍 <b>آدرس کیف‌پول مقصد:</b>\n"
+            f"<code>{account.card_number}</code>\n"
+            f"<i>(روی آدرس ضربه بزنید تا کپی شود)</i>\n"
+            f"{memo_info}\n"
+            f"{instr}\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "📸 <b>دستورالعمل ثبت واریز:</b>\n"
+            "۱. مبلغ فوق را به آدرس بالا انتقال دهید (یا از دکمه پرداخت آنلاین استفاده فرمایید).\n"
+            "۲. سپس <b>هش تراکنش (TXID)</b> را ارسال کنید یا <b>تصویر رسید پرداخت</b> را بفرستید."
+        )
+        reply_markup = InlineKeyboardMarkup(inline_keyboard=crypto_kb_rows) if crypto_kb_rows else None
+        await query.message.answer(payment_info, reply_markup=reply_markup)
+        await query.answer()
+        return
+
+    elif gateway_type == "PAYPAL":
         payment_info = (
             "🅿️ <b>اطلاعات پرداخت با پی‌پال (PayPal)</b>\n"
             "━━━━━━━━━━━━━━━━━━━\n"
@@ -527,6 +572,133 @@ async def process_international_gateway_choice(query: CallbackQuery, state: FSMC
         )
 
     await query.message.answer(payment_info)
+    await query.answer()
+
+@router.callback_query(F.data == "checkout_switch_crypto")
+async def cb_checkout_switch_crypto(query: CallbackQuery, state: FSMContext):
+    """Switch Iranian or global customer checkout to crypto payment"""
+    data = await state.get_data()
+    cart = data.get("cart", {})
+    items, items_total = await get_cart_details(cart, user_telegram_id=query.from_user.id)
+    if not items:
+        await query.answer("سبد خرید شما خالی است!", show_alert=True)
+        return
+
+    final_total = data.get("final_total", items_total)
+    currency = data.get("currency", "IRT")
+
+    async with get_session_context() as session:
+        account = await get_next_payment_account(session, gateway_type="CRYPTO_WALLET")
+        auto_enabled = CryptoGatewayService.is_automated_gateway_enabled()
+
+        if not account and not auto_enabled:
+            await query.answer("⚠️ در حال حاضر هیچ کیف‌پول یا درگاه رمزارز فعالی در سیستم موجود نیست. لطفاً با کارت به کارت پرداخت فرمایید.", show_alert=True)
+            return
+
+        calc_crypto = 0.0
+        if currency == "IRT":
+            from app.services.currency import get_usd_rate
+            usd_rate = await get_usd_rate(session) or 95000.0
+            calc_crypto = round(final_total / usd_rate, 2)
+        else:
+            calc_crypto = round(data.get("currency_amount", 0.0) or (final_total / 95000.0), 2)
+
+    await state.update_data(
+        payment_gateway_type="CRYPTO_WALLET",
+        assigned_card_id=account.id if account else None,
+        assigned_identifier=account.card_number if account else "CRYPTO_AUTOMATED",
+        crypto_amount=calc_crypto
+    )
+    await state.set_state(CheckoutStates.waiting_for_receipt_photo)
+
+    crypto_kb_rows = []
+    if auto_enabled:
+        inv = await CryptoGatewayService.create_invoice(
+            order_number=f"TMP-{uuid.uuid4().hex[:6].upper()}",
+            amount=calc_crypto,
+            currency="USD",
+            description="خرید از فروشگاه تلگرام",
+            callback_url=f"{settings.clean_webapp_url}/api/crypto/webhook/{settings.CRYPTO_GATEWAY_PROVIDER.lower()}",
+            return_url=f"{settings.clean_webapp_url}/api/crypto/callback/success"
+        )
+        if inv.get("success") and inv.get("pay_url"):
+            crypto_kb_rows.append([
+                InlineKeyboardButton(text="⚡️ ورود به درگاه پرداخت آنلاین رمزارز", url=inv["pay_url"])
+            ])
+
+    crypto_kb_rows.append([
+        InlineKeyboardButton(text="💳 بازگشت به کارت به کارت شتاب", callback_data="checkout_switch_card")
+    ])
+
+    memo_str = f"\n🔹 <b>ممو / Destination Tag:</b> <code>{account.iban}</code>\n<i>(حتماً ممو را در کیف‌پول مبدا وارد نمایید)</i>" if (account and account.iban) else ""
+    instr_str = f"\n📝 <b>راهنما:</b> {account.instructions}" if (account and account.instructions) else ""
+    wallet_addr = account.card_number if account else "درگاه آنلاین فعال است"
+    network_str = account.bank_name if account else "درگاه آنلاین چند شبکه‌ای"
+
+    msg = (
+        "💎 <b>صورتحساب پرداخت با رمزارز / تتر (Crypto USDT)</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"🛍 <b>مبلغ سفارش:</b> {final_total:,.0f} تومان\n"
+        f"💰 <b>مبلغ قابل انتقال:</b> <b>{calc_crypto:,.2f} USDT</b> (تتر معادل)\n\n"
+        f"🌐 <b>شبکه انتقال:</b> <b>{network_str}</b>\n"
+        f"📍 <b>آدرس کیف‌پول مقصد:</b>\n"
+        f"<code>{wallet_addr}</code>\n"
+        f"<i>(روی آدرس ضربه بزنید تا کپی شود)</i>\n"
+        f"{memo_str}\n"
+        f"{instr_str}\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "📸 <b>دستورالعمل ثبت واریز:</b>\n"
+        "۱. مبلغ فوق را به آدرس ولت بالا ارسال کنید (یا روی دکمه درگاه آنلاین کلیک نمایید).\n"
+        "۲. سپس <b>هش تراکنش (TXID)</b> را ارسال کنید یا <b>تصویر رسید تراکنش</b> را بفرستید."
+    )
+    await query.message.answer(msg, reply_markup=InlineKeyboardMarkup(inline_keyboard=crypto_kb_rows))
+    await query.answer()
+
+@router.callback_query(F.data == "checkout_switch_card")
+async def cb_checkout_switch_card(query: CallbackQuery, state: FSMContext):
+    """Switch back from crypto to Iranian bank card"""
+    data = await state.get_data()
+    cart = data.get("cart", {})
+    items, items_total = await get_cart_details(cart, user_telegram_id=query.from_user.id)
+    if not items:
+        await query.answer("سبد خرید شما خالی است!", show_alert=True)
+        return
+
+    final_total = data.get("final_total", items_total)
+    async with get_session_context() as session:
+        card = await get_next_payment_account(session, gateway_type="IRANIAN_CARD")
+        if not card:
+            await query.answer("کارت بانکی فعالی یافت نشد.", show_alert=True)
+            return
+
+    await state.update_data(
+        assigned_card_id=card.id,
+        payment_gateway_type="IRANIAN_CARD",
+        assigned_identifier=card.card_number,
+        currency="IRT",
+        currency_amount=0.0
+    )
+    await state.set_state(CheckoutStates.waiting_for_receipt_photo)
+
+    iban_text = f"\n🔹 شماره شبا: <code>{card.iban}</code>" if card.iban else ""
+    payment_instruction = (
+        "💳 <b>صورتحساب نهایی و کارت اختصاصی پرداخت</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"💰 <b>مجموع کل قابل پرداخت:</b> <b>{final_total:,.0f} تومان</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        f"🏦 <b>بانک:</b> {card.bank_name}\n"
+        f"👤 <b>بنام:</b> {card.cardholder_name}\n"
+        f"💳 <b>شماره کارت:</b>\n"
+        f"<code>{card.card_number}</code>\n"
+        f"<i>(روی شماره کارت ضربه بزنید تا کپی شود)</i>\n"
+        f"{iban_text}\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "📸 لطفاً مبلغ را کارت‌به‌کارت فرمایید و سپس تصویر فیش واریزی را ارسال کنید."
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="💎 پرداخت با رمزارز / تتر (Crypto)", callback_data="checkout_switch_crypto")]
+    ])
+    await query.message.answer(payment_instruction, reply_markup=kb)
     await query.answer()
 
 @router.message(CheckoutStates.waiting_for_receipt_photo, F.photo | F.document)
@@ -677,6 +849,8 @@ async def process_receipt_upload(message: Message, state: FSMContext):
             payment_gateway_type=data.get("payment_gateway_type", "IRANIAN_CARD"),
             payment_account_identifier=data.get("assigned_identifier"),
             total_amount_currency=data.get("currency_amount", 0.0),
+            crypto_amount=data.get("crypto_amount", 0.0),
+            crypto_txid=data.get("crypto_txid"),
             total_amount_irr=final_amount,
             items_total_irr=items_amount,
             discount_amount_irr=data.get("discount_amount", 0),
@@ -755,9 +929,125 @@ async def process_receipt_upload(message: Message, state: FSMContext):
     )
     await message.answer(success_msg)
 
+@router.message(CheckoutStates.waiting_for_receipt_photo, F.text)
+async def process_receipt_or_txid_text(message: Message, state: FSMContext):
+    """Handle text message in waiting_for_receipt_photo: accept TXID for crypto, or prompt for photo"""
+    text = message.text.strip()
+    if text.startswith("/"):
+        return
+
+    data = await state.get_data()
+    gw_type = data.get("payment_gateway_type", "IRANIAN_CARD")
+
+    if gw_type == "CRYPTO_WALLET" or len(text) >= 16:
+        # Save order with crypto_txid without requiring photo upload
+        await state.update_data(crypto_txid=text)
+        data = await state.get_data()
+        cart = data.get("cart", {})
+        items, total_amount = await get_cart_details(cart, user_telegram_id=message.from_user.id)
+        if not items:
+            await message.answer("سبد خرید شما خالی است!")
+            await state.clear()
+            return
+
+        order_num = f"ORD-{datetime.now(timezone.utc).replace(tzinfo=None).strftime('%y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
+
+        async with get_session_context() as session:
+            u_res = await session.execute(select(User).where(User.telegram_id == message.from_user.id))
+            user = u_res.scalar_one_or_none()
+            if not user:
+                user = User(
+                    telegram_id=message.from_user.id,
+                    username=message.from_user.username,
+                    full_name=data.get("shipping_name"),
+                    customer_type=CustomerType.RETAIL.value,
+                    preferred_currency=data.get("currency", "IRT"),
+                    is_blocked=False,
+                    wallet_balance_irr=0
+                )
+                session.add(user)
+                await session.flush()
+
+            user.phone_number = data.get("shipping_phone")
+            user.address = data.get("shipping_address")
+            user.postal_code = data.get("shipping_postal_code")
+
+            final_amount = data.get("final_total", total_amount)
+            items_amount = data.get("items_total", total_amount)
+            ship_cost = data.get("shipping_cost", 0)
+
+            order = Order(
+                order_number=order_num,
+                user_id=user.id,
+                bank_card_id=data.get("assigned_card_id"),
+                currency=data.get("currency", "IRT"),
+                payment_gateway_type="CRYPTO_WALLET",
+                payment_account_identifier=data.get("assigned_identifier"),
+                total_amount_currency=data.get("currency_amount", 0.0),
+                total_amount_irr=final_amount,
+                crypto_amount=data.get("crypto_amount", 0.0),
+                crypto_txid=text,
+                items_total_irr=items_amount,
+                discount_amount_irr=data.get("discount_amount", 0),
+                coupon_id=data.get("coupon_id"),
+                coupon_code=data.get("coupon_code"),
+                wallet_paid_amount_irr=data.get("wallet_paid_amount", 0),
+                is_wholesale=any(it.get("is_wholesale") for it in items),
+                shipping_cost_irr=ship_cost,
+                shipping_method_id=data.get("shipping_method_id"),
+                shipping_method_title=data.get("shipping_method_title"),
+                status=OrderStatus.PENDING_APPROVAL.value,
+                receipt_image_url=None,
+                receipt_telegram_file_id=None,
+                shipping_full_name=data.get("shipping_name"),
+                shipping_phone=data.get("shipping_phone"),
+                shipping_address=data.get("shipping_address"),
+                shipping_postal_code=data.get("shipping_postal_code"),
+            )
+            session.add(order)
+            await session.flush()
+
+            for it in items:
+                order_item = OrderItem(
+                    order_id=order.id,
+                    product_id=it["product_id"],
+                    variation_id=it.get("variation_id"),
+                    variation_title=it.get("variation_title"),
+                    product_title=it["title"],
+                    quantity=it["quantity"],
+                    unit_price_irr=it["unit_price"],
+                    total_price_irr=it["total_price"],
+                    is_wholesale_price=it.get("is_wholesale", False)
+                )
+                session.add(order_item)
+
+            await session.commit()
+            order_id = order.id
+
+        async with get_session_context() as session:
+            await send_new_order_alert(message.bot, session, order_id)
+            await send_receipt_for_approval(message.bot, session, order_id)
+
+        await state.clear()
+
+        success_msg = (
+            "🎉 <b>هش تراکنش رمزارز شما با موفقیت ثبت شد!</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            f"🔖 <b>شماره سفارش شما:</b> <code>{order_num}</code>\n"
+            f"🔗 <b>هش تراکنش (TXID):</b> <code>{text}</code>\n\n"
+            "اطلاعات پرداخت برای بررسی به مدیریت ارسال گردید.\n"
+            "به محض تایید در بلاک‌چین و بررسی حساب، نتیجه به شما اطلاع داده خواهد شد. ✨"
+        )
+        await message.answer(success_msg)
+    else:
+        await message.answer(
+            "⚠️ لطفاً <b>تصویر فیش یا اسکرین‌شات رسید واریزی</b> را ارسال فرمایید.\n"
+            "<i>(در صورتی که با رمزارز پرداخت نموده‌اید، هش کامل تراکنش TXID را بفرستید)</i>"
+        )
+
 @router.message(CheckoutStates.waiting_for_receipt_photo)
 async def invalid_receipt_message(message: Message):
     await message.answer(
-        "⚠️ لطفاً تنها <b>تصویر فیش یا رسید واریزی</b> را ارسال نمایید.\n"
+        "⚠️ لطفاً تنها <b>تصویر فیش یا رسید واریزی</b> یا <b>هش تراکنش رمزارز (TXID)</b> را ارسال نمایید.\n"
         "اگر مایل به لغو سفارش هستید، دستور /start را ارسال کنید."
     )

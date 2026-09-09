@@ -43,17 +43,20 @@ class BankCard(Base):
 
     @property
     def formatted_card_number(self) -> str:
-        """Format 16-digit card number with dashes e.g. 6037-9918-1234-5678, or return raw email/id"""
+        """Format 16-digit card number with dashes e.g. 6037-9918-1234-5678, or return raw email/id/wallet"""
+        if self.gateway_type in ["PAYPAL", "CRYPTO_WALLET"]:
+            return self.card_number or ""
         clean = "".join(filter(str.isdigit, self.card_number or ""))
-        if len(clean) == 16 and self.gateway_type != "PAYPAL":
+        if len(clean) == 16:
             return f"{clean[0:4]}-{clean[4:8]}-{clean[8:12]}-{clean[12:16]}"
-        return self.card_number
+        return self.card_number or ""
 
     @property
     def gateway_title_fa(self) -> str:
         """Human-readable Persian title with icon for the gateway type"""
         mapping = {
             "IRANIAN_CARD": "🇮🇷 کارت به کارت شتاب (تومان)",
+            "CRYPTO_WALLET": "💎 کیف‌پول رمزارز (Crypto / USDT)",
             "PAYPAL": "🅿️ حساب پی‌پال (PayPal)",
             "VISA": "💳 ویزا کارت (Visa Card)",
             "MASTERCARD": "💳 مسترکارت (MasterCard)",
