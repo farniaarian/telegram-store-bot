@@ -7,7 +7,7 @@
   
   <!-- SEO & Meta Tags -->
   <meta name="description" content="{% block meta_desc %}{{ store_description }}{% endblock %}">
-  <meta name="keywords" content="{% block meta_keywords %}پت شاپ, غذای سگ, غذای گربه, رویال کنین, رفلکس, خرید آنلاین غذای حیوانات, ملزومات پت{% endblock %}">
+  <meta name="keywords" content="{% block meta_keywords %}فروشگاه آنلاین, خرید اینترنتی, سفارش آنلاین, بهترین کیفیت کالا{% endblock %}">
   <meta name="robots" content="{% block meta_robots %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endblock %}">
   <link rel="canonical" href="{% block canonical %}{{ canonical_url }}{% endblock %}">
   
@@ -1158,7 +1158,7 @@
             {% if all_categories %}
               {% for cat in all_categories %}
                 <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="nav-dropdown-item {% if active_cat_id == cat.id %}active{% endif %}">
-                  <span>🐾 {{ cat.name }}</span>
+                  <span>📁 {{ cat.name }}</span>
                 </a>
               {% endfor %}
             {% endif %}
@@ -1261,7 +1261,7 @@
         {% if all_categories %}
           {% for cat in all_categories %}
           <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" style="padding: 0.55rem 0.75rem; border-radius: 6px; font-size: 0.84rem; color: var(--text-muted); background: rgba(255,255,255,0.02); display: flex; align-items: center; justify-content: space-between; text-decoration: none;">
-            <span>🐾 {{ cat.name }}</span>
+            <span>📁 {{ cat.name }}</span>
             <span style="font-size: 0.7rem; color: var(--text-dim);">←</span>
           </a>
           {% endfor %}

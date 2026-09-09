@@ -4,30 +4,29 @@
       <stop offset="0%" stop-color="#131b2e"/>
       <stop offset="100%" stop-color="#0b0f19"/>
     </linearGradient>
-    <linearGradient id="paw" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f59e0b"/>
-      <stop offset="100%" stop-color="#d97706"/>
+    <linearGradient id="primaryGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
     </linearGradient>
     <radialGradient id="glow" cx="50%" cy="45%" r="50%">
-      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.25"/>
-      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="400" height="400" fill="url(#bg)"/>
   <circle cx="200" cy="180" r="130" fill="url(#glow)"/>
-  <g fill="url(#paw)" transform="translate(40, 20)">
-    <!-- Main Paw Pad -->
-    <ellipse cx="160" cy="210" rx="46" ry="36"/>
-    <!-- Toe Pads -->
-    <circle cx="108" cy="142" r="19"/>
-    <circle cx="144" cy="116" r="21"/>
-    <circle cx="178" cy="116" r="21"/>
-    <circle cx="214" cy="142" r="19"/>
+  
+  <!-- Modern Shopping Bag Icon -->
+  <g transform="translate(130, 95)" fill="none" stroke="url(#primaryGrad)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 45 L120 45 L110 135 L30 135 Z" fill="rgba(56, 189, 248, 0.08)"/>
+    <path d="M45 45 C45 20, 95 20, 95 45"/>
+    <line x1="50" y1="75" x2="90" y2="75" stroke="url(#primaryGrad)" stroke-width="6"/>
   </g>
-  <text x="200" y="295" font-family="-apple-system, BlinkMacSystemFont, Tahoma, sans-serif" font-size="19" font-weight="bold" fill="#94a3b8" text-anchor="middle">
+
+  <text x="200" y="285" font-family="-apple-system, BlinkMacSystemFont, Tahoma, sans-serif" font-size="19" font-weight="bold" fill="#94a3b8" text-anchor="middle">
     تصویر کالا به زودی
   </text>
-  <text x="200" y="325" font-family="-apple-system, BlinkMacSystemFont, Tahoma, sans-serif" font-size="13" fill="#64748b" text-anchor="middle">
-    پت شاپ آنلاین مانلی
+  <text x="200" y="318" font-family="-apple-system, BlinkMacSystemFont, Tahoma, sans-serif" font-size="13" fill="#64748b" text-anchor="middle">
+    فروشگاه اینترنتی
   </text>
 </svg>

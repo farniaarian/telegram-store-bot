@@ -74,7 +74,13 @@ async def webapp_page(request: Request):
     response = templates.TemplateResponse(
         request=request,
         name="webapp.html",
-        context={"request": request, "bot_username": "StoreBot"}
+        context={
+            "request": request,
+            "bot_username": "StoreBot",
+            "store_name": settings.STORE_NAME,
+            "store_brand_icon": settings.STORE_BRAND_ICON,
+            "store_slogan": settings.STORE_SLOGAN
+        }
     )
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
@@ -99,57 +105,32 @@ async def webapp_bootstrap(
 
     cached_global = await cache_get("webapp_bootstrap_global")
     if cached_global:
-        global_data = cached_global
-        categories = global_data["categories"]
-        products = global_data["products"]
-        brands_set = set(global_data["brands"])
-        tags_set = set(global_data["tags"])
-        shipping_methods = global_data["shipping_methods"]
-        usd_rate = global_data["usd_rate"]
-        margin_percent = global_data["margin_percent"]
-        fixed_fee = global_data["fixed_fee"]
-        eur_rate = global_data["eur_rate"]
-        active_gateways = global_data["active_gateways"]
+        base_data = cached_global
     else:
-        categories = []
-        try:
-            cat_res = await db.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.name))
-            categories = [
-                {"id": c.id, "name": c.name or "دسته‌بندی", "description": c.description or ""}
-                for c in cat_res.scalars().all()
-            ]
-        except Exception as e:
-            logger.exception(f"Error querying categories in webapp_bootstrap: {e}")
+        # 1. Categories
+        cat_res = await db.execute(
+            select(Category)
+            .where(Category.is_active.is_(True))
+            .order_by(Category.id.asc())
+        )
+        categories = [
+            {"id": c.id, "name": c.name or "دسته‌بندی", "description": c.description or ""}
+            for c in cat_res.scalars().all()
+        ]
 
+        # 2. Products with Variations
         products = []
         brands_set = set()
         tags_set = set()
 
-        # Common pet brand signatures for auto-tagging
-        brand_signatures = [
-            ("رویال کنین", "رویال کنین"), ("royal canin", "رویال کنین"),
-            ("رفلکس", "رفلکس"), ("reflex", "رفلکس"),
-            ("جیم کت", "جیم کت"), ("gimcat", "جیم کت"),
-            ("شایر", "شایر"), ("shayer", "شایر"),
-            ("مانلی", "مانلی"), ("maneli", "مانلی"),
-            ("جوزرا", "جوزرا"), ("josera", "جوزرا"),
-            ("هپی کت", "هپی کت"), ("happy cat", "هپی کت"),
-            ("ونپی", "ونپی"), ("wanpy", "ونپی"),
-            ("فریسکیز", "فریسکیز"), ("friskies", "فریسکیز"),
-        ]
-
-        tag_signatures = [
-            ("غذای خشک", "غذای_خشک"),
-            ("کنسرو", "کنسرو"),
-            ("پوچ", "پوچ"),
-            ("سوپ", "سوپ"),
-            ("تشویقی", "تشویقی"),
-            ("خاک", "خاک_گربه"),
-            ("مالت", "مالت"),
-            ("مکمل", "مکمل"),
-            ("گربه", "گربه"),
-            ("سگ", "سگ"),
-        ]
+        try:
+            from app.models.product import Brand
+            brand_res = await db.execute(select(Brand).where(Brand.is_active.is_(True)))
+            for b in brand_res.scalars().all():
+                if b.name:
+                    brands_set.add(b.name.strip())
+        except Exception:
+            pass
 
         try:
             prod_res = await db.execute(
@@ -162,28 +143,11 @@ async def webapp_bootstrap(
 
             for p in raw_products:
                 try:
-                    # Brand extraction
                     p_brand = (p.brand or "").strip()
-                    if not p_brand:
-                        t_low = (p.title or "").lower()
-                        for sig, b_name in brand_signatures:
-                            if sig.lower() in t_low:
-                                p_brand = b_name
-                                break
                     if p_brand:
                         brands_set.add(p_brand)
 
-                    # Tag extraction
                     p_tags = (p.tags or "").strip()
-                    if not p_tags:
-                        t_low = (p.title or "").lower()
-                        inferred_tags = []
-                        for sig, t_name in tag_signatures:
-                            if sig.lower() in t_low and t_name not in inferred_tags:
-                                inferred_tags.append(t_name)
-                        if inferred_tags:
-                            p_tags = ", ".join(inferred_tags)
-
                     if p_tags:
                         for t in p_tags.split(","):
                             clean_t = t.strip().lstrip("#")
@@ -243,11 +207,11 @@ async def webapp_bootstrap(
         except Exception as e:
             logger.exception(f"Error querying products in webapp_bootstrap: {e}")
 
-        # Fallback popular pet brands if none found yet
+        # Fallback generic brands and tags if none found yet
         if not brands_set:
-            brands_set.update(["رویال کنین", "رفلکس", "جیم کت", "شایر", "مانلی", "جوزرا"])
+            brands_set.update(["برند نمونه الف", "برند نمونه ب", "برند نمونه ج"])
         if not tags_set:
-            tags_set.update(["غذای_خشک", "کنسرو", "تشویقی", "پوچ", "خاک_گربه", "گربه", "سگ"])
+            tags_set.update(["پرفروش", "جدید", "ویژه", "تخفیف"])
 
         # Shipping Methods
         shipping_methods = []

@@ -72,7 +72,7 @@
           name="channel_id" 
           id="channel-id-input"
           class="form-input" 
-          placeholder="مثال: @manelipet_channel یا 1001234567890-" 
+          placeholder="مثال: @your_channel یا 1001234567890-" 
           value="{{ conf.channel_id }}" 
           required 
           dir="ltr"
@@ -96,7 +96,7 @@
             type="text" 
             name="bot_username" 
             class="form-input" 
-            placeholder="مثال: ManeliPetBot" 
+            placeholder="مثال: YourStoreBot" 
             value="{{ conf.bot_username }}" 
             dir="ltr"
             style="text-align: left; font-family: monospace;">
@@ -150,7 +150,7 @@
 
       <!-- Mock Text Body -->
       <div style="font-size: 0.85rem; line-height: 1.6; color: #f1f5f9; white-space: pre-line; word-break: break-word;">
-        {{ sample_preview | safe if sample_preview else '🐾 <b>غذای خشک گربه رویال کنین</b>\n━━━━━━━━━━━━━━━━━━━\nغذای کامل و متعادل برای گربه‌های بالغ داخل خانه...\n\n📁 <b>دسته‌بندی:</b> #دسته_غذای_گربه\n🏷️ <b>برند:</b> #برند_Royal_Canin\n🔖 <b>برچسب‌ها:</b> #پرمیوم #حمایتی\n━━━━━━━━━━━━━━━━━━━\n🛍️ <b>ثبت سفارش و خرید آنلاین:</b>\n👇 جهت مشاهده و ثبت سفارش مستقیم در مینی‌اپ کلیک کنید:\n🔗 <a href="#">ورود به مینی‌اپ فروشگاه</a>' }}
+        {{ sample_preview | safe if sample_preview else '📦 <b>نام محصول نمونه</b>\n━━━━━━━━━━━━━━━━━━━\nتوضیحات و ویژگی‌های کامل محصول...\n\n📁 <b>دسته‌بندی:</b> #دسته_کالای_دیجیتال\n🏷️ <b>برند:</b> #برند_نمونه\n🔖 <b>برچسب‌ها:</b> #پرفروش #جدید\n━━━━━━━━━━━━━━━━━━━\n🛍️ <b>ثبت سفارش و خرید آنلاین:</b>\n👇 جهت مشاهده و ثبت سفارش مستقیم در مینی‌اپ کلیک کنید:\n🔗 <a href="#">ورود به مینی‌اپ فروشگاه</a>' }}
       </div>
 
       <!-- Mock Inline Keyboard -->

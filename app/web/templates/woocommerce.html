@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 
-{% block title %}یکپارچه‌سازی maneli.pet با ووکامرس (وردپرس){% endblock %}
-{% block header_icon %}🐾{% endblock %}
-{% block header_title %}یکپارچه‌سازی maneli.pet با سایت وردپرس (WooCommerce){% endblock %}
+{% block title %}یکپارچه‌سازی با ووکامرس (وردپرس){% endblock %}
+{% block header_icon %}🌐{% endblock %}
+{% block header_title %}یکپارچه‌سازی با سایت وردپرس (WooCommerce){% endblock %}
 
 {% block header_actions %}
   <form method="POST" action="/admin/woocommerce/sync" style="display: inline;">
@@ -36,7 +36,7 @@
 
       <div class="form-group">
         <label class="form-label">آدرس سایت وردپرسی (با https://)</label>
-        <input type="url" id="wc_url" name="wc_url" class="form-control" placeholder="مثال: https://maneli.pet" value="{{ wc.url }}" required>
+        <input type="url" id="wc_url" name="wc_url" class="form-control" placeholder="مثال: https://yourdomain.com" value="{{ wc.url }}" required>
         <small style="font-size: 0.75rem; color: var(--text-dim);">نشانی اینترنتی سایت فروشگاهی شما</small>
       </div>
 

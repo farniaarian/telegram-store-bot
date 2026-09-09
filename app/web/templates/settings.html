@@ -329,7 +329,7 @@
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
         <div class="form-group">
           <label class="form-label">نام فروشگاه اینترنتی (عنوان سایت)</label>
-          <input type="text" name="store_name" class="form-control" value="{{ store_name or 'پت شاپ آنلاین مانلی' }}" required>
+          <input type="text" name="store_name" class="form-control" value="{{ store_name or 'فروشگاه آنلاین' }}" required>
           <small style="font-size: 0.75rem; color: var(--text-dim);">در هدر سایت، فاکتورها، و تگ‌های سئوی عنوان گوگل قرار می‌گیرد</small>
         </div>
 
@@ -354,13 +354,13 @@
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
         <div class="form-group">
           <label class="form-label">دامنه یا ساب‌دامنه اختصاصی سایت (اختیاری)</label>
-          <input type="text" name="storefront_domain" class="form-control" value="{{ storefront_domain or '' }}" placeholder="مثال: shop.maneli.pet یا maneli.pet" style="direction: ltr; text-align: right;">
-          <small style="font-size: 0.75rem; color: var(--text-dim);">در صورت تفکیک از دامنه ربات (مثلاً bot.maneli.pet)، دامنه سایت را اینجا وارد فرمایید</small>
+          <input type="text" name="storefront_domain" class="form-control" value="{{ storefront_domain or '' }}" placeholder="مثال: shop.yourdomain.com" style="direction: ltr; text-align: right;">
+          <small style="font-size: 0.75rem; color: var(--text-dim);">در صورت تفکیک از دامنه ربات (مثلاً bot.yourdomain.com)، دامنه سایت را اینجا وارد فرمایید</small>
         </div>
 
         <div class="form-group">
           <label class="form-label">آدرس کامل اینترنتی سایت (URL)</label>
-          <input type="text" name="storefront_url" class="form-control" value="{{ storefront_url or '' }}" placeholder="مثال: https://shop.maneli.pet" style="direction: ltr; text-align: right;">
+          <input type="text" name="storefront_url" class="form-control" value="{{ storefront_url or '' }}" placeholder="مثال: https://shop.yourdomain.com" style="direction: ltr; text-align: right;">
           <small style="font-size: 0.75rem; color: var(--text-dim);">جهت تولید آدرس‌های کنونیکال و لینک‌های نقشه سایت sitemap.xml</small>
         </div>
       </div>

@@ -60,13 +60,14 @@ def test_format_channel_product_post_no_price():
 
     caption, keyboard, mini_app_url = format_channel_product_post(
         product=prod,
-        bot_username="ManeliPetBot",
+        bot_username="TestStoreBot",
         app_short_name="shop",
-        webapp_url="https://shop.maneli.pet/webapp"
+        webapp_url="https://shop.yourdomain.com/webapp"
     )
 
     # 1. Verify Title
-    assert "🐾 <b>غذای گربه رویال کنین مدل ایندور</b>" in caption
+    brand_icon = getattr(settings, "STORE_BRAND_ICON", "🛍️") or "🛍️"
+    assert f"{brand_icon} <b>{prod.title}</b>" in caption
 
     # 2. Verify Description
     assert "غذای خشک مخصوص گربه‌های داخل خانه" in caption
@@ -78,13 +79,13 @@ def test_format_channel_product_post_no_price():
     assert "#اورجینال" in caption
 
     # 4. Verify Direct Mini App link
-    assert "https://t.me/ManeliPetBot/shop?startapp=prod_99" in caption
-    assert mini_app_url == "https://t.me/ManeliPetBot/shop?startapp=prod_99"
+    assert "https://t.me/TestStoreBot/shop?startapp=prod_99" in caption
+    assert mini_app_url == "https://t.me/TestStoreBot/shop?startapp=prod_99"
 
     # Verify Inline Keyboard
     assert len(keyboard.inline_keyboard) >= 1
     assert keyboard.inline_keyboard[0][0].text == "🛍️ ثبت سفارش در مینی‌اپ"
-    assert keyboard.inline_keyboard[0][0].url == "https://t.me/ManeliPetBot/shop?startapp=prod_99"
+    assert keyboard.inline_keyboard[0][0].url == "https://t.me/TestStoreBot/shop?startapp=prod_99"
 
     # 5. STRICTLY NO PRICE
     assert "تومان" not in caption
@@ -225,9 +226,9 @@ def test_channel_web_routes_and_rbac():
         save_res = client.post(
             "/admin/channel/settings",
             data={
-                "channel_id": "@maneli_official_shop",
+                "channel_id": "@test_official_shop",
                 "auto_post": "true",
-                "bot_username": "ManeliPetBot",
+                "bot_username": "TestStoreBot",
                 "app_short_name": "shop"
             },
             cookies={"store_admin_session": mgr_cookie},

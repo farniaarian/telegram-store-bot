@@ -247,10 +247,11 @@ async def execute_product_search(keyword: str, page: int = 1):
 async def start_search_flow(event: Message | CallbackQuery, state: FSMContext):
     """Prompt user for search keyword"""
     await state.set_state(CatalogSearchStates.waiting_for_keyword)
+    store_label = settings.STORE_NAME or "فروشگاه"
     msg_text = (
-        "🔍 <b>جستجوی در محصولات maneli.pet:</b>\n"
+        f"🔍 <b>جستجوی در محصولات {store_label}:</b>\n"
         "━━━━━━━━━━━━━━━━━━━\n"
-        "لطفاً نام محصول، برند (مانند <b>رویال کنین، رفلکس، جوزرا، جیم‌کت یا شایر</b>) یا نوع محصول (مثل غذای خشک، کنسرو، خاک گربه، تشویقی) را تایپ و ارسال کنید:"
+        "لطفاً نام کالا، برند یا مشخصات محصول مورد نظر خود را تایپ و ارسال فرمایید:"
     )
     if isinstance(event, CallbackQuery):
         await event.message.answer(msg_text)

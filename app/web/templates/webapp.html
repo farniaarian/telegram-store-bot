@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>پت‌شاپ اینترنتی maneli.pet</title>
+  <title>{{ store_name or (settings.STORE_NAME if settings is defined else 'فروشگاه آنلاین') }}</title>
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Vazirmatn Persian Font -->
@@ -1068,10 +1068,10 @@
   <header class="app-header">
     <div class="header-top">
       <div class="store-brand">
-        <div class="brand-icon-box">🐾</div>
+        <div class="brand-icon-box">{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</div>
         <div class="brand-text-col">
-          <span id="store-title" class="brand-title">maneli.pet</span>
-          <span class="brand-sub"><span class="status-dot"></span>پت‌شاپ آنلاین</span>
+          <span id="store-title" class="brand-title">{{ store_name or (settings.STORE_NAME if settings is defined else 'فروشگاه آنلاین') }}</span>
+          <span class="brand-sub"><span class="status-dot"></span>{{ store_slogan or (settings.STORE_SLOGAN if settings is defined else 'خرید آنلاین با تضمین اصالت') }}</span>
         </div>
       </div>
 
@@ -1199,7 +1199,7 @@
   <section class="profile-container" id="view-profile" style="display: none;">
     <!-- Profile Header / Identity Card -->
     <div class="profile-card profile-header-card">
-      <div class="user-avatar-placeholder" id="profile-avatar">🐾</div>
+      <div class="user-avatar-placeholder" id="profile-avatar">👤</div>
       <div style="flex: 1;">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem;">
           <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin: 0;" id="profile-display-name">کاربر گرامی</h3>

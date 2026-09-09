@@ -1,4 +1,4 @@
-# 🐾 Enterprise Omnichannel E-Commerce Ecosystem
+# 🛍️ Enterprise Omnichannel E-Commerce Ecosystem
 ### Telegram Bot + Telegram Mini App (TMA) + SEO Web Storefront + Admin Dashboard + WooCommerce Sync
 
 [![Python Version](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://python.org)

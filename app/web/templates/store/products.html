@@ -105,7 +105,7 @@
         {% for cat in all_categories %}
         <a href="{{ set_query_param('category_id', cat.id) }}"
            style="font-size: 0.82rem; padding: 0.45rem 0.6rem; border-radius: 6px; display: flex; justify-content: space-between; text-decoration: none; {% if active_cat_id == cat.id %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
-          <span>🐾 {{ cat.name }}</span>
+          <span>📁 {{ cat.name }}</span>
         </a>
         {% endfor %}
       </div>

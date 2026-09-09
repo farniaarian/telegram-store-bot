@@ -1,4 +1,4 @@
-# 🐾 پلتفرم یکپارچه تجارت الکترونیک تلگرام، وب‌سایت سئو و مینی‌اپ
+# 🛍️ پلتفرم یکپارچه تجارت الکترونیک تلگرام، وب‌سایت سئو و مینی‌اپ
 ### Enterprise Omnichannel E-Commerce Ecosystem: Telegram Bot + Mini App + Web Storefront + Admin Panel
 
 [![Python Version](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://python.org)

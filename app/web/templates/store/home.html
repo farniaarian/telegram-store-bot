@@ -1,6 +1,6 @@
 {% extends "store/base.html" %}
 
-{% block title %}{{ store_name }} | خرید آنلاین غذای سگ و گربه و ملزومات پت{% endblock %}
+{% block title %}{{ store_name }} | فروشگاه آنلاین و خرید اینترنتی{% endblock %}
 {% block meta_desc %}{{ store_description }}{% endblock %}
 
 {% block content %}
@@ -9,11 +9,11 @@
   <div style="max-width: 850px; margin: 0 auto; position: relative; z-index: 2;">
     <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(245, 158, 11, 0.15); border: 1px solid var(--border-accent); color: var(--primary); padding: 0.35rem 1rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; margin-bottom: 1.25rem;">
       <span>{{ sf.hero_badge_icon or '🌟' }}</span>
-      <span>{{ hero_badge or sf.hero_badge or 'تخصصی‌ترین مرجع تغذیه و سلامت حیوانات خانگی' }}</span>
+      <span>{{ hero_badge or sf.hero_badge or 'تخصصی‌ترین مرجع خرید آنلاین و تضمین کیفیت کالا' }}</span>
     </div>
 
     <h1 style="font-size: clamp(1.6rem, 3.8vw, 2.7rem); font-weight: 900; color: #fff; line-height: 1.35; margin-bottom: 1.15rem;">
-      {{ hero_title or sf.hero_title or ('تغذیه شایسته و ملزومات برتر برای پت در ' ~ store_name) }}
+      {{ hero_title or sf.hero_title or ('تجربه خریدی لذت‌بخش و مطمئن در ' ~ store_name) }}
     </h1>
 
     <p style="font-size: 0.98rem; color: var(--text-muted); line-height: 1.8; margin-bottom: 1.75rem;">
@@ -79,8 +79,8 @@
 <section style="margin-bottom: 3.5rem;">
   <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem;">
     <div>
-      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">🐾 دسته‌بندی‌های محبوب</h2>
-      <p style="font-size: 0.82rem; color: var(--text-dim);">بر اساس نیاز حیوان خانگی خود انتخاب کنید</p>
+      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">🛍️ دسته‌بندی‌های محبوب</h2>
+      <p style="font-size: 0.82rem; color: var(--text-dim);">بر اساس دسته‌بندی مورد نظر خود انتخاب کنید</p>
     </div>
     <a href="/products" style="color: var(--primary); font-size: 0.84rem; font-weight: 700; white-space: nowrap;">مشاهده همه ←</a>
   </div>
@@ -88,7 +88,7 @@
   <div class="category-slider-track">
     {% for cat in categories %}
     <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="category-slider-card">
-      <div class="category-card-icon">🐾</div>
+      <div class="category-card-icon">📁</div>
       <h3 class="category-card-name">{{ cat.name }}</h3>
       <span class="category-card-count">{{ cat.products_count or 0 }} کالا</span>
     </a>
@@ -103,9 +103,9 @@
     <div>
       <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.5rem;">
         <span>🔥</span>
-        <span>پرفروش‌ترین غذاها و ملزومات</span>
+        <span>پرفروش‌ترین محصولات و کالاها</span>
       </h2>
-      <p style="font-size: 0.82rem; color: var(--text-dim);">محبوب‌ترین انتخاب‌های صاحبان پت با تاریخ مصرف بالا</p>
+      <p style="font-size: 0.82rem; color: var(--text-dim);">محبوب‌ترین انتخاب‌های خریداران با تضمین اصالت و کیفیت</p>
     </div>
     <a href="/products" style="color: var(--primary); font-size: 0.84rem; font-weight: 700; white-space: nowrap;">همه محصولات ←</a>
   </div>
@@ -127,8 +127,8 @@
 {% if brands %}
 <section style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 3.5rem;">
   <div style="text-align: center; margin-bottom: 1.25rem;">
-    <h2 style="font-size: 1.25rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">برندهای معتبر و وارداتی</h2>
-    <p style="font-size: 0.8rem; color: var(--text-dim);">تغذیه باکیفیت از شناخته‌شده‌ترین برندهای جهانی پت</p>
+    <h2 style="font-size: 1.25rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">برندهای معتبر و برگزیده</h2>
+    <p style="font-size: 0.8rem; color: var(--text-dim);">برترین محصولات از شناخته‌شده‌ترین برندهای معتبر</p>
   </div>
 
   <div class="brands-scroll-track">

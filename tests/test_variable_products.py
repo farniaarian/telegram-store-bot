@@ -199,7 +199,8 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
         async with get_session_context() as session:
             # Create a variable product with None current_price_irr and None stock_quantity
             prod = Product(
-                title="غذای گربه رویال کنین مدل هیربال",
+                title="کالای متغیر تستی مدل پرو",
+                brand="برند نمونه تست",
                 product_type="variable",
                 stock_quantity=0,
                 is_active=True
@@ -227,7 +228,7 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
             self.assertIn("products", data)
             self.assertIn("brands", data)
             self.assertIn("tags", data)
-            self.assertIn("رویال کنین", data["brands"])
+            self.assertIn("برند نمونه تست", data["brands"])
             self.assertTrue(len(data["brands"]) > 0)
             self.assertTrue(len(data["tags"]) > 0)
 
@@ -236,7 +237,7 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(p_dict["min_price_irr"], 0)
             self.assertEqual(p_dict["max_price_irr"], 0)
             self.assertEqual(p_dict["total_stock"], 0)
-            self.assertEqual(p_dict["brand"], "رویال کنین")
+            self.assertEqual(p_dict["brand"], "برند نمونه تست")
 
     async def test_webapp_create_order_checkout(self):
         """Test webapp_create_order successfully handles order submission without CustomerType AttributeError"""
@@ -245,7 +246,7 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
 
         async with get_session_context() as session:
             prod = Product(
-                title="غذای خشک سگ رویال کنین مدل مکسی ادالت",
+                title="کالای نمونه تستی مدل استاندارد",
                 current_price_irr=19020000,
                 stock_quantity=10,
                 is_active=True

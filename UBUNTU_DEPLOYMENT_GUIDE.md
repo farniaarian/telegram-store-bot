@@ -171,10 +171,10 @@ WEB_ADMIN_PASSWORD=MyStrongPassword2026!
 SECRET_KEY=9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b
 
 # ۶. فروشگاه وب مستقل، برندینگ و سئو:
-STORE_NAME=پت شاپ آنلاین مانلی
+STORE_NAME=فروشگاه آنلاین
 STORE_SLOGAN=خرید آنلاین با بهترین کیفیت و تضمین اصالت
-STORE_DESCRIPTION=مرکز تخصصی خوراک و ملزومات حیوانات خانگی با ارسال سریع و اصالت کالا
-STORE_KEYWORDS=پت شاپ آنلاین, خرید غذای سگ و گربه, فروشگاه حیوانات خانگی
+STORE_DESCRIPTION=مرجع تخصصی خرید آنلاین کالا با ارسال سریع و تضمین اصالت
+STORE_KEYWORDS=فروشگاه آنلاین, خرید اینترنتی, فروشگاه تلگرام, سفارش آنلاین
 STORE_PHONE=021-12345678
 STORE_ADDRESS=تهران، خیابان ولیعصر
 STORE_HOURS=شنبه تا چهارشنبه ۹ الی ۱۸ | پنج‌شنبه ۹ الی ۱۴

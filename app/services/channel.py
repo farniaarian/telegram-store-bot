@@ -117,7 +117,8 @@ def format_channel_product_post(
     - STRICTLY NO PRICE (as requested)
     """
     # 1. Title
-    title = f"🐾 <b>{product.title}</b>"
+    brand_icon = getattr(settings, "STORE_BRAND_ICON", "🛍️") or "🛍️"
+    title = f"{brand_icon} <b>{product.title}</b>"
 
     # 2. Description
     desc_clean = clean_caption_text(product.description or "", max_length=420)
