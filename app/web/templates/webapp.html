@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>پت‌شاپ اینترنتی maneli.pet</title>
+  <title>{{ store_name or 'فروشگاه اینترنتی' }}</title>
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Vazirmatn Persian Font -->
@@ -1068,10 +1068,10 @@
   <header class="app-header">
     <div class="header-top">
       <div class="store-brand">
-        <div class="brand-icon-box">🐾</div>
+        <div class="brand-icon-box">{{ store_brand_icon or '🛍️' }}</div>
         <div class="brand-text-col">
-          <span id="store-title" class="brand-title">maneli.pet</span>
-          <span class="brand-sub"><span class="status-dot"></span>پت‌شاپ آنلاین</span>
+          <span id="store-title" class="brand-title">{{ store_name or 'فروشگاه آنلاین' }}</span>
+          <span class="brand-sub"><span class="status-dot"></span>{{ store_slogan or 'فروشگاه آنلاین' }}</span>
         </div>
       </div>
 
@@ -1199,7 +1199,7 @@
   <section class="profile-container" id="view-profile" style="display: none;">
     <!-- Profile Header / Identity Card -->
     <div class="profile-card profile-header-card">
-      <div class="user-avatar-placeholder" id="profile-avatar">🐾</div>
+      <div class="user-avatar-placeholder" id="profile-avatar">{{ store_brand_icon or '🛍️' }}</div>
       <div style="flex: 1;">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem;">
           <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin: 0;" id="profile-display-name">کاربر گرامی</h3>
@@ -2383,7 +2383,7 @@
 
       const tagsToRender = (allTags && allTags.length > 0)
         ? allTags
-        : ['غذای_خشک', 'کنسرو', 'تشویقی', 'پوچ', 'خاک_گربه', 'گربه', 'سگ'];
+        : ['پرفروش', 'جدید', 'تخفیف_ویژه', 'پیشنهادی', 'محبوب'];
 
       container.innerHTML = `<div class="tag-pill ${selectedTag === '' ? 'active' : ''}" onclick="filterTag('')">همه برچسب‌ها</div>`;
       tagsToRender.forEach(t => {

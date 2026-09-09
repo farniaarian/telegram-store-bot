@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}پنل مدیریت maneli.pet{% endblock %}</title>
+  <title>{% block title %}پنل مدیریت {{ store_name or (settings.STORE_NAME if settings is defined else 'فروشگاه') }}{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐾</text></svg>">
+  <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</text></svg>">
 </head>
 <body>
   <div class="app-container">
@@ -13,10 +13,10 @@
     <aside class="sidebar">
       <div class="brand-header">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div class="brand-icon">🐾</div>
+          <div class="brand-icon">{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</div>
           <div>
-            <div class="brand-title">maneli.pet</div>
-            <div class="brand-subtitle">پت‌شاپ آنلاین و مدیریت هوشمند</div>
+            <div class="brand-title">{{ store_name or (settings.STORE_NAME if settings is defined else 'فروشگاه آنلاین') }}</div>
+            <div class="brand-subtitle">{{ store_slogan or (settings.STORE_SLOGAN if settings is defined else 'مدیریت هوشمند فروشگاه') }}</div>
           </div>
         </div>
         <button type="button" class="sidebar-close-mobile-btn" onclick="toggleSidebar()" aria-label="بستن منو" title="بستن">✕</button>

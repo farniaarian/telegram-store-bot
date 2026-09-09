@@ -71,7 +71,7 @@ def test_format_order_followup_messages():
 
     # 5. SHIPPED - IN_PERSON
     order.delivery_type = "IN_PERSON"
-    order.pickup_address = "تهران، میدان تجریش، فروشگاه پت‌شاپ مرکزی"
+    order.pickup_address = "تهران، میدان تجریش، شعبه مرکزی فروشگاه"
     order.pickup_hours = "۱۰ الی ۲۱"
     order.courier_phone = "02122334455"
     order.shipping_note = "مراجعه با کارت شناسایی"

@@ -237,28 +237,28 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
     async def test_product_search(self):
         """Test customer search across title, brand, tags, and description"""
         async with get_session_context() as session:
-            p1 = Product(title="غذای خشک سگ مونژ مینی", brand="مونژ", tags="غذای_خشک_سگ, نژاد_خیلی_کوچک", current_price_irr=2800000)
-            p2 = Product(title="کنسرو گربه گورمه گلد", brand="گورمه", description="پته گوشت لذیذ ماهی سالمون ویژه گربه‌ها", current_price_irr=160000)
-            p3 = Product(title="غذای سگ بالغ مونژ بیف", brand="مونژ", tags="پرفروش_ایتالیایی, پروانرژی", current_price_irr=3200000)
+            p1 = Product(title="هدفون بلوتوثی سونی مدل Pro", brand="سونی", tags="هدفون, بی‌سیم", current_price_irr=2800000)
+            p2 = Product(title="اسپیکر قابل حمل جی‌بی‌ال", brand="جی‌بی‌ال", description="اسپیکر ضد آب با بیس قدرتمند ویژه مهمانی", current_price_irr=160000)
+            p3 = Product(title="هدفون استودیو سونی", brand="سونی", tags="هدفون_حرفه‌ای, ضبط_صدا", current_price_irr=3200000)
             session.add_all([p1, p2, p3])
             await session.commit()
 
-        # Search by brand "مونژ" -> p1, p3
-        prods_monge, _ = await execute_product_search("مونژ")
-        self.assertEqual(len(prods_monge), 2)
+        # Search by brand "سونی" -> p1, p3
+        prods_sony, _ = await execute_product_search("سونی")
+        self.assertEqual(len(prods_sony), 2)
 
-        # Search by tag "نژاد_خیلی_کوچک" -> p1
-        prods_mini, _ = await execute_product_search("نژاد_خیلی_کوچک")
-        self.assertEqual(len(prods_mini), 1)
-        self.assertEqual(prods_mini[0].title, "غذای خشک سگ مونژ مینی")
+        # Search by tag "بی‌سیم" -> p1
+        prods_wireless, _ = await execute_product_search("بی‌سیم")
+        self.assertEqual(len(prods_wireless), 1)
+        self.assertEqual(prods_wireless[0].title, "هدفون بلوتوثی سونی مدل Pro")
 
-        # Search by description "ماهی سالمون" -> p2
-        prods_desc, _ = await execute_product_search("ماهی سالمون")
+        # Search by description "ضد آب با بیس" -> p2
+        prods_desc, _ = await execute_product_search("ضد آب با بیس")
         self.assertEqual(len(prods_desc), 1)
-        self.assertEqual(prods_desc[0].title, "کنسرو گربه گورمه گلد")
+        self.assertEqual(prods_desc[0].title, "اسپیکر قابل حمل جی‌بی‌ال")
 
         # Search for non-existent keyword
-        prods_none, _ = await execute_product_search("لپ‌تاپ گیمینگ")
+        prods_none, _ = await execute_product_search("مایکروویو آشپزخانه")
         self.assertEqual(len(prods_none), 0)
 
     async def test_database_backup_creation(self):

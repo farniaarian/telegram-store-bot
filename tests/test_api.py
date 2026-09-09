@@ -35,7 +35,7 @@ class TestWebAdminAPI(unittest.TestCase):
             # 5. Test Mini App page renders
             webapp_res = client.get("/webapp")
             self.assertEqual(webapp_res.status_code, 200)
-            self.assertIn("maneli.pet", webapp_res.text)
+            self.assertIn(settings.STORE_NAME, webapp_res.text)
 
             # 6. Test Mini App Bootstrap API
             boot_res = client.get("/api/webapp/bootstrap")

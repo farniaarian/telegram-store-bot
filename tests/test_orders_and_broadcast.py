@@ -157,7 +157,7 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
                         "target_type": "ALL",
                         "message_text": "<b>تخفیف ویژه آخر هفته!</b>\nکلیه محصولات با ۱۰٪ تخفیف ارائه می‌گردد.",
                         "button_text": "🛍️ ورود به فروشگاه",
-                        "button_url": "https://t.me/manelipet_bot"
+                        "button_url": "https://t.me/store_bot"
                     },
                     cookies=cookies
                 )

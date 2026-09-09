@@ -106,7 +106,7 @@
               <td style="padding: 0.85rem 1.25rem; font-weight: 700; color: var(--text-dim);">#{{ cat.id }}</td>
               <td style="padding: 0.85rem 1.25rem;">
                 <div style="font-weight: 700; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
-                  <span>🐾</span>
+                  <span>{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</span>
                   <span>{{ cat.name }}</span>
                 </div>
               </td>

@@ -21,8 +21,8 @@ logger = logging.getLogger("store_bot.channel")
 def clean_hashtag(text: Optional[str]) -> str:
     """
     Format a category name, brand, or tag into a clean, valid Telegram hashtag.
-    Example: 'غذای سگ و گربه' -> '#غذای_سگ_و_گربه'
-             'Royal Canin' -> '#Royal_Canin'
+    Example: 'Electronics' -> '#Electronics'
+             'Apple' -> '#Apple'
     """
     if not text:
         return ""
@@ -117,7 +117,8 @@ def format_channel_product_post(
     - STRICTLY NO PRICE (as requested)
     """
     # 1. Title
-    title = f"🐾 <b>{product.title}</b>"
+    icon = getattr(settings, "STORE_BRAND_ICON", "🛍️")
+    title = f"{icon} <b>{product.title}</b>"
 
     # 2. Description
     desc_clean = clean_caption_text(product.description or "", max_length=420)

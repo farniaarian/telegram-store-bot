@@ -28,7 +28,7 @@ class DomainRoutingMiddleware(BaseHTTPMiddleware):
 
 def get_storefront_base_url(request: Request) -> str:
     """
-    Return canonical storefront base URL (e.g. 'https://shop.maneli.pet' or current request scheme + host).
+    Return canonical storefront base URL (e.g. 'https://shop.example.com' or current request scheme + host).
     """
     if settings.STOREFRONT_URL and settings.STOREFRONT_URL.strip():
         return settings.STOREFRONT_URL.strip().rstrip("/")

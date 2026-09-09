@@ -32,8 +32,8 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             prod = prod_res.scalars().first()
             if not prod:
                 prod = Product(
-                    title="غذای خشک رویال کنین تست",
-                    brand="Royal-Canin",
+                    title="کالای آزمایشی استاندارد",
+                    brand="GenericBrand",
                     category_id=self.test_category_id,
                     current_price_irr=450000,
                     base_price_usd=45.0,
@@ -56,16 +56,16 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
 
             # 2. Update settings
             await update_storefront_settings(session, {
-                "store_name": "پت شاپ رویایی تست",
-                "hero_title": "تخصصی‌ترین مرکز تغذیه تست",
+                "store_name": "فروشگاه نمونه تست",
+                "hero_title": "تخصصی‌ترین پلتفرم خرید آنلاین تست",
                 "announcement_enabled": "true",
                 "announcement_text": "جشنواره ویژه تابستانه با تخفیف‌های استثنایی"
             })
 
             # 3. Re-fetch and assert updated
             updated_cfg = await get_storefront_settings(session)
-            self.assertEqual(updated_cfg["store_name"], "پت شاپ رویایی تست")
-            self.assertEqual(updated_cfg["hero_title"], "تخصصی‌ترین مرکز تغذیه تست")
+            self.assertEqual(updated_cfg["store_name"], "فروشگاه نمونه تست")
+            self.assertEqual(updated_cfg["hero_title"], "تخصصی‌ترین پلتفرم خرید آنلاین تست")
             self.assertEqual(updated_cfg["announcement_text"], "جشنواره ویژه تابستانه با تخفیف‌های استثنایی")
 
     def test_admin_storefront_routes(self):
@@ -98,10 +98,10 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             post_res = client.post(
                 "/admin/storefront",
                 data={
-                    "store_name": "مانلی پت شاپ آنلاین",
-                    "store_slogan": "تغذیه اصیل و سلامت",
+                    "store_name": "فروشگاه اختصاصی تست",
+                    "store_slogan": "تضمین اصالت و کیفیت برتر",
                     "hero_badge": "🌟 تخفیف شگفت‌انگیز افتتاحیه",
-                    "hero_title": "بهترین ملزومات برای سگ و گربه شما",
+                    "hero_title": "بهترین و جدیدترین کالاها با قیمت رقابتی",
                     "hero_subtitle": "ارسال رایگان برای اولین خرید",
                     "hero_cta_primary_text": "خرید آنلاین کالاها",
                     "hero_cta_primary_link": "/products",
@@ -112,8 +112,8 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
                     "announcement_link": "/products",
                     "store_phone": "02188889999",
                     "store_address": "تهران، میدان ولیعصر",
-                    "footer_about_text": "بزرگترین فروشگاه تخصصی غذای حیوانات خانگی",
-                    "footer_copyright": "کلیه حقوق برای مانلی پت شاپ آنلاین محفوظ است"
+                    "footer_about_text": "بزرگترین پلتفرم تخصصی فروش کالاهای منتخب",
+                    "footer_copyright": "کلیه حقوق برای فروشگاه اختصاصی تست محفوظ است"
                 },
                 cookies={"store_admin_session": cookie_val},
                 follow_redirects=False
@@ -124,9 +124,9 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             # 5. Verify public storefront home reflects dynamic updates
             home_res = client.get("/")
             self.assertEqual(home_res.status_code, 200)
-            self.assertIn("مانلی پت شاپ آنلاین", home_res.text)
+            self.assertIn("فروشگاه اختصاصی تست", home_res.text)
             self.assertIn("تخفیف شگفت‌انگیز افتتاحیه", home_res.text)
-            self.assertIn("بهترین ملزومات برای سگ و گربه شما", home_res.text)
+            self.assertIn("بهترین و جدیدترین کالاها با قیمت رقابتی", home_res.text)
             self.assertIn("ارسال رایگان برای اولین خرید", home_res.text)
             self.assertIn("🚀 تخفیف ۲۰ درصدی با کد WELCOME20", home_res.text)
             self.assertIn("02188889999", home_res.text)
