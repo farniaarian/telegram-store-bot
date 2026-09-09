@@ -44,9 +44,11 @@ def is_admin(telegram_id: int) -> bool:
 
 @router.message(Command("myid"))
 @router.message(Command("id"))
+@router.message(Command("check_group"))
+@router.message(Command("check_supergroup"))
 @router.message(F.text.in_(["🆔 My Telegram ID (/myid)", "🆔 شناسه اکانت من (/myid)"]))
 async def cmd_my_id(message: Message):
-    """Returns the user's Telegram ID and admin status for easy onboarding"""
+    """Returns the user's Telegram ID, group diagnostics if in a group, and admin status"""
     user_id = message.from_user.id
     username = f"@{message.from_user.username}" if message.from_user.username else "None"
     is_adm = await check_is_admin(user_id)
@@ -59,6 +61,22 @@ async def cmd_my_id(message: Message):
         f"🚦 <b>Access Status:</b> {status_badge}\n"
         "━━━━━━━━━━━━━━━━━━━\n"
     )
+
+    if message.chat.type in ["group", "supergroup"]:
+        chat = message.chat
+        text += (
+            f"👥 <b>Group Chat ID:</b> <code>{chat.id}</code>\n"
+            f"🏷 <b>Title:</b> {chat.title}\n"
+            f"📁 <b>Chat Type:</b> <code>{chat.type}</code>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+        )
+        from app.services.reporting import check_supergroup_readiness
+        is_ready, readiness_msg = await check_supergroup_readiness(message.bot, chat.id)
+        text += f"📊 <b>Topic Readiness Status:</b>\n{readiness_msg}\n"
+        if is_ready:
+            text += "\n💡 Send /setup_topics in this group to automatically provision topics.\n"
+        text += "━━━━━━━━━━━━━━━━━━━\n"
+
     if not is_adm:
         text += (
             f"ℹ️ To gain administrator access, add ID <code>{user_id}</code> to <code>ADMIN_IDS</code> in your server <code>.env</code> file or configure it in the Web Admin settings."
