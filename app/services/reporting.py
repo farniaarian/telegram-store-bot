@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Optional, Dict
+from typing import Optional, Dict, Tuple
 import jdatetime
 from aiogram import Bot
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
@@ -15,6 +15,54 @@ from app.models.order import Order, OrderItem, OrderStatus
 from app.models.product import Product
 
 logger = logging.getLogger("store_bot.reporting")
+
+async def check_supergroup_readiness(bot: Bot, supergroup_id: int) -> Tuple[bool, str]:
+    """
+    Checks if a supergroup exists, is properly configured as a forum,
+    and whether the bot has required admin rights (including can_manage_topics).
+    Returns (is_ready, detailed_message).
+    """
+    try:
+        chat = await bot.get_chat(supergroup_id)
+    except Exception as e:
+        return False, (
+            f"❌ ربات نتوانست به چت با شناسه <code>{supergroup_id}</code> دسترسی پیدا کند:\n"
+            f"  ▫️ علت خطا: <code>{e}</code>\n"
+            "  ▫️ مطمئن شوید ربات داخل گروه عضو است و شناسه گروه صحیح است."
+        )
+
+    if chat.type != "supergroup":
+        return False, (
+            f"❌ نوع این چت «<code>{chat.type}</code>» است (گروه معمولی) نه سوپرگروه!\n"
+            "  ▫️ قابلیت ساخت تاپیک فقط در «سوپرگروه» پشتیبانی می‌شود.\n"
+            "  ▫️ <b>راه حل:</b> در تنظیمات گروه (Edit Group)، گزینه Topics (موضوعات) را یک‌بار روشن کنید تا گروه به سوپرگروه تبدیل شود."
+        )
+
+    if not getattr(chat, "is_forum", False):
+        return False, (
+            "❌ قابلیت موضوعات (Topics) در تنظیمات گروه خاموش است!\n"
+            "  ▫️ <b>راه حل:</b> روی نام گروه کلیک کنید ⬅️ Edit Group (ویرایش گروه ✏️) ⬅️ گزینه <b>Topics (موضوعات)</b> را فعال (ON) کنید."
+        )
+
+    try:
+        bot_member = await bot.get_chat_member(supergroup_id, bot.id)
+    except Exception as e:
+        return False, f"❌ خطا در استعلام وضعیت دسترسی ربات: <code>{e}</code>"
+
+    if bot_member.status not in ["administrator", "creator"]:
+        return False, (
+            f"❌ ربات در گروه مدیر (Admin) نیست!\n"
+            f"  ▫️ وضعیت فعلی ربات: <code>{bot_member.status}</code> (عضو عادی)\n"
+            "  ▫️ <b>راه حل:</b> ربات را در گروه به مدیر (Admin) ارتقا دهید."
+        )
+
+    if bot_member.status == "administrator" and not getattr(bot_member, "can_manage_topics", False):
+        return False, (
+            "❌ ربات مدیر گروه است، اما دسترسی «مدیریت موضوعات» به آن داده نشده است!\n"
+            "  ▫️ <b>راه حل:</b> در تنظیمات گروه ⬅️ مدیران (Administrators) ⬅️ روی نام ربات بزنید ⬅️ دسترسی <b>Manage Topics (مدیریت موضوعات)</b> را فعال کنید."
+        )
+
+    return True, "✅ سوپرگروه و تمام دسترسی‌های ربات کاملاً آماده است."
 
 async def get_supergroup_config(session: AsyncSession) -> Dict[str, int]:
     """Retrieve supergroup and topic IDs from DB or settings"""
@@ -46,6 +94,13 @@ async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str,
 
     if not supergroup_id or supergroup_id == 0:
         logger.info("SUPERGROUP_ID is not configured yet. Skipping topic creation.")
+        return conf
+
+    # Validate supergroup and bot readiness before attempting creation
+    is_ready, readiness_err = await check_supergroup_readiness(bot, supergroup_id)
+    if not is_ready:
+        logger.error(f"Cannot auto-create topics in supergroup {supergroup_id}: {readiness_err}")
+        conf["_errors"] = [readiness_err]
         return conf
 
     errors = []

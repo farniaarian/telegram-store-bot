@@ -45,9 +45,11 @@ def is_admin(telegram_id: int) -> bool:
 
 @router.message(Command("myid"))
 @router.message(Command("id"))
+@router.message(Command("check_group"))
+@router.message(Command("check_supergroup"))
 @router.message(F.text == "🆔 شناسه اکانت من (/myid)")
 async def cmd_my_id(message: Message):
-    """Returns the user's Telegram ID and admin status for easy onboarding"""
+    """Returns the user's Telegram ID, group diagnostics if in a group, and admin status"""
     user_id = message.from_user.id
     username = f"@{message.from_user.username}" if message.from_user.username else "ندارد"
     is_adm = await check_is_admin(user_id)
@@ -60,9 +62,25 @@ async def cmd_my_id(message: Message):
         f"🚦 <b>وضعیت دسترسی:</b> {status_badge}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
     )
+
+    if message.chat.type in ["group", "supergroup"]:
+        chat = message.chat
+        text += (
+            f"👥 <b>شناسه این گروه (Chat ID):</b> <code>{chat.id}</code>\n"
+            f"🏷 <b>عنوان گروه:</b> {chat.title}\n"
+            f"📁 <b>نوع ساختار گروه:</b> <code>{chat.type}</code>\n"
+            f"━━━━━━━━━━━━━━━━━━━\n"
+        )
+        from app.services.reporting import check_supergroup_readiness
+        is_ready, readiness_msg = await check_supergroup_readiness(message.bot, chat.id)
+        text += f"📊 <b>وضعیت دسترسی و سازگاری تاپیک‌ها:</b>\n{readiness_msg}\n"
+        if is_ready:
+            text += "\n💡 جهت ایجاد خودکار تاپیک‌ها، دستور /setup_topics را در همین گروه ارسال کنید.\n"
+        text += "━━━━━━━━━━━━━━━━━━━\n"
+
     if not is_adm:
         text += (
-            f"ℹ️ برای دسترسی به پنل مدیریت، کافیست شناسه <code>{user_id}</code> را در فایل <code>.env</code> سرور در متغیر <code>ADMIN_IDS</code> قرار دهید یا در وب‌پنل ذخیره کنید."
+            f"ℹ️ برای دسترسی به پنل مدیریت، کافیست شناسه <code>{user_id}</code> را در متغیر <code>ADMIN_IDS</code> تنظیم کنید."
         )
     else:
         text += (
