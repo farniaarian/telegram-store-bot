@@ -1,4 +1,6 @@
 import logging
+import os
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -298,7 +300,16 @@ async def restore_backup_endpoint(
 
     backup_dir = settings.DATA_DIR / "backups"
     backup_dir.mkdir(parents=True, exist_ok=True)
-    temp_upload_path = backup_dir / f"upload_restore_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{backup_file.filename}"
+    base_name = os.path.basename(backup_file.filename)
+    safe_name = re.sub(r"[^\w\.-]", "_", base_name)
+    temp_upload_path = backup_dir / f"upload_restore_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{safe_name}"
+    try:
+        if not temp_upload_path.resolve().is_relative_to(backup_dir.resolve()):
+            raise HTTPException(status_code=400, detail="مسیر فایل ارسالی نامعتبر است.")
+    except AttributeError:
+        # Fallback for older python Pathlib
+        if not str(temp_upload_path.resolve()).startswith(str(backup_dir.resolve())):
+            raise HTTPException(status_code=400, detail="مسیر فایل ارسالی نامعتبر است.")
 
     try:
         content = await backup_file.read()

@@ -9,7 +9,7 @@ from app.config import settings
 from app.database import get_session_context
 from app.models.order import Order, OrderStatus
 from app.models.user import User
-from app.services.inventory import deduct_order_inventory
+from app.services.inventory import deduct_order_inventory, restore_order_inventory
 from app.services.reporting import (
     update_receipt_status_in_group,
     send_low_stock_alert,
@@ -195,6 +195,7 @@ async def cb_reject_receipt(query: CallbackQuery):
         order.approved_by = admin_name
         order.reject_reason = "Invalid payment proof or unconfirmed transaction"
         await refund_order_wallet_if_needed(session, order, reason=order.reject_reason)
+        await restore_order_inventory(session, order.id)
         await session.commit()
 
         # Bi-directional sync with WooCommerce

@@ -33,7 +33,7 @@ from app.models.shipping import ShippingMethod
 from app.models.card import BankCard
 from app.models.user import User, CustomerType
 from app.models.order import Order, OrderItem, OrderStatus
-from app.models.coupon import Coupon
+from app.models.coupon import Coupon, DiscountType
 from app.models.review import Review
 from app.services.inventory import check_cart_stock
 from app.services.round_robin import get_next_bank_card, get_next_payment_account
@@ -601,8 +601,7 @@ async def storefront_order_tracking(
             .where(
                 or_(
                     Order.order_number == search_val,
-                    Order.shipping_phone == search_val,
-                    Order.shipping_phone.ilike(f"%{search_val}%")
+                    Order.shipping_phone == search_val
                 )
             )
             .order_by(desc(Order.id))
@@ -777,14 +776,16 @@ async def store_create_order(
         c_code = payload.coupon_code.strip().upper()
         c_res = await db.execute(select(Coupon).where(Coupon.code == c_code, Coupon.is_active == True))
         coupon = c_res.scalar_one_or_none()
-        if coupon and coupon.is_valid():
-            if items_total_usd >= float(coupon.min_order_amount_irr or 0):
-                if coupon.discount_type == "PERCENT":
+        if coupon:
+            c_valid, _ = coupon.is_valid(int(round(items_total_usd * 100)))
+            if c_valid:
+                if coupon.discount_type in ["PERCENT", DiscountType.PERCENTAGE.value]:
                     discount_amount_usd = round(items_total_usd * (coupon.discount_value / 100.0), 2)
                     if coupon.max_discount_amount_irr and discount_amount_usd > float(coupon.max_discount_amount_irr):
                         discount_amount_usd = float(coupon.max_discount_amount_irr)
                 else:
                     discount_amount_usd = round(float(coupon.discount_value), 2)
+                discount_amount_usd = min(discount_amount_usd, items_total_usd)
                 coupon.used_count = (coupon.used_count or 0) + 1
                 coupon_id = coupon.id
 
@@ -929,7 +930,7 @@ async def store_upload_receipt(
         )
 
     # SEC-05: Whitelist extensions and generate cryptographically unguessable token
-    ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+    ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
     raw_ext = Path(receipt_image.filename or "").suffix.lower()
     ext = raw_ext if raw_ext in ALLOWED_EXTENSIONS else ".jpg"
     safe_token = secrets.token_hex(16)
@@ -1007,23 +1008,21 @@ async def store_validate_coupon(
     clean_code = sanitize_text(payload.code, max_length=32).upper()
     c_res = await db.execute(select(Coupon).where(Coupon.code == clean_code, Coupon.is_active == True))
     coupon = c_res.scalar_one_or_none()
-    if not coupon or not coupon.is_valid():
+    if not coupon:
         raise HTTPException(status_code=400, detail="Invalid or expired promo code.")
 
     subtotal = float(payload.cart_subtotal)
-    min_amt = float(coupon.min_order_amount_irr or 0)
-    if subtotal < min_amt:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Minimum order subtotal for this coupon is ${min_amt:.2f}."
-        )
+    is_c_valid, c_err = coupon.is_valid(int(round(subtotal * 100)))
+    if not is_c_valid:
+        raise HTTPException(status_code=400, detail=c_err or "Invalid or expired promo code.")
 
-    if coupon.discount_type == "PERCENT":
+    if coupon.discount_type in ["PERCENT", DiscountType.PERCENTAGE.value]:
         discount = round(subtotal * (coupon.discount_value / 100.0), 2)
         if coupon.max_discount_amount_irr and discount > float(coupon.max_discount_amount_irr):
             discount = float(coupon.max_discount_amount_irr)
     else:
         discount = round(float(coupon.discount_value), 2)
+    discount = min(discount, subtotal)
 
     return {"valid": True, "discount_amount": discount}
 
