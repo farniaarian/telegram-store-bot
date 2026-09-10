@@ -47,6 +47,7 @@ async def test_full_system_backup_creation():
         namelist = zipf.namelist()
         assert "manifest.json" in namelist
         assert "database/store.db" in namelist
+        assert ".env" in namelist or "config/.env" in namelist
         # Verify media file is archived
         has_media = any(name.startswith("uploads/") for name in namelist)
         assert has_media is True
@@ -54,6 +55,7 @@ async def test_full_system_backup_creation():
         manifest_data = json.loads(zipf.read("manifest.json").decode("utf-8"))
         assert manifest_data["backup_type"] == "full_system"
         assert manifest_data["has_database"] is True
+        assert manifest_data["has_env"] is True
         assert manifest_data["total_media_files"] > 0
 
 def test_backup_download_endpoints():
