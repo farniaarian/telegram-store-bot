@@ -13,7 +13,8 @@ from sqlalchemy import desc
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
-from typing import Optional
+from typing import Optional, List, Literal
+from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.database import get_db
@@ -21,7 +22,7 @@ from app.models.product import Product, Category, ProductVariation
 from app.web.auth import require_admin, require_permission
 from app.models.admin_user import AdminUser
 from datetime import datetime
-from app.services.currency import get_pricing_config, compute_toman_price, get_setting_value
+from app.services.currency import get_pricing_config, compute_toman_price, get_setting_value, get_extended_pricing_config
 from app.services.excel_exporter import export_products_to_excel
 from app.utils.security import is_valid_image
 
@@ -100,6 +101,11 @@ async def products_list(
     )
     brands = [b for b in brands_res.scalars().all() if b and b.strip()]
 
+    pricing_conf = await get_extended_pricing_config(db)
+    base_currency = pricing_conf.get("base_currency", "USD")
+    currency_label_fa = "درهم امارات" if base_currency == "AED" else "دلار آمریکا"
+    currency_symbol = "AED" if base_currency == "AED" else "$"
+
     return templates.TemplateResponse(
         request=request,
         name="products.html",
@@ -114,6 +120,10 @@ async def products_list(
             "search_query": search or "",
             "selected_stock": stock_status or "",
             "selected_type": product_type or "",
+            "pricing_base_currency": base_currency,
+            "currency_label_fa": currency_label_fa,
+            "currency_symbol": currency_symbol,
+            "pricing_conf": pricing_conf,
         }
     )
 
@@ -827,4 +837,171 @@ async def edit_product(
         pass
 
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
+
+
+class BulkProductActionRequest(BaseModel):
+    action: Literal["delete", "adjust_price", "toggle_status", "change_category"]
+    product_ids: List[int]
+    percent: Optional[float] = None
+    price_target: Optional[str] = "base_currency"  # 'base_currency', 'toman', 'both'
+    include_variations: bool = True
+    status: Optional[str] = None  # 'active', 'inactive'
+    category_id: Optional[int] = None
+
+
+@router.post("/products/bulk-action")
+async def bulk_product_action(
+    payload: BulkProductActionRequest,
+    admin: AdminUser = Depends(require_permission("products")),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Executes bulk operations on selected products:
+    - delete: removes products and associated variations
+    - adjust_price: increases or decreases prices by percentage (+/- n%)
+    - toggle_status: activates or deactivates products in bulk
+    - change_category: moves products to a new category
+    """
+    if not payload.product_ids:
+        raise HTTPException(status_code=400, detail="هیچ محصولی انتخاب نشده است.")
+
+    # Unique list of IDs
+    unique_ids = list(dict.fromkeys(payload.product_ids))
+
+    res = await db.execute(
+        select(Product)
+        .options(selectinload(Product.variations))
+        .where(Product.id.in_(unique_ids))
+    )
+    products = res.scalars().all()
+    if not products:
+        raise HTTPException(status_code=404, detail="کالاهای انتخاب شده یافت نشدند.")
+
+    count = len(products)
+
+    if payload.action == "delete":
+        for prod in products:
+            for v in prod.variations:
+                await db.delete(v)
+            await db.delete(prod)
+        await db.commit()
+        return {
+            "success": True,
+            "message": f"تعداد {count} کالا با موفقیت حذف گردیدند.",
+            "affected_count": count
+        }
+
+    elif payload.action == "adjust_price":
+        if payload.percent is None:
+            raise HTTPException(status_code=400, detail="درصد تغییر قیمت مشخص نشده است.")
+
+        factor = 1.0 + (payload.percent / 100.0)
+        pricing_conf = await get_extended_pricing_config(db)
+        effective_rate = pricing_conf["effective_rate"]
+        global_margin = pricing_conf["margin_percent"]
+        global_fee = pricing_conf["fixed_fee"]
+        margin_mode = pricing_conf["margin_mode"]
+        margin_scope = pricing_conf["margin_scope"]
+
+        for prod in products:
+            p_margin = prod.custom_margin_percent if (margin_scope == "PER_PRODUCT" and prod.custom_margin_percent is not None) else global_margin
+            p_fee = float(prod.custom_fixed_fee) if (margin_scope == "PER_PRODUCT" and prod.custom_fixed_fee is not None) else global_fee
+
+            # 1. Adjust Base Currency Price
+            if payload.price_target in ("base_currency", "both"):
+                if prod.base_price_usd and prod.base_price_usd > 0:
+                    prod.base_price_usd = round(prod.base_price_usd * factor, 2)
+                    prod.current_price_irr = compute_toman_price(
+                        usd_price=prod.base_price_usd,
+                        dollar_rate=effective_rate,
+                        margin_percent=p_margin,
+                        fixed_fee=p_fee,
+                        margin_mode=margin_mode
+                    )
+                if prod.wholesale_price_usd and prod.wholesale_price_usd > 0:
+                    prod.wholesale_price_usd = round(prod.wholesale_price_usd * factor, 2)
+                    prod.wholesale_price_irr = compute_toman_price(
+                        usd_price=prod.wholesale_price_usd,
+                        dollar_rate=effective_rate,
+                        margin_percent=min(p_margin, 5.0),
+                        fixed_fee=0,
+                        margin_mode=margin_mode
+                    )
+
+            # 2. Adjust Toman Price directly
+            elif payload.price_target == "toman":
+                if prod.current_price_irr and prod.current_price_irr > 0:
+                    raw_new = prod.current_price_irr * factor
+                    prod.current_price_irr = int(round(raw_new / 1000.0) * 1000)
+
+                if prod.wholesale_price_irr and prod.wholesale_price_irr > 0:
+                    raw_ws = prod.wholesale_price_irr * factor
+                    prod.wholesale_price_irr = int(round(raw_ws / 1000.0) * 1000)
+
+            # 3. Variations
+            if payload.include_variations and prod.variations:
+                for v in prod.variations:
+                    v_margin = v.custom_margin_percent if (margin_scope == "PER_PRODUCT" and v.custom_margin_percent is not None) else global_margin
+                    v_fee = float(v.custom_fixed_fee) if (margin_scope == "PER_PRODUCT" and v.custom_fixed_fee is not None) else global_fee
+
+                    if payload.price_target in ("base_currency", "both"):
+                        if v.base_price_usd and v.base_price_usd > 0:
+                            v.base_price_usd = round(v.base_price_usd * factor, 2)
+                            v.current_price_irr = compute_toman_price(
+                                usd_price=v.base_price_usd,
+                                dollar_rate=effective_rate,
+                                margin_percent=v_margin,
+                                fixed_fee=v_fee,
+                                margin_mode=margin_mode
+                            )
+                        if v.wholesale_price_usd and v.wholesale_price_usd > 0:
+                            v.wholesale_price_usd = round(v.wholesale_price_usd * factor, 2)
+                            v.wholesale_price_irr = compute_toman_price(
+                                usd_price=v.wholesale_price_usd,
+                                dollar_rate=effective_rate,
+                                margin_percent=min(v_margin, 5.0),
+                                fixed_fee=0,
+                                margin_mode=margin_mode
+                            )
+                    elif payload.price_target == "toman":
+                        if v.current_price_irr and v.current_price_irr > 0:
+                            v.current_price_irr = int(round(v.current_price_irr * factor / 1000.0) * 1000)
+                        if v.wholesale_price_irr and v.wholesale_price_irr > 0:
+                            v.wholesale_price_irr = int(round(v.wholesale_price_irr * factor / 1000.0) * 1000)
+
+        await db.commit()
+        direction = "افزایش" if payload.percent >= 0 else "کاهش"
+        return {
+            "success": True,
+            "message": f"قیمت {count} کالا با موفقیت {abs(payload.percent)}٪ {direction} یافت.",
+            "affected_count": count
+        }
+
+    elif payload.action == "toggle_status":
+        new_status = (payload.status == "active")
+        for prod in products:
+            prod.is_active = new_status
+        await db.commit()
+        status_fa = "فعال" if new_status else "غیرفعال"
+        return {
+            "success": True,
+            "message": f"وضعیت {count} کالا به «{status_fa}» تغییر یافت.",
+            "affected_count": count
+        }
+
+    elif payload.action == "change_category":
+        if not payload.category_id or payload.category_id <= 0:
+            raise HTTPException(status_code=400, detail="شناسه دسته‌بندی نامعتبر است.")
+        for prod in products:
+            prod.category_id = payload.category_id
+        await db.commit()
+        return {
+            "success": True,
+            "message": f"دسته‌بندی {count} کالا با موفقیت به‌روزرسانی گردید.",
+            "affected_count": count
+        }
+
+    else:
+        raise HTTPException(status_code=400, detail="عملیات درخواستی پشتیبانی نمی‌شود.")
+
 

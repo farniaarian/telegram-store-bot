@@ -30,11 +30,81 @@
 {% endblock %}
 
 {% block content %}
+<style>
+  .bulk-toolbar {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 24px rgba(56, 189, 248, 0.25);
+    border-radius: 50px;
+    padding: 0.6rem 1.25rem;
+    animation: slideUpToolbar 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    max-width: 90vw;
+  }
+  @keyframes slideUpToolbar {
+    from { transform: translate(-50%, 25px); opacity: 0; }
+    to { transform: translate(-50%, 0); opacity: 1; }
+  }
+  .bulk-toolbar-inner {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .bulk-count-badge {
+    background: rgba(56, 189, 248, 0.2);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    padding: 0.35rem 0.85rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bulk-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+  .pct-chip {
+    padding: 0.3rem 0.65rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #e2e8f0;
+    transition: all 0.2s ease;
+  }
+  .pct-chip:hover {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: #38bdf8;
+    color: #38bdf8;
+  }
+  tr.row-selected {
+    background: rgba(56, 189, 248, 0.08) !important;
+  }
+</style>
+
 <!-- Products Table Card -->
 <div class="glass-card">
   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.75rem;">
     <h3 style="font-size: 1.15rem; font-weight: 700;">لیست محصولات فروشگاه ({{ products|length }} کالا)</h3>
-    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+      {% if pricing_base_currency == 'AED' %}
+        <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 0.8rem;">🇦🇪 مبنای ارزی: درهم امارات (AED)</span>
+      {% else %}
+        <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 0.8rem;">💵 مبنای ارزی: دلار آمریکا ($)</span>
+      {% endif %}
       <span class="badge badge-success">🟢 فعال: {{ products|selectattr('is_active')|list|length }}</span>
       <span class="badge badge-danger">⚠️ کسری انبار: {{ products|selectattr('is_low_stock')|list|length }}</span>
     </div>
@@ -112,6 +182,9 @@
     <table>
       <thead>
         <tr>
+          <th style="width: 40px; text-align: center;">
+            <input type="checkbox" id="select-all-products" onchange="toggleSelectAll(this)" title="انتخاب همه محصولات" style="cursor: pointer; transform: scale(1.15);">
+          </th>
           <th>تصویر</th>
           <th>عنوان کالا</th>
           <th>دسته‌بندی</th>
@@ -125,7 +198,10 @@
       </thead>
       <tbody>
         {% for p in products %}
-        <tr>
+        <tr id="prod-row-{{ p.id }}">
+          <td style="text-align: center;">
+            <input type="checkbox" class="product-checkbox" value="{{ p.id }}" data-title="{{ p.title }}" onchange="updateBulkToolbar()" style="cursor: pointer; transform: scale(1.15);">
+          </td>
           <td>
             {% if p.image_url %}
               <img src="{% if p.image_url.startswith('http') %}{{ p.image_url }}{% else %}/uploads/products/{{ p.image_url.split('/')[-1] }}{% endif %}" class="prod-thumb" alt="{{ p.title }}">
@@ -161,12 +237,12 @@
                 <strong style="color: #4ade80; font-size: 0.85rem;">{{ "{:,.0f}".format(p.min_price_irr) }} تا {{ "{:,.0f}".format(p.max_price_irr) }} ت</strong>
               {% endif %}
               {% if p.base_price_usd %}
-                <div style="font-size: 0.75rem; color: #38bdf8;">پایه: ${{ "{:,.2f}".format(p.base_price_usd) }}</div>
+                <div style="font-size: 0.75rem; color: #38bdf8;">پایه: {{ "{:,.2f}".format(p.base_price_usd) }} {{ currency_symbol }}</div>
               {% endif %}
             {% else %}
               <strong style="color: #4ade80;">{{ "{:,.0f}".format(p.current_price_irr) }} تومان</strong>
               {% if p.base_price_usd %}
-                <div style="font-size: 0.75rem; color: #38bdf8;">${{ "{:,.2f}".format(p.base_price_usd) }}</div>
+                <div style="font-size: 0.75rem; color: #38bdf8;">{{ "{:,.2f}".format(p.base_price_usd) }} {{ currency_symbol }}</div>
               {% endif %}
             {% endif %}
           </td>
@@ -175,7 +251,7 @@
               <strong style="color: #f59e0b;">{{ "{:,.0f}".format(p.wholesale_price_irr) }} ت</strong>
               <div style="font-size: 0.72rem; color: var(--text-dim);">حداقل {{ p.min_wholesale_quantity }} عدد</div>
             {% elif p.wholesale_price_usd and p.wholesale_price_usd > 0 %}
-              <strong style="color: #f59e0b;">${{ "{:,.2f}".format(p.wholesale_price_usd) }}</strong>
+              <strong style="color: #f59e0b;">{{ "{:,.2f}".format(p.wholesale_price_usd) }} {{ currency_symbol }}</strong>
               <div style="font-size: 0.72rem; color: var(--text-dim);">حداقل {{ p.min_wholesale_quantity }} عدد</div>
             {% else %}
               <span style="color: var(--text-dim); font-size: 0.8rem;">—</span>
@@ -244,13 +320,42 @@
         </tr>
         {% else %}
         <tr>
-          <td colspan="9" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">
+          <td colspan="10" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">
             هیچ کالایی یافت نشد. برای شروع، روی «افزودن محصول جدید» یا «ورود با اکسل» کلیک کنید.
           </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
+  </div>
+</div>
+
+<!-- Floating Modern Bulk Actions Toolbar -->
+<div id="bulk-actions-toolbar" class="bulk-toolbar" style="display: none;">
+  <div class="bulk-toolbar-inner">
+    <div>
+      <span class="bulk-count-badge" id="bulk-selected-count">۰ کالا انتخاب شده</span>
+    </div>
+    <div class="bulk-toolbar-actions">
+      <button type="button" class="btn btn-sm btn-primary" onclick="openBulkPriceModal()" title="افزایش یا کاهش درصدی قیمت کالاهای انتخاب شده">
+        <span>📈 تغییر قیمت (٪)</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="executeBulkAction('toggle_status', {status: 'active'})" title="فعال‌سازی کالاهای انتخاب شده">
+        <span>✅ فعال‌سازی</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="executeBulkAction('toggle_status', {status: 'inactive'})" title="غیرفعال‌سازی کالاهای انتخاب شده">
+        <span>⏸️ غیرفعال‌سازی</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="openBulkCategoryModal()" title="انتقال دسته‌جمعی به دسته‌بندی دیگر">
+        <span>📁 انتقال دسته‌بندی</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-danger" onclick="confirmBulkDelete()" title="حذف دائمی کالاهای انتخاب شده">
+        <span>🗑️ حذف گروهی</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-secondary" onclick="deselectAllProducts()" title="لغو تمام انتخاب‌ها">
+        <span>✖ لغو</span>
+      </button>
+    </div>
   </div>
 </div>
 
@@ -339,10 +444,10 @@
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <div class="form-group">
           <label class="form-label">برند کالا</label>
-          <input type="text" name="brand" class="form-control" placeholder="مثال: سامسونگ / اپل / سونی / شیائومی">
+          <input type="text" name="brand" class="form-control" placeholder="مثال: برند یا نام تولیدکننده">
         </div>
           <label class="form-label">برچسب‌ها (با کاما یا ویرگول جدا کنید)</label>
-          <input type="text" name="tags" class="form-control" placeholder="مثال: پرفروش, جدید, اورجینال, ویژه">
+          <input type="text" name="tags" class="form-control" placeholder="مثال: پرفروش, ویژه, جدید">
       </div>
 
       <!-- Pricing Section (Simple) -->
@@ -350,7 +455,7 @@
         <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #38bdf8;">💵 قیمت‌گذاری تک‌فروشی عادی</h4>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
           <div class="form-group">
-            <label class="form-label">قیمت پایه دلاری ($)</label>
+            <label class="form-label">{% if pricing_base_currency == 'AED' %}قیمت پایه درهمی (AED){% else %}قیمت پایه دلاری ($){% endif %}</label>
             <input type="number" step="0.01" name="base_price_usd" class="form-control" placeholder="مثال: 22.5">
           </div>
           <div class="form-group">
@@ -365,7 +470,7 @@
         <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #f59e0b;">🏬 قیمت‌گذاری عمده‌فروشی (مخصوص مشتریان عمده)</h4>
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
-            <label class="form-label">قیمت دلاری عمده ($)</label>
+            <label class="form-label">{% if pricing_base_currency == 'AED' %}قیمت درهمی عمده (AED){% else %}قیمت دلاری عمده ($){% endif %}</label>
             <input type="number" step="0.01" name="wholesale_price_usd" class="form-control" placeholder="مثال: 18.0">
           </div>
           <div class="form-group">
@@ -500,7 +605,7 @@
         <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #38bdf8;">💵 قیمت‌گذاری تک‌فروشی</h4>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
           <div class="form-group">
-            <label class="form-label">قیمت پایه دلاری ($)</label>
+            <label class="form-label">{% if pricing_base_currency == 'AED' %}قیمت پایه درهمی (AED){% else %}قیمت پایه دلاری ($){% endif %}</label>
             <input type="number" step="0.01" name="base_price_usd" id="edit_base_price_usd" class="form-control">
           </div>
           <div class="form-group">
@@ -515,7 +620,7 @@
         <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #f59e0b;">🏬 قیمت‌گذاری عمده‌فروشی</h4>
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
-            <label class="form-label">قیمت دلاری عمده ($)</label>
+            <label class="form-label">{% if pricing_base_currency == 'AED' %}قیمت درهمی عمده (AED){% else %}قیمت دلاری عمده ($){% endif %}</label>
             <input type="number" step="0.01" name="wholesale_price_usd" id="edit_wholesale_price_usd" class="form-control">
           </div>
           <div class="form-group">
@@ -603,12 +708,12 @@
       <form id="add-var-form" method="POST" action="">
         <div class="form-group">
           <label class="form-label">عنوان مشخصه / تنوع <span style="color: #f87171;">*</span></label>
-          <input type="text" name="title" class="form-control" placeholder="مثال: ۲ کیلوگرم یا طعم سالمون - ۱۰ کیلو" required>
+          <input type="text" name="title" class="form-control" placeholder="مثال: سایز بزرگ، بسته ۲ عددی، مدل مشکی" required>
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
-            <label class="form-label">قیمت دلاری عادی ($)</label>
+            <label class="form-label">{% if pricing_base_currency == 'AED' %}قیمت درهمی عادی (AED){% else %}قیمت دلاری عادی ($){% endif %}</label>
             <input type="number" step="0.01" name="base_price_usd" class="form-control" placeholder="مثال: 15.0">
           </div>
           <div class="form-group">
@@ -619,7 +724,7 @@
 
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
           <div class="form-group">
-            <label class="form-label">قیمت دلاری عمده ($)</label>
+            <label class="form-label">{% if pricing_base_currency == 'AED' %}قیمت درهمی عمده (AED){% else %}قیمت دلاری عمده ($){% endif %}</label>
             <input type="number" step="0.01" name="wholesale_price_usd" class="form-control" placeholder="مثال: 12.0">
           </div>
           <div class="form-group">
@@ -647,6 +752,148 @@
           افزودن این تنوع به کالا
         </button>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Price Adjustment Modal -->
+<div id="bulk-price-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 540px;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; color: #38bdf8; display: flex; align-items: center; gap: 0.5rem;">
+        <span>📈</span>
+        <span>تغییر درصدی قیمت کالاها</span>
+      </h3>
+      <button class="modal-close" onclick="closeModal('bulk-price-modal')">&times;</button>
+    </div>
+    <div style="padding: 1rem 0;">
+      <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 0.85rem; margin-bottom: 1.25rem;">
+        <div style="font-size: 0.88rem; color: #bae6fd;">
+          شما در حال تغییر قیمت برای <strong id="bulk-price-count-text" style="color: #38bdf8;">۰ کالا</strong> هستید.
+        </div>
+        <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.35rem;">
+          مبنای ارز پایه فعلی سیستم: <strong>{% if pricing_base_currency == 'AED' %}درهم امارات (AED){% else %}دلار آمریکا ($){% endif %}</strong>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" style="font-weight: 600;">درصد افزایش یا کاهش قیمت (%)</label>
+        <div style="position: relative;">
+          <input type="number" step="0.5" id="bulk-price-percent" class="form-control" placeholder="مثال: 10 برای ۱۰٪ افزایش یا 5- برای ۵٪ کاهش" style="font-size: 1.05rem; font-weight: 700; text-align: left; direction: ltr; padding-left: 2.5rem;">
+          <span style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--text-dim);">%</span>
+        </div>
+        <!-- Quick Percentage Chips -->
+        <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.65rem;">
+          <span class="pct-chip" onclick="setBulkPricePercent(5)">+۵٪</span>
+          <span class="pct-chip" onclick="setBulkPricePercent(10)">+۱۰٪</span>
+          <span class="pct-chip" onclick="setBulkPricePercent(15)">+۱۵٪</span>
+          <span class="pct-chip" onclick="setBulkPricePercent(20)">+۲۰٪</span>
+          <span class="pct-chip" onclick="setBulkPricePercent(-5)">-۵٪</span>
+          <span class="pct-chip" onclick="setBulkPricePercent(-10)">-۱۰٪</span>
+          <span class="pct-chip" onclick="setBulkPricePercent(-15)">-۱۵٪</span>
+          <span class="pct-chip" onclick="setBulkPricePercent(-20)">-۲۰٪</span>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top: 1.25rem;">
+        <label class="form-label" style="font-weight: 600;">روش اعمال درصد</label>
+        <div style="display: flex; flex-direction: column; gap: 0.5rem; background: rgba(255,255,255,0.02); padding: 0.85rem; border-radius: 8px; border: 1px solid var(--border-color);">
+          <label style="display: flex; align-items: flex-start; gap: 0.6rem; cursor: pointer; font-size: 0.85rem;">
+            <input type="radio" name="bulk_price_target" value="base_currency" checked style="margin-top: 0.2rem;">
+            <div>
+              <strong style="color: #38bdf8;">اعمال روی قیمت پایه ارزی ({% if pricing_base_currency == 'AED' %}درهم امارات{% else %}دلار{% endif %})</strong>
+              <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.15rem;">
+                قیمت ارزی تغییر می‌کند و قیمت نهایی تومانی به صورت خودکار بر اساس نرخ روز ارز و درصد سود سراسری محاسبه می‌شود. (پیشنهادی)
+              </div>
+            </div>
+          </label>
+          <label style="display: flex; align-items: flex-start; gap: 0.6rem; cursor: pointer; font-size: 0.85rem; margin-top: 0.4rem;">
+            <input type="radio" name="bulk_price_target" value="toman" style="margin-top: 0.2rem;">
+            <div>
+              <strong style="color: #4ade80;">اعمال مستقیم روی قیمت نهایی تومانی</strong>
+              <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.15rem;">
+                مستقیماً درصد را روی قیمت ریالی/تومانی کالا ضرب می‌کند و به نزدیک‌ترین هزار تومان رند می‌کند.
+              </div>
+            </div>
+          </label>
+          <label style="display: flex; align-items: flex-start; gap: 0.6rem; cursor: pointer; font-size: 0.85rem; margin-top: 0.4rem;">
+            <input type="radio" name="bulk_price_target" value="both" style="margin-top: 0.2rem;">
+            <div>
+              <strong style="color: #c084fc;">اعمال روی هردو (قیمت ارزی و قیمت تومانی)</strong>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top: 1rem;">
+        <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 0.85rem;">
+          <input type="checkbox" id="bulk-include-variations" checked style="transform: scale(1.15);">
+          <span>اعمال این تغییر روی تمام تنوع‌ها (مدل‌ها/سایزها) این کالاها نیز بشود</span>
+        </label>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+        <button type="button" class="btn btn-primary" id="btn-submit-bulk-price" onclick="submitBulkPriceAdjustment()" style="flex: 1;">
+          <span>✅ تایید و اعمال قیمت‌ها</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('bulk-price-modal')">
+          <span>انصراف</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Category Change Modal -->
+<div id="bulk-category-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 480px;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; color: #818cf8; display: flex; align-items: center; gap: 0.5rem;">
+        <span>📁</span>
+        <span>انتقال گروهی به دسته‌بندی جدید</span>
+      </h3>
+      <button class="modal-close" onclick="closeModal('bulk-category-modal')">&times;</button>
+    </div>
+    <div style="padding: 1rem 0;">
+      <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 1rem;">
+        انتخاب دسته‌بندی مقصد برای <strong id="bulk-cat-count-text" style="color: #fff;">۰ کالا</strong>:
+      </p>
+      <div class="form-group">
+        <label class="form-label">دسته‌بندی مقصد</label>
+        <select id="bulk-category-select" class="form-control" style="font-size: 0.9rem;">
+          {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+        <button type="button" class="btn btn-primary" id="btn-submit-bulk-cat" onclick="submitBulkCategoryChange()" style="flex: 1;">
+          <span>📁 انتقال کالاها</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('bulk-category-modal')">
+          <span>انصراف</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Delete Confirmation Modal -->
+<div id="bulk-delete-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 460px; text-align: center;">
+    <div style="font-size: 3rem; margin-bottom: 0.5rem;">⚠️</div>
+    <h3 style="font-size: 1.2rem; color: #f87171; margin-bottom: 0.75rem;">تایید حذف گروهی کالاها</h3>
+    <p style="font-size: 0.88rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 1.5rem;">
+      آیا از حذف دائمی <strong id="bulk-delete-count-text" style="color: #f87171;">۰ کالا</strong> و تمام تنوع‌های مرتبط به آن‌ها اطمینان دارید؟<br>
+      <small style="color: #ef4444;">این عملیات قابل بازگشت نیست!</small>
+    </p>
+    <div style="display: flex; gap: 0.75rem; justify-content: center;">
+      <button type="button" class="btn btn-danger" id="btn-confirm-bulk-delete" onclick="executeBulkAction('delete')">
+        <span>🗑️ بله، کالاها را حذف کن</span>
+      </button>
+      <button type="button" class="btn btn-secondary" onclick="closeModal('bulk-delete-modal')">
+        <span>انصراف</span>
+      </button>
     </div>
   </div>
 </div>
@@ -731,7 +978,7 @@ function openVariationModal(prodId, prodTitle, variations) {
     variations.forEach(function(v) {
       html += '<tr>';
       html += '<td><strong>' + v.title + '</strong></td>';
-      html += '<td><span style="color: #4ade80;">' + Number(v.current_price_irr || 0).toLocaleString('fa-IR') + ' ت</span>' + (v.base_price_usd ? ' <small style="color:#38bdf8;">($' + v.base_price_usd + ')</small>' : '') + '</td>';
+      html += '<td><span style="color: #4ade80;">' + Number(v.current_price_irr || 0).toLocaleString('fa-IR') + ' ت</span>' + (v.base_price_usd ? ' <small style="color:#38bdf8;">(' + v.base_price_usd + ' ' + (window.STORE_CURRENCY_SYMBOL || '$') + ')</small>' : '') + '</td>';
       html += '<td>' + (v.wholesale_price_irr ? '<span style="color:#f59e0b;">' + Number(v.wholesale_price_irr).toLocaleString('fa-IR') + ' ت</span>' : '-') + '</td>';
       html += '<td>' + v.stock_quantity + ' عدد</td>';
       html += '<td><form method="POST" action="/admin/variations/' + v.id + '/delete" onsubmit="return confirm(\'حذف این تنوع؟\')" style="display:inline;"><button type="submit" class="btn btn-danger btn-sm" style="padding: 0.15rem 0.4rem; font-size: 0.72rem;">حذف</button></form></td>';
@@ -828,6 +1075,195 @@ async function openEditProductModal(productId) {
     openModal('edit-product-modal');
   } catch (e) {
     showToast('خطا: ' + e.message, 'error');
+  }
+}
+
+// Bulk Product Operations Logic
+window.STORE_BASE_CURRENCY = "{{ pricing_base_currency or 'USD' }}";
+window.STORE_CURRENCY_SYMBOL = "{{ currency_symbol or '$' }}";
+
+function toggleSelectAll(masterCb) {
+  const checkboxes = document.querySelectorAll('.product-checkbox');
+  checkboxes.forEach(cb => {
+    cb.checked = masterCb.checked;
+    const row = document.getElementById(`prod-row-${cb.value}`);
+    if (row) {
+      if (masterCb.checked) row.classList.add('row-selected');
+      else row.classList.remove('row-selected');
+    }
+  });
+  updateBulkToolbar();
+}
+
+function updateBulkToolbar() {
+  const selectedCbs = document.querySelectorAll('.product-checkbox:checked');
+  const count = selectedCbs.length;
+  const toolbar = document.getElementById('bulk-actions-toolbar');
+  const countBadge = document.getElementById('bulk-selected-count');
+  const masterCb = document.getElementById('select-all-products');
+
+  // Update row highlighting
+  document.querySelectorAll('.product-checkbox').forEach(cb => {
+    const row = document.getElementById(`prod-row-${cb.value}`);
+    if (row) {
+      if (cb.checked) row.classList.add('row-selected');
+      else row.classList.remove('row-selected');
+    }
+  });
+
+  if (count > 0) {
+    toolbar.style.display = 'block';
+    countBadge.textContent = `${count.toLocaleString('fa-IR')} کالا انتخاب شده`;
+  } else {
+    toolbar.style.display = 'none';
+    if (masterCb) masterCb.checked = false;
+  }
+}
+
+function getSelectedProductIds() {
+  const selectedCbs = document.querySelectorAll('.product-checkbox:checked');
+  return Array.from(selectedCbs).map(cb => parseInt(cb.value)).filter(id => !isNaN(id));
+}
+
+function deselectAllProducts() {
+  const masterCb = document.getElementById('select-all-products');
+  if (masterCb) masterCb.checked = false;
+  document.querySelectorAll('.product-checkbox').forEach(cb => {
+    cb.checked = false;
+    const row = document.getElementById(`prod-row-${cb.value}`);
+    if (row) row.classList.remove('row-selected');
+  });
+  updateBulkToolbar();
+}
+
+function openBulkPriceModal() {
+  const ids = getSelectedProductIds();
+  if (ids.length === 0) {
+    showToast('لطفاً ابتدا حداقل یک کالا را انتخاب نمایید.', 'warning');
+    return;
+  }
+  document.getElementById('bulk-price-count-text').textContent = `${ids.length.toLocaleString('fa-IR')} کالا`;
+  document.getElementById('bulk-price-percent').value = '';
+  openModal('bulk-price-modal');
+}
+
+function setBulkPricePercent(pct) {
+  document.getElementById('bulk-price-percent').value = pct;
+}
+
+async function submitBulkPriceAdjustment() {
+  const ids = getSelectedProductIds();
+  if (ids.length === 0) {
+    showToast('هیچ کالایی انتخاب نشده است.', 'warning');
+    closeModal('bulk-price-modal');
+    return;
+  }
+
+  const pctVal = parseFloat(document.getElementById('bulk-price-percent').value);
+  if (isNaN(pctVal) || pctVal === 0) {
+    showToast('لطفاً درصد معتبری برای تغییر قیمت وارد نمایید (مثلاً ۱۰ یا ۵-).', 'warning');
+    return;
+  }
+
+  const target = document.querySelector('input[name="bulk_price_target"]:checked')?.value || 'base_currency';
+  const includeVars = document.getElementById('bulk-include-variations')?.checked ?? true;
+
+  const btn = document.getElementById('btn-submit-bulk-price');
+  const origText = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '⏳ در حال اعمال قیمت‌ها...';
+
+  try {
+    const res = await fetch('/admin/products/bulk-action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'adjust_price',
+        product_ids: ids,
+        percent: pctVal,
+        price_target: target,
+        include_variations: includeVars
+      })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast(data.message, 'success');
+      closeModal('bulk-price-modal');
+      setTimeout(() => window.location.reload(), 800);
+    } else {
+      showToast(data.detail || data.message || 'خطا در اعمال قیمت‌ها', 'danger');
+      btn.disabled = false;
+      btn.innerHTML = origText;
+    }
+  } catch (err) {
+    showToast('خطای شبکه: ' + err.message, 'danger');
+    btn.disabled = false;
+    btn.innerHTML = origText;
+  }
+}
+
+function confirmBulkDelete() {
+  const ids = getSelectedProductIds();
+  if (ids.length === 0) {
+    showToast('هیچ کالایی انتخاب نشده است.', 'warning');
+    return;
+  }
+  document.getElementById('bulk-delete-count-text').textContent = `${ids.length.toLocaleString('fa-IR')} کالا`;
+  openModal('bulk-delete-modal');
+}
+
+function openBulkCategoryModal() {
+  const ids = getSelectedProductIds();
+  if (ids.length === 0) {
+    showToast('هیچ کالایی انتخاب نشده است.', 'warning');
+    return;
+  }
+  document.getElementById('bulk-cat-count-text').textContent = `${ids.length.toLocaleString('fa-IR')} کالا`;
+  openModal('bulk-category-modal');
+}
+
+async function submitBulkCategoryChange() {
+  const ids = getSelectedProductIds();
+  const catSelect = document.getElementById('bulk-category-select');
+  const catId = parseInt(catSelect.value);
+  if (!catId) {
+    showToast('دسته‌بندی نامعتبر است.', 'warning');
+    return;
+  }
+
+  const btn = document.getElementById('btn-submit-bulk-cat');
+  btn.disabled = true;
+  btn.innerHTML = '⏳ در حال انتقال...';
+
+  await executeBulkAction('change_category', { category_id: catId });
+}
+
+async function executeBulkAction(action, payloadExtra = {}) {
+  const ids = getSelectedProductIds();
+  if (ids.length === 0) {
+    showToast('هیچ کالایی انتخاب نشده است.', 'warning');
+    return;
+  }
+
+  try {
+    const payload = Object.assign({ action: action, product_ids: ids }, payloadExtra);
+    const res = await fetch('/admin/products/bulk-action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast(data.message, 'success');
+      closeModal('bulk-delete-modal');
+      closeModal('bulk-category-modal');
+      closeModal('bulk-price-modal');
+      setTimeout(() => window.location.reload(), 700);
+    } else {
+      showToast(data.detail || data.message || 'خطا در پردازش عملیات', 'danger');
+    }
+  } catch (err) {
+    showToast('خطای شبکه: ' + err.message, 'danger');
   }
 }
 </script>
