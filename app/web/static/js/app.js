@@ -195,3 +195,68 @@ document.addEventListener('keydown', (e) => {
     if (sidebar) toggleSidebar();
   }
 });
+
+// Backup restore handler
+async function handleRestoreSubmit(e) {
+  e.preventDefault();
+  const fileInput = document.getElementById('restore-file-input');
+  if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+    showToast('لطفاً ابتدا فایل پشتیبان را انتخاب کنید.', 'warning');
+    return;
+  }
+
+  const file = fileInput.files[0];
+  const restoreEnvChecked = document.getElementById('restore-env-checkbox')?.checked;
+
+  let warningMsg = `⚠️ هشدار مهم:\n\nآیا از بازیابی فایل «${file.name}» اطمینان دارید؟\nکلیه اطلاعات فعلی فروشگاه با اطلاعات این فایل جایگزین خواهند شد.\n`;
+  if (restoreEnvChecked) {
+    warningMsg += `\nتوجه: فایل تنظیمات سرور (.env) نیز بازگردانی خواهد شد!`;
+  }
+  warningMsg += `\n(یک نسخه پشتیبان اضطراری خودکار پیش از بازیابی ایجاد می‌شود)`;
+
+  if (!confirm(warningMsg)) {
+    return;
+  }
+
+  const btn = document.getElementById('restore-submit-btn');
+  const originalHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳</span><span>در حال بازیابی اطلاعات...</span>';
+  }
+
+  showToast('در حال بارگذاری و بازیابی اطلاعات... لطفاً صبور باشید.', 'primary');
+
+  const formData = new FormData();
+  formData.append('backup_file', file);
+  if (restoreEnvChecked) {
+    formData.append('restore_env', 'true');
+  }
+
+  try {
+    const res = await fetch('/admin/backup/restore', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+
+    if (res.ok && data.success) {
+      showToast('بازیابی با موفقیت انجام شد! صفحه در حال تازه‌سازی است... 🎉', 'success');
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
+    } else {
+      showToast(data.detail || 'خطا در بازیابی نسخه پشتیبان', 'danger');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+  } catch (err) {
+    showToast('خطا در برقراری ارتباط با سرور: ' + err.message, 'danger');
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  }
+}

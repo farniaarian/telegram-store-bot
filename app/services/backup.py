@@ -32,21 +32,21 @@ def get_database_file_path() -> Optional[Path]:
         db_file = BASE_DIR / clean_rel
     return db_file
 
-def cleanup_old_backups(backup_dir: Path, max_keep: int = 20):
-    """Retains the most recent backup files to prevent disk exhaustion."""
+def cleanup_old_backups(backup_dir: Path, max_keep: int = 15):
+    """Retains the most recent backup files per category to prevent disk exhaustion."""
     try:
-        files = sorted(backup_dir.glob("store_backup_*"), key=lambda f: f.stat().st_mtime)
-        files += sorted(backup_dir.glob("full_store_backup_*"), key=lambda f: f.stat().st_mtime)
-        if len(files) > max_keep:
-            for old_file in files[:-max_keep]:
-                try:
-                    old_file.unlink()
-                except Exception:
-                    pass
+        for pattern in ("store_backup_*", "full_store_backup_*", "pre_restore_safety_backup_*"):
+            matched = sorted(backup_dir.glob(pattern), key=lambda f: f.stat().st_mtime)
+            if len(matched) > max_keep:
+                for old_file in matched[:-max_keep]:
+                    try:
+                        old_file.unlink()
+                    except Exception:
+                        pass
     except Exception as e:
         logger.warning(f"Failed to cleanup old backups: {e}")
 
-async def create_database_backup() -> Optional[Path]:
+async def create_database_backup(prefix: str = "store_backup") -> Optional[Path]:
     """
     Creates a compressed (.gz) backup copy of the current SQLite database file.
     Returns the Path to the backup file or None.
@@ -59,8 +59,8 @@ async def create_database_backup() -> Optional[Path]:
     backup_dir = settings.DATA_DIR / "backups"
     backup_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%d_%H%M%S")
-    backup_filename = f"store_backup_{timestamp}.sqlite.gz"
+    timestamp = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%d_%H%M%S_%f")
+    backup_filename = f"{prefix}_{timestamp}.sqlite.gz"
     backup_path = backup_dir / backup_filename
 
     try:
@@ -75,7 +75,7 @@ async def create_database_backup() -> Optional[Path]:
         logger.error(f"Failed to create database backup: {e}")
         return None
 
-async def create_full_system_backup() -> Optional[Path]:
+async def create_full_system_backup(prefix: str = "full_store_backup") -> Optional[Path]:
     """
     Creates a comprehensive ZIP archive containing:
     1. The SQLite database (store.db)
@@ -86,8 +86,8 @@ async def create_full_system_backup() -> Optional[Path]:
     backup_dir = settings.DATA_DIR / "backups"
     backup_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%d_%H%M%S")
-    backup_filename = f"full_store_backup_{timestamp}.zip"
+    timestamp = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%d_%H%M%S_%f")
+    backup_filename = f"{prefix}_{timestamp}.zip"
     backup_path = backup_dir / backup_filename
 
     uploads_dir = settings.UPLOAD_DIR
@@ -263,3 +263,210 @@ async def send_backup_to_chat(bot: Bot, chat_id: int, backup_type: Literal["db",
     except Exception as e:
         logger.error(f"Failed to send backup to chat {chat_id}: {e}")
         return False
+
+
+SQLITE_MAGIC_HEADER = b"SQLite format 3\x00"
+
+def is_valid_sqlite_file(file_path: Path) -> bool:
+    """Checks if the file begins with standard SQLite format magic bytes."""
+    try:
+        if not file_path.exists() or file_path.stat().st_size < 100:
+            return False
+        with open(file_path, "rb") as f:
+            header = f.read(16)
+            return header == SQLITE_MAGIC_HEADER
+    except Exception:
+        return False
+
+def is_safe_zip_path(base_dir: Path, rel_path: str) -> bool:
+    """Protects against Zip Slip / path traversal attacks."""
+    try:
+        resolved_base = base_dir.resolve()
+        resolved_target = (base_dir / rel_path).resolve()
+        return resolved_target.is_relative_to(resolved_base)
+    except Exception:
+        return False
+
+async def restore_system_backup(
+    backup_file_path: Path,
+    restore_env: bool = False
+) -> dict:
+    """
+    Restores the system from a backup archive (.zip, .sqlite.gz, or .sqlite/.db):
+    1. Creates an automatic pre-restore safety backup of current data.
+    2. Gracefully disposes active SQLAlchemy database connections.
+    3. Validates and replaces SQLite database file (store.db).
+    4. Cleans up any existing SQLite WAL/SHM journal files.
+    5. Restores uploaded media files (uploads/) if present in ZIP.
+    6. Conditionally restores .env file if requested and present in ZIP.
+    7. Flushes application caches.
+    """
+    if not backup_file_path.exists():
+        raise FileNotFoundError(f"فایل بکاپ جهت بازیابی یافت نشد: {backup_file_path}")
+
+    db_file = get_database_file_path()
+    if not db_file:
+        raise ValueError("بازیابی خودکار فقط برای پایگاه داده SQLite پشتیبانی می‌شود.")
+
+    # 1. Create Pre-Restore Safety Backup
+    safety_backup = await create_full_system_backup(prefix="pre_restore_safety_backup")
+    safety_name = safety_backup.name if safety_backup else "نامشخص"
+
+    temp_extract_dir = settings.DATA_DIR / "backups" / f"restore_temp_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
+    temp_extract_dir.mkdir(parents=True, exist_ok=True)
+
+    db_restored = False
+    media_restored_count = 0
+    env_restored = False
+
+    try:
+        from app.database import engine
+
+        # A) ZIP Archive
+        if zipfile.is_zipfile(backup_file_path):
+            with zipfile.ZipFile(backup_file_path, 'r') as zipf:
+                namelist = zipf.namelist()
+
+                # 1. Find and validate SQLite database in zip
+                db_entry_name = None
+                for candidate in ["database/store.db", "store.db", "data/store.db"]:
+                    if candidate in namelist:
+                        db_entry_name = candidate
+                        break
+                
+                if not db_entry_name:
+                    # Look for any .db or .sqlite in zip
+                    for name in namelist:
+                        if name.endswith(".db") or name.endswith(".sqlite"):
+                            db_entry_name = name
+                            break
+
+                if db_entry_name:
+                    extracted_db = temp_extract_dir / "extracted_store.db"
+                    with zipf.open(db_entry_name) as src, open(extracted_db, "wb") as dst:
+                        shutil.copyfileobj(src, dst)
+
+                    if not is_valid_sqlite_file(extracted_db):
+                        raise ValueError("فایل دیتابیس موجود در آرشیو ZIP فاقد ساختار استاندارد SQLite است.")
+
+                    # Safely replace database
+                    await engine.dispose()
+                    db_file.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(extracted_db, db_file)
+
+                    # Remove stale journal/WAL files
+                    wal_file = db_file.with_name(db_file.name + "-wal")
+                    shm_file = db_file.with_name(db_file.name + "-shm")
+                    if wal_file.exists():
+                        try: wal_file.unlink()
+                        except Exception: pass
+                    if shm_file.exists():
+                        try: shm_file.unlink()
+                        except Exception: pass
+
+                    db_restored = True
+                else:
+                    raise ValueError("هیچ فایل پایگاه داده‌ای (.db یا .sqlite) داخل فایل ZIP یافت نشد.")
+
+                # 2. Extract media uploads if present
+                for name in namelist:
+                    if name.startswith("uploads/") and not name.endswith("/"):
+                        rel_path = name[len("uploads/"):]
+                        if not rel_path or not is_safe_zip_path(settings.UPLOAD_DIR, rel_path):
+                            continue
+                        target_file = settings.UPLOAD_DIR / rel_path
+                        target_file.parent.mkdir(parents=True, exist_ok=True)
+                        with zipf.open(name) as src, open(target_file, "wb") as dst:
+                            shutil.copyfileobj(src, dst)
+                        media_restored_count += 1
+
+                # 3. Handle .env file
+                env_candidate = None
+                for candidate in [".env", "config/.env"]:
+                    if candidate in namelist:
+                        env_candidate = candidate
+                        break
+
+                if env_candidate:
+                    if restore_env:
+                        target_env = BASE_DIR / ".env"
+                        with zipf.open(env_candidate) as src, open(target_env, "wb") as dst:
+                            shutil.copyfileobj(src, dst)
+                        env_restored = True
+                    else:
+                        preview_env = BASE_DIR / ".env.restored_preview"
+                        with zipf.open(env_candidate) as src, open(preview_env, "wb") as dst:
+                            shutil.copyfileobj(src, dst)
+
+        # B) Gzip archive (.sqlite.gz or .gz)
+        else:
+            is_gz = False
+            extracted_db = temp_extract_dir / "extracted_db.sqlite"
+            try:
+                with gzip.open(backup_file_path, 'rb') as f_in:
+                    with open(extracted_db, 'wb') as f_out:
+                        shutil.copyfileobj(f_in, f_out)
+                is_gz = is_valid_sqlite_file(extracted_db)
+            except Exception:
+                is_gz = False
+
+            if is_gz:
+                await engine.dispose()
+                db_file.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(extracted_db, db_file)
+
+                wal_file = db_file.with_name(db_file.name + "-wal")
+                shm_file = db_file.with_name(db_file.name + "-shm")
+                if wal_file.exists():
+                    try: wal_file.unlink()
+                    except Exception: pass
+                if shm_file.exists():
+                    try: shm_file.unlink()
+                    except Exception: pass
+
+                db_restored = True
+
+            # C) Raw SQLite file
+            elif is_valid_sqlite_file(backup_file_path):
+                await engine.dispose()
+                db_file.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(backup_file_path, db_file)
+
+                wal_file = db_file.with_name(db_file.name + "-wal")
+                shm_file = db_file.with_name(db_file.name + "-shm")
+                if wal_file.exists():
+                    try: wal_file.unlink()
+                    except Exception: pass
+                if shm_file.exists():
+                    try: shm_file.unlink()
+                    except Exception: pass
+
+                db_restored = True
+            else:
+                raise ValueError("فرمت فایل بکاپ نامعتبر است. تنها فایل‌های .zip یا .sqlite.gz یا .sqlite استاندارد مجاز می‌باشند.")
+
+        # Invalidate dynamic storefront cache
+        try:
+            from app.services.cache import cache_delete
+            import app.services.storefront_settings as sf_mod
+            sf_mod._memory_sf_cache = None
+            await cache_delete("storefront_dynamic_settings")
+        except Exception as ce:
+            logger.warning(f"Could not invalidate storefront cache after restore: {ce}")
+
+        return {
+            "success": True,
+            "database_restored": db_restored,
+            "media_files_restored": media_restored_count,
+            "env_restored": env_restored,
+            "safety_backup": safety_name,
+            "message": "بازیابی نسخه پشتیبان با موفقیت انجام شد."
+        }
+
+    finally:
+        # Cleanup temporary files
+        try:
+            shutil.rmtree(temp_extract_dir, ignore_errors=True)
+        except Exception:
+            pass
+

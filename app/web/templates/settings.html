@@ -203,6 +203,41 @@
         </div>
       </div>
     </div>
+
+    <!-- Restore Backup Box -->
+    <div style="margin-top: 1.5rem; background: rgba(239, 68, 68, 0.04); border: 1px dashed rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 1.25rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span style="font-size: 1.25rem;">🔄</span>
+          <strong style="font-size: 1rem; color: #f87171;">بازیابی نسخه پشتیبان (Restore Backup)</strong>
+        </div>
+        <span style="font-size: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.05); padding: 0.2rem 0.5rem; border-radius: 6px;">
+          پشتیبانی از .zip / .sqlite.gz / .sqlite
+        </span>
+      </div>
+      
+      <p style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 1rem;">
+        جهت بازگردانی کل اطلاعات فروشگاه، فایل بکاپ خود را بارگذاری نمایید.
+        <span style="color: #fbbf24;">⚡ سیستم پیش از شروع، به صورت خودکار یک بکاپ اضطراری از داده‌های فعلی شما تهیه می‌کند.</span>
+      </p>
+
+      <form id="restore-backup-form" onsubmit="handleRestoreSubmit(event)" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 1rem;">
+        <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+          <input type="file" id="restore-file-input" name="backup_file" accept=".zip,.gz,.sqlite,.db" required class="form-control" style="flex: 1; min-width: 250px;">
+          <button type="submit" id="restore-submit-btn" class="btn btn-primary" style="background: linear-gradient(135deg, #ef4444, #dc2626); border: none; padding: 0.65rem 1.5rem; display: inline-flex; align-items: center; gap: 0.5rem;">
+            <span>🔄</span>
+            <span>شروع بازیابی بکاپ</span>
+          </button>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <input type="checkbox" id="restore-env-checkbox" name="restore_env" value="true" style="width: 1.1rem; height: 1.1rem; cursor: pointer;">
+          <label for="restore-env-checkbox" style="font-size: 0.8rem; color: var(--text-main); cursor: pointer;">
+            بازگردانی فایل تنظیمات سرور (.env) نیز انجام شود <span style="color: var(--text-dim);">(اختیاری - در صورت عدم علامت، تنظیمات فعلی سرور حفظ می‌شوند)</span>
+          </label>
+        </div>
+      </form>
+    </div>
   </div>
 
 
