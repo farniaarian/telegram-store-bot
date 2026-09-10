@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Tuple
 import jdatetime
@@ -309,11 +310,22 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
             }
             if topic_id:
                 kwargs["message_thread_id"] = topic_id
+            photo = None
             if order.receipt_telegram_file_id:
                 photo = order.receipt_telegram_file_id
+            elif order.receipt_image_url:
+                file_p = Path(order.receipt_image_url)
+                if not file_p.exists():
+                    file_p = settings.UPLOAD_DIR / "receipts" / file_p.name
+                if file_p.exists():
+                    photo = FSInputFile(str(file_p))
+
+            if photo:
+                sent_msg = await bot.send_photo(photo=photo, **kwargs)
             else:
-                photo = FSInputFile(order.receipt_image_url)
-            sent_msg = await bot.send_photo(photo=photo, **kwargs)
+                kwargs["text"] = caption
+                kwargs.pop("caption", None)
+                sent_msg = await bot.send_message(**kwargs)
         else:
             kwargs = {
                 "chat_id": supergroup_id,

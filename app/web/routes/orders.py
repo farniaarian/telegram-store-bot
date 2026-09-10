@@ -15,7 +15,7 @@ from app.models.order import Order, OrderStatus
 from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
-from app.services.inventory import deduct_order_inventory
+from app.services.inventory import deduct_order_inventory, restore_order_inventory
 from app.services.reporting import update_receipt_status_in_group, send_low_stock_alert, send_active_order_card
 from app.services.order_followup import send_order_followup_to_customer
 from app.services.excel_exporter import export_orders_to_excel
@@ -203,6 +203,7 @@ async def api_edit_order(
         if payload.admin_note:
             order.reject_reason = payload.admin_note
         await refund_order_wallet_if_needed(db, order, reason=payload.admin_note or "")
+        await restore_order_inventory(db, order.id)
 
     await db.commit()
 

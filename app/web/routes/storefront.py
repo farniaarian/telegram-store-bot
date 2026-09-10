@@ -597,8 +597,7 @@ async def storefront_order_tracking(
             .where(
                 or_(
                     Order.order_number == search_val,
-                    Order.shipping_phone == search_val,
-                    Order.shipping_phone.ilike(f"%{search_val}%")
+                    Order.shipping_phone == search_val
                 )
             )
             .order_by(desc(Order.id))
@@ -768,14 +767,10 @@ async def store_create_order(
         c_code = payload.coupon_code.strip().upper()
         c_res = await db.execute(select(Coupon).where(Coupon.code == c_code, Coupon.is_active == True))
         coupon = c_res.scalar_one_or_none()
-        if coupon and coupon.is_valid():
-            if items_total >= (coupon.min_order_amount_irr or 0):
-                if coupon.discount_type == "PERCENT":
-                    discount_amount = int(items_total * (coupon.discount_value / 100))
-                    if coupon.max_discount_amount_irr and discount_amount > coupon.max_discount_amount_irr:
-                        discount_amount = coupon.max_discount_amount_irr
-                else:
-                    discount_amount = int(coupon.discount_value)
+        if coupon:
+            c_valid, _ = coupon.is_valid(items_total)
+            if c_valid:
+                discount_amount = coupon.calculate_discount(items_total)
                 coupon.used_count = (coupon.used_count or 0) + 1
                 coupon_id = coupon.id
 
@@ -925,7 +920,7 @@ async def store_upload_receipt(
         )
 
     # SEC-05: Whitelist extensions and generate cryptographically unguessable token
-    ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+    ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
     raw_ext = Path(receipt_image.filename or "").suffix.lower()
     ext = raw_ext if raw_ext in ALLOWED_EXTENSIONS else ".jpg"
     safe_token = secrets.token_hex(16)
@@ -941,7 +936,7 @@ async def store_upload_receipt(
 
     # Send receipt to Supergroup topic for approval
     try:
-        await send_receipt_for_approval(bot, order, db, receipt_image_path=str(dest_path))
+        await send_receipt_for_approval(bot, db, order.id)
     except Exception as e:
         logger.warning(f"Could not send receipt approval alert for order {order.id}: {e}")
 
@@ -1003,23 +998,15 @@ async def store_validate_coupon(
     clean_code = sanitize_text(payload.code, max_length=32).upper()
     c_res = await db.execute(select(Coupon).where(Coupon.code == clean_code, Coupon.is_active == True))
     coupon = c_res.scalar_one_or_none()
-    if not coupon or not coupon.is_valid():
+    if not coupon:
         raise HTTPException(status_code=400, detail="کد تخفیف نامعتبر یا منقضی شده است")
 
     subtotal = payload.cart_subtotal
-    if subtotal < (coupon.min_order_amount_irr or 0):
-        raise HTTPException(
-            status_code=400,
-            detail=f"حداقل مبلغ خرید برای این کد تخفیف {coupon.min_order_amount_irr:,.0f} تومان است"
-        )
+    is_c_valid, c_err = coupon.is_valid(subtotal)
+    if not is_c_valid:
+        raise HTTPException(status_code=400, detail=c_err or "کد تخفیف نامعتبر یا منقضی شده است")
 
-    if coupon.discount_type == "PERCENT":
-        discount = int(subtotal * (coupon.discount_value / 100))
-        if coupon.max_discount_amount_irr and discount > coupon.max_discount_amount_irr:
-            discount = coupon.max_discount_amount_irr
-    else:
-        discount = int(coupon.discount_value)
-
+    discount = coupon.calculate_discount(subtotal)
     return {"valid": True, "discount_amount": discount}
 
 

@@ -522,13 +522,19 @@ async def process_coupon_code(message: Message, state: FSMContext):
         c_res = await session.execute(select(Coupon).where(Coupon.code == code))
         coupon = c_res.scalar_one_or_none()
 
-        if not coupon or not coupon.is_valid():
+        if not coupon:
             await message.answer("❌ کد تخفیف وارد شده معتبر یا فعال نیست. لطفاً کد دیگری بفرستید یا برای ادامه فیش واریز را ارسال نمایید.")
+            return
+
+        is_c_valid, c_err = coupon.is_valid(items_total)
+        if not is_c_valid:
+            await message.answer(f"❌ {c_err or 'کد تخفیف وارد شده معتبر یا فعال نیست.'}")
             return
 
         discount = coupon.calculate_discount(items_total)
         if discount <= 0:
-            await message.answer(f"❌ حداقل مبلغ سفارش برای استفاده از این کد {coupon.min_order_amount_irr:,.0f} تومان است.")
+            min_str = f"{coupon.min_order_amount_irr:,.0f} تومان" if coupon.min_order_amount_irr else "مبلغ تعیین شده"
+            await message.answer(f"❌ حداقل مبلغ سفارش برای استفاده از این کد {min_str} است.")
             return
 
         coupon.used_count += 1

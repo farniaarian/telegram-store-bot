@@ -1,4 +1,5 @@
 import logging
+import hmac
 from typing import Optional, Dict, Any
 from fastapi import APIRouter, Request, Depends, HTTPException, Query, Header, status
 from pydantic import BaseModel
@@ -49,7 +50,7 @@ def verify_sms_webhook_token(
         bearer_token = auth_header[7:].strip()
 
     token_provided = x_sms_secret or secret_query or bearer_token or ""
-    if token_provided.strip() != expected:
+    if not hmac.compare_digest(token_provided.strip(), expected):
         logger.warning(f"Unauthorized SMS webhook attempt from {request.client.host if request.client else 'unknown'}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
