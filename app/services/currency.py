@@ -175,6 +175,67 @@ def get_pricing_breakdown(
         "margin_mode": margin_mode
     }
 
+async def get_extended_pricing_config(session: AsyncSession) -> dict:
+    """
+    Retrieve full pricing configuration for global/generic storefront:
+    - usd_rate, aed_rate, base_currency ('USD' or 'AED'), effective_rate
+    - auto_update_enabled (bool), rate_change_threshold (float)
+    - margin_percent, fixed_fee, margin_mode, margin_scope, custom_api_url
+    """
+    usd_rate_str = await get_setting_value(session, "usd_rate", str(getattr(settings, "DEFAULT_USD_RATE", 1.0)))
+    aed_rate_str = await get_setting_value(session, "aed_rate", str(getattr(settings, "DEFAULT_AED_RATE", 3.67)))
+    margin_str = await get_setting_value(session, "margin_percent", str(getattr(settings, "DEFAULT_MARGIN_PERCENT", 15.0)))
+    fee_str = await get_setting_value(session, "fixed_fee", str(getattr(settings, "DEFAULT_FIXED_FEE", 0.0)))
+    base_curr_str = await get_setting_value(session, "pricing_base_currency", getattr(settings, "DEFAULT_PRICING_BASE_CURRENCY", "USD"))
+    auto_update_str = await get_setting_value(session, "auto_update_prices", "false")
+    threshold_str = await get_setting_value(session, "rate_change_threshold", "1.0")
+    margin_mode = await get_setting_value(session, "margin_mode", "MARKUP")
+    margin_scope = await get_setting_value(session, "margin_scope", "PER_PRODUCT")
+    custom_api_url = await get_setting_value(session, "custom_usd_api_url", "")
+
+    try:
+        usd_rate = float(usd_rate_str)
+    except ValueError:
+        usd_rate = 1.0
+
+    try:
+        aed_rate = float(aed_rate_str)
+    except ValueError:
+        aed_rate = 3.67
+
+    try:
+        margin_percent = float(margin_str)
+    except ValueError:
+        margin_percent = 15.0
+
+    try:
+        fixed_fee = float(fee_str)
+    except ValueError:
+        fixed_fee = 0.0
+
+    try:
+        threshold = float(threshold_str)
+    except ValueError:
+        threshold = 1.0
+
+    base_currency = base_curr_str.upper() if base_curr_str and base_curr_str.upper() in ("USD", "AED") else "USD"
+    auto_update_enabled = str(auto_update_str).lower() in ("true", "1", "yes", "on")
+    effective_rate = aed_rate if base_currency == "AED" else usd_rate
+
+    return {
+        "usd_rate": usd_rate,
+        "aed_rate": aed_rate,
+        "base_currency": base_currency,
+        "effective_rate": effective_rate,
+        "auto_update_enabled": auto_update_enabled,
+        "rate_change_threshold": threshold,
+        "margin_percent": margin_percent,
+        "fixed_fee": fixed_fee,
+        "margin_mode": margin_mode,
+        "margin_scope": margin_scope,
+        "custom_api_url": custom_api_url,
+    }
+
 async def get_pricing_config(session: AsyncSession) -> Tuple[float, float, float]:
     """Retrieve active pricing configuration (baseline_rate, margin_percent, fixed_fee)"""
     margin_str = await get_setting_value(session, "margin_percent", "15.0")

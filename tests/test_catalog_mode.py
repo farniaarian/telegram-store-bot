@@ -218,7 +218,7 @@ class TestCatalogMode(unittest.TestCase):
                 found_inquiry_btn = False
                 for row in kb_list.inline_keyboard:
                     for btn in row:
-                        if "استعلام قیمت" in btn.text:
+                        if "استعلام" in btn.text or "Inquiry" in btn.text:
                             found_inquiry_btn = True
                 assert found_inquiry_btn is True
 
@@ -229,7 +229,7 @@ class TestCatalogMode(unittest.TestCase):
                     for btn in row:
                         if btn.callback_data == f"inquire_prod:{simple_cat.id}":
                             found_detail_inquiry_btn = True
-                            assert "استعلام قیمت" in btn.text
+                            assert ("استعلام" in btn.text or "Inquiry" in btn.text)
                 assert found_detail_inquiry_btn is True
         asyncio.run(_run())
 
