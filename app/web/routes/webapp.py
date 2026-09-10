@@ -844,57 +844,78 @@ async def webapp_upload_receipt(
     tg_user: Optional[dict] = Depends(get_current_webapp_user)
 ):
     """Upload payment receipt for order created via Mini App"""
-    order = await db.get(Order, order_id)
-    if not order:
-        raise HTTPException(status_code=404, detail="سفارش یافت نشد")
-
-    if order.status not in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]:
-        raise HTTPException(status_code=400, detail="امکان ارسال فیش برای این سفارش با وضعیت فعلی وجود ندارد.")
-
-    if isinstance(tg_user, dict) and 'id' in tg_user:
-        if order.telegram_id and order.telegram_id != tg_user['id']:
-            raise HTTPException(status_code=403, detail="عدم دسترسی به این سفارش")
-
-    content = await receipt.read()
-    if not is_valid_image(content):
-        raise HTTPException(status_code=400, detail="فایل نامعتبر است. فقط تصاویر قابل قبول هستند.")
-
-    # Reset cursor for future reads if needed, though we write 'content' directly below
-    await receipt.seek(0)
-
-    # Save receipt image
-    ext = os.path.splitext(receipt.filename)[1].lower()
-    if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
-        ext = ".jpg"
-        
-    unique_name = f"receipt_{uuid.uuid4().hex[:10]}{ext}"
-    receipt_dir = settings.UPLOAD_DIR / "receipts"
-    receipt_dir.mkdir(parents=True, exist_ok=True)
-    save_path = receipt_dir / unique_name
-
-    async with aiofiles.open(save_path, "wb") as f:
-        await f.write(content)
-
-    order.receipt_image_url = str(save_path)
-    order.status = OrderStatus.PENDING_APPROVAL.value
-    await db.commit()
-
-    # Send notifications to Telegram Supergroup
     try:
-        await send_new_order_alert(bot, db, order.id)
-    except Exception as e:
-        logger.warning(f"Could not send new order alert: {e}")
+        order_res = await db.execute(
+            select(Order).options(selectinload(Order.user)).where(Order.id == order_id)
+        )
+        order = order_res.scalar_one_or_none()
+        if not order:
+            raise HTTPException(status_code=404, detail="سفارش یافت نشد")
 
-    try:
-        await send_receipt_for_approval(bot, db, order.id)
-    except Exception as e:
-        logger.warning(f"Could not send receipt for approval: {e}")
+        if order.status not in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]:
+            raise HTTPException(status_code=400, detail="امکان ارسال فیش برای این سفارش با وضعیت فعلی وجود ندارد.")
 
-    return JSONResponse({
-        "success": True,
-        "order_number": order.order_number,
-        "message": "فیش پرداخت با موفقیت ثبت شد و در حال بررسی توسط بخش مالی می‌باشد."
-    })
+        # Ownership check for Telegram Mini App users
+        if isinstance(tg_user, dict) and 'id' in tg_user:
+            try:
+                user_tg_id = int(tg_user['id'])
+                order_tg_id = order.user.telegram_id if order.user else None
+                if order_tg_id and order_tg_id != user_tg_id:
+                    raise HTTPException(status_code=403, detail="عدم دسترسی به این سفارش")
+            except (ValueError, TypeError):
+                pass
+
+        content = await receipt.read()
+        if not is_valid_image(content):
+            raise HTTPException(status_code=400, detail="فایل نامعتبر است. فقط تصاویر قابل قبول هستند (JPG, PNG, WEBP, HEIC).")
+
+        # Reset cursor for future reads if needed
+        await receipt.seek(0)
+
+        # Save receipt image safely
+        fname = receipt.filename or ""
+        ext = os.path.splitext(fname)[1].lower()
+        if ext not in [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"]:
+            ext = ".jpg"
+            
+        unique_name = f"receipt_{uuid.uuid4().hex[:10]}{ext}"
+        receipt_dir = settings.UPLOAD_DIR / "receipts"
+        receipt_dir.mkdir(parents=True, exist_ok=True)
+        save_path = receipt_dir / unique_name
+
+        async with aiofiles.open(save_path, "wb") as f:
+            await f.write(content)
+
+        order.receipt_image_url = str(save_path)
+        order.status = OrderStatus.PENDING_APPROVAL.value
+        await db.commit()
+
+        # Send notifications to Telegram Supergroup
+        try:
+            await send_new_order_alert(bot, db, order.id)
+        except Exception as e:
+            logger.warning(f"Could not send new order alert for order {order.id}: {e}")
+
+        try:
+            await send_receipt_for_approval(bot, db, order.id)
+        except Exception as e:
+            logger.warning(f"Could not send receipt for approval for order {order.id}: {e}")
+
+        return JSONResponse({
+            "success": True,
+            "order_number": order.order_number,
+            "message": "فیش پرداخت با موفقیت ثبت شد و در حال بررسی توسط بخش مالی می‌باشد."
+        })
+    except HTTPException:
+        await db.rollback()
+        raise
+    except Exception as e:
+        await db.rollback()
+        logger.exception(f"Unexpected error in webapp_upload_receipt: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"خطا در بارگذاری فیش پرداخت: {str(e)}"
+        )
 
 from app.models.ticket import Ticket, TicketMessage, TicketStatus, TicketPriority, TicketSenderType
 from app.models.review import Review

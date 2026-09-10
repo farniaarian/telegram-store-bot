@@ -1,4 +1,5 @@
 import enum
+from typing import Optional
 from datetime import datetime, timezone
 from sqlalchemy import Column, Integer, BigInteger, String, Text, DateTime, ForeignKey, Enum, Float, Boolean
 from sqlalchemy.orm import relationship
@@ -122,6 +123,11 @@ class Order(Base):
     shipping_method = relationship("ShippingMethod")
     coupon = relationship("Coupon")
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+
+    @property
+    def telegram_id(self) -> Optional[int]:
+        """Safely returns associated user's Telegram ID if available."""
+        return self.user.telegram_id if self.user else None
 
     def __repr__(self):
         return f"<Order(id={self.id}, number={self.order_number}, total={self.total_amount_irr}, status={self.status})>"
