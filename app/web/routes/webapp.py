@@ -188,6 +188,7 @@ async def webapp_bootstrap(
                         "category_id": p.category_id,
                         "product_type": getattr(p, "product_type", "simple") or "simple",
                         "is_variable": bool(getattr(p, "is_variable", False)),
+                        "is_catalog": bool(getattr(p, "is_catalog", False)),
                         "min_price_irr": min_p,
                         "max_price_irr": max_p,
                         "total_stock": tot_s,
@@ -1166,3 +1167,127 @@ async def get_product_reviews(
             "created_at": r.created_at.strftime("%Y-%m-%d")
         } for r in reviews
     ]
+
+class WebAppInquiryRequest(BaseModel):
+    telegram_id: Optional[int] = None
+    username: Optional[str] = None
+    customer_name: Optional[str] = None
+    phone: Optional[str] = None
+    product_id: int
+    variation_id: Optional[int] = None
+    quantity: int = 1
+    notes: Optional[str] = None
+
+@router.post("/api/webapp/inquiry")
+async def webapp_submit_inquiry(
+    payload: WebAppInquiryRequest,
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+):
+    """Submit a catalog price inquiry from the WebApp"""
+    user_tg_id = None
+    if isinstance(tg_user, dict) and 'id' in tg_user:
+        user_tg_id = int(tg_user['id'])
+    elif payload.telegram_id:
+        user_tg_id = int(payload.telegram_id)
+
+    if not user_tg_id:
+        raise HTTPException(status_code=400, detail="شناسه تلگرام کاربر الزامی است.")
+
+    # Find or create user
+    res = await db.execute(select(User).where(User.telegram_id == user_tg_id))
+    user = res.scalar_one_or_none()
+    if not user:
+        user = User(
+            telegram_id=user_tg_id,
+            username=payload.username or (tg_user.get('username') if isinstance(tg_user, dict) else None),
+            full_name=payload.customer_name or (f"{tg_user.get('first_name', '')} {tg_user.get('last_name', '')}".strip() if isinstance(tg_user, dict) else "کاربر مینی‌اپ"),
+            phone_number=payload.phone
+        )
+        db.add(user)
+        await db.flush()
+    else:
+        if payload.customer_name and not user.full_name:
+            user.full_name = payload.customer_name
+        if payload.phone and not user.phone_number:
+            user.phone_number = payload.phone
+
+    # Product and variation check
+    prod_res = await db.execute(select(Product).where(Product.id == payload.product_id))
+    product = prod_res.scalar_one_or_none()
+    if not product or not product.is_active:
+        raise HTTPException(status_code=404, detail="محصول یافت نشد یا غیرفعال است.")
+
+    variation = None
+    if payload.variation_id:
+        var_res = await db.execute(select(ProductVariation).where(ProductVariation.id == payload.variation_id))
+        variation = var_res.scalar_one_or_none()
+
+    var_title = variation.title if variation else None
+    item_display = f"{product.title} ({var_title})" if var_title else product.title
+
+    import secrets
+    order_num = f"INQ-{secrets.token_hex(3).upper()}"
+
+    order = Order(
+        order_number=order_num,
+        user_id=user.id,
+        status=OrderStatus.INQUIRY.value,
+        total_amount_irr=0,
+        items_total_irr=0,
+        shipping_full_name=payload.customer_name or user.full_name,
+        shipping_phone=payload.phone or user.phone_number,
+        customer_notes=payload.notes or f"استعلام قیمت برای: {item_display}"
+    )
+    db.add(order)
+    await db.flush()
+
+    order_item = OrderItem(
+        order_id=order.id,
+        product_id=product.id,
+        variation_id=payload.variation_id if variation else None,
+        product_title=product.title,
+        variation_title=var_title,
+        quantity=max(1, payload.quantity),
+        unit_price_irr=0,
+        total_price_irr=0
+    )
+    db.add(order_item)
+
+    # Create linked ticket
+    from app.models.ticket import Ticket, TicketMessage, TicketStatus, TicketPriority, TicketSenderType
+    ticket = Ticket(
+        user_id=user.id,
+        subject=f"استعلام قیمت سفارش #{order_num} - {item_display}",
+        status=TicketStatus.OPEN.value,
+        priority=TicketPriority.HIGH.value
+    )
+    db.add(ticket)
+    await db.flush()
+
+    msg_body = f"سلام، من درخواست استعلام قیمت برای محصول «{item_display}» به تعداد {max(1, payload.quantity)} عدد با شماره پیگیری #{order_num} را ثبت کردم."
+    if payload.notes:
+        msg_body += f"\nتوضیحات: {payload.notes}"
+
+    ticket_msg = TicketMessage(
+        ticket_id=ticket.id,
+        sender_type=TicketSenderType.USER.value,
+        message=msg_body
+    )
+    db.add(ticket_msg)
+    await db.commit()
+
+    # Supergroup notification
+    try:
+        from app.bot.bot_instance import bot
+        await send_new_order_alert(bot, db, order.id)
+    except Exception as e:
+        logger.warning(f"Failed to send inquiry supergroup alert: {e}")
+
+    return {
+        "status": "success",
+        "order_number": order_num,
+        "order_id": order.id,
+        "ticket_id": ticket.id,
+        "message": f"درخواست استعلام قیمت برای «{item_display}» با موفقیت ثبت شد."
+    }

@@ -6,6 +6,7 @@ from app.database import Base
 from app.models.coupon import Coupon
 
 class OrderStatus(str, enum.Enum):
+    INQUIRY = "INQUIRY"                     # استعلام قیمت (حالت کاتالوگ)
     PENDING_PAYMENT = "PENDING_PAYMENT"     # در انتظار پرداخت و ارسال فیش
     PENDING_APPROVAL = "PENDING_APPROVAL"   # فیش ارسال شده، در انتظار تایید ادمین
     APPROVED = "APPROVED"                   # تایید شده (پرداخت تایید شد)
@@ -17,6 +18,7 @@ class OrderStatus(str, enum.Enum):
     @property
     def fa_title(self) -> str:
         titles = {
+            "INQUIRY": "📩 استعلام قیمت (کاتالوگ)",
             "PENDING_PAYMENT": "⏳ در انتظار واریز",
             "PENDING_APPROVAL": "🧾 فیش ارسال شده (در انتظار بررسی)",
             "APPROVED": "✅ تایید شده (پرداخت تایید شد)",

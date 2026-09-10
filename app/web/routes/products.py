@@ -144,11 +144,13 @@ async def add_product(
     stock_quantity: int = Form(10),
     low_stock_threshold: int = Form(3),
     description: Optional[str] = Form(None),
+    is_catalog: Optional[str] = Form(None),
     variations_json: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
     admin: AdminUser = Depends(require_permission("products")),
     db: AsyncSession = Depends(get_db)
 ):
+    is_catalog_bool = bool(is_catalog and str(is_catalog).lower() in ["true", "1", "on"])
     image_url = None
     if image and image.filename:
         content = await image.read()
@@ -212,7 +214,8 @@ async def add_product(
         low_stock_threshold=max(1, low_stock_threshold),
         description=description,
         image_url=image_url,
-        is_active=True
+        is_active=True,
+        is_catalog=is_catalog_bool
     )
     db.add(new_prod)
     await db.flush()
@@ -732,6 +735,7 @@ async def get_product_data(
         "description": prod.description or "",
         "image_url": prod.image_url or "",
         "is_active": prod.is_active,
+        "is_catalog": bool(getattr(prod, "is_catalog", False)),
         "variations": prod.variations_dict
     })
 
@@ -754,6 +758,7 @@ async def edit_product(
     low_stock_threshold: int = Form(3),
     description: Optional[str] = Form(None),
     is_active: str = Form("true"),
+    is_catalog: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
     admin: AdminUser = Depends(require_permission("products")),
     db: AsyncSession = Depends(get_db)
@@ -824,6 +829,7 @@ async def edit_product(
     prod.low_stock_threshold = max(1, low_stock_threshold)
     prod.description = description
     prod.is_active = (str(is_active).lower() in ["true", "1", "on"])
+    prod.is_catalog = (str(is_catalog).lower() in ["true", "1", "on"])
 
     await db.commit()
 
@@ -840,13 +846,14 @@ async def edit_product(
 
 
 class BulkProductActionRequest(BaseModel):
-    action: Literal["delete", "adjust_price", "toggle_status", "change_category"]
+    action: Literal["delete", "adjust_price", "toggle_status", "change_category", "set_catalog"]
     product_ids: List[int]
     percent: Optional[float] = None
     price_target: Optional[str] = "base_currency"  # 'base_currency', 'toman', 'both'
     include_variations: bool = True
     status: Optional[str] = None  # 'active', 'inactive'
     category_id: Optional[int] = None
+    is_catalog: Optional[bool] = None
 
 
 @router.post("/products/bulk-action")
@@ -998,6 +1005,22 @@ async def bulk_product_action(
         return {
             "success": True,
             "message": f"دسته‌بندی {count} کالا با موفقیت به‌روزرسانی گردید.",
+            "affected_count": count
+        }
+
+    elif payload.action == "set_catalog":
+        for prod in products:
+            if payload.is_catalog is not None:
+                prod.is_catalog = payload.is_catalog
+            else:
+                prod.is_catalog = not prod.is_catalog
+        await db.commit()
+        status_txt = "کاتالوگ (استعلام قیمت)" if payload.is_catalog else "فروش آنلاین عادی"
+        if payload.is_catalog is None:
+            status_txt = "معکوس شد"
+        return {
+            "success": True,
+            "message": f"وضعیت کاتالوگ {count} کالا با موفقیت به «{status_txt}» تغییر یافت.",
             "affected_count": count
         }
 

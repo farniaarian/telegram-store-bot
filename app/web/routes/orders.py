@@ -31,6 +31,7 @@ class OrderEditRequest(BaseModel):
     tracking_code: Optional[str] = None
     admin_note: Optional[str] = None
     notify_customer: bool = True
+    total_amount_irr: Optional[int] = None
 
 class DispatchTrackingRequest(BaseModel):
     delivery_type: str = "POST"
@@ -73,6 +74,7 @@ async def orders_list(
 
     counts = {
         "all": total_count,
+        "INQUIRY": status_counts_raw.get(OrderStatus.INQUIRY.value, 0),
         "PENDING_PAYMENT": status_counts_raw.get(OrderStatus.PENDING_PAYMENT.value, 0),
         "PENDING_APPROVAL": status_counts_raw.get(OrderStatus.PENDING_APPROVAL.value, 0),
         "APPROVED": status_counts_raw.get(OrderStatus.APPROVED.value, 0),
@@ -159,6 +161,14 @@ async def api_edit_order(
     if payload.tracking_code is not None:
         clean_code = payload.tracking_code.strip()
         order.tracking_code = clean_code if clean_code else None
+
+    # Price / Total Amount update (especially for catalog inquiry quotes)
+    if payload.total_amount_irr is not None and payload.total_amount_irr > 0:
+        order.total_amount_irr = payload.total_amount_irr
+        order.items_total_irr = payload.total_amount_irr
+        if order.items:
+            order.items[0].unit_price_irr = payload.total_amount_irr // max(1, order.items[0].quantity)
+            order.items[0].total_price_irr = payload.total_amount_irr
 
     # Status specific actions
     if new_status == OrderStatus.APPROVED.value:

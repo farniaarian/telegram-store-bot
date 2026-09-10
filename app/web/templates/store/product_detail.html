@@ -130,19 +130,27 @@
     <!-- Price and Stock Area -->
     <div style="background: rgba(245, 158, 11, 0.06); border: 1px solid var(--border-accent); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.75rem;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-        <span style="font-size: 0.88rem; color: var(--text-muted);">قیمت مصرف‌کننده:</span>
+        <span style="font-size: 0.88rem; color: var(--text-muted);">قیمت محصول:</span>
         <div>
-          <strong id="display-price" style="font-size: 1.6rem; font-weight: 900; color: var(--primary);">
-            {{ "{:,.0f}".format(initial_price or product.current_price_irr or 0) }}
-          </strong>
-          <span style="font-size: 0.85rem; color: var(--text-dim);">تومان</span>
+          {% if product.is_catalog %}
+            <strong id="display-price" style="font-size: 1.4rem; font-weight: 800; color: #60a5fa;">
+              📞 استعلام قیمت
+            </strong>
+          {% else %}
+            <strong id="display-price" style="font-size: 1.6rem; font-weight: 900; color: var(--primary);">
+              {{ "{:,.0f}".format(initial_price or product.current_price_irr or 0) }}
+            </strong>
+            <span style="font-size: 0.85rem; color: var(--text-dim);">تومان</span>
+          {% endif %}
         </div>
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
-        <span style="color: var(--text-dim);">وضعیت انبار:</span>
+        <span style="color: var(--text-dim);">وضعیت:</span>
         <span id="display-stock-status">
-          {% if product.is_in_stock %}
+          {% if product.is_catalog %}
+            <span style="color: #818cf8; font-weight: 700;">📖 حالت کاتالوگ (استعلام قیمت)</span>
+          {% elif product.is_in_stock %}
             <span style="color: #34d399; font-weight: 700;">🟢 موجود در انبار (آماده ارسال فوری)</span>
           {% else %}
             <span style="color: #ef4444; font-weight: 700;">🔴 ناموجود در انبار</span>
@@ -152,7 +160,19 @@
     </div>
 
     <!-- Action Buttons & Quantity Picker -->
-    {% if product.is_in_stock %}
+    {% if product.is_catalog %}
+    <div style="margin-bottom: 1.5rem;">
+      {% if telegram_bot_username %}
+      <a href="https://t.me/{{ telegram_bot_username }}?start=prod_{{ product.id }}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; gap: 0.6rem; background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%); color: #fff; padding: 0.95rem 1.5rem; border-radius: var(--radius-sm); border: none; font-size: 1rem; font-weight: 800; text-decoration: none; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35); transition: var(--transition);" class="hover-lift">
+        <span>📩</span>
+        <span>ثبت استعلام قیمت و سفارش در ربات تلگرام</span>
+      </a>
+      {% endif %}
+      <div style="font-size: 0.8rem; color: var(--text-dim); text-align: center; margin-top: 0.6rem;">
+        این محصول در حالت کاتالوگ قرار دارد و قیمت آن پس از ثبت استعلام در تلگرام به شما اعلام خواهد شد.
+      </div>
+    </div>
+    {% elif product.is_in_stock %}
     <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;">
       <!-- Quantity Selector -->
       <div style="display: flex; align-items: center; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.25rem 0.5rem;">
@@ -355,9 +375,14 @@
     activePrice = Number(btn.dataset.price);
     activeMaxStock = Number(btn.dataset.stock);
 
-    document.getElementById('display-price').textContent = activePrice.toLocaleString();
+    const isCatalogMode = {{ 'true' if product.is_catalog else 'false' }};
+    if (!isCatalogMode) {
+      document.getElementById('display-price').textContent = activePrice.toLocaleString();
+    }
     const stockEl = document.getElementById('display-stock-status');
-    if (activeMaxStock > 0) {
+    if (isCatalogMode) {
+      stockEl.innerHTML = '<span style="color: #818cf8; font-weight: 700;">📖 حالت کاتالوگ (استعلام قیمت)</span>';
+    } else if (activeMaxStock > 0) {
       stockEl.innerHTML = '<span style="color: #34d399; font-weight: 700;">🟢 موجود در انبار (آماده ارسال)</span>';
     } else {
       stockEl.innerHTML = '<span style="color: #ef4444; font-weight: 700;">🔴 ناموجود در این تنوع</span>';
@@ -388,6 +413,11 @@
   }
 
   function addToCartFromDetail() {
+    const isCatalogMode = {{ 'true' if product.is_catalog else 'false' }};
+    if (isCatalogMode) {
+      alert('این محصول در حالت کاتالوگ است و باید از طریق ربات تلگرام استعلام شود.');
+      return;
+    }
     const qty = parseInt(document.getElementById('purchase-qty').value) || 1;
     CartManager.add({
       id: {{ product.id }},

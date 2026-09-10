@@ -2484,7 +2484,9 @@
         // Variable Product handling
         if (p.is_variable) {
           let priceLabel = '';
-          if (p.min_price_irr && p.max_price_irr) {
+          if (p.is_catalog) {
+            priceLabel = '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>';
+          } else if (p.min_price_irr && p.max_price_irr) {
             priceLabel = (p.min_price_irr === p.max_price_irr)
               ? formatPrice(p.min_price_irr)
               : `از ${formatPrice(p.min_price_irr)} تا ${formatPrice(p.max_price_irr)}`;
@@ -2506,9 +2508,9 @@
                 <div class="prod-price">${priceLabel}</div>
                 ${wholesaleHtml}
                 <div class="prod-actions" style="display: flex; gap: 0.25rem;">
-                  <button class="btn-add-cart" style="flex: 1;" onclick="openVariationPicker(${p.id})">
+                  <button class="btn-add-cart" style="flex: 1; ${p.is_catalog ? 'background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);' : ''}" onclick="openVariationPicker(${p.id})">
                     <span>⚙️</span>
-                    <span>مدل</span>
+                    <span>${p.is_catalog ? 'استعلام مدل' : 'مدل'}</span>
                   </button>
                   <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">
                     <span>⭐</span>
@@ -2523,10 +2525,22 @@
         const cartKey = `${p.id}_0`;
         const inCart = cart[cartKey] ? cart[cartKey].quantity : 0;
         const isOutOfStock = p.stock_quantity <= 0;
-        const priceStr = isUserWholesale && p.wholesale_price_irr ? formatPrice(p.wholesale_price_irr, p.wholesale_price_usd) : formatPrice(p.current_price_irr, p.base_price_usd);
+        const priceStr = p.is_catalog
+          ? '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>'
+          : (isUserWholesale && p.wholesale_price_irr ? formatPrice(p.wholesale_price_irr, p.wholesale_price_usd) : formatPrice(p.current_price_irr, p.base_price_usd));
 
         let actionsHtml = '';
-        if (isOutOfStock) {
+        if (p.is_catalog) {
+          actionsHtml = `
+            <div style="display: flex; gap: 0.25rem; width: 100%;">
+              <button class="btn-add-cart" style="flex: 1; background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);" onclick="submitCatalogInquiry(${p.id})">
+                <span>📩</span>
+                <span>استعلام</span>
+              </button>
+              <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">⭐</button>
+            </div>
+          `;
+        } else if (isOutOfStock) {
           actionsHtml = `
             <div style="display: flex; gap: 0.25rem; width: 100%;">
               <button class="btn-add-cart" style="flex: 1;" disabled>ناموجود</button>
@@ -2578,6 +2592,10 @@
     function addSimpleToCart(prodId) {
       const prod = allProducts.find(p => p.id === prodId);
       if (!prod) return;
+      if (prod.is_catalog) {
+        submitCatalogInquiry(prodId);
+        return;
+      }
       const key = `${prodId}_0`;
       const current = cart[key] ? cart[key].quantity : 0;
       if (current >= prod.stock_quantity) {
@@ -2687,9 +2705,24 @@
         prod.variations.forEach(v => {
           const key = `${prod.id}_${v.id}`;
           const currentQty = cart[key] ? cart[key].quantity : 0;
-          const priceStr = formatPrice(v.current_price_irr, v.base_price_usd);
-          const wsStr = v.wholesale_price_irr ? `<small style="color:#f59e0b; display:block;">عمده: ${formatPrice(v.wholesale_price_irr, v.wholesale_price_usd)}</small>` : '';
+          const priceStr = prod.is_catalog
+            ? '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>'
+            : formatPrice(v.current_price_irr, v.base_price_usd);
+          const wsStr = (!prod.is_catalog && v.wholesale_price_irr) ? `<small style="color:#f59e0b; display:block;">عمده: ${formatPrice(v.wholesale_price_irr, v.wholesale_price_usd)}</small>` : '';
           
+          let actionBtn = '';
+          if (prod.is_catalog) {
+            actionBtn = `<button class="btn-checkout" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);" onclick="submitCatalogInquiry(${prod.id}, ${v.id})">
+              📩 ثبت استعلام
+            </button>`;
+          } else if (v.stock_quantity <= 0) {
+            actionBtn = '<span style="color: var(--text-dim); font-size: 0.75rem;">ناموجود</span>';
+          } else {
+            actionBtn = `<button class="btn-checkout" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;" onclick="addVariationToCart(${prod.id}, ${v.id})">
+              ${currentQty > 0 ? `➕ (${currentQty})` : 'خرید'}
+            </button>`;
+          }
+
           const div = document.createElement('div');
           div.className = 'variation-item';
           div.innerHTML = `
@@ -2699,12 +2732,7 @@
               ${wsStr}
             </div>
             <div>
-              ${v.stock_quantity <= 0 
-                ? '<span style="color: var(--text-dim); font-size: 0.75rem;">ناموجود</span>'
-                : `<button class="btn-checkout" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;" onclick="addVariationToCart(${prod.id}, ${v.id})">
-                    ${currentQty > 0 ? `➕ (${currentQty})` : 'خرید'}
-                   </button>`
-              }
+              ${actionBtn}
             </div>
           `;
           container.appendChild(div);
@@ -2719,9 +2747,108 @@
       document.getElementById('variation-picker-modal').classList.remove('active');
     }
 
+    async function submitCatalogInquiry(prodId, varId = null) {
+      const prod = allProducts.find(p => p.id === prodId);
+      if (!prod) return;
+      const variation = (varId && prod.variations) ? prod.variations.find(v => v.id === varId) : null;
+      const itemName = variation ? `${prod.title} (${variation.title})` : prod.title;
+
+      const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user || null;
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
+      const parsedQueryId = queryTgId ? parseInt(queryTgId, 10) : null;
+
+      const effectiveTgId = (tgUser && tgUser.id)
+        ? tgUser.id
+        : (userProfile && userProfile.telegram_id && userProfile.telegram_id > 0)
+          ? userProfile.telegram_id
+          : (parsedQueryId && !isNaN(parsedQueryId) && parsedQueryId > 0)
+            ? parsedQueryId
+            : null;
+
+      const effectiveUsername = (tgUser && tgUser.username)
+        ? tgUser.username
+        : (userProfile && userProfile.username)
+          ? userProfile.username
+          : null;
+
+      const effectiveName = (userProfile && userProfile.full_name)
+        ? userProfile.full_name
+        : (tgUser ? `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim() : 'کاربر تلگرام');
+
+      const effectivePhone = (userProfile && userProfile.phone_number) ? userProfile.phone_number : null;
+
+      if (!effectiveTgId) {
+        showToast('لطفاً برنامه را از طریق ربات تلگرام باز کنید', '⚠️');
+        return;
+      }
+
+      const confirmMsg = `آیا مایل به ثبت استعلام قیمت برای «${itemName}» هستید؟\nپس از ثبت، تیکت پشتیبانی و سفارش استعلامی برای شما باز خواهد شد.`;
+      if (!confirm(confirmMsg)) {
+        return;
+      }
+
+      haptic('medium');
+      showToast('در حال ثبت درخواست استعلام...', '⏳');
+
+      try {
+        const payload = {
+          telegram_id: effectiveTgId,
+          username: effectiveUsername,
+          customer_name: effectiveName,
+          phone: effectivePhone,
+          product_id: prodId,
+          variation_id: varId,
+          quantity: 1
+        };
+
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        const res = await fetch('/api/webapp/inquiry', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `tma ${initData}`
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || 'خطا در ثبت استعلام');
+        }
+
+        haptic('success');
+        if (typeof closeVariationPicker === 'function') {
+          closeVariationPicker();
+        }
+        showToast(data.message || 'استعلام قیمت با موفقیت ثبت شد!', '✅');
+
+        setTimeout(() => {
+          if (tg && tg.showPopup) {
+            tg.showPopup({
+              title: 'ثبت استعلام کاتالوگ',
+              message: `درخواست استعلام شما با شماره پیگیری ${data.order_number} ثبت شد.\nیک تیکت پشتیبانی باز شده است و کارشناسان ما به زودی قیمت و شرایط سفارش را به شما اعلام می‌کنند.`,
+              buttons: [{ type: 'ok', text: 'متوجه شدم' }]
+            });
+          } else {
+            alert(`درخواست استعلام شما با شماره پیگیری ${data.order_number} ثبت شد.\nیک تیکت پشتیبانی باز شده است و قیمت از طریق پشتیبانی به شما اعلام می‌شود.`);
+          }
+        }, 300);
+
+      } catch (err) {
+        console.error('Inquiry error:', err);
+        haptic('error');
+        showToast(err.message || 'خطا در ارتباط با سرور', '❌');
+      }
+    }
+
     function addVariationToCart(prodId, varId) {
       const prod = allProducts.find(p => p.id === prodId);
       if (!prod) return;
+      if (prod.is_catalog) {
+        submitCatalogInquiry(prodId, varId);
+        return;
+      }
       const v = prod.variations.find(x => x.id === varId);
       if (!v) return;
 

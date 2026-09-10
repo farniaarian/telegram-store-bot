@@ -139,38 +139,44 @@ async def cb_show_product_variations(query: CallbackQuery):
 
         currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
 
+        is_cat = getattr(product, "is_catalog", False)
         buttons = []
         for v in product.variations:
             if not v.is_active:
                 continue
-            stock_badge = f"{v.stock_quantity} عدد" if v.stock_quantity > 0 else "ناموجود"
-            if currency == "USD":
-                p_val = v.current_price_irr / (usd_rate or 1.0)
-                price_str = f"${p_val:,.1f}"
-            elif currency == "EUR":
-                p_val = v.current_price_irr / (eur_rate or 1.0)
-                price_str = f"€{p_val:,.1f}"
+            if is_cat:
+                btn_text = f"📩 {v.title} | استعلام قیمت"
+                cb_data = f"inquire_var:{product.id}:{v.id}"
             else:
-                price_str = f"{v.current_price_irr:,.0f} ت"
+                stock_badge = f"{v.stock_quantity} عدد" if v.stock_quantity > 0 else "ناموجود"
+                if currency == "USD":
+                    p_val = v.current_price_irr / (usd_rate or 1.0)
+                    price_str = f"${p_val:,.1f}"
+                elif currency == "EUR":
+                    p_val = v.current_price_irr / (eur_rate or 1.0)
+                    price_str = f"€{p_val:,.1f}"
+                else:
+                    price_str = f"{v.current_price_irr:,.0f} ت"
 
-            if v.stock_quantity > 0:
-                btn_text = f"➕ {v.title} | {price_str} ({stock_badge})"
-                cb_data = f"var_add:{product.id}:{v.id}"
-            else:
-                btn_text = f"❌ {v.title} ({stock_badge})"
-                cb_data = "noop"
+                if v.stock_quantity > 0:
+                    btn_text = f"➕ {v.title} | {price_str} ({stock_badge})"
+                    cb_data = f"var_add:{product.id}:{v.id}"
+                else:
+                    btn_text = f"❌ {v.title} ({stock_badge})"
+                    cb_data = "noop"
             buttons.append([InlineKeyboardButton(text=btn_text, callback_data=cb_data)])
 
-        buttons.append([
-            InlineKeyboardButton(text="🔙 بازگشت به محصول", callback_data=f"prod:{product.id}"),
-            InlineKeyboardButton(text="🛒 سبد خرید", callback_data="view_cart")
-        ])
+        back_row = [InlineKeyboardButton(text="🔙 بازگشت به محصول", callback_data=f"prod:{product.id}")]
+        if not is_cat:
+            back_row.append(InlineKeyboardButton(text="🛒 سبد خرید", callback_data="view_cart"))
+        buttons.append(back_row)
 
+        prompt_text = "لطفاً گزینه مورد نظر خود را جهت ثبت استعلام قیمت لمس فرمایید 👇" if is_cat else "لطفاً گزینه مورد نظر خود را جهت افزودن به سبد خرید لمس کنید 👇"
         msg_text = (
             f"⚙️ <b>انتخاب ویژگی و مشخصات:</b>\n"
             f"🛍 <b>{product.title}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
-            f"لطفاً گزینه مورد نظر خود را جهت افزودن به سبد خرید لمس کنید 👇"
+            f"{prompt_text}"
         )
         await query.message.edit_text(msg_text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons))
         await query.answer()
@@ -188,6 +194,9 @@ async def cb_var_add(query: CallbackQuery, state: FSMContext):
         variation = await session.get(ProductVariation, var_id)
         if not product or not product.is_active or not variation or not variation.is_active:
             await query.answer("این مشخصه یا محصول دیگر در دسترس نیست.", show_alert=True)
+            return
+        if getattr(product, "is_catalog", False):
+            await query.answer("این کالا در حالت کاتالوگ (استعلام قیمت) است.", show_alert=True)
             return
         if variation.stock_quantity <= 0:
             await query.answer("متاسفانه موجودی این تنوع به پایان رسیده است.", show_alert=True)
@@ -223,6 +232,9 @@ async def cb_cart_add(query: CallbackQuery, state: FSMContext):
         product = await session.get(Product, prod_id)
         if not product or not product.is_active:
             await query.answer("این کالا در دسترس نیست.", show_alert=True)
+            return
+        if getattr(product, "is_catalog", False):
+            await query.answer("این کالا در حالت کاتالوگ (استعلام قیمت) است و امکان افزودن به سبد خرید را ندارد.", show_alert=True)
             return
 
         if var_id:

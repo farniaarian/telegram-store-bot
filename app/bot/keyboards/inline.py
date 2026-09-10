@@ -76,7 +76,9 @@ def get_products_keyboard(
     curr = (currency or "IRT").upper()
     for prod in products:
         stock_badge = "✅" if prod.stock_quantity > 0 else "❌ ناموجود"
-        if curr == "USD":
+        if getattr(prod, "is_catalog", False):
+            price_text = "📞 استعلام قیمت"
+        elif curr == "USD":
             p_val = prod.current_price_irr / (usd_rate or 1.0)
             price_text = f"${p_val:,.1f}"
         elif curr == "EUR":
@@ -123,6 +125,20 @@ def get_products_keyboard(
 def get_product_detail_keyboard(product: Product, in_cart_qty: int = 0) -> InlineKeyboardMarkup:
     """Keyboard on single product view with Add/Remove or Variation Selection buttons"""
     buttons = []
+
+    if getattr(product, "is_catalog", False):
+        if product.is_variable:
+            buttons.append([
+                InlineKeyboardButton(text="⚙️ انتخاب مدل و ثبت استعلام قیمت", callback_data=f"prod_vars:{product.id}")
+            ])
+        else:
+            buttons.append([
+                InlineKeyboardButton(text="📩 ثبت استعلام قیمت / سفارش کاتالوگی", callback_data=f"inquire_prod:{product.id}")
+            ])
+        buttons.append([
+            InlineKeyboardButton(text="🔙 بازگشت به لیست", callback_data="view_categories")
+        ])
+        return InlineKeyboardMarkup(inline_keyboard=buttons)
 
     if product.is_variable:
         if product.is_in_stock:

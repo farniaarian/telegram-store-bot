@@ -19,6 +19,9 @@
       <a href="/admin/orders" class="btn btn-secondary btn-sm {% if not current_filter %}active{% endif %}">
         همه {% if counts %}<span class="badge" style="background: rgba(255,255,255,0.15); margin-right: 0.3rem;">{{ counts.all }}</span>{% endif %}
       </a>
+      <a href="/admin/orders?status=INQUIRY" class="btn btn-secondary btn-sm {% if current_filter == 'INQUIRY' %}active{% endif %}">
+        📩 استعلام قیمت {% if counts %}<span class="badge" style="background: rgba(147, 51, 234, 0.25); color: #c084fc; margin-right: 0.3rem;">{{ counts.INQUIRY }}</span>{% endif %}
+      </a>
       <a href="/admin/orders?status=PENDING_PAYMENT" class="btn btn-secondary btn-sm {% if current_filter == 'PENDING_PAYMENT' %}active{% endif %}">
         ⏳ در انتظار پرداخت {% if counts %}<span class="badge" style="background: rgba(245, 158, 11, 0.25); color: #fbbf24; margin-right: 0.3rem;">{{ counts.PENDING_PAYMENT }}</span>{% endif %}
       </a>
@@ -83,17 +86,21 @@
             </div>
           </td>
           <td>
-            <strong style="font-size: 1rem; color: #34d399;">
-              {% if o.currency == 'USD' %}
-                ${{ "{:,.2f}".format(o.total_amount_currency) }}
-              {% elif o.currency == 'EUR' %}
-                €{{ "{:,.2f}".format(o.total_amount_currency) }}
-              {% else %}
-                {{ "{:,.0f}".format(o.total_amount_irr) }} ت
+            {% if o.status == 'INQUIRY' and (not o.total_amount_irr or o.total_amount_irr == 0) %}
+              <span class="badge" style="background: rgba(147, 51, 234, 0.15); color: #c084fc; border: 1px solid rgba(147, 51, 234, 0.3);">📞 استعلام قیمت</span>
+            {% else %}
+              <strong style="font-size: 1rem; color: #34d399;">
+                {% if o.currency == 'USD' %}
+                  ${{ "{:,.2f}".format(o.total_amount_currency) }}
+                {% elif o.currency == 'EUR' %}
+                  €{{ "{:,.2f}".format(o.total_amount_currency) }}
+                {% else %}
+                  {{ "{:,.0f}".format(o.total_amount_irr) }} ت
+                {% endif %}
+              </strong>
+              {% if o.currency and o.currency != 'IRT' %}
+                <div style="font-size: 0.72rem; color: var(--text-dim);">معادل: {{ "{:,.0f}".format(o.total_amount_irr) }} ت</div>
               {% endif %}
-            </strong>
-            {% if o.currency and o.currency != 'IRT' %}
-              <div style="font-size: 0.72rem; color: var(--text-dim);">معادل: {{ "{:,.0f}".format(o.total_amount_irr) }} ت</div>
             {% endif %}
           </td>
           <td style="font-size: 0.82rem;">
@@ -119,7 +126,9 @@
             {% endif %}
           </td>
           <td>
-            {% if o.status == 'PENDING_PAYMENT' %}
+            {% if o.status == 'INQUIRY' %}
+              <span class="badge" style="background: rgba(147, 51, 234, 0.15); color: #c084fc; border: 1px solid rgba(147, 51, 234, 0.3);">📩 استعلام قیمت</span>
+            {% elif o.status == 'PENDING_PAYMENT' %}
               <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">⏳ در انتظار واریز</span>
             {% elif o.status == 'PENDING_APPROVAL' %}
               <span class="badge badge-warning">🧾 منتظر بررسی فیش</span>
@@ -155,7 +164,7 @@
             <div style="display: flex; flex-direction: column; gap: 0.35rem;">
               <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
                 {% if not current_admin or current_admin.has_permission('orders_edit_shipping') %}
-                <button class="btn btn-secondary btn-sm" style="flex: 1; min-width: 65px; padding: 0.35rem 0.4rem;" onclick="openEditOrderModal({{ o.id }}, '{{ o.order_number }}', '{{ (o.shipping_full_name or '')|replace('\'', '\\\'') }}', '{{ o.status }}', '{{ (o.tracking_code or '')|replace('\'', '\\\'') }}', '{{ (o.reject_reason or '')|replace('\'', '\\\'') }}')">
+                <button class="btn btn-secondary btn-sm" style="flex: 1; min-width: 65px; padding: 0.35rem 0.4rem;" onclick="openEditOrderModal({{ o.id }}, '{{ o.order_number }}', '{{ (o.shipping_full_name or '')|replace('\'', '\\\'') }}', '{{ o.status }}', '{{ (o.tracking_code or '')|replace('\'', '\\\'') }}', '{{ (o.reject_reason or '')|replace('\'', '\\\'') }}', {{ o.total_amount_irr or 0 }})">
                   <span>✏️</span>
                   <span>ویرایش</span>
                 </button>
@@ -211,6 +220,7 @@
       <div class="form-group" style="margin-bottom: 1rem;">
         <label class="form-label" for="edit-order-status">وضعیت سفارش</label>
         <select id="edit-order-status" class="form-control" onchange="onStatusChangeInModal(this.value)">
+          <option value="INQUIRY">📩 استعلام قیمت کاتالوگ (INQUIRY)</option>
           <option value="PENDING_PAYMENT">⏳ در انتظار واریز و ارسال فیش (PENDING_PAYMENT)</option>
           <option value="PENDING_APPROVAL">🧾 فیش ارسال شده - در انتظار بررسی (PENDING_APPROVAL)</option>
           <option value="APPROVED">✅ تایید شده - در صف پردازش و انبارداری (APPROVED)</option>
@@ -220,6 +230,12 @@
           <option value="CANCELLED">🚫 لغو شده (CANCELLED)</option>
         </select>
         <small class="form-help">با انتخاب «تایید شده»، در صورت لزوم موجودی انبار به طور خودکار کسر می‌گردد.</small>
+      </div>
+
+      <div class="form-group" id="amount-group" style="margin-bottom: 1rem;">
+        <label class="form-label" for="edit-order-amount">مبلغ کل سفارش (تومان) - جهت تعیین قیمت سفارش استعلامی</label>
+        <input type="number" id="edit-order-amount" class="form-control" placeholder="مثال: 1500000">
+        <small class="form-help">در صورتی که این سفارش استعلام قیمت بوده، می‌توانید قیمت را وارد کرده و وضعیت را به «در انتظار واریز» تغییر دهید.</small>
       </div>
 
       <div class="form-group" id="tracking-group" style="margin-bottom: 1rem;">
@@ -383,11 +399,12 @@
 </div>
 
 <script>
-function openEditOrderModal(orderId, orderNum, customerName, currentStatus, trackingCode, rejectReason) {
+function openEditOrderModal(orderId, orderNum, customerName, currentStatus, trackingCode, rejectReason, totalAmount) {
   document.getElementById('edit-order-id').value = orderId;
   document.getElementById('edit-order-num').textContent = orderNum;
   document.getElementById('edit-order-customer').textContent = customerName || 'نامشخص';
   document.getElementById('edit-order-status').value = currentStatus || 'PENDING_APPROVAL';
+  document.getElementById('edit-order-amount').value = (totalAmount && totalAmount > 0) ? totalAmount : '';
   document.getElementById('edit-order-tracking').value = trackingCode || '';
   document.getElementById('edit-order-note').value = rejectReason || '';
   document.getElementById('edit-order-notify').checked = true;
@@ -415,6 +432,7 @@ async function handleEditOrderSubmit(e) {
   const trackingCode = document.getElementById('edit-order-tracking').value;
   const note = document.getElementById('edit-order-note').value;
   const notifyCustomer = document.getElementById('edit-order-notify').checked;
+  const amountVal = parseInt(document.getElementById('edit-order-amount').value);
 
   const btn = document.getElementById('btn-save-order-edit');
   btn.disabled = true;
@@ -428,7 +446,8 @@ async function handleEditOrderSubmit(e) {
         status: status,
         tracking_code: trackingCode,
         admin_note: note,
-        notify_customer: notifyCustomer
+        notify_customer: notifyCustomer,
+        total_amount_irr: (!isNaN(amountVal) && amountVal > 0) ? amountVal : null
       })
     });
     const data = await res.json();

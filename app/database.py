@@ -226,6 +226,9 @@ async def init_db():
                 ("usage_count", "INTEGER DEFAULT 0"),
                 ("last_used_at", "DATETIME"),
                 ("assigned_telegram_user", "VARCHAR(128)"),
+            ],
+            "products": [
+                ("is_catalog", "BOOLEAN DEFAULT 0"),
             ]
         }
 
