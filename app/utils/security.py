@@ -13,22 +13,40 @@ _memory_rate_limit_store: Dict[str, list] = {}
 
 def is_valid_image(file_bytes: bytes) -> bool:
     """
-    Check if the uploaded file is a valid image (JPEG, PNG, WEBP) by reading its magic bytes.
+    Check if the uploaded file is a valid image (JPEG, PNG, WEBP, GIF, HEIC/HEIF) by reading its magic bytes.
+    Ensures full compatibility with iOS/iPhone photo library and camera uploads.
     """
-    if not file_bytes:
+    if not file_bytes or len(file_bytes) < 4:
         return False
-    # JPEG magic bytes: FF D8 FF
-    if file_bytes.startswith(b'\xff\xd8\xff'):
+
+    # JPEG magic bytes: FF D8 (SOI marker)
+    if file_bytes.startswith(b'\xff\xd8'):
         return True
-    
+
     # PNG magic bytes: 89 50 4E 47 0D 0A 1A 0A
     if file_bytes.startswith(b'\x89PNG\r\n\x1a\n'):
         return True
-        
+
     # WEBP magic bytes: RIFF .... WEBP
     if file_bytes.startswith(b'RIFF') and len(file_bytes) >= 12 and file_bytes[8:12] == b'WEBP':
         return True
-        
+
+    # GIF magic bytes: GIF87a or GIF89a
+    if file_bytes.startswith(b'GIF87a') or file_bytes.startswith(b'GIF89a'):
+        return True
+
+    # HEIC / HEIF / AVIF magic bytes (ISO Base Media File Format used by iOS iPhone photos):
+    # Bytes 4-8 are 'ftyp', followed by major brand or compatible brand
+    if len(file_bytes) >= 12 and file_bytes[4:8] == b'ftyp':
+        brand = file_bytes[8:12].lower()
+        heic_brands = (b'heic', b'heix', b'hevc', b'hevx', b'heim', b'heis', b'mif1', b'msf1', b'avif')
+        if brand in heic_brands:
+            return True
+        header_chunk = file_bytes[8:min(len(file_bytes), 64)].lower()
+        for hb in heic_brands:
+            if hb in header_chunk:
+                return True
+
     return False
 
 

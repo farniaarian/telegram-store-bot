@@ -1105,6 +1105,18 @@
       </div>
     </nav>
 
+    <!-- Sticky Notification Banner for Pending Payment Order -->
+    <div id="pending-order-banner" style="display: none; background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(217, 119, 6, 0.15)); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 12px; margin: 0.5rem 1rem 0.25rem; padding: 0.65rem 0.85rem; align-items: center; justify-content: space-between; gap: 0.5rem;">
+      <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: #fbbf24;">
+        <span style="font-size: 1.1rem;">⚠️</span>
+        <span>سفارش <strong id="pending-banner-ordnum" style="color: #fff;"></strong> در انتظار ارسال فیش است</span>
+      </div>
+      <button type="button" class="btn-checkout" style="padding: 0.35rem 0.75rem; font-size: 0.75rem; flex-shrink: 0;" onclick="reopenPendingPaymentModal()">
+        <span>ارسال فیش</span>
+        <span>📤</span>
+      </button>
+    </div>
+
     <!-- Search & Filters Section (Only on Shop Tab) -->
     <div id="search-filter-section">
       <div class="search-container">
@@ -1451,7 +1463,7 @@
 
   <!-- Payment Modal -->
   <div class="drawer-overlay" id="payment-modal">
-    <div class="drawer-content">
+    <div class="drawer-content" onclick="event.stopPropagation()">
       <div class="drawer-handle"></div>
       <div class="drawer-title">
         <span id="pay-modal-header">💳 اطلاعات واریز و پرداخت</span>
@@ -1476,8 +1488,16 @@
       <form id="receipt-upload-form" onsubmit="handleReceiptUpload(event)">
         <input type="hidden" id="upload-order-id" name="order_id" value="">
         <div style="margin-bottom: 1rem;">
-          <label class="form-label">📸 ارسال تصویر فیش / اسکرین‌شات تراکنش:</label>
-          <input type="file" id="receipt-file-input" name="receipt" class="form-input" accept="image/*" required>
+          <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>📸 تصویر فیش واریزی:</span>
+            <span style="font-size: 0.72rem; color: var(--text-dim);">گالری یا عکس دوربین</span>
+          </label>
+          <input type="file" id="receipt-file-input" name="receipt" class="form-input" accept="image/*,.heic,.heif,.jpg,.jpeg,.png" required onchange="handleReceiptFileSelected(event)">
+          <div id="receipt-preview-container" style="display: none; margin-top: 0.5rem; text-align: center; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.15); border-radius: 12px; padding: 0.65rem;">
+            <img id="receipt-preview-img" src="" alt="پیش‌نمایش فیش" style="max-height: 150px; max-width: 100%; border-radius: 8px; object-fit: contain; margin-bottom: 0.35rem; display: block; margin-left: auto; margin-right: auto;">
+            <div id="receipt-preview-name" style="font-size: 0.75rem; color: #38bdf8; word-break: break-all;"></div>
+            <div style="font-size: 0.72rem; color: #10b981; margin-top: 2px;">✅ تصویر با موفقیت انتخاب شد</div>
+          </div>
         </div>
         <button type="submit" id="btn-upload-receipt" class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;">
           <span>ارسال رسید و تکمیل نهایی سفارش</span>
@@ -1595,6 +1615,8 @@
     if (tg) {
       tg.ready();
       tg.expand();
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+      if (tg.enableClosingConfirmation) tg.enableClosingConfirmation();
       if (tg.setHeaderColor) tg.setHeaderColor('#090d16');
       if (tg.setBackgroundColor) tg.setBackgroundColor('#090d16');
     }
@@ -1896,6 +1918,11 @@
       currentOrderId = order.id;
       const uploadOrderId = document.getElementById('upload-order-id');
       if (uploadOrderId) uploadOrderId.value = order.id;
+      try {
+        localStorage.setItem('tma_pending_order_id', String(order.id));
+        localStorage.setItem('tma_pending_order_num', order.order_number || '');
+        checkPendingOrderBanner();
+      } catch (e) {}
 
       const card = order.bank_card;
       if (card) {
@@ -2316,6 +2343,7 @@
         renderProducts();
         renderShippingMethods();
         handleDeepLinkProduct();
+        checkPendingOrderBanner();
       } catch (err) {
         console.error('Failed to bootstrap app:', err);
         showToast('خطا در دریافت اطلاعات فروشگاه', '❌');
@@ -3189,7 +3217,14 @@
         }
 
         // Otherwise, open payment modal for remaining amount
+        currentOrderId = data.order_id;
         document.getElementById('upload-order-id').value = currentOrderId;
+        try {
+          localStorage.setItem('tma_pending_order_id', String(data.order_id));
+          localStorage.setItem('tma_pending_order_num', data.order_number || '');
+          checkPendingOrderBanner();
+        } catch (e) {}
+
         const card = data.bank_card;
         document.getElementById('pay-gw-badge').textContent = card.gateway_title || card.gateway_type;
         document.getElementById('pay-bank-name').textContent = card.bank_name || '';
@@ -3244,6 +3279,31 @@
       document.getElementById('payment-modal').classList.remove('active');
     }
 
+    // Handle receipt preview
+    function handleReceiptFileSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      const previewCont = document.getElementById('receipt-preview-container');
+      const previewImg = document.getElementById('receipt-preview-img');
+      const previewName = document.getElementById('receipt-preview-name');
+      if (file) {
+        if (previewName) previewName.textContent = `${file.name || 'تصویر فیش'} (${Math.round(file.size / 1024)} KB)`;
+        if (file.type && file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            if (previewImg) previewImg.src = evt.target.result;
+            if (previewCont) previewCont.style.display = 'block';
+          };
+          reader.readAsDataURL(file);
+        } else {
+          if (previewImg) previewImg.src = '';
+          if (previewCont) previewCont.style.display = 'block';
+        }
+        haptic('light');
+      } else {
+        if (previewCont) previewCont.style.display = 'none';
+      }
+    }
+
     // Handle receipt upload form
     async function handleReceiptUpload(e) {
       e.preventDefault();
@@ -3253,12 +3313,18 @@
         return;
       }
 
+      const effectiveOrderId = currentOrderId || document.getElementById('upload-order-id')?.value || localStorage.getItem('tma_pending_order_id');
+      if (!effectiveOrderId) {
+        showToast('شماره سفارش نامعتبر است. لطفاً از تب سفارشات مجدداً تلاش فرمایید.', '❌');
+        return;
+      }
+
       const uploadBtn = document.getElementById('btn-upload-receipt');
       uploadBtn.disabled = true;
       uploadBtn.textContent = 'در حال ارسال تصویر فیش...';
 
       const formData = new FormData();
-      formData.append('order_id', currentOrderId);
+      formData.append('order_id', effectiveOrderId);
       formData.append('receipt', fileInput.files[0]);
 
       try {
@@ -3285,6 +3351,11 @@
         }
 
         haptic('success');
+        try {
+          localStorage.removeItem('tma_pending_order_id');
+          localStorage.removeItem('tma_pending_order_num');
+          checkPendingOrderBanner();
+        } catch (e) {}
         closePaymentModal();
 
         alert(`🎉 سفارش شما به شماره ${data.order_number} با موفقیت ثبت شد و رسید پرداخت به بخش مالی ارسال گردید.\n\nبه محض تایید، سفارش بسته‌بندی و ارسال خواهد شد.`);
@@ -3299,6 +3370,44 @@
         uploadBtn.textContent = 'ارسال رسید و تکمیل نهایی سفارش';
       }
     }
+
+    function checkPendingOrderBanner() {
+      const banner = document.getElementById('pending-order-banner');
+      const ordNumSpan = document.getElementById('pending-banner-ordnum');
+      if (!banner) return;
+      try {
+        const pendingId = localStorage.getItem('tma_pending_order_id');
+        const pendingNum = localStorage.getItem('tma_pending_order_num') || (pendingId ? `#${pendingId}` : '');
+        if (pendingId) {
+          if (ordNumSpan) ordNumSpan.textContent = pendingNum;
+          banner.style.display = 'flex';
+        } else {
+          banner.style.display = 'none';
+        }
+      } catch (e) {}
+    }
+
+    async function reopenPendingPaymentModal() {
+      try {
+        const pendingId = localStorage.getItem('tma_pending_order_id');
+        if (!pendingId) return;
+        const idNum = parseInt(pendingId, 10);
+        if (userOrdersList && userOrdersList.some(o => o.id === idNum)) {
+          openPaymentForOrder(idNum);
+        } else {
+          showToast('در حال دریافت اطلاعات سفارش...', '⏳');
+          await fetchUserOrders();
+          openPaymentForOrder(idNum);
+        }
+      } catch (e) {
+        switchMainTab('orders');
+      }
+    }
+
+    window.addEventListener('focus', checkPendingOrderBanner);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkPendingOrderBanner();
+    });
 
     // =====================================
     // Tickets Logic
