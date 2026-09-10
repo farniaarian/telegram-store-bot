@@ -153,18 +153,19 @@ async function triggerCreateTopics() {
   }
 }
 
-// Manual database backup trigger
-async function triggerManualBackup() {
-  if (!confirm('آیا مایل به تهیه و ارسال فایل پشتیبان (بکاپ) دیتابیس به سوپرگروه تلگرام هستید؟')) return;
+// Manual database or full backup trigger
+async function triggerManualBackup(type = 'db') {
+  const typeText = type === 'full' ? 'کامل سیستم (دیتابیس + کلیه تصاویر و لوگوها)' : 'پایگاه داده';
+  if (!confirm(`آیا مایل به تهیه و ارسال نسخه پشتیبان ${typeText} به سوپرگروه تلگرام هستید؟`)) return;
 
-  showToast('در حال تهیه فایل پشتیبان و ارسال به تلگرام...', 'primary');
+  showToast(`در حال تهیه فایل پشتیبان ${typeText} و ارسال به تلگرام...`, 'primary');
   try {
-    const res = await fetch('/admin/api/backup', { method: 'POST' });
+    const res = await fetch(`/admin/api/backup?type=${type}`, { method: 'POST' });
     const data = await res.json();
     if (res.ok && data.success) {
-      showToast('فایل پشتیبان دیتابیس با موفقیت به تاپیک تلگرام ارسال گردید. 💾', 'success');
+      showToast(`فایل پشتیبان ${typeText} با موفقیت به تلگرام ارسال گردید. 💾`, 'success');
     } else {
-      showToast(data.detail || 'خطا در ارسال بکاپ دیتابیس', 'danger');
+      showToast(data.detail || 'خطا در ارسال نسخه پشتیبان', 'danger');
     }
   } catch (err) {
     showToast('خطا در برقراری ارتباط با سرور', 'danger');
