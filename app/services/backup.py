@@ -99,7 +99,15 @@ async def create_full_system_backup() -> Optional[Path]:
             if db_file and db_file.exists():
                 zipf.write(db_file, arcname="database/store.db")
 
-            # 2. Archive all uploads (branding, products, receipts, broadcasts)
+            # 2. Archive .env configuration file
+            env_file = BASE_DIR / ".env"
+            has_env = False
+            if env_file.exists():
+                zipf.write(env_file, arcname=".env")
+                zipf.write(env_file, arcname="config/.env")
+                has_env = True
+
+            # 3. Archive all uploads (branding, products, receipts, broadcasts)
             media_count = 0
             if uploads_dir.exists():
                 for root, _, files in os.walk(uploads_dir):
@@ -111,17 +119,19 @@ async def create_full_system_backup() -> Optional[Path]:
                         zipf.write(full_path, arcname=f"uploads/{rel_path}")
                         media_count += 1
 
-            # 3. Create manifest
+            # 4. Create manifest
             manifest = {
                 "backup_type": "full_system",
                 "timestamp": timestamp,
                 "shamsi_date": j_now,
                 "store_name": getattr(settings, "STORE_NAME", "فروشگاه آنلاین"),
                 "has_database": bool(db_file and db_file.exists()),
+                "has_env": has_env,
                 "total_media_files": media_count,
                 "system_version": "2.0",
                 "contents": [
                     "database/store.db: کل اطلاعات دیتابیس (محصولات، سفارش‌ها، کاربران، تنظیمات برند)",
+                    ".env / config/.env: کلیه متغیرهای محیطی، توکن ربات و کلیدهای امنیتی سرور",
                     "uploads/: تصاویر لوگو و برند، عکس محصولات، فیش‌های واریزی و برودکست‌ها"
                 ]
             }
@@ -129,7 +139,7 @@ async def create_full_system_backup() -> Optional[Path]:
 
         cleanup_old_backups(backup_dir)
         size_kb = backup_path.stat().st_size / 1024.0
-        logger.info(f"Full system backup created: {backup_path} ({size_kb:.1f} KB, {media_count} media files)")
+        logger.info(f"Full system backup created: {backup_path} ({size_kb:.1f} KB, {media_count} media files, env: {has_env})")
         return backup_path
     except Exception as e:
         logger.error(f"Failed to create full system backup: {e}")
@@ -171,8 +181,8 @@ async def send_daily_backup_to_telegram(bot: Bot, backup_type: Literal["db", "fu
         return
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    type_title = "کامل سیستم (دیتابیس + مدیا و برند)" if is_full else "دیتابیس فروشگاه"
-    contents_desc = "دیتابیس کامل + کلیه تصاویر کالاها، لوگوی برند و فیش‌های واریزی" if is_full else "اطلاعات کاربران، سفارشات، محصولات، تراکنش‌ها و تنظیمات برند"
+    type_title = "کامل سیستم (دیتابیس + .env + مدیا و برند)" if is_full else "دیتابیس فروشگاه"
+    contents_desc = "دیتابیس کامل + فایل تنظیمات .env + کلیه تصاویر کالاها، لوگوی برند و فیش‌های واریزی" if is_full else "اطلاعات کاربران، سفارشات، محصولات، تراکنش‌ها و تنظیمات برند"
 
     caption = (
         f"💾 <b>پشتیبان‌گیری {type_title}</b>\n"
@@ -228,8 +238,8 @@ async def send_backup_to_chat(bot: Bot, chat_id: int, backup_type: Literal["db",
         return False
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    type_title = "کامل سیستم (دیتابیس + مدیا و محتوای برند)" if is_full else "دیتابیس فروشگاه"
-    format_desc = "آرشیو فشرده ZIP حاوی دیتابیس و پوشه uploads" if is_full else "SQLite فشرده شده با Gzip (.sqlite.gz)"
+    type_title = "کامل سیستم (دیتابیس + .env + مدیا و برند)" if is_full else "دیتابیس فروشگاه"
+    format_desc = "آرشیو فشرده ZIP حاوی دیتابیس، فایل .env و پوشه uploads" if is_full else "SQLite فشرده شده با Gzip (.sqlite.gz)"
 
     caption = (
         f"💾 <b>فایل پشتیبان {type_title} (درخواست مدیریت)</b>\n"
