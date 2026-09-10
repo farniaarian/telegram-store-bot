@@ -1,11 +1,16 @@
-from fastapi import APIRouter, Request, Depends, Form, Query, HTTPException, status
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, FileResponse
-from fastapi.templating import Jinja2Templates
-from sqlalchemy.ext.asyncio import AsyncSession
+import logging
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
+from fastapi import APIRouter, Request, Depends, Form, Query, UploadFile, File, HTTPException, status
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, FileResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.config import settings
+
+logger = logging.getLogger("store_bot.web.settings")
 from app.database import get_db
 from app.web.auth import require_developer
 from app.models.admin_user import AdminUser
@@ -309,6 +314,59 @@ async def download_backup(
         filename=file_path.name,
         media_type=media_type
     )
+
+
+@router.post("/backup/restore")
+async def restore_backup_endpoint(
+    backup_file: UploadFile = File(...),
+    restore_env: bool = Form(False),
+    admin: AdminUser = Depends(require_developer)
+):
+    """
+    Restores system from uploaded backup archive (.zip or .sqlite.gz or .sqlite):
+    - Creates safety pre-restore backup
+    - Restores database
+    - Restores uploads if ZIP
+    - Restores .env if requested and present in ZIP
+    """
+    if not backup_file.filename:
+        raise HTTPException(status_code=400, detail="فایل بکاپ جهت بازیابی انتخاب نشده است.")
+
+    valid_exts = (".zip", ".gz", ".sqlite", ".db")
+    if not any(backup_file.filename.lower().endswith(ext) for ext in valid_exts):
+        raise HTTPException(status_code=400, detail="فرمت فایل نامعتبر است. تنها فایل‌های با پسوند .zip، .sqlite.gz یا .sqlite مجاز هستند.")
+
+    backup_dir = settings.DATA_DIR / "backups"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    temp_upload_path = backup_dir / f"upload_restore_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{backup_file.filename}"
+
+    try:
+        content = await backup_file.read()
+        if len(content) < 100:
+            raise HTTPException(status_code=400, detail="فایل ارسالی خالی یا ناقص است.")
+
+        with open(temp_upload_path, "wb") as f:
+            f.write(content)
+
+        from app.services.backup import restore_system_backup
+        result = await restore_system_backup(temp_upload_path, restore_env=restore_env)
+        return JSONResponse({
+            "success": True,
+            "message": "نسخه پشتیبان با موفقیت بازیابی شد.",
+            "details": result
+        })
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        logger.error(f"Backup restore failed: {e}")
+        raise HTTPException(status_code=500, detail=f"خطا در بازیابی نسخه پشتیبان: {str(e)}")
+    finally:
+        try:
+            if temp_upload_path.exists():
+                temp_upload_path.unlink()
+        except Exception:
+            pass
+
 
 @router.post("/settings/storefront")
 async def settings_save_storefront(
