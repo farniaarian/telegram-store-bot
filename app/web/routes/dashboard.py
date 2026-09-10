@@ -15,7 +15,7 @@ from app.models.product import Product, Category
 from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
 from app.models.user import User
-from app.services.currency import get_pricing_config
+from app.services.currency import get_pricing_config, get_extended_pricing_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -28,8 +28,15 @@ async def dashboard_view(
     admin: AdminUser = Depends(require_permission("dashboard")),
     db: AsyncSession = Depends(get_db)
 ):
-    # Rates
-    usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
+    # Rates and Extended Currency Settings
+    pricing_conf = await get_extended_pricing_config(db)
+    base_currency = pricing_conf.get("base_currency", "USD")
+    currency_symbol = "AED" if base_currency == "AED" else "$"
+    currency_label_fa = "درهم امارات" if base_currency == "AED" else "دلار آمریکا"
+    usd_rate = pricing_conf["usd_rate"]
+    aed_rate = pricing_conf["aed_rate"]
+    margin_percent = pricing_conf["margin_percent"]
+    fixed_fee = pricing_conf["fixed_fee"]
 
     # Today UTC start
     today_start = datetime.now(timezone.utc).replace(tzinfo=None).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -78,6 +85,11 @@ async def dashboard_view(
             "active_page": "dashboard",
             "current_admin": admin,
             "usd_rate": usd_rate,
+            "aed_rate": aed_rate,
+            "pricing_base_currency": base_currency,
+            "currency_symbol": currency_symbol,
+            "currency_label_fa": currency_label_fa,
+            "pricing_conf": pricing_conf,
             "margin_percent": margin_percent,
             "fixed_fee": fixed_fee,
             "total_revenue": total_revenue,

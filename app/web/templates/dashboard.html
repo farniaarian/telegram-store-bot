@@ -238,14 +238,14 @@
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <div class="form-group">
-          <label class="form-label">قیمت پایه دلاری ($)</label>
+          <label class="form-label">{% if pricing_base_currency == 'AED' %}قیمت پایه درهمی (AED){% else %}قیمت پایه دلاری ($){% endif %}</label>
           <input type="number" step="0.01" name="base_price_usd" class="form-control" placeholder="مثال: 15.5">
-          <small style="font-size: 0.72rem; color: var(--text-dim);">بر اساس نرخ دلار روزانه محاسبه خواهد شد</small>
+          <small style="font-size: 0.72rem; color: var(--text-dim);">بر اساس نرخ روزانه {% if pricing_base_currency == 'AED' %}درهم امارات{% else %}دلار{% endif %} محاسبه خواهد شد</small>
         </div>
         <div class="form-group">
           <label class="form-label">یا قیمت ثابت (تومان)</label>
           <input type="number" name="fixed_price_irr" class="form-control" placeholder="مثال: 1200000">
-          <small style="font-size: 0.72rem; color: var(--text-dim);">در صورت ثبت، نرخ دلار نادیده گرفته می‌شود</small>
+          <small style="font-size: 0.72rem; color: var(--text-dim);">در صورت ثبت، نرخ ارز نادیده گرفته می‌شود</small>
         </div>
       </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
