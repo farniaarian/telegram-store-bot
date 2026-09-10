@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Request, Depends, Form, status
-from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
+from fastapi import APIRouter, Request, Depends, Form, Query, HTTPException, status
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, FileResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
@@ -216,14 +216,59 @@ async def api_trigger_create_topics(
 
 @router.post("/api/backup")
 async def api_trigger_backup(
+    request: Request,
     admin: AdminUser = Depends(require_developer),
 ):
     try:
+        backup_type = request.query_params.get("type", "db")
+        if request.headers.get("content-type", "").startswith("application/json"):
+            try:
+                body = await request.json()
+                if isinstance(body, dict) and "type" in body:
+                    backup_type = body["type"]
+            except Exception:
+                pass
+
+        if backup_type not in ("db", "full"):
+            backup_type = "db"
+
         from app.services.backup import send_daily_backup_to_telegram
-        await send_daily_backup_to_telegram(bot)
-        return JSONResponse({"success": True})
+        await send_daily_backup_to_telegram(bot, backup_type=backup_type)
+        return JSONResponse({
+            "success": True,
+            "type": backup_type,
+            "message": "فایل پشتیبان با موفقیت تهیه و به تاپیک تلگرام ارسال گردید."
+        })
     except Exception as e:
         return JSONResponse({"success": False, "detail": str(e)}, status_code=500)
+
+
+@router.get("/backup/download")
+async def download_backup(
+    type: str = Query("full", pattern="^(full|db)$"),
+    admin: AdminUser = Depends(require_developer)
+):
+    """
+    Downloads either:
+    - 'full': Complete ZIP archive containing database and all uploads (branding, products, receipts)
+    - 'db': Compressed SQLite database archive (.sqlite.gz)
+    """
+    from app.services.backup import create_full_system_backup, create_database_backup
+    if type == "full":
+        file_path = await create_full_system_backup()
+        media_type = "application/zip"
+    else:
+        file_path = await create_database_backup()
+        media_type = "application/gzip"
+
+    if not file_path or not file_path.exists():
+        raise HTTPException(status_code=500, detail="خطا در ایجاد فایل پشتیبان")
+
+    return FileResponse(
+        path=str(file_path),
+        filename=file_path.name,
+        media_type=media_type
+    )
 
 @router.post("/settings/storefront")
 async def settings_save_storefront(

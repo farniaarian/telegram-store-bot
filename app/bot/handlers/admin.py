@@ -298,27 +298,75 @@ async def cb_admin_send_report(query: CallbackQuery):
 
 @router.callback_query(F.data == "admin_get_backup")
 @router.message(F.text.in_(["💾 Download Database Backup", "💾 دانلود فوری بکاپ دیتابیس"]))
+@router.message(Command("backup"))
 async def handle_get_backup(event: Message | CallbackQuery):
-    """Generates an on-demand database backup and sends file directly to Admin chat"""
+    """Generates an on-demand database or full system backup menu"""
     user_id = event.from_user.id
     if not (await check_is_admin(user_id)):
         if isinstance(event, CallbackQuery):
-            await event.answer("Unauthorized!", show_alert=True)
+            await event.answer("عدم دسترسی! / Unauthorized!", show_alert=True)
         else:
-            await event.answer("⛔️ You do not have access to this feature.")
+            await event.answer("⛔️ شما دسترسی به این بخش را ندارید. / Access denied.")
         return
 
-    bot = event.bot
-    if isinstance(event, CallbackQuery):
-        await event.answer("Generating database backup... ⏳")
-        chat_id = event.message.chat.id
-    else:
-        chat_id = event.chat.id
-        await event.answer("Compressing and sending database backup... ⏳")
+    text = (
+        "💾 <b>انتخاب نوع نسخه پشتیبان (Backup)</b>\n"
+        "━━━━━━━━━━━━━━━━━━━\n"
+        "لطفاً نوع فایل پشتیبان مورد نظر خود را انتخاب کنید:\n\n"
+        "۱. <b>💾 نسخه پایگاه داده (.sqlite.gz):</b>\n"
+        "• فوق‌العاده سریع و کم‌حجم\n"
+        "• شامل کلیه اطلاعات متنی، محصولات، قیمت‌ها، سفارشات، مشتریان و تنظیمات برند\n\n"
+        "۲. <b>📦 نسخه کامل سیستم (.zip):</b>\n"
+        "• فایل آرشیو جامع\n"
+        "• شامل پایگاه داده + کلیه تصاویر فیزیکی برند، لوگو، تصاویر کالاها و فیش‌های واریزی"
+    )
 
-    success = await send_backup_to_chat(bot, chat_id)
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="💾 دریافت بکاپ دیتابیس (Gz)", callback_data="admin_do_backup:db"),
+        ],
+        [
+            InlineKeyboardButton(text="📦 دریافت بکاپ کامل سیستم (Zip)", callback_data="admin_do_backup:full"),
+        ],
+        [
+            InlineKeyboardButton(text="🔙 بازگشت به منوی ادمین", callback_data="admin_home")
+        ]
+    ])
+
+    if isinstance(event, CallbackQuery):
+        await event.message.answer(text, reply_markup=kb, parse_mode="HTML")
+        await event.answer()
+    else:
+        await event.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+@router.callback_query(F.data.startswith("admin_do_backup:"))
+async def handle_do_backup(call: CallbackQuery):
+    """Executes the backup generation and transmits the document to the admin"""
+    user_id = call.from_user.id
+    if not (await check_is_admin(user_id)):
+        await call.answer("عدم دسترسی! / Unauthorized!", show_alert=True)
+        return
+
+    backup_type = call.data.split(":")[-1]  # "db" or "full"
+    bot = call.bot
+    chat_id = call.message.chat.id
+
+    msg_wait = "در حال ایجاد و فشرده‌سازی نسخه کامل سیستم (دیتابیس + تصاویر)... ⏳" if backup_type == "full" else "در حال آماده‌سازی فایل دیتابیس... ⏳"
+    await call.answer(msg_wait)
+    wait_msg = await bot.send_message(chat_id, f"⏳ {msg_wait}")
+
+    success = await send_backup_to_chat(bot, chat_id, backup_type=backup_type)
+    try:
+        await bot.delete_message(chat_id, wait_msg.message_id)
+    except Exception:
+        pass
+
     if not success:
-        await bot.send_message(chat_id, "❌ An error occurred creating or sending the database backup.")
+        await bot.send_message(
+            chat_id,
+            "❌ در ایجاد یا ارسال فایل پشتیبان مشکلی پیش آمد. برای فایل‌های بسیار حجیم، لطفاً مستقیماً از بخش تنظیمات وب‌پنل مدیریت دانلود نمایید."
+        )
 
 @router.callback_query(F.data == "admin_view_as_customer")
 @router.message(F.text.in_(["🛍 View Customer Storefront", "🛍 مشاهده نمای مشتری"]))

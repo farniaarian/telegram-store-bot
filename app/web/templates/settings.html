@@ -139,13 +139,72 @@
           <span>🤖</span>
           <span>ساخت خودکار تاپیک‌ها</span>
         </button>
-        <button type="button" class="btn btn-secondary" onclick="triggerManualBackup()">
-          <span>💾</span>
-          <span>ارسال آنی بکاپ</span>
-        </button>
       </div>
     </form>
   </div>
+
+  <!-- Backup & Disaster Recovery Card -->
+  <div class="glass-card" style="margin-top: 1.5rem;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <span style="font-size: 1.5rem;">🛡️</span>
+        <div>
+          <h3 style="font-size: 1.15rem; font-weight: 700;">مدیریت نسخه‌های پشتیبان (بکاپ دیتابیس و محتوای برند)</h3>
+          <p style="font-size: 0.8rem; color: var(--text-dim);">تهیه و دانلود نسخه کامل سیستم شامل کلیه محصولات، قیمت‌ها، تنظیمات برند و تمام فایل‌های چندرسانه‌ای</p>
+        </div>
+      </div>
+      <span class="badge badge-success" style="font-size: 0.8rem; padding: 0.35rem 0.75rem;">آرشیو روزانه ۲۳:۵۸ فعال</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem;">
+      <!-- Full Backup Box -->
+      <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <span style="font-size: 1.25rem;">📦</span>
+            <strong style="font-size: 1rem; color: var(--text-main);">بکاپ کامل سیستم (Full Archive)</strong>
+          </div>
+          <p style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 1.25rem;">
+            شامل <b>کل پایگاه داده (store.db)</b> + <b>تمامی فایل‌ها و تصاویر آپلودی</b> (لوگوی برند، تصاویر محصولات، فیش‌های واریزی و برودکست‌ها) به صورت فایل فشرده ZIP.
+          </p>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <a href="/admin/backup/download?type=full" class="btn btn-primary" style="flex: 1; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;">
+            <span>📥</span>
+            <span>دانلود بکاپ کامل (ZIP)</span>
+          </a>
+          <button type="button" class="btn btn-secondary" onclick="triggerManualBackup('full')" title="ارسال به تاپیک سوپرگروه">
+            <span>📢</span>
+            <span>ارسال به تلگرام</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- DB Backup Box -->
+      <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <span style="font-size: 1.25rem;">💾</span>
+            <strong style="font-size: 1rem; color: var(--text-main);">بکاپ سریع پایگاه داده (Database Only)</strong>
+          </div>
+          <p style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 1.25rem;">
+            شامل نسخه فشرده دیتابیس SQLite (.sqlite.gz). فوق‌العاده سریع و سبک، شامل تمام محصولات، قیمت‌های درهم/دلار، سفارش‌ها، مشتریان و اطلاعات متنی برند.
+          </p>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <a href="/admin/backup/download?type=db" class="btn btn-primary" style="flex: 1; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;">
+            <span>📥</span>
+            <span>دانلود دیتابیس (GZ)</span>
+          </a>
+          <button type="button" class="btn btn-secondary" onclick="triggerManualBackup('db')" title="ارسال به تاپیک سوپرگروه">
+            <span>📢</span>
+            <span>ارسال به تلگرام</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 
   <!-- Affiliate & Referral Settings Card -->
   <div class="glass-card">
