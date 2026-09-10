@@ -76,7 +76,9 @@ def get_products_keyboard(
     curr = (currency or "USD").upper()
     for prod in products:
         stock_badge = "✅" if (prod.stock_quantity or 0) > 0 else "❌ Out of Stock"
-        if curr == "EUR":
+        if getattr(prod, "is_catalog", False):
+            price_text = "📞 Price Inquiry / استعلام"
+        elif curr == "EUR":
             price_text = prod.formatted_price_eur
         else:
             price_text = prod.formatted_price_usd
@@ -113,6 +115,20 @@ def get_products_keyboard(
 def get_product_detail_keyboard(product: Product, in_cart_qty: int = 0) -> InlineKeyboardMarkup:
     """Buttons displayed under product detail message"""
     buttons = []
+
+    if getattr(product, "is_catalog", False):
+        if product.is_variable:
+            buttons.append([
+                InlineKeyboardButton(text="⚙️ Select Option & Inquire / استعلام مدل", callback_data=f"prod_vars:{product.id}")
+            ])
+        else:
+            buttons.append([
+                InlineKeyboardButton(text="📩 Submit Price Inquiry / ثبت استعلام", callback_data=f"inquire_prod:{product.id}")
+            ])
+        buttons.append([
+            InlineKeyboardButton(text="🔙 Back to Catalog", callback_data="view_categories")
+        ])
+        return InlineKeyboardMarkup(inline_keyboard=buttons)
 
     if product.is_variable:
         if product.is_in_stock:

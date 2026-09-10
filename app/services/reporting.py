@@ -162,25 +162,42 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
         return
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    items_text = "\n".join([f"  ▫️ {it.product_title} × {it.quantity} = {it.total_price_irr:,.0f} تومان" for it in order.items])
-
-    msg = (
-        f"📦 <b>ثبت سفارش جدید</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━\n"
-        f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
-        f"👤 <b>مشتری:</b> {order.shipping_full_name or 'نامشخص'}\n"
-        f"📞 <b>شماره تماس:</b> <code>{order.shipping_phone or 'نامشخص'}</code>\n"
-        f"📍 <b>آدرس:</b> {order.shipping_address or 'نامشخص'}\n"
-        f"📮 <b>کد پستی:</b> <code>{order.shipping_postal_code or 'نامشخص'}</code>\n"
-        f"━━━━━━━━━━━━━━━━━━━\n"
-        f"🛍 <b>اقلام سفارش:</b>\n{items_text}\n"
-        f"━━━━━━━━━━━━━━━━━━━\n"
-        f"💰 <b>مبلغ کل:</b> <b>{order.total_amount_irr:,.0f} تومان</b>\n"
-        f"💳 <b>کارت اختصاصی:</b> {order.bank_card.bank_name if order.bank_card else 'نامشخص'} ({order.bank_card.cardholder_name if order.bank_card else ''})"
-        + (f" [مسئول: {order.bank_card.telegram_mention_tag}]" if (order.bank_card and order.bank_card.telegram_mention_tag) else "") + "\n"
-        f"🗓 <b>زمان ثبت:</b> {j_now}\n"
-        f"🚦 <b>وضعیت:</b> {OrderStatus(order.status).fa_title}"
-    )
+    if order.status == OrderStatus.INQUIRY.value:
+        items_text = "\n".join([f"  ▫️ {it.display_name} × {it.quantity} (📞 استعلام قیمت)" for it in order.items])
+        msg = (
+            f"📩 <b>درخواست جدید استعلام قیمت کالا (حالت کاتالوگ)</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━\n"
+            f"🔖 <b>شماره پیگیری:</b> <code>{order.order_number}</code>\n"
+            f"👤 <b>مشتری:</b> {order.shipping_full_name or (order.user.full_name if order.user else 'نامشخص')}\n"
+            f"📞 <b>شماره تماس:</b> <code>{order.shipping_phone or (order.user.phone_number if order.user else 'نامشخص')}</code>\n"
+            f"🆔 <b>شناسه عددی تلگرام:</b> <code>{order.user.telegram_id if order.user else 'نامشخص'}</code> (@{order.user.username if (order.user and order.user.username) else 'ندارد'})\n"
+            f"━━━━━━━━━━━━━━━━━━━\n"
+            f"🛍 <b>اقلام درخواستی:</b>\n{items_text}\n"
+            f"━━━━━━━━━━━━━━━━━━━\n"
+            f"💰 <b>وضعیت مالی:</b> 📞 در انتظار اعلام قیمت\n"
+            f"🗓 <b>زمان ثبت:</b> {j_now}\n"
+            f"🚦 <b>وضعیت:</b> {OrderStatus(order.status).fa_title}\n\n"
+            f"💬 <i>جهت پاسخ و اعلام قیمت می‌توانید از بخش تیکت‌ها یا سفارشات وب‌پنل اقدام فرمایید.</i>"
+        )
+    else:
+        items_text = "\n".join([f"  ▫️ {it.product_title} × {it.quantity} = {it.total_price_irr:,.0f} تومان" for it in order.items])
+        msg = (
+            f"📦 <b>ثبت سفارش جدید</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━\n"
+            f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
+            f"👤 <b>مشتری:</b> {order.shipping_full_name or 'نامشخص'}\n"
+            f"📞 <b>شماره تماس:</b> <code>{order.shipping_phone or 'نامشخص'}</code>\n"
+            f"📍 <b>آدرس:</b> {order.shipping_address or 'نامشخص'}\n"
+            f"📮 <b>کد پستی:</b> <code>{order.shipping_postal_code or 'نامشخص'}</code>\n"
+            f"━━━━━━━━━━━━━━━━━━━\n"
+            f"🛍 <b>اقلام سفارش:</b>\n{items_text}\n"
+            f"━━━━━━━━━━━━━━━━━━━\n"
+            f"💰 <b>مبلغ کل:</b> <b>{order.total_amount_irr:,.0f} تومان</b>\n"
+            f"💳 <b>کارت اختصاصی:</b> {order.bank_card.bank_name if order.bank_card else 'نامشخص'} ({order.bank_card.cardholder_name if order.bank_card else ''})"
+            + (f" [مسئول: {order.bank_card.telegram_mention_tag}]" if (order.bank_card and order.bank_card.telegram_mention_tag) else "") + "\n"
+            f"🗓 <b>زمان ثبت:</b> {j_now}\n"
+            f"🚦 <b>وضعیت:</b> {OrderStatus(order.status).fa_title}"
+        )
 
     try:
         kwargs = {"chat_id": supergroup_id, "text": msg, "parse_mode": "HTML"}

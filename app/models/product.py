@@ -149,6 +149,7 @@ class Product(Base):
 
     image_url = Column(String(500), nullable=True)
     is_active = Column(Boolean, default=True)
+    is_catalog = Column(Boolean, default=False, nullable=False, index=True)
 
     # WooCommerce Integration
     wc_product_id = Column(Integer, nullable=True, unique=True, index=True)

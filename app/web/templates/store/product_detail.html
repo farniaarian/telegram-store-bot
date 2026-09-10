@@ -133,19 +133,27 @@
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
         <span style="font-size: 0.88rem; color: var(--text-muted);">Retail Price:</span>
         <div style="text-align: right;">
-          <strong id="display-price-usd" style="font-size: 1.7rem; font-weight: 900; color: var(--primary);">
-            ${{ "%.2f"|format(initial_price or product.price_usd or 0.0) }}
-          </strong>
-          <span id="display-price-eur" style="font-size: 0.9rem; color: var(--text-dim); margin-left: 0.45rem;">
-            (€{{ "%.2f"|format((initial_price or product.price_usd or 0.0) * 0.92) }})
-          </span>
+          {% if product.is_catalog %}
+            <strong id="display-price-usd" style="font-size: 1.5rem; font-weight: 800; color: #60a5fa;">
+              📞 Price Inquiry / On Request
+            </strong>
+          {% else %}
+            <strong id="display-price-usd" style="font-size: 1.7rem; font-weight: 900; color: var(--primary);">
+              ${{ "%.2f"|format(initial_price or product.price_usd or 0.0) }}
+            </strong>
+            <span id="display-price-eur" style="font-size: 0.9rem; color: var(--text-dim); margin-left: 0.45rem;">
+              (€{{ "%.2f"|format((initial_price or product.price_usd or 0.0) * 0.92) }})
+            </span>
+          {% endif %}
         </div>
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
         <span style="color: var(--text-dim);">Availability:</span>
         <span id="display-stock-status">
-          {% if product.is_in_stock %}
+          {% if product.is_catalog %}
+            <span style="color: #818cf8; font-weight: 700;">📖 Catalog Mode (Inquiry Only)</span>
+          {% elif product.is_in_stock %}
             <span style="color: #34d399; font-weight: 700;">🟢 In Stock (Ships within 24h)</span>
           {% else %}
             <span style="color: #ef4444; font-weight: 700;">🔴 Out of Stock</span>
@@ -155,7 +163,19 @@
     </div>
 
     <!-- Action Buttons & Quantity Picker -->
-    {% if product.is_in_stock %}
+    {% if product.is_catalog %}
+    <div style="margin-bottom: 1.5rem;">
+      {% if telegram_bot_username %}
+      <a href="https://t.me/{{ telegram_bot_username }}?start=prod_{{ product.id }}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; gap: 0.6rem; background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%); color: #fff; padding: 0.95rem 1.5rem; border-radius: var(--radius-sm); border: none; font-size: 1rem; font-weight: 800; text-decoration: none; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35); transition: var(--transition);" class="hover-lift">
+        <span>📩</span>
+        <span>Submit Price Inquiry via Telegram Bot</span>
+      </a>
+      {% endif %}
+      <div style="font-size: 0.8rem; color: var(--text-dim); text-align: center; margin-top: 0.6rem;">
+        This item is currently displayed in catalog mode. Submit an inquiry to get pricing and delivery estimates.
+      </div>
+    </div>
+    {% elif product.is_in_stock %}
     <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;">
       <!-- Quantity Selector -->
       <div style="display: flex; align-items: center; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.25rem 0.5rem;">
@@ -366,11 +386,15 @@
     activePrice = Number(btn.dataset.price);
     activeMaxStock = Number(btn.dataset.stock);
 
-    document.getElementById('display-price-usd').textContent = formatUsd(activePrice);
-    document.getElementById('display-price-eur').textContent = formatEur(activePrice);
-
+    const isCatalogMode = {{ 'true' if product.is_catalog else 'false' }};
+    if (!isCatalogMode) {
+      document.getElementById('display-price-usd').textContent = formatUsd(activePrice);
+      document.getElementById('display-price-eur').textContent = formatEur(activePrice);
+    }
     const stockEl = document.getElementById('display-stock-status');
-    if (activeMaxStock > 0) {
+    if (isCatalogMode) {
+      stockEl.innerHTML = '<span style="color: #818cf8; font-weight: 700;">📖 Catalog Mode (Inquiry Only)</span>';
+    } else if (activeMaxStock > 0) {
       stockEl.innerHTML = '<span style="color: #34d399; font-weight: 700;">🟢 In Stock (Ready to ship)</span>';
     } else {
       stockEl.innerHTML = '<span style="color: #ef4444; font-weight: 700;">🔴 Out of Stock for this option</span>';
@@ -401,6 +425,11 @@
   }
 
   function addToCartFromDetail() {
+    const isCatalogMode = {{ 'true' if product.is_catalog else 'false' }};
+    if (isCatalogMode) {
+      alert('این محصول در حالت کاتالوگ است و باید از طریق ربات تلگرام استعلام شود.');
+      return;
+    }
     const qty = parseInt(document.getElementById('purchase-qty').value) || 1;
     CartManager.add({
       id: {{ product.id }},

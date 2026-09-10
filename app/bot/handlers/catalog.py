@@ -6,9 +6,13 @@ from aiogram.filters import Command
 from sqlalchemy.future import select
 from sqlalchemy import desc, or_
 
+import secrets
 from app.database import get_session_context
-from app.models.product import Category, Product
+from app.models.product import Category, Product, ProductVariation
 from app.models.user import User
+from app.models.order import Order, OrderItem, OrderStatus
+from app.models.ticket import Ticket, TicketMessage, TicketStatus, TicketPriority, TicketSenderType
+from app.services.reporting import send_new_order_alert
 from app.services.currency import convert_product_price, get_pricing_config, get_eur_rate
 from app.bot.states import CatalogSearchStates
 from app.bot.keyboards.inline import (
@@ -338,15 +342,22 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
         user = u_res.scalar_one_or_none()
         currency = user.preferred_currency if user else "USD"
 
-        price_str = product.formatted_price_usd if currency == "USD" else product.formatted_price_eur
-        alt_price = f" ({product.formatted_price_eur})" if currency == "USD" else f" ({product.formatted_price_usd})"
+        is_cat = getattr(product, "is_catalog", False)
+        if is_cat:
+            price_section = "💰 <b>Price:</b> 📞 <b>Price Inquiry / On Request (استعلام قیمت)</b>"
+            stock_status = "📖 <b>Catalog Mode (Inquire for Availability & Price)</b>"
+        else:
+            price_str = product.formatted_price_usd if currency == "USD" else product.formatted_price_eur
+            alt_price = f" ({product.formatted_price_eur})" if currency == "USD" else f" ({product.formatted_price_usd})"
+            price_section = f"💰 <b>Price:</b> <b>{price_str}</b>{alt_price}"
 
-        stock_count = product.stock_quantity or 0
-        stock_status = (
-            f"✅ <b>In Stock</b> ({stock_count} units ready to ship)"
-            if stock_count > 0
-            else "❌ <b>Out of Stock</b>"
-        )
+            stock_count = product.stock_quantity or 0
+            stock_status = (
+                f"✅ <b>In Stock</b> ({stock_count} units ready to ship)"
+                if stock_count > 0
+                else "❌ <b>Out of Stock</b>"
+            )
+
         brand_info = f"\n🏷 <b>Brand:</b> {product.brand}" if product.brand else ""
         tags_info = f"\n#️⃣ <b>Tags:</b> {product.tags}" if product.tags else ""
         desc_info = f"\n\n📝 <b>Description:</b>\n{product.description}" if product.description else ""
@@ -354,7 +365,7 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
         caption = (
             f"🛍 <b>{product.title}</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
-            f"💰 <b>Price:</b> <b>{price_str}</b>{alt_price}"
+            f"{price_section}"
             f"{brand_info}{tags_info}\n"
             f"📦 <b>Availability:</b> {stock_status}"
             f"{desc_info}\n"
@@ -377,3 +388,110 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
             await query.message.edit_text(caption, reply_markup=kb)
 
     await query.answer()
+
+@router.callback_query(F.data.startswith("inquire_prod:"))
+@router.callback_query(F.data.startswith("inquire_var:"))
+async def cb_handle_catalog_inquiry(query: CallbackQuery):
+    """Processes catalog price inquiries: creates an Order with INQUIRY status,
+    opens a Ticket for user-admin chat/pricing follow-up, and notifies supergroup."""
+    parts = query.data.split(":")
+    is_var = parts[0] == "inquire_var"
+    prod_id = int(parts[1])
+    var_id = int(parts[2]) if is_var and len(parts) > 2 else None
+
+    async with get_session_context() as session:
+        product = await session.get(Product, prod_id)
+        if not product or not product.is_active:
+            await query.answer("کالای مورد نظر در دسترس نیست.", show_alert=True)
+            return
+
+        variation = await session.get(ProductVariation, var_id) if var_id else None
+        var_title = variation.title if variation else None
+        item_display = f"{product.title} ({var_title})" if var_title else product.title
+
+        # Ensure user exists in database
+        u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
+        user = u_res.scalar_one_or_none()
+        if not user:
+            user = User(
+                telegram_id=query.from_user.id,
+                username=query.from_user.username,
+                full_name=query.from_user.full_name or query.from_user.first_name,
+            )
+            session.add(user)
+            await session.flush()
+
+        # Generate unique inquiry order number
+        order_num = f"INQ-{secrets.token_hex(3).upper()}"
+
+        # Create Order with INQUIRY status
+        order = Order(
+            order_number=order_num,
+            user_id=user.id,
+            status=OrderStatus.INQUIRY.value,
+            total_amount_irr=0,
+            items_total_irr=0,
+            shipping_full_name=user.full_name or query.from_user.full_name,
+            shipping_phone=user.phone_number,
+            customer_notes=f"استعلام قیمت برای: {item_display}"
+        )
+        session.add(order)
+        await session.flush()
+
+        # Create OrderItem
+        order_item = OrderItem(
+            order_id=order.id,
+            product_id=product.id,
+            variation_id=var_id if variation else None,
+            product_title=product.title,
+            variation_title=var_title,
+            quantity=1,
+            unit_price_irr=0,
+            total_price_irr=0
+        )
+        session.add(order_item)
+
+        # Create linked Support Ticket
+        ticket = Ticket(
+            user_id=user.id,
+            subject=f"استعلام قیمت سفارش #{order_num} - {item_display}",
+            status=TicketStatus.OPEN.value,
+            priority=TicketPriority.HIGH.value
+        )
+        session.add(ticket)
+        await session.flush()
+
+        ticket_msg = TicketMessage(
+            ticket_id=ticket.id,
+            sender_type=TicketSenderType.USER.value,
+            message=f"سلام، من درخواست استعلام قیمت و هماهنگی خرید برای محصول «{item_display}» (شماره استعلام: #{order_num}) را دارم. لطفاً قیمت و شرایط تحویل را بفرمایید."
+        )
+        session.add(ticket_msg)
+        await session.commit()
+
+        # Send alert to Admin Supergroup
+        try:
+            from app.bot.bot_instance import bot
+            await send_new_order_alert(bot, session, order.id)
+        except Exception as e:
+            logger.warning(f"Failed to send inquiry alert to supergroup: {e}")
+
+        # Send confirmation message to customer
+        confirm_text = (
+            f"✅ <b>درخواست استعلام قیمت شما با موفقیت ثبت شد!</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━\n"
+            f"🔖 <b>شماره پیگیری:</b> <code>#{order_num}</code>\n"
+            f"🛍 <b>کالای درخواستی:</b> <b>{item_display}</b>\n"
+            f"🎫 <b>تیکت پشتیبانی:</b> #{ticket.id}\n"
+            f"━━━━━━━━━━━━━━━━━━━\n"
+            f"کارشناسان ما درخواست شما را بررسی کرده و به‌زودی قیمت نهایی، موجودی و روش‌های تحویل را از طریق تیکت و پیام در همین ربات به اطلاع شما می‌رسانند."
+        )
+
+        from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+        confirm_kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="📦 مشاهده سفارش‌های من", callback_data="my_orders")],
+            [InlineKeyboardButton(text="📂 بازگشت به کاتالوگ", callback_data="view_categories")]
+        ])
+
+        await query.message.answer(confirm_text, reply_markup=confirm_kb)
+        await query.answer("درخواست استعلام قیمت با موفقیت ثبت گردید. ✅", show_alert=True)
