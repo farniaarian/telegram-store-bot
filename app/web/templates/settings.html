@@ -378,7 +378,32 @@
         </div>
       </div>
 
-      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #d97706;">ذخیره تنظیمات باشگاه مشتریان</button>
+      <!-- تنظیمات اختصاصی پاداش ویزیتورها -->
+      <div style="margin-top: 1.5rem; padding: 1.25rem; background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: var(--radius-md);">
+        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+          <span style="font-size: 1.25rem;">🤝</span>
+          <h4 style="font-size: 0.98rem; font-weight: 800; color: #38bdf8; margin: 0;">تنظیمات اختصاصی پاداش ویزیتورها (بازاریاب‌ها)</h4>
+        </div>
+        <p style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 1rem; line-height: 1.5;">
+          میزان امتیازدهی خودکار به ویزیتور به ازای خریدهای انجام‌شده توسط زیرمجموعه‌هایش را تعیین فرمایید:
+        </p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label">مبلغ خرید مبنای زیرمجموعه (تومان)</label>
+            <input type="number" step="10000" name="visitor_spend_per_point_irr" class="form-control" value="{{ loyalty_conf.visitor_spend_per_point_irr }}" min="1000" required>
+            <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً: به ازای هر ۱۰۰,۰۰۰ تومان خرید توسط زیرمجموعه</small>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">تعداد امتیاز دریافتی ویزیتور</label>
+            <input type="number" name="visitor_points_per_unit" class="form-control" value="{{ loyalty_conf.visitor_points_per_unit }}" min="1" required>
+            <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً: با انتخاب ۲، به ازای هر ۱۰۰ هزار تومان خرید، ۲ امتیاز داده می‌شود</small>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1.25rem; background: linear-gradient(135deg, #f59e0b, #d97706); border-color: #d97706;">ذخیره تنظیمات باشگاه مشتریان</button>
     </form>
   </div>
 

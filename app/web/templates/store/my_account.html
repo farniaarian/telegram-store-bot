@@ -171,6 +171,18 @@
   <!-- TAB 1: Referrals & Network (Zir-Majmooeh) -->
   <div id="tab-pane-referrals" class="account-tab-pane active">
     
+    {% if customer.is_visitor %}
+    <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem;">
+      <span style="font-size: 2rem;">🤝</span>
+      <div>
+        <h4 style="font-size: 0.95rem; font-weight: 800; color: #38bdf8; margin: 0 0 0.3rem 0;">حساب کاربری همکار ویزیتور / بازاریاب</h4>
+        <p style="font-size: 0.84rem; color: #e2e8f0; margin: 0; line-height: 1.5;">
+          نرخ پاداش اختصاصی شما: به ازای هر <strong>{{ "{:,.0f}".format(loyalty_config.visitor_spend_per_point_irr) }} تومان</strong> خرید توسط زیرمجموعه‌هایتان، <strong>{{ loyalty_config.visitor_points_per_unit }} امتیاز نقدشونده</strong> (معادل {{ "{:,.0f}".format(loyalty_config.visitor_points_per_unit * loyalty_config.point_value_irr) }} تومان وجه نقد در کیف پول) دریافت می‌فرمایید.
+        </p>
+      </div>
+    </div>
+    {% endif %}
+
     <!-- Referral Link Box -->
     <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1.75rem;">
       <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">

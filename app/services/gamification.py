@@ -23,6 +23,8 @@ async def get_loyalty_config(db: AsyncSession) -> dict:
     val_str = await get_setting_value(db, "loyalty_point_value_irr", "1000")
     ref_bonus_str = await get_setting_value(db, "loyalty_referral_bonus_points", "5")
     min_redeem_str = await get_setting_value(db, "loyalty_min_redeem_points", "1")
+    visitor_spend_str = await get_setting_value(db, "visitor_spend_per_point_irr", "100000")
+    visitor_pts_str = await get_setting_value(db, "visitor_points_per_unit", "1")
 
     return {
         "enabled": enabled_str.lower() in ["true", "1", "yes"],
@@ -30,6 +32,8 @@ async def get_loyalty_config(db: AsyncSession) -> dict:
         "point_value_irr": max(100, int(float(val_str or 1000))),
         "referral_bonus_points": max(0, int(float(ref_bonus_str or 5))),
         "min_redeem_points": max(1, int(float(min_redeem_str or 1))),
+        "visitor_spend_per_point_irr": max(1000, int(float(visitor_spend_str or 100000))),
+        "visitor_points_per_unit": max(1, int(float(visitor_pts_str or 1))),
     }
 
 
@@ -39,7 +43,9 @@ async def set_loyalty_config(
     spend_per_point_irr: int,
     point_value_irr: int,
     referral_bonus_points: int,
-    min_redeem_points: int
+    min_redeem_points: int,
+    visitor_spend_per_point_irr: int = 100000,
+    visitor_points_per_unit: int = 1
 ):
     from app.services.currency import set_setting_value
 
@@ -48,6 +54,8 @@ async def set_loyalty_config(
     await set_setting_value(db, "loyalty_point_value_irr", str(point_value_irr), "ارزش ریالی هر امتیاز هنگام تبدیل به کیف پول (تومان)")
     await set_setting_value(db, "loyalty_referral_bonus_points", str(referral_bonus_points), "امتیاز هدیه به معرف در اولین خرید")
     await set_setting_value(db, "loyalty_min_redeem_points", str(min_redeem_points), "حداقل امتیاز مجاز برای نقد کردن")
+    await set_setting_value(db, "visitor_spend_per_point_irr", str(visitor_spend_per_point_irr), "مبلغ خرید زیرمجموعه برای دریافت پاداش ویزیتور (تومان)")
+    await set_setting_value(db, "visitor_points_per_unit", str(visitor_points_per_unit), "تعداد امتیاز دریافتی ویزیتور به ازای مبلغ مبنا")
 
 
 async def award_loyalty_points(db: AsyncSession, order_or_id) -> int:
@@ -95,10 +103,12 @@ async def award_loyalty_points(db: AsyncSession, order_or_id) -> int:
                     is_first_order = (len(approved_orders) == 1)
 
                     if referrer.is_visitor:
-                        # Visitors earn points on every order from their sub-users
-                        spend_pts = int(order.total_amount_irr / spend_per_point) if spend_per_point > 0 else 0
+                        # Visitors earn points on every order based on dedicated visitor settings
+                        visitor_spend = config.get("visitor_spend_per_point_irr") or spend_per_point
+                        visitor_pts_unit = config.get("visitor_points_per_unit") or 1
+                        spend_pts = int(order.total_amount_irr / visitor_spend) * visitor_pts_unit if visitor_spend > 0 else 0
                         if spend_pts <= 0 and order.total_amount_irr > 0:
-                            spend_pts = 1
+                            spend_pts = visitor_pts_unit
                         ref_pts = spend_pts
                         if is_first_order and config.get("referral_bonus_points", 0) > 0:
                             ref_pts += config["referral_bonus_points"]
@@ -117,10 +127,16 @@ async def award_loyalty_points(db: AsyncSession, order_or_id) -> int:
                                 from app.bot.bot_instance import bot
                                 sub_name = user.full_name or user.username or "یکی از کاربران"
                                 role_badge = " [حساب ویزیتور] 🤝" if referrer.is_visitor else ""
+                                rate_detail = ""
+                                if referrer.is_visitor:
+                                    v_spend = config.get("visitor_spend_per_point_irr") or spend_per_point
+                                    v_pts = config.get("visitor_points_per_unit") or 1
+                                    rate_detail = f"\n📊 <b>نرخ محاسبه پاداش:</b> هر {v_spend:,.0f} تومان خرید = {v_pts} امتیاز\n"
+
                                 ref_text = (
                                     f"⭐ <b>امتیاز پاداش زیرمجموعه‌گیری به حساب شما افزوده شد!</b>{role_badge}\n"
                                     f"━━━━━━━━━━━━━━━━━━━\n"
-                                    f"یکی از زیرمجموعه‌های شما (<b>{sub_name}</b>) سفارشی به ارزش <b>{order.total_amount_irr:,.0f} تومان</b> ثبت کرد.\n\n"
+                                    f"یکی از زیرمجموعه‌های شما (<b>{sub_name}</b>) سفارشی به ارزش <b>{order.total_amount_irr:,.0f} تومان</b> ثبت کرد.{rate_detail}\n"
                                     f"🎁 <b>امتیاز پاداش کسب‌شده:</b> +{ref_pts} امتیاز\n"
                                     f"🌟 <b>مجموع امتیازات شما:</b> {referrer.loyalty_points} امتیاز\n"
                                     f"━━━━━━━━━━━━━━━━━━━\n"
