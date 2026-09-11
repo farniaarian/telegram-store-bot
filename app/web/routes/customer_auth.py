@@ -90,6 +90,8 @@ async def get_current_customer(
         return user
     return None
 
+get_current_customer_optional = get_current_customer
+
 
 def verify_telegram_authorization(auth_data: dict, bot_token: str) -> bool:
     """
