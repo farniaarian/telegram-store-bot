@@ -372,6 +372,15 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
             )
             alt_price = f" ({product.current_price_irr:,.0f} تومان)" if currency != "IRT" else (f"\n💵 مبنا: ${product.base_price_usd:,.2f}" if product.base_price_usd else "")
             price_section = f"💰 <b>قیمت روز:</b> <b>{price_str}</b>{alt_price}"
+
+        if user and user.is_visitor:
+            eff_price = product.get_effective_price(is_visitor=True)
+            if eff_price < product.current_price_irr:
+                price_section += f"\n🤝 <b>قیمت اختصاصی ویزیتور:</b> <b>{eff_price:,.0f} تومان</b>"
+        elif user and user.is_wholesale:
+            eff_price = product.get_effective_price(is_wholesale=True)
+            if eff_price < product.current_price_irr:
+                price_section += f"\n🏢 <b>قیمت عمده‌فروشی:</b> <b>{eff_price:,.0f} تومان</b>"
         brand_info = f"\n🏷 <b>برند:</b> {product.brand}" if product.brand else ""
         tags_info = f"\n#️⃣ <b>برچسب‌ها:</b> {product.tags}" if product.tags else ""
         desc_info = f"\n\n📝 <b>توضیحات:</b>\n{product.description}" if product.description else ""

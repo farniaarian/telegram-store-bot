@@ -17,6 +17,7 @@ from app.web.routes import admin_router
 from app.web.routes.webapp import router as webapp_router
 from app.web.routes.woocommerce import router as woocommerce_router
 from app.web.routes.storefront import router as storefront_router
+from app.web.routes.customer_auth import router as customer_auth_router
 from app.web.routes.crypto_payments import router as crypto_router
 from app.web.routes.bank_sms import router as bank_sms_router
 from app.web.middlewares.domain import DomainRoutingMiddleware
@@ -143,6 +144,9 @@ app.include_router(woocommerce_router)
 
 # Include Public SEO-Friendly Storefront Routes
 app.include_router(storefront_router)
+
+# Include Customer Telegram Authentication Routes
+app.include_router(customer_auth_router)
 
 # Include Automated Crypto Payment Gateway Routes
 app.include_router(crypto_router)

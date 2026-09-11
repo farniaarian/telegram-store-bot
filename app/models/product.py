@@ -56,6 +56,10 @@ class ProductVariation(Base):
     wholesale_price_irr = Column(BigInteger, nullable=True)
     min_wholesale_quantity = Column(Integer, default=1, nullable=False)
 
+    # Visitor pricing
+    visitor_price_usd = Column(Float, nullable=True)
+    visitor_price_irr = Column(BigInteger, nullable=True)
+
     stock_quantity = Column(Integer, default=0, nullable=False)
     is_active = Column(Boolean, default=True)
 
@@ -69,9 +73,14 @@ class ProductVariation(Base):
     def is_in_stock(self) -> bool:
         return (self.stock_quantity or 0) > 0
 
-    def get_effective_price(self, is_wholesale: bool = False, quantity: int = 1) -> int:
+    def get_effective_price(self, is_wholesale: bool = False, is_visitor: bool = False, quantity: int = 1) -> int:
+        if is_visitor and self.visitor_price_irr and self.visitor_price_irr > 0:
+            return self.visitor_price_irr
+        if is_wholesale and self.wholesale_price_irr and self.wholesale_price_irr > 0:
+            return self.wholesale_price_irr
         if self.wholesale_price_irr and self.wholesale_price_irr > 0:
-            if is_wholesale or quantity >= (self.min_wholesale_quantity or 1):
+            min_q = self.min_wholesale_quantity or 0
+            if min_q > 1 and quantity >= min_q:
                 return self.wholesale_price_irr
         return self.current_price_irr or 0
 
@@ -105,6 +114,10 @@ class Product(Base):
     wholesale_price_usd = Column(Float, nullable=True)
     wholesale_price_irr = Column(BigInteger, nullable=True)
     min_wholesale_quantity = Column(Integer, default=1, nullable=False)
+
+    # Visitor pricing
+    visitor_price_usd = Column(Float, nullable=True)
+    visitor_price_irr = Column(BigInteger, nullable=True)
 
     # Inventory fields
     stock_quantity = Column(Integer, default=0, nullable=False)
@@ -173,6 +186,8 @@ class Product(Base):
                 "custom_fixed_fee": v.custom_fixed_fee,
                 "wholesale_price_usd": v.wholesale_price_usd,
                 "wholesale_price_irr": v.wholesale_price_irr,
+                "visitor_price_usd": getattr(v, "visitor_price_usd", None),
+                "visitor_price_irr": getattr(v, "visitor_price_irr", None),
                 "min_wholesale_quantity": v.min_wholesale_quantity,
                 "stock_quantity": v.stock_quantity,
                 "is_active": v.is_active
@@ -180,11 +195,16 @@ class Product(Base):
             for v in self.variations
         ]
 
-    def get_effective_price(self, is_wholesale: bool = False, quantity: int = 1) -> int:
+    def get_effective_price(self, is_wholesale: bool = False, is_visitor: bool = False, quantity: int = 1) -> int:
+        if is_visitor and self.visitor_price_irr and self.visitor_price_irr > 0:
+            return self.visitor_price_irr
+        if is_wholesale and self.wholesale_price_irr and self.wholesale_price_irr > 0:
+            return self.wholesale_price_irr
         if self.wholesale_price_irr and self.wholesale_price_irr > 0:
-            if is_wholesale or quantity >= (self.min_wholesale_quantity or 1):
+            min_q = self.min_wholesale_quantity or 0
+            if min_q > 1 and quantity >= min_q:
                 return self.wholesale_price_irr
-        return self.current_price_irr
+        return self.current_price_irr or 0
 
     @property
     def is_in_stock(self) -> bool:

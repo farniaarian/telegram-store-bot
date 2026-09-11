@@ -512,6 +512,21 @@
         </div>
       </div>
 
+      <!-- Visitor Pricing Section -->
+      <div style="background: rgba(16, 185, 129, 0.05); padding: 1rem; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.15); margin-bottom: 1rem;">
+        <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #10b981;">🤝 قیمت‌گذاری همکار / ویزیتور (مخصوص بازاریاب‌ها)</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label">{% if pricing_base_currency == 'AED' %}قیمت درهمی ویزیتور (AED){% else %}قیمت ارزی ویزیتور ($){% endif %}</label>
+            <input type="number" step="0.01" name="visitor_price_usd" class="form-control" placeholder="اختیاری">
+          </div>
+          <div class="form-group">
+            <label class="form-label">یا قیمت تومانی ویزیتور</label>
+            <input type="number" name="visitor_price_irr" class="form-control" placeholder="مثال: 1150000">
+          </div>
+        </div>
+      </div>
+
       <!-- Custom Profit Margin (Item 3) -->
       <div style="background: rgba(168, 85, 247, 0.05); padding: 1rem; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.15); margin-bottom: 1rem;">
         <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #c084fc;">📈 تنظیم حاشیه سود اختصاصی این کالا (اختیاری)</h4>
@@ -676,6 +691,21 @@
         </div>
       </div>
 
+      <!-- Visitor Pricing Section (Edit) -->
+      <div style="background: rgba(16, 185, 129, 0.05); padding: 1rem; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.15); margin-bottom: 1rem;">
+        <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #10b981;">🤝 قیمت‌گذاری همکار / ویزیتور</h4>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label">{% if pricing_base_currency == 'AED' %}قیمت ارزی ویزیتور (AED){% else %}قیمت ارزی ویزیتور ($){% endif %}</label>
+            <input type="number" step="0.01" name="visitor_price_usd" id="edit_visitor_price_usd" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">یا قیمت تومانی ویزیتور</label>
+            <input type="number" name="visitor_price_irr" id="edit_visitor_price_irr" class="form-control">
+          </div>
+        </div>
+      </div>
+
       <!-- Custom Profit Margin -->
       <div style="background: rgba(168, 85, 247, 0.05); padding: 1rem; border-radius: 8px; border: 1px solid rgba(168, 85, 247, 0.15); margin-bottom: 1rem;">
         <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; color: #c084fc;">📈 تنظیم حاشیه سود اختصاصی این کالا</h4>
@@ -776,6 +806,17 @@
           <div class="form-group">
             <label class="form-label">حداقل خرید عمده</label>
             <input type="number" name="min_wholesale_quantity" class="form-control" value="5" min="1">
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label">قیمت ارزی ویزیتور</label>
+            <input type="number" step="0.01" name="visitor_price_usd" class="form-control" placeholder="اختیاری">
+          </div>
+          <div class="form-group">
+            <label class="form-label">قیمت تومان ویزیتور</label>
+            <input type="number" name="visitor_price_irr" class="form-control" placeholder="اختیاری">
           </div>
         </div>
 
@@ -1093,6 +1134,12 @@ async function openEditProductModal(productId) {
     document.getElementById('edit_fixed_price_irr').value = data.fixed_price_irr !== null && data.fixed_price_irr !== undefined ? data.fixed_price_irr : '';
     document.getElementById('edit_wholesale_price_usd').value = data.wholesale_price_usd !== null && data.wholesale_price_usd !== undefined ? data.wholesale_price_usd : '';
     document.getElementById('edit_wholesale_price_irr').value = data.wholesale_price_irr !== null && data.wholesale_price_irr !== undefined ? data.wholesale_price_irr : '';
+    if (document.getElementById('edit_visitor_price_usd')) {
+      document.getElementById('edit_visitor_price_usd').value = data.visitor_price_usd !== null && data.visitor_price_usd !== undefined ? data.visitor_price_usd : '';
+    }
+    if (document.getElementById('edit_visitor_price_irr')) {
+      document.getElementById('edit_visitor_price_irr').value = data.visitor_price_irr !== null && data.visitor_price_irr !== undefined ? data.visitor_price_irr : '';
+    }
     document.getElementById('edit_min_wholesale_quantity').value = data.min_wholesale_quantity || 1;
     document.getElementById('edit_custom_margin_percent').value = data.custom_margin_percent !== null && data.custom_margin_percent !== undefined ? data.custom_margin_percent : '';
     document.getElementById('edit_custom_fixed_fee').value = data.custom_fixed_fee !== null && data.custom_fixed_fee !== undefined ? data.custom_fixed_fee : '';

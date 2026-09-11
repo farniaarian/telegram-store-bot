@@ -113,6 +113,20 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
 
     announcement_enabled = sf_cfg.get("announcement_enabled", "true").lower() in ["true", "1", "yes"]
 
+    # Customer authentication from session cookie
+    from app.web.routes.customer_auth import CUSTOMER_COOKIE_NAME, verify_customer_session_token
+    current_customer = None
+    c_cookie = request.cookies.get(CUSTOMER_COOKIE_NAME)
+    if c_cookie:
+        c_uid = verify_customer_session_token(c_cookie)
+        if c_uid:
+            current_customer = await db.get(User, c_uid)
+            if current_customer and current_customer.is_blocked:
+                current_customer = None
+
+    is_wholesale = current_customer.is_wholesale if current_customer else False
+    is_visitor = current_customer.is_visitor if current_customer else False
+
     return {
         "request": request,
         "base_url": base_url,
@@ -138,6 +152,9 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
         "website_schema": generate_website_schema(base_url),
         "org_schema": generate_organization_schema(base_url),
         "telegram_bot_username": tg_bot_username,
+        "current_customer": current_customer,
+        "is_wholesale": is_wholesale,
+        "is_visitor": is_visitor,
         "current_year": datetime.now(timezone.utc).replace(tzinfo=None).year
     }
 
@@ -690,9 +707,18 @@ async def store_create_order(
     postal_code = sanitize_text(payload.postal_code, max_length=16) if payload.postal_code else None
     customer_notes = sanitize_text(payload.customer_notes, max_length=500) if payload.customer_notes else None
 
-    # 3. Find or create user by phone number
-    u_res = await db.execute(select(User).where(User.phone_number == clean_phone))
-    user = u_res.scalar_one_or_none()
+    # 3. Find or create user
+    user = None
+    from app.web.routes.customer_auth import CUSTOMER_COOKIE_NAME, verify_customer_session_token
+    c_cookie = request.cookies.get(CUSTOMER_COOKIE_NAME)
+    if c_cookie:
+        c_uid = verify_customer_session_token(c_cookie)
+        if c_uid:
+            user = await db.get(User, c_uid)
+
+    if not user:
+        u_res = await db.execute(select(User).where(User.phone_number == clean_phone))
+        user = u_res.scalar_one_or_none()
 
     if not user:
         # Generate deterministic or unique guest ID
@@ -711,16 +737,36 @@ async def store_create_order(
         await db.flush()
     else:
         # Update details
-        if customer_name:
+        if customer_name and not user.full_name:
             user.full_name = customer_name
-        if address:
+        if clean_phone and not user.phone_number:
+            user.phone_number = clean_phone
+        if address and not user.address:
             user.address = address
-        if postal_code:
+        if postal_code and not user.postal_code:
             user.postal_code = postal_code
+
+    # Link referral if provided and user doesn't already have a referrer
+    if payload.referrer_code and not user.referrer_id:
+        ref_code_clean = payload.referrer_code.strip()
+        ref_res = await db.execute(
+            select(User).where(
+                or_(
+                    User.referral_code == ref_code_clean,
+                    User.telegram_id == (int(ref_code_clean) if ref_code_clean.isdigit() else -1)
+                )
+            )
+        )
+        referrer_obj = ref_res.scalar_one_or_none()
+        if referrer_obj and referrer_obj.id != user.id:
+            user.referrer_id = referrer_obj.id
 
     # 3. Calculate item totals and create order items
     items_total = 0
     order_items = []
+
+    is_user_wholesale = user.is_wholesale
+    is_user_visitor = user.is_visitor
 
     for item in payload.items:
         prod = await db.get(Product, item.product_id)
@@ -732,9 +778,9 @@ async def store_create_order(
             var = await db.get(ProductVariation, item.variation_id)
             if not var or var.product_id != prod.id or not var.is_active:
                 raise HTTPException(status_code=400, detail="تنوع محصول انتخاب شده معتبر نیست")
-            unit_price = var.get_effective_price(is_wholesale=False, quantity=item.quantity)
+            unit_price = var.get_effective_price(is_wholesale=is_user_wholesale, is_visitor=is_user_visitor, quantity=item.quantity)
         else:
-            unit_price = prod.get_effective_price(is_wholesale=False, quantity=item.quantity)
+            unit_price = prod.get_effective_price(is_wholesale=is_user_wholesale, is_visitor=is_user_visitor, quantity=item.quantity)
 
         item_total = unit_price * item.quantity
         items_total += item_total

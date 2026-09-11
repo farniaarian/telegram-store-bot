@@ -15,7 +15,10 @@ logger = logging.getLogger("store_bot.cart")
 router = Router(name="cart_router")
 
 async def get_cart_details(cart_data: Dict[str, int], user_telegram_id: Optional[int] = None) -> Tuple[List[dict], int]:
-    """Resolves product details and calculates total price for current cart (supports variations & wholesale)"""
+    """
+    Given {cart_key: quantity}, fetch products/variations from DB and calculate totals.
+    Applies visitor and wholesale pricing where applicable.
+    """
     items = []
     total_amount = 0
 
@@ -24,11 +27,13 @@ async def get_cart_details(cart_data: Dict[str, int], user_telegram_id: Optional
 
     async with get_session_context() as session:
         is_user_wholesale = False
+        is_user_visitor = False
         if user_telegram_id:
             u_res = await session.execute(select(User).where(User.telegram_id == user_telegram_id))
             user = u_res.scalar_one_or_none()
-            if user and user.customer_type == "WHOLESALE":
-                is_user_wholesale = True
+            if user:
+                is_user_wholesale = user.is_wholesale
+                is_user_visitor = user.is_visitor
 
         for cart_key, qty in cart_data.items():
             if qty <= 0:
@@ -45,18 +50,14 @@ async def get_cart_details(cart_data: Dict[str, int], user_telegram_id: Optional
                 var = await session.get(ProductVariation, var_id)
                 if not var or not var.is_active:
                     continue
-                min_q = var.min_wholesale_quantity or 1
-                ws_price = var.wholesale_price_irr
-                is_ws = (is_user_wholesale or qty >= min_q) and (ws_price is not None and ws_price > 0)
-                unit_price = ws_price if is_ws else var.current_price_irr
+                unit_price = var.get_effective_price(is_wholesale=is_user_wholesale, is_visitor=is_user_visitor, quantity=qty)
+                is_special = (unit_price < var.current_price_irr)
                 title = f"{prod.title} ({var.title})"
                 max_stock = var.stock_quantity
                 var_title = var.title
             else:
-                min_q = prod.min_wholesale_quantity or 1
-                ws_price = prod.wholesale_price_irr
-                is_ws = (is_user_wholesale or qty >= min_q) and (ws_price is not None and ws_price > 0)
-                unit_price = ws_price if is_ws else prod.current_price_irr
+                unit_price = prod.get_effective_price(is_wholesale=is_user_wholesale, is_visitor=is_user_visitor, quantity=qty)
+                is_special = (unit_price < prod.current_price_irr)
                 title = prod.title
                 max_stock = prod.stock_quantity
                 var_title = None
@@ -73,7 +74,7 @@ async def get_cart_details(cart_data: Dict[str, int], user_telegram_id: Optional
                 "quantity": qty,
                 "total_price": subtotal,
                 "max_stock": max_stock,
-                "is_wholesale": is_ws
+                "is_wholesale": is_special
             })
     return items, total_amount
 
@@ -92,7 +93,7 @@ async def show_cart_from_menu(message: Message, state: FSMContext):
     """View cart from bottom reply menu"""
     data = await state.get_data()
     cart = data.get("cart", {})
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=message.from_user.id)
 
     if not items:
         await message.answer(
@@ -112,7 +113,7 @@ async def cb_view_cart(query: CallbackQuery, state: FSMContext):
     """View cart from inline button"""
     data = await state.get_data()
     cart = data.get("cart", {})
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
 
     if not items:
         await query.message.answer(
@@ -214,7 +215,7 @@ async def cb_var_add(query: CallbackQuery, state: FSMContext):
         await query.answer(f"«{variation.title}» به سبد خرید اضافه شد. ✅")
 
     # Refresh or show cart
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
     currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
     text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
     kb = get_cart_keyboard(items)
@@ -264,7 +265,7 @@ async def cb_cart_add(query: CallbackQuery, state: FSMContext):
         await query.answer(f"«{item_name[:20]}» به سبد اضافه شد.")
 
     # Refresh cart view if user was viewing cart
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
     if query.message.text and "سبد خرید شما" in query.message.text:
         currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
         text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
@@ -287,7 +288,7 @@ async def cb_cart_sub(query: CallbackQuery, state: FSMContext):
     await state.update_data(cart=cart)
     await query.answer("یک عدد از سفارش شما کسر گردید.")
 
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
     if not items:
         await query.message.edit_text("🛒 سبد خرید شما خالی شد.")
     else:
@@ -306,7 +307,7 @@ async def cb_cart_del(query: CallbackQuery, state: FSMContext):
     await state.update_data(cart=cart)
     await query.answer("کالا از سبد خرید حذف شد.")
 
-    items, total_amount = await get_cart_details(cart)
+    items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
     if not items:
         await query.message.edit_text("🛒 سبد خرید شما خالی شد.")
     else:

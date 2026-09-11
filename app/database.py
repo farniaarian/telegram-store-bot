@@ -207,6 +207,8 @@ async def init_db():
             "product_variations": [
                 ("wholesale_price_usd", "FLOAT"),
                 ("wholesale_price_irr", "BIGINT"),
+                ("visitor_price_usd", "FLOAT"),
+                ("visitor_price_irr", "BIGINT"),
                 ("min_wholesale_quantity", "INTEGER DEFAULT 1"),
                 ("custom_margin_percent", "FLOAT"),
                 ("custom_fixed_fee", "BIGINT"),
@@ -229,6 +231,8 @@ async def init_db():
             ],
             "products": [
                 ("is_catalog", "BOOLEAN DEFAULT 0"),
+                ("visitor_price_usd", "FLOAT"),
+                ("visitor_price_irr", "BIGINT"),
             ]
         }
 

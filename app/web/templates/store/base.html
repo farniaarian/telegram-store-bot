@@ -1179,10 +1179,27 @@
 
       <!-- Actions -->
       <div class="header-actions">
-        {% if telegram_bot_username %}
+        {% if current_customer %}
+          <a href="/my-account" class="btn-nav-action" style="border-color: {% if is_visitor %}rgba(16, 185, 129, 0.5){% elif is_wholesale %}rgba(56, 189, 248, 0.5){% else %}var(--border-accent){% endif %}; color: #fff;" title="حساب کاربری من">
+            <span>{% if is_visitor %}🤝{% elif is_wholesale %}🏢{% else %}👤{% endif %}</span>
+            <span class="d-none-sm">{{ current_customer.full_name or current_customer.username or 'حساب من' }}</span>
+            {% if is_visitor %}
+              <span style="font-size: 0.68rem; background: #10b981; color: #000; font-weight: 800; padding: 0.1rem 0.35rem; border-radius: 4px;" class="d-none-sm">ویزیتور</span>
+            {% elif is_wholesale %}
+              <span style="font-size: 0.68rem; background: #38bdf8; color: #000; font-weight: 800; padding: 0.1rem 0.35rem; border-radius: 4px;" class="d-none-sm">عمده</span>
+            {% endif %}
+          </a>
+        {% else %}
+          <a href="/auth/login" class="btn-nav-action" title="ورود سریع با تلگرام" style="border-color: rgba(56, 189, 248, 0.5); color: #38bdf8;">
+            <span>✈️</span>
+            <span class="d-none-sm">ورود با تلگرام</span>
+          </a>
+        {% endif %}
+
+        {% if telegram_bot_username and not current_customer %}
         <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" title="ربات و مینی‌اپ تلگرام" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
-          <span>✈️</span>
-          <span class="d-none-sm">ربات تلگرام</span>
+          <span>🤖</span>
+          <span class="d-none-sm">ربات</span>
         </a>
         {% endif %}
 
@@ -1247,7 +1264,22 @@
           <span>📦</span>
           <span>پیگیری سفارشات</span>
         </a>
-        {% if telegram_bot_username %}
+        {% if current_customer %}
+        <a href="/my-account" class="btn-nav-action" style="justify-content: flex-start; width: 100%; border-color: {% if is_visitor %}#10b981{% else %}var(--primary){% endif %}; color: #fff;">
+          <span>{% if is_visitor %}🤝{% elif is_wholesale %}🏢{% else %}👤{% endif %}</span>
+          <span>حساب من: {{ current_customer.full_name or 'کاربر' }} {% if is_visitor %}(ویزیتور){% endif %}</span>
+        </a>
+        <a href="/api/auth/logout" class="btn-nav-action" style="justify-content: flex-start; width: 100%; border-color: rgba(239, 68, 68, 0.4); color: #ef4444;">
+          <span>🚪</span>
+          <span>خروج از حساب</span>
+        </a>
+        {% else %}
+        <a href="/auth/login" class="btn-nav-action" style="justify-content: flex-start; width: 100%; border-color: rgba(56, 189, 248, 0.5); color: #38bdf8;">
+          <span>✈️</span>
+          <span>ورود سریع با تلگرام</span>
+        </a>
+        {% endif %}
+        {% if telegram_bot_username and not current_customer %}
         <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" style="justify-content: flex-start; width: 100%; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
           <span>✈️</span>
           <span>ربات و مینی‌اپ تلگرام</span>
@@ -1344,6 +1376,17 @@
       <span class="icon">📦</span>
       <span>پیگیری</span>
     </a>
+    {% if current_customer %}
+    <a href="/my-account" class="mobile-nav-item {% if current_route == 'my_account' %}active{% endif %}">
+      <span class="icon">{% if is_visitor %}🤝{% else %}👤{% endif %}</span>
+      <span>حساب من</span>
+    </a>
+    {% else %}
+    <a href="/auth/login" class="mobile-nav-item {% if current_route == 'login' %}active{% endif %}">
+      <span class="icon">✈️</span>
+      <span>ورود</span>
+    </a>
+    {% endif %}
   </nav>
 
   <!-- Footer -->

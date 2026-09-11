@@ -8,6 +8,7 @@ from app.models.wallet import WalletTransaction
 class CustomerType(str, enum.Enum):
     RETAIL = "RETAIL"         # مشتری عادی
     WHOLESALE = "WHOLESALE"   # همکار / عمده‌فروش
+    VISITOR = "VISITOR"       # ویزیتور / بازاریاب
 
 class User(Base):
     __tablename__ = "users"
@@ -28,8 +29,8 @@ class User(Base):
     # Loyalty points
     loyalty_points = Column(Integer, default=0, nullable=False)
 
-    # Customer classification: RETAIL vs WHOLESALE
-    customer_type = Column(String(32), default=CustomerType.RETAIL, nullable=False)
+    # Customer classification: RETAIL vs WHOLESALE vs VISITOR
+    customer_type = Column(String(32), default=CustomerType.RETAIL.value, nullable=False)
 
     # Referral & Affiliate
     referral_code = Column(String(32), unique=True, index=True, nullable=True)
@@ -45,7 +46,19 @@ class User(Base):
 
     @property
     def is_wholesale(self) -> bool:
-        return self.customer_type == CustomerType.WHOLESALE
+        return str(self.customer_type).upper() == CustomerType.WHOLESALE.value
+
+    @property
+    def is_visitor(self) -> bool:
+        return str(self.customer_type).upper() == CustomerType.VISITOR.value
+
+    @property
+    def role_title_fa(self) -> str:
+        if self.is_wholesale:
+            return "همکار / عمده‌فروش"
+        elif self.is_visitor:
+            return "ویزیتور / بازاریاب"
+        return "مشتری عادی"
 
     @property
     def formatted_wallet_balance(self) -> str:
