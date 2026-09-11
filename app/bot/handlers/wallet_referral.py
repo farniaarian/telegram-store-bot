@@ -115,7 +115,14 @@ async def show_my_referrals(message: Message):
 
         role_desc = ""
         if user.is_visitor:
-            role_desc = "🤝 <b>Partner Status Active:</b> You receive continuous reward points for every purchase made by your network members.\n\n"
+            config = await get_loyalty_config(session)
+            v_spend = config.get("visitor_spend_per_point_irr", 100000)
+            v_pts = config.get("visitor_points_per_unit", 1)
+            v_spend_usd = float(v_spend) / 100.0
+            role_desc = (
+                "🤝 <b>Partner Status Active:</b>\n"
+                f"📊 <b>Reward Rate:</b> For every <b>${v_spend_usd:,.2f} USD</b> ({v_spend:,.0f} Tomans) purchased by your network, you earn <b>{v_pts} reward points</b>!\n\n"
+            )
 
         text = (
             "👥 <b>Affiliate & Referral Network</b>\n"

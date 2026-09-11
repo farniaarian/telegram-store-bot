@@ -178,6 +178,8 @@ async def update_loyalty_settings(
     point_value_irr: int = Form(1000),
     referral_bonus_points: int = Form(5),
     min_redeem_points: int = Form(1),
+    visitor_spend_per_point_irr: int = Form(100000),
+    visitor_points_per_unit: int = Form(1),
     admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
@@ -188,7 +190,9 @@ async def update_loyalty_settings(
         spend_per_point_irr=max(1000, spend_per_point_irr),
         point_value_irr=max(100, point_value_irr),
         referral_bonus_points=max(0, referral_bonus_points),
-        min_redeem_points=max(1, min_redeem_points)
+        min_redeem_points=max(1, min_redeem_points),
+        visitor_spend_per_point_irr=max(1000, visitor_spend_per_point_irr),
+        visitor_points_per_unit=max(1, visitor_points_per_unit)
     )
     return RedirectResponse("/admin/settings?success=loyalty_saved", status_code=status.HTTP_302_FOUND)
 

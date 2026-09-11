@@ -265,6 +265,62 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
             self.assertGreater(sub_user.loyalty_points, 0)
             self.assertGreater(visitor.loyalty_points, 0)
 
+    async def test_custom_visitor_reward_rate(self):
+        """Test customized visitor spend per point and points per unit"""
+        async with self.session_factory() as session:
+            from app.services.gamification import set_loyalty_config
+            # Set: for every 50,000 Tomans, visitor gets 2 points
+            await set_loyalty_config(
+                db=session,
+                enabled=True,
+                spend_per_point_irr=100000,
+                point_value_irr=1000,
+                referral_bonus_points=0,
+                min_redeem_points=1,
+                visitor_spend_per_point_irr=50000,
+                visitor_points_per_unit=2
+            )
+
+            visitor = User(
+                telegram_id=99911100,
+                username="custom_rate_visitor",
+                full_name="ویزیتور با نرخ سفارشی",
+                customer_type=CustomerType.VISITOR.value,
+                loyalty_points=0
+            )
+            session.add(visitor)
+            await session.commit()
+            await session.refresh(visitor)
+
+            sub_user = User(
+                telegram_id=99922200,
+                username="sub_custom",
+                full_name="زیرمجموعه تست",
+                referrer_id=visitor.id,
+                loyalty_points=0
+            )
+            session.add(sub_user)
+            await session.commit()
+            await session.refresh(sub_user)
+
+            # Sub-user order of 300,000 Tomans
+            # 300,000 / 50,000 = 6 units * 2 points = 12 points
+            order = Order(
+                order_number="ORD-CUSTOM-RATE-001",
+                user_id=sub_user.id,
+                total_amount_irr=300000,
+                status=OrderStatus.APPROVED.value
+            )
+            session.add(order)
+            await session.commit()
+
+            from unittest.mock import patch, AsyncMock
+            with patch("app.bot.bot_instance.bot.send_message", new_callable=AsyncMock):
+                await award_loyalty_points(session, order.id)
+
+            await session.refresh(visitor)
+            self.assertEqual(visitor.loyalty_points, 12)
+
     async def test_my_account_page_and_convert_api_with_session(self):
         """Test storefront customer account dashboard and AJAX points conversion endpoint"""
         async with self.session_factory() as session:
