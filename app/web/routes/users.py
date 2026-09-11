@@ -39,7 +39,7 @@ class PointsAdjustRequest(BaseModel):
     notify_user: bool = True
 
 class RoleUpdateRequest(BaseModel):
-    role: str # "RETAIL" or "WHOLESALE"
+    role: str # "RETAIL", "WHOLESALE", or "VISITOR"
 
 class DirectMessageRequest(BaseModel):
     message: str
@@ -59,8 +59,11 @@ async def users_list_page(
     total_users_res = await db.execute(select(func.count(User.id)))
     total_users_count = total_users_res.scalar() or 0
 
-    wholesale_res = await db.execute(select(func.count(User.id)).where(User.customer_type == CustomerType.WHOLESALE))
+    wholesale_res = await db.execute(select(func.count(User.id)).where(User.customer_type == CustomerType.WHOLESALE.value))
     wholesale_count = wholesale_res.scalar() or 0
+
+    visitor_res = await db.execute(select(func.count(User.id)).where(User.customer_type == CustomerType.VISITOR.value))
+    visitor_count = visitor_res.scalar() or 0
 
     wallet_sum_res = await db.execute(select(func.coalesce(func.sum(User.wallet_balance_irr), 0)))
     total_wallet_irr = wallet_sum_res.scalar() or 0
@@ -94,7 +97,8 @@ async def users_list_page(
             conditions.append(User.telegram_id == numeric_id)
         query = query.where(or_(*conditions))
 
-    if role and role in [CustomerType.RETAIL, CustomerType.WHOLESALE]:
+    valid_roles = [CustomerType.RETAIL.value, CustomerType.WHOLESALE.value, CustomerType.VISITOR.value, "RETAIL", "WHOLESALE", "VISITOR"]
+    if role and role in valid_roles:
         query = query.where(User.customer_type == role)
 
     if status_filter == "blocked":
@@ -131,6 +135,7 @@ async def users_list_page(
             "users_data": user_stats,
             "total_users_count": total_users_count,
             "wholesale_count": wholesale_count,
+            "visitor_count": visitor_count,
             "total_wallet_irr": total_wallet_irr,
             "total_loyalty_points": total_loyalty_points,
             "blocked_count": blocked_count,
@@ -172,7 +177,8 @@ async def export_users_excel(
             conditions.append(User.telegram_id == numeric_id)
         query = query.where(or_(*conditions))
 
-    if role and role in [CustomerType.RETAIL, CustomerType.WHOLESALE]:
+    valid_roles = [CustomerType.RETAIL.value, CustomerType.WHOLESALE.value, CustomerType.VISITOR.value, "RETAIL", "WHOLESALE", "VISITOR"]
+    if role and role in valid_roles:
         query = query.where(User.customer_type == role)
 
     if status_filter == "blocked":
@@ -450,7 +456,8 @@ async def api_update_user_role(
     db: AsyncSession = Depends(get_db)
 ):
     """Change customer type between RETAIL and WHOLESALE"""
-    if payload.role not in [CustomerType.RETAIL, CustomerType.WHOLESALE]:
+    valid_roles = [CustomerType.RETAIL.value, CustomerType.WHOLESALE.value, CustomerType.VISITOR.value, "RETAIL", "WHOLESALE", "VISITOR"]
+    if payload.role not in valid_roles:
         raise HTTPException(status_code=400, detail="نوع مشتری نامعتبر است")
 
     res = await db.execute(select(User).where(User.id == user_id))
@@ -464,7 +471,13 @@ async def api_update_user_role(
     # Notify user via Telegram bot
     try:
         if user.telegram_id:
-            if payload.role == CustomerType.WHOLESALE:
+            if payload.role == CustomerType.VISITOR.value or payload.role == "VISITOR":
+                msg = (
+                    f"🌟 <b>ارتقای حساب کاربری به ویزیتور / بازاریاب</b>\n\n"
+                    f"همکار گرامی، سطح دسترسی شما به <b>ویزیتور</b> ارتقا یافت.\n"
+                    f"از این پس قیمت‌های ویژه ویزیتوری برای شما محاسبه خواهد شد و از خریدهای تمام زیرمجموعه‌های خود امتیاز کسب می‌فرمایید."
+                )
+            elif payload.role == CustomerType.WHOLESALE.value or payload.role == "WHOLESALE":
                 msg = (
                     f"🌟 <b>ارتقای حساب کاربری به همکار / عمده‌فروش</b>\n\n"
                     f"همکار گرامی، سطح دسترسی شما به <b>عمده‌فروش</b> ارتقا یافت.\n"

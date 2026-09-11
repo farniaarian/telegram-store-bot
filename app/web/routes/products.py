@@ -140,6 +140,8 @@ async def add_product(
     custom_fixed_fee: Optional[int] = Form(None),
     wholesale_price_usd: Optional[float] = Form(None),
     wholesale_price_irr: Optional[int] = Form(None),
+    visitor_price_usd: Optional[float] = Form(None),
+    visitor_price_irr: Optional[int] = Form(None),
     min_wholesale_quantity: int = Form(1),
     stock_quantity: int = Form(10),
     low_stock_threshold: int = Form(3),
@@ -196,6 +198,17 @@ async def add_product(
             margin_mode=margin_mode
         )
 
+    # Calculate visitor price
+    final_visitor_irr = visitor_price_irr
+    if not final_visitor_irr and visitor_price_usd and visitor_price_usd > 0:
+        final_visitor_irr = compute_toman_price(
+            usd_price=visitor_price_usd,
+            dollar_rate=usd_rate,
+            margin_percent=min(p_margin, 5.0),
+            fixed_fee=0,
+            margin_mode=margin_mode
+        )
+
     new_prod = Product(
         title=title.strip(),
         brand=brand.strip() if brand and brand.strip() else None,
@@ -209,6 +222,8 @@ async def add_product(
         custom_fixed_fee=custom_fixed_fee,
         wholesale_price_usd=wholesale_price_usd,
         wholesale_price_irr=final_wholesale_irr,
+        visitor_price_usd=visitor_price_usd,
+        visitor_price_irr=final_visitor_irr,
         min_wholesale_quantity=max(1, min_wholesale_quantity),
         stock_quantity=max(0, stock_quantity),
         low_stock_threshold=max(1, low_stock_threshold),
@@ -233,6 +248,8 @@ async def add_product(
                 v_stock = int(v_item.get("stock_quantity", 10))
                 v_ws_usd = float(v_item["wholesale_price_usd"]) if v_item.get("wholesale_price_usd") else None
                 v_ws_irr = int(v_item["wholesale_price_irr"]) if v_item.get("wholesale_price_irr") else None
+                v_vis_usd = float(v_item["visitor_price_usd"]) if v_item.get("visitor_price_usd") else None
+                v_vis_irr = int(v_item["visitor_price_irr"]) if v_item.get("visitor_price_irr") else None
                 v_mrg = float(v_item["custom_margin_percent"]) if v_item.get("custom_margin_percent") else p_margin
                 v_fee = float(v_item["custom_fixed_fee"]) if v_item.get("custom_fixed_fee") else p_fee
 
@@ -246,6 +263,9 @@ async def add_product(
                 if not v_ws_irr and v_ws_usd and v_ws_usd > 0:
                     v_ws_irr = compute_toman_price(v_ws_usd, usd_rate, min(v_mrg, 5.0), 0, margin_mode=margin_mode)
 
+                if not v_vis_irr and v_vis_usd and v_vis_usd > 0:
+                    v_vis_irr = compute_toman_price(v_vis_usd, usd_rate, min(v_mrg, 5.0), 0, margin_mode=margin_mode)
+
                 var_obj = ProductVariation(
                     product_id=new_prod.id,
                     title=v_title,
@@ -256,6 +276,8 @@ async def add_product(
                     custom_fixed_fee=int(v_fee) if v_fee else None,
                     wholesale_price_usd=v_ws_usd,
                     wholesale_price_irr=v_ws_irr,
+                    visitor_price_usd=v_vis_usd,
+                    visitor_price_irr=v_vis_irr,
                     min_wholesale_quantity=max(1, min_wholesale_quantity),
                     stock_quantity=max(0, v_stock),
                     is_active=True
@@ -307,6 +329,8 @@ async def add_product_variation(
     custom_fixed_fee: Optional[int] = Form(None),
     wholesale_price_usd: Optional[float] = Form(None),
     wholesale_price_irr: Optional[int] = Form(None),
+    visitor_price_usd: Optional[float] = Form(None),
+    visitor_price_irr: Optional[int] = Form(None),
     min_wholesale_quantity: int = Form(1),
     stock_quantity: int = Form(10),
     admin: AdminUser = Depends(require_permission("products")),
@@ -335,6 +359,10 @@ async def add_product_variation(
     if not final_ws_irr and wholesale_price_usd and wholesale_price_usd > 0:
         final_ws_irr = compute_toman_price(wholesale_price_usd, usd_rate, min(p_margin, 5.0), 0, margin_mode=margin_mode)
 
+    final_vis_irr = visitor_price_irr
+    if not final_vis_irr and visitor_price_usd and visitor_price_usd > 0:
+        final_vis_irr = compute_toman_price(visitor_price_usd, usd_rate, min(p_margin, 5.0), 0, margin_mode=margin_mode)
+
     var = ProductVariation(
         product_id=prod.id,
         title=title.strip(),
@@ -345,6 +373,8 @@ async def add_product_variation(
         custom_fixed_fee=custom_fixed_fee,
         wholesale_price_usd=wholesale_price_usd,
         wholesale_price_irr=final_ws_irr,
+        visitor_price_usd=visitor_price_usd,
+        visitor_price_irr=final_vis_irr,
         min_wholesale_quantity=max(1, min_wholesale_quantity),
         stock_quantity=max(0, stock_quantity),
         is_active=True
@@ -396,16 +426,16 @@ async def export_products_template(admin: AdminUser = Depends(require_permission
         18.5, "", 15.0, 20000, 16.0, "", 5, 25, 3, "پاوربانک با دو خروجی USB"
     ])
     ws.append([
-        "variable", "", "تی‌شرت نخی آستین کوتاه", "CottonPro", "پوشاک مردانه", "اسپرت,تابستانه",
-        "", "", 15.0, 25000, "", "", 1, 0, 3, "تی‌شرت با کیفیت نخ پنبه ۱۰۰٪"
+        "variable", "", "غذای سگ رفلکس پلاس", "Reflex", "غذای سگ", "پریمیوم,سگ_بالغ",
+        "", "", 15.0, 25000, "", "", 1, 0, 3, "غذای خشک بالانس شده سگ"
     ])
     ws.append([
-        "variation", "", "رنگ مشکی - سایز L", "", "", "",
+        "variation", "", "طعم بره و برنج - ۳ کیلوگرم", "", "", "",
         14.0, "", 15.0, 25000, 12.5, "", 5, 12, 2, ""
     ])
     ws.append([
-        "variation", "", "رنگ سرمه‌ای - سایز XL", "", "", "",
-        14.0, "", 15.0, 25000, 12.5, "", 3, 6, 2, ""
+        "variation", "", "طعم سالمون - ۱۵ کیلوگرم", "", "", "",
+        72.0, "", 15.0, 25000, 65.0, "", 3, 6, 2, ""
     ])
 
     stream = io.BytesIO()
@@ -729,6 +759,8 @@ async def get_product_data(
         "custom_fixed_fee": prod.custom_fixed_fee,
         "wholesale_price_usd": prod.wholesale_price_usd,
         "wholesale_price_irr": prod.wholesale_price_irr,
+        "visitor_price_usd": prod.visitor_price_usd,
+        "visitor_price_irr": prod.visitor_price_irr,
         "min_wholesale_quantity": prod.min_wholesale_quantity,
         "stock_quantity": prod.stock_quantity,
         "low_stock_threshold": prod.low_stock_threshold,
@@ -753,6 +785,8 @@ async def edit_product(
     custom_fixed_fee: Optional[int] = Form(None),
     wholesale_price_usd: Optional[float] = Form(None),
     wholesale_price_irr: Optional[int] = Form(None),
+    visitor_price_usd: Optional[float] = Form(None),
+    visitor_price_irr: Optional[int] = Form(None),
     min_wholesale_quantity: int = Form(1),
     stock_quantity: int = Form(10),
     low_stock_threshold: int = Form(3),
@@ -812,6 +846,17 @@ async def edit_product(
             margin_mode=margin_mode
         )
 
+    # Calculate visitor price
+    final_visitor_irr = visitor_price_irr
+    if not final_visitor_irr and visitor_price_usd and visitor_price_usd > 0:
+        final_visitor_irr = compute_toman_price(
+            usd_price=visitor_price_usd,
+            dollar_rate=usd_rate,
+            margin_percent=min(p_margin, 5.0),
+            fixed_fee=0,
+            margin_mode=margin_mode
+        )
+
     prod.title = title.strip()
     prod.brand = brand.strip() if brand and brand.strip() else None
     prod.tags = tags.strip() if tags and tags.strip() else None
@@ -824,6 +869,8 @@ async def edit_product(
     prod.custom_fixed_fee = custom_fixed_fee
     prod.wholesale_price_usd = wholesale_price_usd
     prod.wholesale_price_irr = final_wholesale_irr
+    prod.visitor_price_usd = visitor_price_usd
+    prod.visitor_price_irr = final_visitor_irr
     prod.min_wholesale_quantity = max(1, min_wholesale_quantity)
     prod.stock_quantity = max(0, stock_quantity)
     prod.low_stock_threshold = max(1, low_stock_threshold)

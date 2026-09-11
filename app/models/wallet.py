@@ -11,6 +11,8 @@ class WalletTransactionType(str, enum.Enum):
     ORDER_PAYMENT = "ORDER_PAYMENT"       # پرداخت تمام یا بخشی از سفارش
     ORDER_REFUND = "ORDER_REFUND"         # برگشت وجه سفارش لغوشده
     AFFILIATE_REWARD = "AFFILIATE_REWARD" # پاداش دعوت زیرمجموعه
+    REDEEM_POINTS = "REDEEM_POINTS"       # تبدیل امتیازات به موجودی کیف پول
+    REFERRAL_POINTS = "REFERRAL_POINTS"   # امتیاز خرید زیرمجموعه
 
     @property
     def fa_title(self) -> str:
@@ -20,6 +22,8 @@ class WalletTransactionType(str, enum.Enum):
             "ORDER_PAYMENT": "🛒 پرداخت سفارش",
             "ORDER_REFUND": "↩️ استرداد وجه",
             "AFFILIATE_REWARD": "🎁 پاداش معرف",
+            "REDEEM_POINTS": "⭐ تبدیل امتیاز به اعتبار",
+            "REFERRAL_POINTS": "👥 امتیاز خرید زیرمجموعه",
         }
         return titles.get(self.value, self.value)
 

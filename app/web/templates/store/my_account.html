@@ -1,0 +1,500 @@
+{% extends "store/base.html" %}
+
+{% block title %}حساب کاربری من | {{ store_name }}{% endblock %}
+{% block meta_desc %}داشبورد اختصاصی مشتریان، سوابق سفارشات، کیف پول، زیرمجموعه‌ها و امتیازات در {{ store_name }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 1140px; margin: 1.5rem auto 3rem; padding: 0 1rem;">
+  
+  <!-- Profile & Overview Header Card -->
+  <div style="background: linear-gradient(135deg, rgba(19, 27, 46, 0.95) 0%, rgba(15, 23, 42, 0.85) 100%); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 1.75rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; box-shadow: var(--shadow-lg);">
+    <div style="position: absolute; top: -60px; left: -60px; width: 220px; height: 220px; background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%); pointer-events: none;"></div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.25rem;">
+      <!-- User Info -->
+      <div style="display: flex; align-items: center; gap: 1rem;">
+        <div style="width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(135deg, var(--primary) 0%, #d97706 100%); display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: 0 6px 20px var(--primary-glow); border: 2px solid rgba(255,255,255,0.15);">
+          {% if is_visitor %}🤝{% elif is_wholesale %}🏢{% else %}👤{% endif %}
+        </div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+            <h1 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin: 0;">{{ customer.full_name or 'مشتری گرامی' }}</h1>
+            
+            {% if is_visitor %}
+              <span style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.35) 100%); border: 1px solid #10b981; color: #34d399; font-size: 0.78rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 0.3rem;">
+                <span>🤝</span> {{ customer.role_title_fa }}
+              </span>
+            {% elif is_wholesale %}
+              <span style="background: rgba(56, 189, 248, 0.2); border: 1px solid #38bdf8; color: #38bdf8; font-size: 0.78rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px;">
+                🏢 {{ customer.role_title_fa }}
+              </span>
+            {% else %}
+              <span style="background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border-glass); color: var(--text-muted); font-size: 0.78rem; font-weight: 700; padding: 0.2rem 0.65rem; border-radius: 999px;">
+                🛒 مشتری عادی
+              </span>
+            {% endif %}
+          </div>
+
+          <div style="font-size: 0.82rem; color: var(--text-dim); margin-top: 0.35rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+            {% if customer.username %}
+              <span>آیدی تلگرام: <strong style="color: #cbd5e1; direction: ltr; display: inline-block;">@{{ customer.username }}</strong></span>
+            {% endif %}
+            <span>شناسه کاربری: <code style="color: var(--text-muted); background: rgba(0,0,0,0.25); padding: 0.1rem 0.4rem; border-radius: 4px;">{{ customer.telegram_id }}</code></span>
+          </div>
+
+          {% if is_visitor %}
+          <div style="font-size: 0.8rem; color: #34d399; margin-top: 0.4rem; font-weight: 600;">
+            ✨ حساب شما دارای سطح ویزیتوری است؛ تخفیف‌های ویژه همکار در سبد خرید اعمال می‌گردد و از خریدهای زیرمجموعه‌تان امتیاز کسب می‌کنید.
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display: flex; align-items: center; gap: 0.6rem;">
+        {% if telegram_bot_username %}
+        <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 0.84rem;">
+          <span>✈️ ربات تلگرام</span>
+        </a>
+        {% endif %}
+        <a href="/api/auth/logout" class="btn-nav-action" style="border-color: rgba(239, 68, 68, 0.4); color: #ef4444; font-size: 0.84rem;" title="خروج از حساب">
+          <span>🚪 خروج</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Quick Stat Cards Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-glass);">
+      
+      <!-- Wallet Balance -->
+      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem; position: relative;">
+        <span style="font-size: 0.78rem; color: var(--text-dim); display: block; font-weight: 700;">موجودی کیف پول</span>
+        <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
+          <strong id="card-wallet-balance" style="font-size: 1.35rem; color: var(--primary); font-weight: 900;">
+            {{ "{:,.0f}".format(customer.wallet_balance_irr or 0) }}
+          </strong>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">تومان</span>
+        </div>
+        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">قابل استفاده برای تسویه خریدها</span>
+      </div>
+
+      <!-- Loyalty Points Card -->
+      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem; position: relative;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">امتیاز وفاداری و بازاریابی</span>
+          <span style="font-size: 1.1rem;">💎</span>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
+          <strong id="card-loyalty-points" style="font-size: 1.35rem; color: #38bdf8; font-weight: 900;">
+            {{ "{:,.0f}".format(customer.loyalty_points or 0) }}
+          </strong>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">امتیاز</span>
+        </div>
+        <span style="font-size: 0.72rem; color: #34d399; margin-top: 0.25rem; display: block;">
+          معادل <strong id="card-points-cash">{{ "{:,.0f}".format(points_cash_value) }}</strong> تومان وجه نقد
+        </span>
+      </div>
+
+      <!-- Sub-users Count (Especially for Visitor) -->
+      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">زیرمجموعه‌های مستقیم</span>
+          <span style="font-size: 1.1rem;">👥</span>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
+          <strong style="font-size: 1.35rem; color: #fff; font-weight: 900;">
+            {{ sub_users_count }}
+          </strong>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">نفر</span>
+        </div>
+        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">
+          {{ total_sub_orders_count }} سفارش ثبت‌شده توسط زیرمجموعه
+        </span>
+      </div>
+
+      <!-- Personal Orders Count -->
+      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">سفارشات شخصی من</span>
+          <span style="font-size: 1.1rem;">📦</span>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
+          <strong style="font-size: 1.35rem; color: #fff; font-weight: 900;">
+            {{ orders|length }}
+          </strong>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">سفارش</span>
+        </div>
+        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">سوابق خرید و کدهای رهگیری</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Points Conversion Banner / Action Bar -->
+  <div style="background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, rgba(56, 189, 248, 0.1) 100%); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-md); padding: 1.25rem 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <span style="font-size: 1.8rem;">💰</span>
+      <div>
+        <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 0.2rem;">
+          تبدیل امتیازات به موجودی نقد کیف پول
+        </h3>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">
+          نرخ تبدیل: هر ۱ امتیاز = <strong>{{ "{:,.0f}".format(point_value_irr) }} تومان</strong> | حداقل امتیاز جهت تبدیل: <strong>{{ min_redeem_points }} امتیاز</strong>
+        </p>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <button type="button" id="convert-points-btn" onclick="redeemAllPoints()" 
+              {% if (customer.loyalty_points or 0) < min_redeem_points %}disabled{% endif %}
+              style="background: #10b981; color: #000; font-weight: 800; border: none; padding: 0.7rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; transition: var(--transition); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);">
+        <span>⚡ تبدیل امتیازات به کیف پول</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div style="display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border-glass); margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 0.25rem;">
+    <button class="account-tab-btn active" onclick="switchAccountTab('referrals')" id="tab-btn-referrals">
+      <span>🤝 زیرمجموعه‌ها و بازاریابی</span>
+      <span style="background: rgba(245, 158, 11, 0.2); color: var(--primary); padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ sub_users_count }}</span>
+    </button>
+    <button class="account-tab-btn" onclick="switchAccountTab('orders')" id="tab-btn-orders">
+      <span>📦 سفارشات من</span>
+      <span style="background: rgba(255, 255, 255, 0.1); color: #cbd5e1; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ orders|length }}</span>
+    </button>
+    <button class="account-tab-btn" onclick="switchAccountTab('transactions')" id="tab-btn-transactions">
+      <span>💳 گردش حساب و تراکنش‌ها</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: Referrals & Network (Zir-Majmooeh) -->
+  <div id="tab-pane-referrals" class="account-tab-pane active">
+    
+    <!-- Referral Link Box -->
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1.75rem;">
+      <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+        <span>🔗 لینک اختصاصی دعوت و عضوگیری شما</span>
+      </h3>
+      <p style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">
+        این لینک را برای دوستان، همکاران یا مشتریان خود ارسال کنید. هر فردی که با این لینک وارد ربات شود، به عنوان زیرمجموعه دائمی شما ثبت شده و از هر خرید موفق او امتیاز دریافت خواهید کرد.
+      </p>
+
+      <div style="display: flex; gap: 0.5rem; max-width: 650px;">
+        <input type="text" readonly id="ref-link-input" value="{{ referral_link }}" 
+               style="flex: 1; background: var(--bg-card); border: 1px solid var(--border-glass); color: #38bdf8; padding: 0.7rem 1rem; border-radius: var(--radius-sm); font-size: 0.88rem; direction: ltr; font-family: monospace;">
+        <button type="button" onclick="copyReferralLink()" 
+                style="background: var(--primary); color: #000; font-weight: 800; border: none; padding: 0.7rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; white-space: nowrap;">
+          📋 کپی لینک
+        </button>
+      </div>
+      <div id="copy-success-msg" style="display: none; color: #10b981; font-size: 0.78rem; margin-top: 0.5rem;">
+        ✅ لینک اختصاصی در حافظه کپی شد.
+      </div>
+    </div>
+
+    <!-- Network Statistics Highlights -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
+      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
+        <span style="font-size: 0.78rem; color: var(--text-dim);">تعداد کل زیرمجموعه‌ها</span>
+        <strong style="display: block; font-size: 1.3rem; color: #fff; margin-top: 0.25rem;">{{ sub_users_count }} نفر</strong>
+      </div>
+      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
+        <span style="font-size: 0.78rem; color: var(--text-dim);">تعداد خریدهای موفق زیرمجموعه</span>
+        <strong style="display: block; font-size: 1.3rem; color: #38bdf8; margin-top: 0.25rem;">{{ total_sub_orders_count }} فاکتور</strong>
+      </div>
+      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
+        <span style="font-size: 0.78rem; color: var(--text-dim);">مجموع فروش زیرمجموعه‌ها</span>
+        <strong style="display: block; font-size: 1.3rem; color: #10b981; margin-top: 0.25rem;">{{ "{:,.0f}".format(total_sub_orders_amount) }} تومان</strong>
+      </div>
+    </div>
+
+    <!-- Sub-users List with Order Details -->
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
+      <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between;">
+        <span>👥 لیست زیرمجموعه‌ها و سوابق خرید هر فرد</span>
+        <span style="font-size: 0.8rem; color: var(--text-dim); font-weight: 500;">شفافیت کامل جهت پیگیری بازاریابی</span>
+      </h3>
+
+      {% if sub_users %}
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          {% for item in sub_users %}
+            {% set su = item.user %}
+            <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1.25rem; transition: var(--transition);">
+              
+              <!-- Sub-user Summary Row -->
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                  <div style="width: 42px; height: 42px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); color: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800;">
+                    👤
+                  </div>
+                  <div>
+                    <strong style="color: #fff; font-size: 0.95rem; display: block;">{{ su.full_name or 'کاربر تلگرام' }}</strong>
+                    <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.15rem;">
+                      {% if su.username %}@{{ su.username }} • {% endif %}
+                      شناسه: {{ su.telegram_id }}
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 1.5rem; text-align: left;">
+                  <div>
+                    <span style="font-size: 0.74rem; color: var(--text-dim); display: block;">تعداد سفارشات</span>
+                    <strong style="color: #cbd5e1; font-size: 0.95rem;">{{ item.orders_count }} سفارش</strong>
+                  </div>
+                  <div>
+                    <span style="font-size: 0.74rem; color: var(--text-dim); display: block;">مجموع خرید</span>
+                    <strong style="color: #10b981; font-size: 0.95rem;">{{ "{:,.0f}".format(item.total_spend_irr) }} تومان</strong>
+                  </div>
+                  <button type="button" onclick="toggleSubUserOrders('sub-orders-{{ su.id }}')" 
+                          style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-glass); color: var(--primary); padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.78rem; font-weight: 700; cursor: pointer;">
+                    مشاهده ریز خریدها ▾
+                  </button>
+                </div>
+              </div>
+
+              <!-- Accordion: Sub-user Orders Details -->
+              <div id="sub-orders-{{ su.id }}" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border-glass);">
+                {% if item.orders %}
+                  <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem;">
+                    ریز فاکتورهای ثبت‌شده توسط این زیرمجموعه:
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    {% for o in item.orders %}
+                    <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.04); border-radius: 6px; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                      <div>
+                        <span style="color: var(--primary); font-family: monospace; font-size: 0.85rem; font-weight: 800;">#{{ o.order_number }}</span>
+                        <span style="color: var(--text-dim); font-size: 0.75rem; margin-right: 0.5rem;">({{ o.created_at_fa }})</span>
+                        <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; margin-right: 0.5rem;">{{ o.status_title }}</span>
+                      </div>
+                      <div>
+                        <span style="color: var(--text-muted); font-size: 0.78rem;">مبلغ فاکتور:</span>
+                        <strong style="color: #fff; font-size: 0.88rem; margin-right: 0.25rem;">{{ "{:,.0f}".format(o.total_amount_irr) }} تومان</strong>
+                      </div>
+                    </div>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <div style="font-size: 0.78rem; color: var(--text-dim); text-align: center; padding: 0.75rem;">
+                    این زیرمجموعه هنوز خریدی را نهایی نکرده است.
+                  </div>
+                {% endif %}
+              </div>
+
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+          <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;">👥</span>
+          <p style="font-size: 0.92rem; font-weight: 700; color: #fff; margin-bottom: 0.35rem;">هنوز زیرمجموعه‌ای برای شما ثبت نشده است</p>
+          <p style="font-size: 0.8rem; color: var(--text-dim);">لینک اختصاصی خود در بالای صفحه را به اشتراک بگذارید تا از هر خرید زیرمجموعه‌ها امتیاز دریافت کنید.</p>
+        </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- TAB 2: Personal Orders -->
+  <div id="tab-pane-orders" class="account-tab-pane" style="display: none;">
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
+      <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">
+        سوابق سفارشات شخصی من
+      </h3>
+
+      {% if orders %}
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          {% for o in orders %}
+          <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
+              <div>
+                <span style="font-size: 0.75rem; color: var(--text-dim);">شماره فاکتور:</span>
+                <strong style="color: var(--primary); font-family: monospace; font-size: 1rem;">{{ o.order_number }}</strong>
+                <span style="font-size: 0.75rem; color: var(--text-dim); margin-right: 0.5rem;">({{ o.created_at_fa }})</span>
+              </div>
+              <div>
+                <span style="background: rgba(245, 158, 11, 0.15); border: 1px solid var(--border-accent); color: var(--primary); padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.78rem; font-weight: 800;">
+                  {{ o.status_title }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Postal tracking if present -->
+            {% if o.tracking_code %}
+            <div style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 0.6rem 0.85rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+              <span>کد رهگیری پست: <strong style="color: #fff; font-family: monospace; letter-spacing: 1px;">{{ o.tracking_code }}</strong></span>
+              <a href="https://tracking.post.ir/?id={{ o.tracking_code }}" target="_blank" rel="noopener" style="color: #38bdf8; font-weight: 700;">رهگیری مرسوله ←</a>
+            </div>
+            {% endif %}
+
+            <!-- Order Items -->
+            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+              {% for it in o.items %}
+              <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text-muted);">
+                <span>{{ it.product.title if it.product else 'کالا' }} {% if it.variation %}({{ it.variation.title }}){% endif %} × {{ it.quantity }}</span>
+                <span style="color: #fff;">{{ "{:,.0f}".format((it.price_at_order or 0) * it.quantity) }} تومان</span>
+              </div>
+              {% endfor %}
+            </div>
+
+            <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.82rem; color: var(--text-dim);">مبلغ کل پرداختی:</span>
+              <strong style="color: var(--primary); font-size: 1.05rem; font-weight: 900;">{{ "{:,.0f}".format(o.total_amount_irr) }} تومان</strong>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
+          <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;">🛍️</span>
+          <p style="font-size: 0.92rem; font-weight: 700; color: #fff;">شما هنوز سفارشی در سایت ثبت نکرده‌اید.</p>
+          <a href="/products" class="btn-primary" style="display: inline-block; margin-top: 1rem; padding: 0.6rem 1.25rem; font-size: 0.85rem; font-weight: 800; background: var(--primary); color: #000; border-radius: var(--radius-sm);">
+            مشاهده کاتالوگ محصولات
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB 3: Wallet Transactions -->
+  <div id="tab-pane-transactions" class="account-tab-pane" style="display: none;">
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
+      <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">
+        گردش حساب و تراکنش‌های کیف پول
+      </h3>
+
+      {% if wallet_transactions %}
+        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+          {% for tx in wallet_transactions %}
+          <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <div>
+              <strong style="font-size: 0.88rem; color: #fff; display: block;">{{ tx.description or tx.transaction_type.value }}</strong>
+              <span style="font-size: 0.74rem; color: var(--text-dim);">{{ tx.created_at }}</span>
+            </div>
+            <div style="text-align: left;">
+              {% if tx.amount_irr >= 0 %}
+                <strong style="color: #10b981; font-size: 0.95rem;">+{{ "{:,.0f}".format(tx.amount_irr) }} تومان</strong>
+              {% else %}
+                <strong style="color: #ef4444; font-size: 0.95rem;">{{ "{:,.0f}".format(tx.amount_irr) }} تومان</strong>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.88rem;">
+          تراکنشی در کیف پول شما ثبت نشده است.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<style>
+.account-tab-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.75rem 1.25rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+.account-tab-btn:hover {
+  color: #fff;
+}
+.account-tab-btn.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+</style>
+
+<script>
+function switchAccountTab(tabName) {
+  document.querySelectorAll('.account-tab-pane').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.account-tab-btn').forEach(el => el.classList.remove('active'));
+
+  const pane = document.getElementById('tab-pane-' + tabName);
+  const btn = document.getElementById('tab-btn-' + tabName);
+  if (pane) pane.style.display = 'block';
+  if (btn) btn.classList.add('active');
+}
+
+function toggleSubUserOrders(elemId) {
+  const el = document.getElementById(elemId);
+  if (!el) return;
+  if (el.style.display === 'none' || !el.style.display) {
+    el.style.display = 'block';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function copyReferralLink() {
+  const input = document.getElementById('ref-link-input');
+  if (!input) return;
+  navigator.clipboard.writeText(input.value).then(() => {
+    const msg = document.getElementById('copy-success-msg');
+    if (msg) {
+      msg.style.display = 'block';
+      setTimeout(() => { msg.style.display = 'none'; }, 3000);
+    }
+  }).catch(() => {
+    input.select();
+    document.execCommand('copy');
+  });
+}
+
+async function redeemAllPoints() {
+  const btn = document.getElementById('convert-points-btn');
+  if (!btn || btn.disabled) return;
+
+  const confirmed = confirm("آیا مایلید تمام امتیازات وفاداری خود را به موجودی نقدی کیف پول تبدیل کنید؟");
+  if (!confirmed) return;
+
+  btn.disabled = true;
+  btn.innerHTML = '<span>⏳ در حال تبدیل...</span>';
+
+  try {
+    const res = await fetch('/api/customer/convert-points', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    const data = await res.json();
+
+    if (res.ok && data.success) {
+      alert(data.message);
+      // Update UI numbers dynamically
+      if (data.new_wallet_balance_irr !== undefined) {
+        const wbEl = document.getElementById('card-wallet-balance');
+        if (wbEl) wbEl.textContent = Number(data.new_wallet_balance_irr).toLocaleString('fa-IR');
+      }
+      if (data.new_loyalty_points !== undefined) {
+        const lpEl = document.getElementById('card-loyalty-points');
+        if (lpEl) lpEl.textContent = Number(data.new_loyalty_points).toLocaleString('fa-IR');
+        const pcEl = document.getElementById('card-points-cash');
+        if (pcEl) pcEl.textContent = '۰';
+      }
+      btn.innerHTML = '<span>✅ امتیازات تبدیل شد</span>';
+    } else {
+      alert(data.detail || data.message || "خطا در تبدیل امتیازات.");
+      btn.disabled = false;
+      btn.innerHTML = '<span>⚡ تبدیل امتیازات به کیف پول</span>';
+    }
+  } catch (err) {
+    console.error(err);
+    alert("خطای ارتباط با سرور. لطفاً مجدداً امتحان کنید.");
+    btn.disabled = false;
+    btn.innerHTML = '<span>⚡ تبدیل امتیازات به کیف پول</span>';
+  }
+}
+</script>
+{% endblock %}

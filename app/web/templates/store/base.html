@@ -1182,10 +1182,23 @@
           <span>USD ($)</span>
         </span>
 
-        {% if telegram_bot_username %}
-        <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" title="Telegram Bot & Mini App" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+        {% if current_customer %}
+        <a href="/my-account" class="btn-nav-action" title="My Account" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8; background: rgba(56, 189, 248, 0.08);">
+          <span>👤</span>
+          <span class="d-none-sm">{{ current_customer.full_name or current_customer.username or 'Account' }}</span>
+          {% if is_visitor %}
+          <span style="font-size: 0.68rem; background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.4);">Partner</span>
+          {% elif is_wholesale %}
+          <span style="font-size: 0.68rem; background: rgba(245, 158, 11, 0.2); color: #fbbf24; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(245, 158, 11, 0.4);">Wholesale</span>
+          {% endif %}
+        </a>
+        <a href="/api/auth/logout" class="btn-nav-action" title="Log Out" style="color: var(--text-dim); padding: 0.45rem 0.6rem;">
+          <span>🚪</span>
+        </a>
+        {% else %}
+        <a href="/auth/login" class="btn-nav-action" title="Log in with Telegram" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
           <span>✈️</span>
-          <span class="d-none-sm">Telegram Bot</span>
+          <span class="d-none-sm">Log in</span>
         </a>
         {% endif %}
 
@@ -1250,10 +1263,19 @@
           <span>📦</span>
           <span>Track Order</span>
         </a>
-        {% if telegram_bot_username %}
-        <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" style="justify-content: flex-start; width: 100%; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+        {% if current_customer %}
+        <a href="/my-account" class="btn-nav-action" style="justify-content: flex-start; width: 100%; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+          <span>👤</span>
+          <span>My Account ({{ current_customer.full_name or current_customer.username or 'User' }})</span>
+        </a>
+        <a href="/api/auth/logout" class="btn-nav-action" style="justify-content: flex-start; width: 100%; color: #ef4444;">
+          <span>🚪</span>
+          <span>Log Out</span>
+        </a>
+        {% else %}
+        <a href="/auth/login" class="btn-nav-action" style="justify-content: flex-start; width: 100%; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
           <span>✈️</span>
-          <span>Telegram Bot & Mini App</span>
+          <span>Log in with Telegram</span>
         </a>
         {% endif %}
       </div>

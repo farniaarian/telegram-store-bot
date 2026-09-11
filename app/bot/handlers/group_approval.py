@@ -67,57 +67,8 @@ async def cb_approve_receipt(query: CallbackQuery):
         # Award loyalty points
         await award_loyalty_points(session, order.id)
 
-        # Referral reward calculation
-        if order.user and order.user.referrer_id:
-            try:
-                from sqlalchemy import func
-                from app.models.wallet import WalletTransaction, WalletTransactionType
-                from app.services.currency import get_setting_value
-
-                count_res = await session.execute(
-                    select(func.count(Order.id)).where(
-                        Order.user_id == order.user.id,
-                        Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value])
-                    )
-                )
-                approved_count = count_res.scalar() or 0
-
-                n_pct = float(await get_setting_value(session, "referral_reward_percent", str(settings.DEFAULT_REFERRAL_REWARD_PERCENT)))
-                m_lim = int(await get_setting_value(session, "referral_order_limit", str(settings.DEFAULT_REFERRAL_ORDER_LIMIT)))
-
-                if approved_count <= m_lim:
-                    reward_cents = int((order.items_total_irr or 0) * (n_pct / 100.0))
-                    if reward_cents > 0:
-                        referrer = await session.get(User, order.user.referrer_id)
-                        if referrer:
-                            referrer.wallet_balance_irr = (referrer.wallet_balance_irr or 0) + reward_cents
-                            w_tx = WalletTransaction(
-                                user_id=referrer.id,
-                                amount_irr=reward_cents,
-                                balance_after_irr=referrer.wallet_balance_irr,
-                                tx_type=WalletTransactionType.AFFILIATE_REWARD.value,
-                                order_id=order.id,
-                                description=f"Referral reward ({n_pct}% from order {order.order_number})"
-                            )
-                            session.add(w_tx)
-                            await session.commit()
-
-                            if referrer.telegram_id:
-                                try:
-                                    rew_usd = reward_cents / 100.0
-                                    bal_usd = (referrer.wallet_balance_irr or 0) / 100.0
-                                    ref_text = (
-                                        "🎁 <b>Referral reward credited to your wallet!</b>\n"
-                                        "━━━━━━━━━━━━━━━━━━━\n"
-                                        f"A friend you referred completed an order.\n"
-                                        f"💰 Reward credited: <b>+${rew_usd:,.2f} USD</b> ({n_pct:,.0f}%)\n"
-                                        f"💳 New wallet balance: <b>${bal_usd:,.2f} USD</b>"
-                                    )
-                                    await query.bot.send_message(chat_id=referrer.telegram_id, text=ref_text, parse_mode="HTML")
-                                except Exception as e:
-                                    logger.warning(f"Failed to notify referrer: {e}")
-            except Exception as e:
-                logger.error(f"Error calculating referral reward: {e}")
+        # Referral reward in points is automatically processed inside award_loyalty_points,
+        # allowing referrers/visitors to earn loyalty points and convert them to cash balance anytime.
 
         # Bi-directional sync with WooCommerce
         try:
@@ -299,11 +250,23 @@ async def cb_adm_user_role(query: CallbackQuery):
             await query.answer("User not found.", show_alert=True)
             return
 
-        new_role = "WHOLESALE" if user.customer_type == "RETAIL" else "RETAIL"
+        # Cycle between RETAIL -> WHOLESALE -> VISITOR -> RETAIL
+        if user.customer_type == CustomerType.RETAIL.value:
+            new_role = CustomerType.WHOLESALE.value
+            role_name = "Wholesale Partner"
+            role_msg = "Wholesale tiered pricing is now unlocked across our store! ✨"
+        elif user.customer_type == CustomerType.WHOLESALE.value:
+            new_role = CustomerType.VISITOR.value
+            role_name = "Marketing Visitor / Partner"
+            role_msg = "Special partner pricing is unlocked and you earn cash points from all sub-user purchases! ✨"
+        else:
+            new_role = CustomerType.RETAIL.value
+            role_name = "Retail Customer"
+            role_msg = "Your account tier is set to standard retail."
+
         user.customer_type = new_role
         await session.commit()
 
-        role_name = "Wholesale Partner" if new_role == "WHOLESALE" else "Retail Customer"
         await query.answer(f"User tier updated to: {role_name}", show_alert=True)
 
         if user.telegram_id:
@@ -312,9 +275,8 @@ async def cb_adm_user_role(query: CallbackQuery):
                     "🔔 <b>Account Tier Updated</b>\n"
                     "━━━━━━━━━━━━━━━━━━━\n"
                     f"Your account status has been updated to <b>«{role_name}»</b>.\n"
+                    f"{role_msg}"
                 )
-                if new_role == "WHOLESALE":
-                    notify_txt += "Wholesale tiered pricing is now unlocked across our store! ✨"
                 await query.bot.send_message(chat_id=user.telegram_id, text=notify_txt, parse_mode="HTML")
             except Exception:
                 pass

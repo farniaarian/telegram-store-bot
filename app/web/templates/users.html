@@ -36,6 +36,14 @@
 
   <div class="stat-card" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+      <span style="font-size: 0.85rem; color: var(--text-dim);">ویزیتورها / بازاریاب‌ها</span>
+      <span style="font-size: 1.4rem;">🤝</span>
+    </div>
+    <div style="font-size: 1.6rem; font-weight: 800; color: #10b981;">{{ "{:,}".format(visitor_count or 0) }}</div>
+  </div>
+
+  <div class="stat-card" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
       <span style="font-size: 0.85rem; color: var(--text-dim);">مجموع مانده کیف پول‌ها</span>
       <span style="font-size: 1.4rem;">💰</span>
     </div>
@@ -73,6 +81,7 @@
         <option value="">همه سطوح</option>
         <option value="RETAIL" {% if role == 'RETAIL' %}selected{% endif %}>مشتری عادی</option>
         <option value="WHOLESALE" {% if role == 'WHOLESALE' %}selected{% endif %}>همکار / عمده‌فروش</option>
+        <option value="VISITOR" {% if role == 'VISITOR' %}selected{% endif %}>ویزیتور / بازاریاب</option>
       </select>
     </div>
 
@@ -147,7 +156,9 @@
           </td>
           <td>
             <span id="badge-role-{{ u.id }}">
-              {% if u.customer_type == 'WHOLESALE' %}
+              {% if u.customer_type == 'VISITOR' %}
+                <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">🤝 ویزیتور</span>
+              {% elif u.customer_type == 'WHOLESALE' %}
                 <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">💼 عمده‌فروش</span>
               {% else %}
                 <span class="badge badge-secondary">👤 عادی</span>
@@ -586,7 +597,12 @@
 
       // Role badge
       const roleBadge = document.getElementById('ud-role-badge');
-      if (u.customer_type === 'WHOLESALE') {
+      if (u.customer_type === 'VISITOR') {
+        roleBadge.className = 'badge';
+        roleBadge.style.background = 'rgba(16, 185, 129, 0.2)';
+        roleBadge.style.color = '#34d399';
+        roleBadge.textContent = '🤝 ویزیتور / بازاریاب';
+      } else if (u.customer_type === 'WHOLESALE') {
         roleBadge.className = 'badge';
         roleBadge.style.background = 'rgba(245, 158, 11, 0.15)';
         roleBadge.style.color = '#fbbf24';
@@ -883,10 +899,20 @@
     }
   }
 
-  // Toggle User Role (RETAIL <-> WHOLESALE)
+  // Toggle User Role (Cycle RETAIL -> WHOLESALE -> VISITOR -> RETAIL)
   async function toggleUserRole(userId, currentRole) {
-    const newRole = (currentRole === 'WHOLESALE') ? 'RETAIL' : 'WHOLESALE';
-    const roleTitle = (newRole === 'WHOLESALE') ? 'همکار / عمده‌فروش' : 'مشتری عادی';
+    let newRole = 'RETAIL';
+    let roleTitle = 'مشتری عادی';
+    if (currentRole === 'RETAIL') {
+      newRole = 'WHOLESALE';
+      roleTitle = 'همکار / عمده‌فروش';
+    } else if (currentRole === 'WHOLESALE') {
+      newRole = 'VISITOR';
+      roleTitle = 'ویزیتور / بازاریاب';
+    } else {
+      newRole = 'RETAIL';
+      roleTitle = 'مشتری عادی';
+    }
 
     if (!confirm(`آیا از تغییر سطح دسترسی کاربر به «${roleTitle}» اطمینان دارید؟`)) return;
 
@@ -906,7 +932,9 @@
       // Update row badge
       const badgeContainer = document.getElementById(`badge-role-${userId}`);
       if (badgeContainer) {
-        if (newRole === 'WHOLESALE') {
+        if (newRole === 'VISITOR') {
+          badgeContainer.innerHTML = '<span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">🤝 ویزیتور</span>';
+        } else if (newRole === 'WHOLESALE') {
           badgeContainer.innerHTML = '<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);">💼 عمده‌فروش</span>';
         } else {
           badgeContainer.innerHTML = '<span class="badge badge-secondary">👤 عادی</span>';

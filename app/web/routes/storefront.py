@@ -117,6 +117,17 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
 
     announcement_enabled = sf_cfg.get("announcement_enabled", "true").lower() in ["true", "1", "yes"]
 
+    # Customer Authentication Context (from customer session cookie)
+    current_customer = None
+    try:
+        from app.web.routes.customer_auth import get_current_customer_optional
+        current_customer = await get_current_customer_optional(request, db)
+    except Exception as e:
+        logger.debug(f"Could not load customer from session: {e}")
+
+    is_wholesale = bool(current_customer and current_customer.is_wholesale)
+    is_visitor = bool(current_customer and current_customer.is_visitor)
+
     return {
         "request": request,
         "base_url": base_url,
@@ -142,7 +153,10 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
         "website_schema": generate_website_schema(base_url),
         "org_schema": generate_organization_schema(base_url),
         "telegram_bot_username": tg_bot_username,
-        "current_year": datetime.now(timezone.utc).replace(tzinfo=None).year
+        "current_year": datetime.now(timezone.utc).replace(tzinfo=None).year,
+        "current_customer": current_customer,
+        "is_wholesale": is_wholesale,
+        "is_visitor": is_visitor,
     }
 
 # ==========================================
@@ -699,33 +713,50 @@ async def store_create_order(
     postal_code = sanitize_text(payload.postal_code, max_length=16) if payload.postal_code else None
     customer_notes = sanitize_text(payload.customer_notes, max_length=500) if payload.customer_notes else None
 
-    # 3. Find or create user by phone number
-    u_res = await db.execute(select(User).where(User.phone_number == clean_phone))
-    user = u_res.scalar_one_or_none()
+    # 3. Find or create user by session or phone number
+    from app.web.routes.customer_auth import get_current_customer_optional
+    current_customer = await get_current_customer_optional(request, db)
 
-    if not user:
-        # Generate deterministic or unique guest ID
-        seed = f"web_{clean_phone}_{uuid.uuid4().hex}"
-        assigned_tg_id = -int(hashlib.md5(seed.encode()).hexdigest()[:12], 16)
-        user = User(
-            telegram_id=assigned_tg_id,
-            full_name=customer_name,
-            phone_number=clean_phone,
-            address=address,
-            postal_code=postal_code,
-            preferred_currency="USD",
-            customer_type=CustomerType.RETAIL.value
-        )
-        db.add(user)
-        await db.flush()
-    else:
-        # Update details
+    if current_customer:
+        user = current_customer
         if customer_name:
             user.full_name = customer_name
+        if clean_phone and not user.phone_number:
+            user.phone_number = clean_phone
         if address:
             user.address = address
         if postal_code:
             user.postal_code = postal_code
+    else:
+        u_res = await db.execute(select(User).where(User.phone_number == clean_phone))
+        user = u_res.scalar_one_or_none()
+
+        if not user:
+            # Generate deterministic or unique guest ID
+            seed = f"web_{clean_phone}_{uuid.uuid4().hex}"
+            assigned_tg_id = -int(hashlib.md5(seed.encode()).hexdigest()[:12], 16)
+            user = User(
+                telegram_id=assigned_tg_id,
+                full_name=customer_name,
+                phone_number=clean_phone,
+                address=address,
+                postal_code=postal_code,
+                preferred_currency="USD",
+                customer_type=CustomerType.RETAIL.value
+            )
+            db.add(user)
+            await db.flush()
+        else:
+            # Update details
+            if customer_name:
+                user.full_name = customer_name
+            if address:
+                user.address = address
+            if postal_code:
+                user.postal_code = postal_code
+
+    is_customer_wholesale = user.is_wholesale if user else False
+    is_customer_visitor = user.is_visitor if user else False
 
     # 4. Calculate item totals and create order items (USD)
     items_total_usd = 0.0
@@ -741,9 +772,11 @@ async def store_create_order(
             var = await db.get(ProductVariation, item.variation_id)
             if not var or var.product_id != prod.id or not var.is_active:
                 raise HTTPException(status_code=400, detail="Selected variation is unavailable")
-            unit_price_usd = var.price_usd
+            eff_irr = var.get_effective_price(is_wholesale=is_customer_wholesale, is_visitor=is_customer_visitor, quantity=item.quantity)
+            unit_price_usd = round(eff_irr / 100.0, 2) if eff_irr > 0 else var.price_usd
         else:
-            unit_price_usd = prod.price_usd
+            eff_irr = prod.get_effective_price(is_wholesale=is_customer_wholesale, is_visitor=is_customer_visitor, quantity=item.quantity)
+            unit_price_usd = round(eff_irr / 100.0, 2) if eff_irr > 0 else prod.price_usd
 
         item_total_usd = round(unit_price_usd * item.quantity, 2)
         items_total_usd += item_total_usd

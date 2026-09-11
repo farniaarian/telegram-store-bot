@@ -78,18 +78,59 @@ async def award_loyalty_points(db: AsyncSession, order_or_id) -> int:
         if points_to_award > 0:
             user.loyalty_points = (user.loyalty_points or 0) + points_to_award
         
-        # Check if user was referred by someone and this is their first approved/shipped order
-        res = await db.execute(
-            select(Order.id).where(Order.user_id == user.id, Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]))
-        )
-        approved_orders = res.scalars().all()
-        
-        ref_bonus = config["referral_bonus_points"]
-        if len(approved_orders) == 1 and user.referrer_id and ref_bonus > 0:
-            referrer = await db.get(User, user.referrer_id)
-            if referrer:
-                referrer.loyalty_points = (referrer.loyalty_points or 0) + ref_bonus
-                logger.info(f"Awarded {ref_bonus} referral points to user {referrer.id}")
+        # Referral reward in points for all approved orders of referred users
+        if user.referrer_id:
+            try:
+                referrer = await db.get(User, user.referrer_id)
+                if referrer and referrer.id != user.id:
+                    res = await db.execute(
+                        select(Order.id).where(
+                            Order.user_id == user.id,
+                            Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value])
+                        )
+                    )
+                    approved_orders = res.scalars().all()
+
+                    ref_pts = 0
+                    is_first_order = (len(approved_orders) == 1)
+
+                    if referrer.is_visitor:
+                        # Visitors earn points on every order from their sub-users
+                        spend_pts = int(order.total_amount_irr / spend_per_point) if spend_per_point > 0 else 0
+                        if spend_pts <= 0 and order.total_amount_irr > 0:
+                            spend_pts = 1
+                        ref_pts = spend_pts
+                        if is_first_order and config.get("referral_bonus_points", 0) > 0:
+                            ref_pts += config["referral_bonus_points"]
+                    else:
+                        # Standard retail referrers receive bonus points on the first approved order
+                        if is_first_order and config.get("referral_bonus_points", 0) > 0:
+                            ref_pts = config["referral_bonus_points"]
+
+                    if ref_pts > 0:
+                        referrer.loyalty_points = (referrer.loyalty_points or 0) + ref_pts
+                        logger.info(f"Awarded {ref_pts} referral points to referrer {referrer.id} for order #{order.order_number}")
+
+                        # Telegram notification to referrer
+                        if referrer.telegram_id:
+                            try:
+                                from app.bot.bot_instance import bot
+                                sub_name = user.full_name or user.username or "یکی از کاربران"
+                                role_badge = " [حساب ویزیتور] 🤝" if referrer.is_visitor else ""
+                                ref_text = (
+                                    f"⭐ <b>امتیاز پاداش زیرمجموعه‌گیری به حساب شما افزوده شد!</b>{role_badge}\n"
+                                    f"━━━━━━━━━━━━━━━━━━━\n"
+                                    f"یکی از زیرمجموعه‌های شما (<b>{sub_name}</b>) سفارشی به ارزش <b>{order.total_amount_irr:,.0f} تومان</b> ثبت کرد.\n\n"
+                                    f"🎁 <b>امتیاز پاداش کسب‌شده:</b> +{ref_pts} امتیاز\n"
+                                    f"🌟 <b>مجموع امتیازات شما:</b> {referrer.loyalty_points} امتیاز\n"
+                                    f"━━━━━━━━━━━━━━━━━━━\n"
+                                    f"💡 <i>می‌توانید در بخش کیف پول ربات یا سایت، با زدن دکمه «تبدیل امتیاز»، امتیازات خود را به موجودی نقدی کیف پول تبدیل فرمایید.</i>"
+                                )
+                                await bot.send_message(chat_id=referrer.telegram_id, text=ref_text, parse_mode="HTML")
+                            except Exception as notif_err:
+                                logger.warning(f"Could not notify referrer {referrer.id} of points: {notif_err}")
+            except Exception as ref_err:
+                logger.error(f"Error calculating referral points for referrer {user.referrer_id}: {ref_err}")
                 
         await db.commit()
         if points_to_award > 0:
@@ -100,6 +141,64 @@ async def award_loyalty_points(db: AsyncSession, order_or_id) -> int:
         logger.error(f"Error awarding loyalty points: {e}")
         return 0
 
+
+async def convert_loyalty_points_to_wallet(
+    db: AsyncSession,
+    user_id: int,
+    points_to_convert: int = None
+) -> tuple[bool, str, int, int]:
+    """
+    Converts loyalty points to wallet balance (Toman) for a user.
+    Returns (success, message, converted_points, credited_amount_irr).
+    """
+    try:
+        user = await db.get(User, user_id)
+        if not user:
+            return False, "کاربر یافت نشد.", 0, 0
+
+        config = await get_loyalty_config(db)
+        if not config["enabled"]:
+            return False, "سیستم امتیازدهی در حال حاضر غیرفعال است.", 0, 0
+
+        available_points = user.loyalty_points or 0
+        if available_points <= 0:
+            return False, "شما در حال حاضر امتیازی برای تبدیل ندارید.", 0, 0
+
+        # If None or <= 0, convert all available points
+        if points_to_convert is None or points_to_convert <= 0:
+            points_to_convert = available_points
+
+        if points_to_convert > available_points:
+            return False, f"تعداد امتیاز درخواستی ({points_to_convert}) بیش از موجودی امتیاز شما ({available_points}) است.", 0, 0
+
+        min_redeem = config["min_redeem_points"]
+        if points_to_convert < min_redeem:
+            return False, f"حداقل امتیاز مجاز جهت تبدیل {min_redeem} امتیاز می‌باشد.", 0, 0
+
+        point_value = config["point_value_irr"]
+        credited_irr = int(points_to_convert * point_value)
+
+        # Apply conversion
+        user.loyalty_points = available_points - points_to_convert
+        user.wallet_balance_irr = (user.wallet_balance_irr or 0) + credited_irr
+
+        tx = WalletTransaction(
+            user_id=user.id,
+            amount_irr=credited_irr,
+            balance_after_irr=user.wallet_balance_irr,
+            transaction_type=WalletTransactionType.REDEEM_POINTS.value,
+            description=f"تبدیل {points_to_convert} امتیاز به {credited_irr:,.0f} تومان اعتبار کیف پول"
+        )
+        db.add(tx)
+        await db.commit()
+
+        msg = f"تعداد {points_to_convert} امتیاز با موفقیت به {credited_irr:,.0f} تومان موجودی کیف پول تبدیل شد."
+        logger.info(f"User {user.id} converted {points_to_convert} points to {credited_irr} Tomans.")
+        return True, msg, points_to_convert, credited_irr
+
+    except Exception as e:
+        logger.error(f"Error converting loyalty points to wallet for user {user_id}: {e}")
+        return False, f"خطا در تبدیل امتیاز به کیف پول: {str(e)}", 0, 0
 
 
 async def refund_order_wallet_if_needed(db: AsyncSession, order: Order, reason: str = "") -> bool:
