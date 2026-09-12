@@ -6,8 +6,14 @@ import json
 import logging
 from typing import Optional
 from pathlib import Path
-import jwt
-from jwt import PyJWKClient
+
+try:
+    import jwt
+    from jwt import PyJWKClient
+    HAS_PYJWT = True
+except ImportError:
+    HAS_PYJWT = False
+    from jose import jwt, jwk
 
 from fastapi import APIRouter, Request, Depends, HTTPException, Query, Body, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
@@ -138,11 +144,13 @@ def verify_telegram_authorization(auth_data: dict, bot_token: str) -> bool:
     return hmac.compare_digest(calculated_hash, received_hash)
 
 
-_telegram_jwks_client: Optional[PyJWKClient] = None
+_telegram_jwks_client = None
+_telegram_jwks_cache: Optional[dict] = None
+_telegram_jwks_cache_time: float = 0.0
 
-def get_telegram_jwks_client() -> PyJWKClient:
+def get_telegram_jwks_client():
     global _telegram_jwks_client
-    if _telegram_jwks_client is None:
+    if _telegram_jwks_client is None and HAS_PYJWT:
         _telegram_jwks_client = PyJWKClient(
             "https://oauth.telegram.org/.well-known/jwks.json",
             cache_keys=True,
@@ -151,34 +159,75 @@ def get_telegram_jwks_client() -> PyJWKClient:
     return _telegram_jwks_client
 
 
+def get_telegram_jwks_raw() -> dict:
+    global _telegram_jwks_cache, _telegram_jwks_cache_time
+    now = time.time()
+    if _telegram_jwks_cache is None or (now - _telegram_jwks_cache_time > 3600):
+        try:
+            import httpx
+            r = httpx.get("https://oauth.telegram.org/.well-known/jwks.json", timeout=10.0)
+            if r.status_code == 200:
+                _telegram_jwks_cache = r.json()
+                _telegram_jwks_cache_time = now
+        except Exception as e:
+            if _telegram_jwks_cache is None:
+                raise e
+    return _telegram_jwks_cache or {"keys": []}
+
+
 def verify_telegram_id_token(id_token: str, bot_id: Optional[str] = None) -> dict:
     """
     Verifies Telegram OpenID Connect ID Token (RS256 JWT) using Telegram's official JWKS keys.
+    Supports both PyJWT and python-jose.
     """
     if not id_token:
         raise ValueError("id_token is missing")
-    
-    jwks = get_telegram_jwks_client()
-    signing_key = jwks.get_signing_key_from_jwt(id_token)
 
     expected_aud = bot_id or settings.telegram_bot_id
-    if not expected_aud:
-        payload = jwt.decode(
-            id_token,
-            signing_key.key,
-            algorithms=["RS256"],
-            issuer="https://oauth.telegram.org",
-            options={"verify_aud": False}
-        )
+
+    if HAS_PYJWT:
+        jwks = get_telegram_jwks_client()
+        signing_key = jwks.get_signing_key_from_jwt(id_token)
+        if not expected_aud:
+            payload = jwt.decode(
+                id_token,
+                signing_key.key,
+                algorithms=["RS256"],
+                issuer="https://oauth.telegram.org",
+                options={"verify_aud": False}
+            )
+        else:
+            payload = jwt.decode(
+                id_token,
+                signing_key.key,
+                algorithms=["RS256"],
+                audience=str(expected_aud),
+                issuer="https://oauth.telegram.org",
+            )
+        return payload
     else:
-        payload = jwt.decode(
-            id_token,
-            signing_key.key,
-            algorithms=["RS256"],
-            audience=str(expected_aud),
-            issuer="https://oauth.telegram.org",
-        )
-    return payload
+        # Fallback to python-jose (already installed in base container)
+        header = jwt.get_unverified_header(id_token)
+        kid = header.get("kid")
+        jwks_data = get_telegram_jwks_raw()
+        key_dict = next((k for k in jwks_data.get("keys", []) if k.get("kid") == kid), None)
+        if not key_dict and jwks_data.get("keys"):
+            key_dict = jwks_data["keys"][0]
+        if not key_dict:
+            raise ValueError("Unable to find signing key in Telegram JWKS")
+
+        constructed_key = jwk.construct(key_dict)
+        options = {"verify_aud": bool(expected_aud), "verify_iss": True}
+        kwargs = {
+            "algorithms": ["RS256"],
+            "issuer": "https://oauth.telegram.org",
+            "options": options
+        }
+        if expected_aud:
+            kwargs["audience"] = str(expected_aud)
+
+        payload = jwt.decode(id_token, constructed_key, **kwargs)
+        return payload
 
 
 @router.get("/auth/login", response_class=HTMLResponse)
