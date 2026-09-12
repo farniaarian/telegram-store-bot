@@ -58,8 +58,6 @@ async def settings_view(
     daily_hour = await get_setting_value(db, "daily_hour", str(settings.DAILY_UPDATE_HOUR))
     admin_ids_str = await get_setting_value(db, "admin_ids", settings.ADMIN_IDS)
 
-    referral_reward_percent = await get_setting_value(db, "referral_reward_percent", str(settings.DEFAULT_REFERRAL_REWARD_PERCENT))
-    referral_order_limit = await get_setting_value(db, "referral_order_limit", str(settings.DEFAULT_REFERRAL_ORDER_LIMIT))
     loyalty_conf = await get_loyalty_config(db)
 
     # Base price unit in sample breakdown (20 USD or 70 AED)
@@ -96,8 +94,6 @@ async def settings_view(
             "margin_mode": margin_mode,
             "margin_scope": margin_scope,
             "custom_usd_api_url": custom_usd_api_url,
-            "referral_reward_percent": referral_reward_percent,
-            "referral_order_limit": referral_order_limit,
             "loyalty_conf": loyalty_conf,
             "sample_breakdown": sample_breakdown,
             "sample_foreign_price": sample_foreign_price,
@@ -160,16 +156,7 @@ async def update_pricing_settings(
 
     return RedirectResponse("/admin/settings?success=pricing_saved", status_code=status.HTTP_302_FOUND)
 
-@router.post("/settings/referral")
-async def update_referral_settings(
-    referral_reward_percent: float = Form(...),
-    referral_order_limit: int = Form(1),
-    admin: AdminUser = Depends(require_developer),
-    db: AsyncSession = Depends(get_db)
-):
-    await set_setting_value(db, "referral_reward_percent", str(max(0.0, referral_reward_percent)), "Referral reward percent")
-    await set_setting_value(db, "referral_order_limit", str(max(1, referral_order_limit)), "Number of initial orders rewarded")
-    return RedirectResponse("/admin/settings", status_code=status.HTTP_302_FOUND)
+
 
 @router.post("/settings/supergroup")
 async def update_supergroup_settings(

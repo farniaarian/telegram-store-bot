@@ -9,6 +9,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     # Telegram Bot
     BOT_TOKEN: str = "1234567890:ABCdefGHIjklMNOpqrsTUVwxyz1234567"
+    TELEGRAM_CLIENT_ID: str = ""
+    TELEGRAM_CLIENT_SECRET: str = ""
     ADMIN_IDS: str = Field(default="0", validation_alias=AliasChoices("ADMIN_IDS", "ADMIN_IDS_RAW"))
     
     # Supergroup Forum Topics
@@ -124,6 +126,16 @@ class Settings(BaseSettings):
     @property
     def ADMIN_IDS_RAW(self) -> str:
         return self.ADMIN_IDS
+
+    @property
+    def telegram_bot_id(self) -> str:
+        if self.TELEGRAM_CLIENT_ID:
+            return str(self.TELEGRAM_CLIENT_ID).strip()
+        if self.BOT_TOKEN and ":" in self.BOT_TOKEN:
+            bid = self.BOT_TOKEN.split(":")[0].strip()
+            if bid and bid != "1234567890":
+                return bid
+        return "8825070843"
 
     @property
     def clean_webapp_url(self) -> str:

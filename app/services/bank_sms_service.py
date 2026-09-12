@@ -133,49 +133,7 @@ class BankSMSService:
             except Exception as e:
                 logger.warning(f"Failed to award loyalty points for SMS order {matched_order.id}: {e}")
 
-            # Award affiliate reward if applicable
-            if matched_order.user and matched_order.user.referrer_id:
-                try:
-                    count_res = await db.execute(
-                        select(func.count(Order.id)).where(
-                            Order.user_id == matched_order.user.id,
-                            Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value])
-                        )
-                    )
-                    approved_count = count_res.scalar() or 0
-                    n_pct = float(await get_setting_value(db, "referral_reward_percent", str(settings.DEFAULT_REFERRAL_REWARD_PERCENT)))
-                    m_lim = int(await get_setting_value(db, "referral_order_limit", str(settings.DEFAULT_REFERRAL_ORDER_LIMIT)))
-                    if approved_count <= m_lim:
-                        reward_irr = int(matched_order.items_total_irr * (n_pct / 100.0))
-                        if reward_irr > 0:
-                            referrer = await db.get(User, matched_order.user.referrer_id)
-                            if referrer:
-                                referrer.wallet_balance_irr = (referrer.wallet_balance_irr or 0) + reward_irr
-                                w_tx = WalletTransaction(
-                                    user_id=referrer.id,
-                                    amount_irr=reward_irr,
-                                    balance_after_irr=referrer.wallet_balance_irr,
-                                    tx_type=WalletTransactionType.AFFILIATE_REWARD.value,
-                                    order_id=matched_order.id,
-                                    description=f"پاداش معرفی ({n_pct}٪ از سفارش {matched_order.order_number})"
-                                )
-                                db.add(w_tx)
-                                await db.commit()
-                                if bot and referrer.telegram_id:
-                                    try:
-                                        await bot.send_message(
-                                            chat_id=referrer.telegram_id,
-                                            text=(
-                                                f"🎁 <b>پاداش معرفی به کیف پول شما واریز شد!</b>\n"
-                                                f"مبلغ: {reward_irr:,.0f} تومان\n"
-                                                f"سفارش: <code>{matched_order.order_number}</code>"
-                                            ),
-                                            parse_mode="HTML"
-                                        )
-                                    except Exception:
-                                        pass
-                except Exception as e:
-                    logger.error(f"Error calculating affiliate reward: {e}")
+
 
             # Notify customer on Telegram
             if bot and matched_order.user and matched_order.user.telegram_id:

@@ -6,6 +6,8 @@ import json
 import logging
 from typing import Optional
 from pathlib import Path
+import jwt
+from jwt import PyJWKClient
 
 from fastapi import APIRouter, Request, Depends, HTTPException, Query, Body, Response, status
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
@@ -136,6 +138,49 @@ def verify_telegram_authorization(auth_data: dict, bot_token: str) -> bool:
     return hmac.compare_digest(calculated_hash, received_hash)
 
 
+_telegram_jwks_client: Optional[PyJWKClient] = None
+
+def get_telegram_jwks_client() -> PyJWKClient:
+    global _telegram_jwks_client
+    if _telegram_jwks_client is None:
+        _telegram_jwks_client = PyJWKClient(
+            "https://oauth.telegram.org/.well-known/jwks.json",
+            cache_keys=True,
+            max_cached_keys=16
+        )
+    return _telegram_jwks_client
+
+
+def verify_telegram_id_token(id_token: str, bot_id: Optional[str] = None) -> dict:
+    """
+    Verifies Telegram OpenID Connect ID Token (RS256 JWT) using Telegram's official JWKS keys.
+    """
+    if not id_token:
+        raise ValueError("id_token is missing")
+    
+    jwks = get_telegram_jwks_client()
+    signing_key = jwks.get_signing_key_from_jwt(id_token)
+
+    expected_aud = bot_id or settings.telegram_bot_id
+    if not expected_aud:
+        payload = jwt.decode(
+            id_token,
+            signing_key.key,
+            algorithms=["RS256"],
+            issuer="https://oauth.telegram.org",
+            options={"verify_aud": False}
+        )
+    else:
+        payload = jwt.decode(
+            id_token,
+            signing_key.key,
+            algorithms=["RS256"],
+            audience=str(expected_aud),
+            issuer="https://oauth.telegram.org",
+        )
+    return payload
+
+
 @router.get("/auth/login", response_class=HTMLResponse)
 async def customer_login_page(
     request: Request,
@@ -240,6 +285,106 @@ async def telegram_login_callback(
     return response
 
 
+@router.post("/api/auth/telegram/oidc-callback")
+async def telegram_oidc_login_callback(
+    payload: dict = Body(...),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Handles POST callback from Telegram Login Library (OpenID Connect / telegram-login.js).
+    Receives id_token, verifies signature with Telegram JWKS, and establishes customer session.
+    """
+    id_token = payload.get("id_token")
+    if not id_token:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="توکن شناسایی تلگرام ارسال نشده است."
+        )
+
+    try:
+        claims = verify_telegram_id_token(id_token)
+    except Exception as e:
+        logger.warning(f"Failed to verify Telegram ID token: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="اعتبارسنجی ورود با تلگرام ناموفق بود. لطفاً مجدداً امتحان فرمایید."
+        )
+
+    # Extract user information from verified claims
+    tg_id_val = claims.get("id") or claims.get("sub")
+    if not tg_id_val:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="شناسه کاربری تلگرام در توکن یافت نشد."
+        )
+
+    try:
+        tg_id = int(tg_id_val)
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="شناسه تلگرام نامعتبر است."
+        )
+
+    username = claims.get("preferred_username")
+    first_name = claims.get("given_name")
+    last_name = claims.get("family_name")
+    full_name_claim = claims.get("name")
+    phone_number = claims.get("phone_number")
+
+    full_name = full_name_claim or f"{first_name or ''} {last_name or ''}".strip() or username or f"User_{tg_id}"
+
+    # Find or create User
+    res = await db.execute(select(User).where(User.telegram_id == tg_id))
+    user = res.scalar_one_or_none()
+
+    if not user:
+        user = User(
+            telegram_id=tg_id,
+            username=username,
+            full_name=full_name,
+            phone_number=str(phone_number) if phone_number else None,
+            customer_type=CustomerType.RETAIL.value,
+            preferred_currency="IRT"
+        )
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+        logger.info(f"Created new user #{user.id} via Telegram OIDC (tg_id={tg_id})")
+    else:
+        # Update user details if available
+        if username and user.username != username:
+            user.username = username
+        if full_name and (not user.full_name or user.full_name.startswith("User_")):
+            user.full_name = full_name
+        if phone_number and not user.phone_number:
+            user.phone_number = str(phone_number)
+        await db.commit()
+
+    if user.is_blocked:
+        raise HTTPException(status_code=403, detail="حساب کاربری شما مسدود شده است.")
+
+    token = generate_customer_session_token(user.id)
+    dest_url = payload.get("next") or "/my-account"
+    if not dest_url.startswith("/"):
+        dest_url = "/my-account"
+
+    response = JSONResponse({
+        "success": True,
+        "message": f"خوش آمدید، {user.full_name}!",
+        "redirect_url": dest_url
+    })
+    response.set_cookie(
+        key=CUSTOMER_COOKIE_NAME,
+        value=token,
+        max_age=SESSION_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+        secure=False
+    )
+    return response
+
+
 @router.post("/api/auth/telegram/ajax-login")
 async def telegram_ajax_login(
     payload: dict = Body(...),
@@ -248,6 +393,8 @@ async def telegram_ajax_login(
     """
     Handles POST callback from Telegram Login Widget (data-onauth callback).
     """
+    if payload.get("id_token"):
+        return await telegram_oidc_login_callback(payload, db)
     bot_token = settings.BOT_TOKEN
     if not verify_telegram_authorization(payload, bot_token):
         raise HTTPException(

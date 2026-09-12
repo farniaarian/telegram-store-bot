@@ -152,6 +152,7 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
         "website_schema": generate_website_schema(base_url),
         "org_schema": generate_organization_schema(base_url),
         "telegram_bot_username": tg_bot_username,
+        "telegram_bot_id": settings.telegram_bot_id,
         "current_customer": current_customer,
         "is_wholesale": is_wholesale,
         "is_visitor": is_visitor,
