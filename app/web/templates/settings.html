@@ -241,32 +241,7 @@
   </div>
 
 
-  <!-- Affiliate & Referral Settings Card -->
-  <div class="glass-card">
-    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">
-      <span style="font-size: 1.5rem;">🎁</span>
-      <div>
-        <h3 style="font-size: 1.15rem; font-weight: 700;">سیستم معرف و زیرمجموعه‌گیری</h3>
-        <p style="font-size: 0.8rem; color: var(--text-dim);">تنظیم پاداش واریزی به کیف پول معرف از خریدهای زیرمجموعه</p>
-      </div>
-    </div>
 
-    <form method="POST" action="/admin/settings/referral">
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-        <div class="form-group">
-          <label class="form-label">درصد پاداش معرف (n ٪)</label>
-          <input type="number" step="0.5" name="referral_reward_percent" class="form-control" value="{{ referral_reward_percent }}" min="0" max="50" required>
-          <small style="font-size: 0.75rem; color: var(--text-dim);">درصدی از مبلغ فاکتور که به کیف پول معرف واریز می‌شود</small>
-        </div>
-        <div class="form-group">
-          <label class="form-label">تعداد فاکتورهای اولیه مشمول (m فاکتور)</label>
-          <input type="number" name="referral_order_limit" class="form-control" value="{{ referral_order_limit }}" min="1" max="100" required>
-          <small style="font-size: 0.75rem; color: var(--text-dim);">پاداش برای m خرید اول زیرمجموعه محاسبه می‌شود (مثلاً ۱ یا ۳ فاکتور)</small>
-        </div>
-      </div>
-      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ذخیره تنظیمات زیرمجموعه‌گیری</button>
-    </form>
-  </div>
 
   <!-- Loyalty Points & Gamification Settings Card -->
   <div class="glass-card">
