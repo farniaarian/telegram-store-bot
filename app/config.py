@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     # Database & Cache
     DATABASE_URL: str = "sqlite+aiosqlite:///./data/store.db"
     REDIS_URL: str = "redis://redis:6379/0"
+    REDIS_PASSWORD: str = "changeme_redis_strong_password"
 
     # Multi-Instance & Server Deployment
     COMPOSE_PROJECT_NAME: str = "store"

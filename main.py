@@ -46,6 +46,12 @@ async def lifespan(app: FastAPI):
     if settings.SECRET_KEY == "supersecretkey-change-me-in-production-123456789":
         logger.warning("!!! SECURITY WARNING: Using default SECRET_KEY. Change this in .env for production to prevent session forgery !!!")
 
+    if settings.WEB_ADMIN_PASSWORD == "adminpassword123":
+        logger.warning("!!! SECURITY WARNING: Using default WEB_ADMIN_PASSWORD. Change this in .env for production to protect admin panel !!!")
+
+    if settings.REDIS_PASSWORD in ["changeme_redis_strong_password", ""]:
+        logger.warning("!!! SECURITY WARNING: Using default or empty REDIS_PASSWORD. Set a strong password in .env !!!")
+
     # 2. Register Bot Handlers
     register_all_handlers(dp)
 

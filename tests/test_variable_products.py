@@ -304,7 +304,7 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
                 username="sara_a"
             )
 
-            resp = await webapp_update_profile(payload=req, db=session)
+            resp = await webapp_update_profile(payload=req, db=session, tg_user={"id": 777888999})
             self.assertEqual(resp.status_code, 200)
 
             data = json.loads(resp.body.decode("utf-8"))
@@ -313,7 +313,7 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(data["user"]["preferred_currency"], "USD")
 
             # Bootstrap check
-            boot_resp = await webapp_bootstrap(telegram_id="777888999", db=session)
+            boot_resp = await webapp_bootstrap(telegram_id="777888999", db=session, tg_user={"id": 777888999})
             self.assertEqual(boot_resp.status_code, 200)
 
             boot_data = json.loads(boot_resp.body.decode("utf-8"))
@@ -392,7 +392,7 @@ class TestVariableProductsSystem(unittest.IsolatedAsyncioTestCase):
             await session.commit()
 
             # 5. Query webapp_get_orders
-            resp = await webapp_get_orders(telegram_id="555444333", db=session)
+            resp = await webapp_get_orders(telegram_id="555444333", db=session, tg_user={"id": 555444333})
             self.assertEqual(resp.status_code, 200)
 
             data = json.loads(resp.body.decode("utf-8"))

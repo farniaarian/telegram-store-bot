@@ -1,4 +1,5 @@
 import json
+import html
 import logging
 from fastapi import APIRouter, Request, Depends, HTTPException, status
 from fastapi.responses import JSONResponse, HTMLResponse
@@ -55,6 +56,7 @@ async def crypto_payment_success(order_id: str = ""):
     """
     User return landing page after completing crypto payment on hosted gateway page.
     """
+    safe_order_id = html.escape(str(order_id).strip())[:64]
     return HTMLResponse(content=f"""
     <!DOCTYPE html>
     <html lang="fa" dir="rtl">
@@ -105,7 +107,7 @@ async def crypto_payment_success(order_id: str = ""):
             <p>
                 تراکنش شما با موفقیت در شبکه ثبت شد. به محض تایید تاییدیه در بلاک‌چین، وضعیت سفارش شما به صورت خودکار تایید شده و پیام اطلاع‌رسانی در تلگرام برای شما ارسال خواهد شد.
             </p>
-            {f'<p>شناسه سفارش: <b>{order_id}</b></p>' if order_id else ''}
+            {f'<p>شناسه سفارش: <b>{safe_order_id}</b></p>' if safe_order_id else ''}
             <a href="tg://resolve" class="btn">بازگشت به ربات تلگرام</a>
         </div>
     </body>

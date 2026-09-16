@@ -74,8 +74,13 @@ async def receive_wc_webhook(
     if not payload:
         return JSONResponse(content={"received": False, "error": "Invalid or empty payload"}, status_code=400)
 
-    # Check HMAC signature if webhook secret is configured
+    # Check if WooCommerce integration is enabled
     wc_config = await get_wc_config(db)
+    if not wc_config.get("enabled"):
+        logger.warning("Rejected WooCommerce webhook: WooCommerce integration is disabled.")
+        return JSONResponse(content={"received": False, "error": "WooCommerce integration is disabled"}, status_code=403)
+
+    # Check HMAC signature if webhook secret is configured
     secret = (wc_config.get("webhook_secret") or settings.WOOCOMMERCE_WEBHOOK_SECRET or "").strip()
     if secret:
         if not x_wc_webhook_signature:
