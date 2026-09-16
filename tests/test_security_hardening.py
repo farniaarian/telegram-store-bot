@@ -9,6 +9,7 @@ from app.models.shipping import ShippingMethod
 from app.models.wallet import WalletTransaction, WalletTransactionType
 from app.services.gamification import refund_order_wallet_if_needed
 from app.utils.security import is_valid_image
+from app.web.auth import get_current_webapp_user
 
 
 class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
@@ -83,13 +84,25 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
             self.assertIn("کیف پول", res.json()["detail"])
 
     def test_profile_update_idor_rejected_when_telegram_mismatched(self):
-        """SEC-02: User cannot spoof another telegram_id if authenticated under a different identity."""
+        """SEC-02: User cannot spoof another telegram_id if authenticated under a different identity or unauthenticated."""
         with TestClient(app) as client:
+            # 1. Unauthenticated -> 401
             res = client.post("/api/webapp/profile", json={
-                "telegram_id": 0,
+                "telegram_id": 12345,
                 "full_name": "نامعتبر"
             })
-            self.assertEqual(res.status_code, 400)
+            self.assertEqual(res.status_code, 401)
+
+            # 2. Authenticated with mismatch -> 403
+            app.dependency_overrides[get_current_webapp_user] = lambda: {"id": 99999, "first_name": "Test"}
+            try:
+                res2 = client.post("/api/webapp/profile", json={
+                    "telegram_id": 12345,
+                    "full_name": "نامعتبر"
+                })
+                self.assertEqual(res2.status_code, 403)
+            finally:
+                app.dependency_overrides.clear()
 
     def test_is_valid_image_magic_bytes(self):
         """SEC-05: Ensure magic bytes validator correctly identifies images and blocks arbitrary scripts/executables."""

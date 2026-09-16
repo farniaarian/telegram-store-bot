@@ -34,9 +34,7 @@ services:
       redis-server
       --save 60 1
       --loglevel warning
-      --bind 127.0.0.1
       --requirepass ${REDIS_PASSWORD:-changeme_redis_strong_password}
-      --protected-mode yes
       --rename-command FLUSHALL ""
       --rename-command FLUSHDB ""
       --rename-command CONFIG ""

@@ -284,9 +284,11 @@ async def webapp_bootstrap(
         "preferred_currency": "IRT",
         "username": ""
     }
-    if clean_tg_id and clean_tg_id > 0:
+    # Only expose sensitive user profile data if authenticated via Telegram Mini App initData
+    if isinstance(tg_user, dict) and 'id' in tg_user:
+        auth_tg_id = int(tg_user['id'])
         try:
-            u_res = await db.execute(select(User).where(User.telegram_id == clean_tg_id))
+            u_res = await db.execute(select(User).where(User.telegram_id == auth_tg_id))
             user_obj = u_res.scalar_one_or_none()
             if user_obj:
                 c_type = getattr(user_obj, "customer_type", "RETAIL") or "RETAIL"
@@ -303,7 +305,7 @@ async def webapp_bootstrap(
                     "username": getattr(user_obj, "username", "") or ""
                 }
         except Exception as e:
-            logger.warning(f"Error loading user profile for tg_id {clean_tg_id}: {e}")
+            logger.warning(f"Error loading user profile for tg_id {auth_tg_id}: {e}")
 
     # Loyalty & Gamification configuration
     loyalty_config = await get_loyalty_config(db)
@@ -333,13 +335,15 @@ async def webapp_update_profile(
     tg_user: Optional[dict] = Depends(get_current_webapp_user)
 ):
     """Save or update user contact & shipping info from Telegram Mini App Profile tab"""
-    effective_tg_id = tg_user['id'] if isinstance(tg_user, dict) and 'id' in tg_user else payload.telegram_id
-    if not effective_tg_id or effective_tg_id <= 0:
-        raise HTTPException(status_code=400, detail="شناسه تلگرام نامعتبر است")
+    if not tg_user or not isinstance(tg_user, dict) or 'id' not in tg_user:
+        raise HTTPException(
+            status_code=401,
+            detail="برای ویرایش مشخصات در مینی‌اپ، احراز هویت تلگرام الزامی است."
+        )
 
-    if isinstance(tg_user, dict) and 'id' in tg_user and payload.telegram_id:
-        if payload.telegram_id != tg_user['id']:
-            raise HTTPException(status_code=403, detail="عدم تطابق شناسه کاربری تلگرام")
+    effective_tg_id = int(tg_user['id'])
+    if payload.telegram_id and payload.telegram_id != effective_tg_id:
+        raise HTTPException(status_code=403, detail="عدم تطابق شناسه کاربری تلگرام")
 
     u_res = await db.execute(select(User).where(User.telegram_id == effective_tg_id))
     user = u_res.scalar_one_or_none()
@@ -403,17 +407,13 @@ async def webapp_get_orders(
     tg_user: Optional[dict] = Depends(get_current_webapp_user)
 ):
     """Retrieve customer's order history and statuses for Telegram Mini App"""
-    clean_tg_id = None
-    if isinstance(tg_user, dict) and 'id' in tg_user:
-        clean_tg_id = int(tg_user['id'])
-    elif telegram_id:
-        try:
-            clean_tg_id = int(telegram_id)
-        except (ValueError, TypeError):
-            clean_tg_id = None
+    if not tg_user or not isinstance(tg_user, dict) or 'id' not in tg_user:
+        raise HTTPException(
+            status_code=401,
+            detail="برای مشاهده سوابق سفارشات در مینی‌اپ، احراز هویت تلگرام الزامی است."
+        )
 
-    if not clean_tg_id or clean_tg_id <= 0:
-        return JSONResponse({"success": True, "orders": []})
+    clean_tg_id = int(tg_user['id'])
 
     u_res = await db.execute(select(User).where(User.telegram_id == clean_tg_id))
     user = u_res.scalar_one_or_none()
@@ -848,14 +848,16 @@ async def webapp_upload_receipt(
             raise HTTPException(status_code=400, detail="امکان ارسال فیش برای این سفارش با وضعیت فعلی وجود ندارد.")
 
         # Ownership check for Telegram Mini App users
-        if isinstance(tg_user, dict) and 'id' in tg_user:
-            try:
-                user_tg_id = int(tg_user['id'])
-                order_tg_id = order.user.telegram_id if order.user else None
-                if order_tg_id and order_tg_id != user_tg_id:
-                    raise HTTPException(status_code=403, detail="عدم دسترسی به این سفارش")
-            except (ValueError, TypeError):
-                pass
+        if not tg_user or not isinstance(tg_user, dict) or 'id' not in tg_user:
+            raise HTTPException(
+                status_code=401,
+                detail="برای ارسال فیش در مینی‌اپ، احراز هویت تلگرام الزامی است."
+            )
+
+        user_tg_id = int(tg_user['id'])
+        order_tg_id = order.user.telegram_id if order.user else None
+        if not order_tg_id or order_tg_id != user_tg_id:
+            raise HTTPException(status_code=403, detail="عدم دسترسی به این سفارش")
 
         content = await receipt.read()
         if not is_valid_image(content):

@@ -7,6 +7,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
 from typing import Optional
+import html
 
 from app.database import get_db
 from app.models.ticket import Ticket, TicketMessage, TicketStatus, TicketSenderType
@@ -108,9 +109,10 @@ async def reply_ticket(
     try:
         tg_id = ticket.user.telegram_id
         if tg_id:
+            safe_subj = html.escape(ticket.subject or "")
             await bot.send_message(
                 chat_id=tg_id,
-                text=f"✉️ <b>پاسخ جدید به تیکت شما</b>\n\nموضوع: {ticket.subject}\n\nجهت مشاهده و پاسخ به مینی‌اپ مراجعه کنید.",
+                text=f"✉️ <b>پاسخ جدید به تیکت شما</b>\n\nموضوع: {safe_subj}\n\nجهت مشاهده و پاسخ به مینی‌اپ مراجعه کنید.",
                 parse_mode="HTML"
             )
     except Exception as e:

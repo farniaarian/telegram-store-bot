@@ -10,6 +10,7 @@ from app.config import settings
 from app.database import get_db
 from app.models.admin_user import AdminUser, AdminRole
 from app.web.auth import create_access_token, COOKIE_NAME, get_current_admin, verify_password, hash_password
+from app.utils.security import get_client_ip
 import time
 import asyncio
 
@@ -36,11 +37,7 @@ async def process_login(
     password: str = Form(...),
     db: AsyncSession = Depends(get_db)
 ):
-    client_ip = (
-        request.headers.get("x-real-ip")
-        or (request.headers.get("x-forwarded-for", "").split(",")[0].strip())
-        or (request.client.host if request.client else "unknown")
-    )
+    client_ip = get_client_ip(request)
     now = time.time()
     
     # Check rate limit (Max 5 attempts, lockout for 15 minutes)

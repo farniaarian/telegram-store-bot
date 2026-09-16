@@ -1,4 +1,5 @@
 import logging
+import html
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, List
@@ -358,11 +359,12 @@ async def api_adjust_user_wallet(
     # Notify user via Telegram bot if available
     try:
         if user.telegram_id:
+            safe_desc = html.escape(desc_text)
             if action == "deposit":
                 msg = (
                     f"🎉 <b>کیف پول شما شارژ شد!</b>\n\n"
                     f"💰 مبلغ: <b>{payload.amount:,.0f} تومان</b>\n"
-                    f"📝 توضیح: {desc_text}\n"
+                    f"📝 توضیح: {safe_desc}\n"
                     f"💳 موجودی جدید: <b>{user.wallet_balance_irr:,.0f} تومان</b>\n\n"
                     f"اکنون می‌توانید با موجودی کیف پول خود از فروشگاه خرید کنید."
                 )
@@ -370,7 +372,7 @@ async def api_adjust_user_wallet(
                 msg = (
                     f"ℹ️ <b>کسر از موجودی کیف پول</b>\n\n"
                     f"🔻 مبلغ: <b>{payload.amount:,.0f} تومان</b>\n"
-                    f"📝 علت: {desc_text}\n"
+                    f"📝 علت: {safe_desc}\n"
                     f"💳 موجودی فعلی: <b>{user.wallet_balance_irr:,.0f} تومان</b>"
                 )
             await bot.send_message(chat_id=user.telegram_id, text=msg, parse_mode="HTML")
@@ -421,11 +423,12 @@ async def api_adjust_user_points(
     # Optional Telegram notification to customer
     if payload.notify_user and user.telegram_id:
         try:
+            safe_desc = html.escape(desc_text) if desc_text else ""
             if action == "add":
                 msg = (
                     f"🎉 <b>امتیاز وفاداری جدید برای شما ثبت شد!</b>\n\n"
                     f"⭐ امتیاز افزوده شده: <b>+{payload.points} امتیاز</b>\n"
-                    f"{f'📝 علت: {desc_text}' if desc_text else ''}\n"
+                    f"{f'📝 علت: {safe_desc}' if safe_desc else ''}\n"
                     f"🌟 مجموع امتیازات شما: <b>{user.loyalty_points} امتیاز</b>\n\n"
                     f"می‌توانید در مینی‌اپ فروشگاه، این امتیاز را به شارژ کیف پول تبدیل نمایید."
                 )
@@ -433,7 +436,7 @@ async def api_adjust_user_points(
                 msg = (
                     f"ℹ️ <b>کسر از امتیازات وفاداری</b>\n\n"
                     f"🔻 امتیاز کسر شده: <b>-{payload.points} امتیاز</b>\n"
-                    f"{f'📝 علت: {desc_text}' if desc_text else ''}\n"
+                    f"{f'📝 علت: {safe_desc}' if safe_desc else ''}\n"
                     f"🌟 موجودی فعلی امتیازات: <b>{user.loyalty_points} امتیاز</b>"
                 )
             await bot.send_message(chat_id=user.telegram_id, text=msg, parse_mode="HTML")
