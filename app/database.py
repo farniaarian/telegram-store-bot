@@ -164,6 +164,7 @@ async def init_db():
                 ("wallet_balance_irr", "BIGINT DEFAULT 0"),
                 ("loyalty_points", "INTEGER DEFAULT 0"),
                 ("customer_type", "VARCHAR(32) DEFAULT 'RETAIL'"),
+                ("user_source", "VARCHAR(32) DEFAULT 'TELEGRAM'"),
                 ("referral_code", "VARCHAR(32)"),
                 ("referrer_id", "INTEGER"),
                 ("preferred_currency", "VARCHAR(8) DEFAULT 'IRT'"),

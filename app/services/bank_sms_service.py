@@ -76,6 +76,8 @@ class BankSMSService:
         pending_orders: List[Order] = res.scalars().all()
 
         matched_order: Optional[Order] = None
+        is_ambiguous: bool = False
+        ambiguous_orders: List[Order] = []
 
         # 1. Exact Match: total_amount_irr == parsed.amount_toman
         candidates = [o for o in pending_orders if o.total_amount_irr == parsed.amount_toman]
@@ -90,27 +92,35 @@ class BankSMSService:
                 ]
                 if len(card_matches) == 1:
                     matched_order = card_matches[0]
-                elif card_matches:
-                    matched_order = card_matches[0]
-            if not matched_order:
-                # Pick the earliest pending candidate
-                matched_order = candidates[-1]
+                else:
+                    is_ambiguous = True
+                    ambiguous_orders = card_matches or candidates
+            else:
+                is_ambiguous = True
+                ambiguous_orders = candidates
 
         # 2. Fallback Match: Customer might have paid base price without unique delta
-        if not matched_order:
+        if not matched_order and not is_ambiguous:
             base_candidates = [
                 o for o in pending_orders
                 if (o.total_amount_irr - (o.payment_delta_irr or 0)) == parsed.amount_toman
             ]
             if len(base_candidates) == 1:
                 matched_order = base_candidates[0]
-            elif len(base_candidates) > 1 and parsed.card_last4:
-                card_matches = [
-                    o for o in base_candidates
-                    if o.bank_card and (o.bank_card.card_number or "").endswith(parsed.card_last4)
-                ]
-                if len(card_matches) == 1:
-                    matched_order = card_matches[0]
+            elif len(base_candidates) > 1:
+                if parsed.card_last4:
+                    card_matches = [
+                        o for o in base_candidates
+                        if o.bank_card and (o.bank_card.card_number or "").endswith(parsed.card_last4)
+                    ]
+                    if len(card_matches) == 1:
+                        matched_order = card_matches[0]
+                    else:
+                        is_ambiguous = True
+                        ambiguous_orders = card_matches or base_candidates
+                else:
+                    is_ambiguous = True
+                    ambiguous_orders = base_candidates
 
         # If order matched, auto-approve it!
         if matched_order:
@@ -173,6 +183,42 @@ class BankSMSService:
                 "matched": True,
                 "order_number": matched_order.order_number,
                 "order_id": matched_order.id,
+                "parsed": parsed.to_dict()
+            }
+
+        # If ambiguous candidates detected, escalate to supergroup for manual verification
+        if is_ambiguous:
+            if bot:
+                try:
+                    conf = await get_supergroup_config(db)
+                    supergroup_id = conf.get("supergroup_id")
+                    topic_id = conf.get("topic_receipts_id")
+                    if supergroup_id:
+                        ref_info = f"\n🔖 کد پیگیری: <code>{parsed.reference_id}</code>" if parsed.reference_id else ""
+                        card_info = f"\n💳 ۴ رقم کارت: <code>{parsed.card_last4}</code>" if parsed.card_last4 else ""
+                        cand_list = "\n".join([f"• سفارش: <code>{o.order_number}</code> ({o.shipping_full_name or 'مشتری'})" for o in ambiguous_orders])
+                        alert_text = (
+                            f"⚠️ <b>هشدار تداخل واریزی پیامک بانک (چند سفارش هم‌مبلغ)</b>\n"
+                            f"━━━━━━━━━━━━━━━━━━━\n"
+                            f"💰 مبلغ واریز: <b>{parsed.amount_toman:,.0f} تومان</b>\n"
+                            f"🏦 بانک: <b>{parsed.bank_name or 'نامشخص'}</b>{card_info}{ref_info}\n\n"
+                            f"🔍 <b>سفارش‌های در انتظار ({len(ambiguous_orders)} مورد):</b>\n"
+                            f"{cand_list}\n\n"
+                            f"<i>جهت حفظ امنیت مالی، تایید خودکار متوقف شد تا ادمین بررسی دستی انجام دهد.</i>"
+                        )
+                        kwargs = {"chat_id": supergroup_id, "text": alert_text, "parse_mode": "HTML"}
+                        if topic_id:
+                            kwargs["message_thread_id"] = topic_id
+                        await bot.send_message(**kwargs)
+                except Exception as e:
+                    logger.warning(f"Could not alert supergroup of ambiguous bank SMS: {e}")
+
+            return {
+                "success": True,
+                "matched": False,
+                "ambiguous": True,
+                "candidate_order_numbers": [o.order_number for o in ambiguous_orders],
+                "reason": f"Ambiguous match: multiple orders ({len(ambiguous_orders)}) matched amount {parsed.amount_toman:,.0f} Toman in last {window_minutes} min. Escalated to manual admin review.",
                 "parsed": parsed.to_dict()
             }
 

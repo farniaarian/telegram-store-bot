@@ -32,6 +32,9 @@ class User(Base):
     # Customer classification: RETAIL vs WHOLESALE vs VISITOR
     customer_type = Column(String(32), default=CustomerType.RETAIL.value, nullable=False)
 
+    # Origin / Provenance
+    user_source = Column(String(32), default="TELEGRAM", nullable=True)
+
     # Referral & Affiliate
     referral_code = Column(String(32), unique=True, index=True, nullable=True)
     referrer_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
