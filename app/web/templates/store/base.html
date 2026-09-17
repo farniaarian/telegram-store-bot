@@ -513,37 +513,168 @@
       transform: translateX(0);
     }
 
-    /* Header Search */
-    .header-search-form {
-      flex: 1;
-      max-width: 440px;
+    /* Product Card Wishlist Button */
+    .product-wishlist-btn {
+      position: absolute;
+      top: 0.6rem;
+      left: 0.6rem;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 5;
+      font-size: 1rem;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      padding: 0;
+    }
+    .product-wishlist-btn:hover {
+      transform: scale(1.15);
+      background: rgba(244, 63, 94, 0.2);
+      border-color: rgba(244, 63, 94, 0.5);
+    }
+    .product-wishlist-btn.in-wishlist {
+      background: rgba(244, 63, 94, 0.25);
+      border-color: #f43f5e;
+    }
+    .product-wishlist-btn:active {
+      transform: scale(0.9);
+    }
+
+    /* Dedicated Search Subheader Section */
+    .search-subheader-section {
+      background: linear-gradient(180deg, rgba(23, 32, 54, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%);
+      border-bottom: 1px solid var(--border-glass);
+      padding: 0.75rem 1.25rem;
       position: relative;
     }
-    .header-search-form input {
-      width: 100%;
+    .search-subheader-container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .search-module-form {
+      display: flex;
+      align-items: center;
       background: var(--bg-surface);
-      border: 1px solid var(--border-glass);
+      border: 1.5px solid var(--border-glass);
       border-radius: 999px;
-      padding: 0.6rem 2.8rem 0.6rem 1.1rem;
-      color: #fff;
-      font-size: 0.88rem;
-      transition: var(--transition);
+      padding: 0.25rem 0.35rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), inset 0 1px 2px rgba(255, 255, 255, 0.05);
+      transition: all 0.25s ease;
     }
-    .header-search-form input:focus {
-      outline: none;
+    .search-module-form:focus-within {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--primary-glow);
+      box-shadow: 0 10px 30px rgba(245, 158, 11, 0.2), 0 0 0 3px var(--primary-glow);
     }
-    .header-search-form button {
-      position: absolute;
-      right: 0.85rem;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
+    .search-module-category-select {
+      border-left: 1px solid var(--border-glass);
+      padding: 0 0.85rem 0 0.5rem;
+      display: flex;
+      align-items: center;
+    }
+    .search-module-category-select select {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      padding: 0.4rem 0.2rem;
+      max-width: 140px;
+      font-family: inherit;
+    }
+    .search-module-category-select select option {
+      background: var(--bg-surface-elevated);
+      color: #fff;
+    }
+    .search-module-input-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      position: relative;
+      padding: 0 0.75rem;
+    }
+    .search-module-icon {
+      font-size: 1.1rem;
+      color: var(--text-dim);
+      margin-left: 0.5rem;
+    }
+    .search-module-input-wrap input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 0.92rem;
+      padding: 0.6rem 0.25rem;
+      outline: none;
+      font-family: inherit;
+    }
+    .search-module-input-wrap input::placeholder {
+      color: var(--text-dim);
+      font-size: 0.86rem;
+    }
+    .search-module-clear-btn {
+      background: rgba(255, 255, 255, 0.08);
       border: none;
       color: var(--text-dim);
-      font-size: 1.1rem;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
       cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      margin-right: 0.4rem;
+      transition: var(--transition);
+      padding: 0;
+    }
+    .search-module-clear-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+    }
+    .search-module-submit-btn {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
+      color: #000;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 0.55rem 1.35rem;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .search-module-submit-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45);
+    }
+    @media (max-width: 640px) {
+      .search-module-category-select {
+        display: none;
+      }
+      .search-module-submit-btn span:first-child {
+        display: none;
+      }
+      .search-module-submit-btn {
+        padding: 0.55rem 0.85rem;
+      }
+      .search-subheader-section {
+        padding: 0.55rem 0.75rem;
+      }
     }
 
     /* Nav Action Items */
@@ -582,37 +713,6 @@
       padding: 0.1rem 0.45rem;
       border-radius: 999px;
       line-height: 1.2;
-    }
-
-    /* Category Nav Bar */
-    .cat-nav-bar {
-      background: rgba(19, 27, 46, 0.65);
-      border-bottom: 1px solid var(--border-glass);
-    }
-    .cat-nav-container {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 0.55rem 1.25rem;
-      display: flex;
-      gap: 1.25rem;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .cat-nav-container::-webkit-scrollbar {
-      display: none;
-    }
-    .cat-nav-link {
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      white-space: nowrap;
-      transition: var(--transition);
-      display: flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-    .cat-nav-link:hover, .cat-nav-link.active {
-      color: var(--primary);
     }
 
     @media (max-width: 992px) {
@@ -1171,14 +1271,15 @@
         </a>
       </nav>
 
-      <!-- Search Input -->
-      <form action="/products" method="GET" class="header-search-form">
-        <input type="text" name="q" placeholder="جستجوی نام غذا، برند (رویال، رفلکس...) یا مشخصات..." value="{{ search_query or '' }}">
-        <button type="submit" aria-label="جستجو">🔍</button>
-      </form>
-
       <!-- Actions -->
       <div class="header-actions">
+        <!-- Wishlist Button -->
+        <a href="/wishlist" class="btn-nav-action" title="علاقه‌مندی‌ها" style="border-color: rgba(244, 63, 94, 0.4); color: #f43f5e;">
+          <span>❤️</span>
+          <span class="d-none-sm">علاقه‌مندی‌ها</span>
+          <span class="cart-counter-badge" id="header-wishlist-badge" style="background: #f43f5e; color: #fff;">0</span>
+        </a>
+
         {% if current_customer %}
           <a href="/my-account" class="btn-nav-action" style="border-color: {% if is_visitor %}rgba(16, 185, 129, 0.5){% elif is_wholesale %}rgba(56, 189, 248, 0.5){% else %}var(--border-accent){% endif %}; color: #fff;" title="حساب کاربری من">
             <span>{% if is_visitor %}🤝{% elif is_wholesale %}🏢{% else %}👤{% endif %}</span>
@@ -1210,22 +1311,32 @@
       </div>
     </div>
 
-    <!-- Category Sub-Nav Horizontal Bar -->
-    <nav class="cat-nav-bar" aria-label="دسته‌بندی‌ها">
-      <div class="cat-nav-container">
-        <a href="/products" class="cat-nav-link {% if not active_cat_id and current_route == 'products' %}active{% endif %}">
-          <span>🔥</span>
-          <span>همه محصولات</span>
-        </a>
-        {% if all_categories %}
-          {% for cat in all_categories %}
-            <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="cat-nav-link {% if active_cat_id == cat.id %}active{% endif %}">
-              <span>{{ cat.name }}</span>
-            </a>
-          {% endfor %}
-        {% endif %}
+    <!-- Dedicated Search Subheader Module (Replaces Category Subheader) -->
+    <section class="search-subheader-section" aria-label="بخش جستجوی محصولات">
+      <div class="search-subheader-container">
+        <form action="/products" method="GET" class="search-module-form">
+          {% if all_categories %}
+          <div class="search-module-category-select">
+            <select name="category_id" aria-label="انتخاب دسته‌بندی">
+              <option value="">همه دسته‌ها</option>
+              {% for cat in all_categories %}
+                <option value="{{ cat.id }}" {% if active_cat_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+          <div class="search-module-input-wrap">
+            <span class="search-module-icon">🔍</span>
+            <input type="text" name="q" id="store-main-search-input" placeholder="جستجوی هوشمند در بین محصولات، برندها و مشخصات کالاها..." value="{{ search_query or '' }}" autocomplete="off">
+            <button type="button" class="search-module-clear-btn" id="search-clear-btn" onclick="clearSearchInput()" aria-label="پاک کردن متن">✕</button>
+          </div>
+          <button type="submit" class="search-module-submit-btn">
+            <span>جستجو</span>
+            <span style="font-size: 0.95rem;">🔎</span>
+          </button>
+        </form>
       </div>
-    </nav>
+    </section>
   </header>
 
   <!-- Mobile Navigation Slide-Out Drawer -->
@@ -1258,7 +1369,11 @@
         </a>
         <a href="/products" class="btn-nav-action" style="justify-content: flex-start; width: 100%; {% if current_route == 'products' and not active_cat_id %}border-color: var(--primary); color: #fff;{% endif %}">
           <span>🛍️</span>
-          <span>فروشگاه و همه محصولات</span>
+          <span>همه محصولات و کاتالوگ</span>
+        </a>
+        <a href="/wishlist" class="btn-nav-action" style="justify-content: flex-start; width: 100%; border-color: rgba(244, 63, 94, 0.4); color: #f43f5e; {% if current_route == 'wishlist' %}border-color: #f43f5e; color: #fff;{% endif %}">
+          <span>❤️</span>
+          <span>کالاهای موردعلاقه (علاقه‌مندی‌ها)</span>
         </a>
         <a href="/order-track" class="btn-nav-action" style="justify-content: flex-start; width: 100%; {% if current_route == 'track' %}border-color: var(--primary); color: #fff;{% endif %}">
           <span>📦</span>
@@ -1667,8 +1782,122 @@
       setTimeout(() => t.classList.remove('show'), 3000);
     }
 
+    // Wishlist Manager
+    const WishlistManager = {
+      KEY: 'storefront_wishlist_v1',
+      get() {
+        try {
+          return JSON.parse(localStorage.getItem(this.KEY)) || [];
+        } catch (e) {
+          return [];
+        }
+      },
+      save(ids) {
+        localStorage.setItem(this.KEY, JSON.stringify(ids));
+        this.updateUI();
+      },
+      has(productId) {
+        const id = Number(productId);
+        return this.get().map(Number).includes(id);
+      },
+      async toggle(productId, btnEl) {
+        const id = Number(productId);
+        let ids = this.get().map(Number);
+        let inList = ids.includes(id);
+
+        if (inList) {
+          ids = ids.filter(x => x !== id);
+          showToast('از لیست علاقه‌مندی‌ها حذف شد 💔', '💔');
+        } else {
+          ids.push(id);
+          showToast('به لیست علاقه‌مندی‌ها اضافه شد ❤️', '❤️');
+        }
+        this.save(ids);
+
+        // Sync with backend if logged in
+        try {
+          fetch('/api/wishlist/toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product_id: id })
+          }).catch(() => {});
+        } catch (e) {}
+      },
+      updateUI() {
+        const ids = this.get().map(Number);
+        const count = ids.length;
+
+        // Update header badges
+        const badge = document.getElementById('header-wishlist-badge');
+        if (badge) badge.textContent = count;
+
+        // Update all heart buttons on page
+        document.querySelectorAll('.product-wishlist-btn, .product-wishlist-btn-detail').forEach(btn => {
+          const pid = Number(btn.getAttribute('data-product-id'));
+          const inList = ids.includes(pid);
+          const icon = btn.querySelector('.heart-icon');
+          const label = btn.querySelector('.wishlist-label');
+
+          if (inList) {
+            btn.classList.add('in-wishlist');
+            if (icon) icon.textContent = '❤️';
+            if (label) label.textContent = 'در علاقه‌مندی‌ها';
+          } else {
+            btn.classList.remove('in-wishlist');
+            if (icon) icon.textContent = '🤍';
+            if (label) label.textContent = 'علاقه‌مندی';
+          }
+        });
+      },
+      async initSync() {
+        this.updateUI();
+        try {
+          const res = await fetch('/api/wishlist');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.wishlist_ids && Array.isArray(data.wishlist_ids)) {
+              let local = this.get().map(Number);
+              let merged = Array.from(new Set([...local, ...data.wishlist_ids.map(Number)]));
+              this.save(merged);
+            }
+          }
+        } catch (e) {}
+      }
+    };
+
+    function getWishlist() {
+      return WishlistManager.get();
+    }
+
+    function toggleWishlist(productId, btnEl) {
+      WishlistManager.toggle(productId, btnEl);
+    }
+
+    // Search input clear button helper
+    function clearSearchInput() {
+      const inp = document.getElementById('store-main-search-input');
+      const btn = document.getElementById('search-clear-btn');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      if (btn) btn.style.display = 'none';
+    }
+
+    const searchInp = document.getElementById('store-main-search-input');
+    if (searchInp) {
+      const clearBtn = document.getElementById('search-clear-btn');
+      searchInp.addEventListener('input', () => {
+        if (clearBtn) clearBtn.style.display = searchInp.value ? 'inline-flex' : 'none';
+      });
+      if (searchInp.value && clearBtn) {
+        clearBtn.style.display = 'inline-flex';
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       CartManager.updateUI();
+      WishlistManager.initSync();
     });
   </script>
   {% block extra_scripts %}{% endblock %}

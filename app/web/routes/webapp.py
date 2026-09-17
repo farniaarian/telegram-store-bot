@@ -23,6 +23,7 @@ from app.models.product import Category, Product, ProductVariation
 from app.models.shipping import ShippingMethod
 from app.models.card import BankCard
 from app.models.user import User, CustomerType
+from app.models.wishlist import WishlistItem
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.coupon import Coupon
 from app.models.wallet import WalletTransaction, WalletTransactionType
@@ -310,6 +311,19 @@ async def webapp_bootstrap(
     # Loyalty & Gamification configuration
     loyalty_config = await get_loyalty_config(db)
 
+    # Wishlist Product IDs
+    wishlist_ids = []
+    if clean_tg_id:
+        try:
+            w_res = await db.execute(
+                select(WishlistItem.product_id)
+                .join(User, User.id == WishlistItem.user_id)
+                .where(User.telegram_id == clean_tg_id)
+            )
+            wishlist_ids = [r[0] for r in w_res.all()]
+        except Exception as e:
+            logger.warning(f"Error querying wishlist for tg_id {clean_tg_id}: {e}")
+
     response = JSONResponse({
         "categories": categories,
         "brands": sorted(list(brands_set)),
@@ -321,12 +335,65 @@ async def webapp_bootstrap(
         "margin_percent": margin_percent,
         "active_gateways": active_gateways,
         "loyalty_config": loyalty_config,
-        "user": user_info
+        "user": user_info,
+        "wishlist_ids": wishlist_ids
     })
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
+
+
+class WebAppWishlistToggleRequest(BaseModel):
+    product_id: int
+    telegram_id: Optional[int] = None
+
+
+@router.post("/api/webapp/wishlist/toggle")
+async def webapp_wishlist_toggle(
+    payload: WebAppWishlistToggleRequest,
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+):
+    """Toggle a product in wishlist from Telegram Mini App"""
+    tg_id = None
+    if isinstance(tg_user, dict) and 'id' in tg_user:
+        tg_id = int(tg_user['id'])
+    elif payload.telegram_id:
+        tg_id = int(payload.telegram_id)
+
+    if not tg_id:
+        raise HTTPException(status_code=400, detail="شناسه تلگرام یافت نشد")
+
+    u_res = await db.execute(select(User).where(User.telegram_id == tg_id))
+    user = u_res.scalar_one_or_none()
+    if not user:
+        user = User(telegram_id=tg_id, customer_type=CustomerType.RETAIL.value)
+        db.add(user)
+        await db.flush()
+
+    res = await db.execute(
+        select(WishlistItem).where(
+            WishlistItem.user_id == user.id,
+            WishlistItem.product_id == payload.product_id
+        )
+    )
+    existing = res.scalar_one_or_none()
+    if existing:
+        await db.delete(existing)
+        await db.commit()
+        in_wishlist = False
+    else:
+        new_item = WishlistItem(user_id=user.id, product_id=payload.product_id)
+        db.add(new_item)
+        await db.commit()
+        in_wishlist = True
+
+    w_res = await db.execute(
+        select(WishlistItem.product_id).where(WishlistItem.user_id == user.id)
+    )
+    updated_ids = [r[0] for r in w_res.all()]
+    return {"success": True, "in_wishlist": in_wishlist, "wishlist_ids": updated_ids}
 
 @router.post("/api/webapp/profile")
 async def webapp_update_profile(

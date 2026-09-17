@@ -17,9 +17,10 @@ def get_main_reply_keyboard(is_admin: bool = False) -> ReplyKeyboardMarkup:
     keyboard = [
         [tma_btn],
         [KeyboardButton(text="🛍 کاتالوگ محصولات"), KeyboardButton(text="🔍 جستجوی کالا")],
-        [KeyboardButton(text="🛒 سبد خرید"), KeyboardButton(text="📦 پیگیری سفارش‌ها")],
-        [KeyboardButton(text="💰 کیف پول من"), KeyboardButton(text="👥 زیرمجموعه‌گیری و درآمد")],
-        [KeyboardButton(text="💱 تغییر واحد پول (ارز)"), KeyboardButton(text="📞 پشتیبانی و درباره ما")]
+        [KeyboardButton(text="🛒 سبد خرید"), KeyboardButton(text="❤️ علاقه‌مندی‌ها")],
+        [KeyboardButton(text="📦 پیگیری سفارش‌ها"), KeyboardButton(text="💰 کیف پول من")],
+        [KeyboardButton(text="👥 زیرمجموعه‌گیری و درآمد"), KeyboardButton(text="💱 تغییر واحد پول (ارز)")],
+        [KeyboardButton(text="📞 پشتیبانی و درباره ما")]
     ]
     if is_admin:
         keyboard.append([KeyboardButton(text="👑 ورود به پنل مدیریت فروشگاه")])

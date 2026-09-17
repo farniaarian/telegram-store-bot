@@ -84,6 +84,7 @@ async def init_db():
     import app.models.broadcast
     import app.models.ticket
     import app.models.review
+    import app.models.wishlist
     from app.models.shipping import ShippingMethod
     from sqlalchemy.future import select
 

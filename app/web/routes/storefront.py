@@ -34,6 +34,7 @@ from app.models.user import User, CustomerType
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.coupon import Coupon
 from app.models.review import Review
+from app.models.wishlist import WishlistItem
 from app.services.inventory import check_cart_stock
 from app.services.round_robin import get_next_bank_card, get_next_payment_account
 from app.services.crypto_gateway import CryptoGatewayService
@@ -530,6 +531,27 @@ async def storefront_brand_view(
         page=int(request.query_params.get("page", 1)) if request.query_params.get("page", "").isdigit() else 1,
         db=db
     )
+
+
+@router.get("/wishlist", response_class=HTMLResponse)
+async def storefront_wishlist(request: Request, db: AsyncSession = Depends(get_db)):
+    """Dedicated Wishlist / Favorite Products Page"""
+    ctx = await get_common_context(request, db)
+    ctx["current_route"] = "wishlist"
+
+    customer = ctx.get("current_customer")
+    wishlist_products = []
+    if customer:
+        w_res = await db.execute(
+            select(Product)
+            .join(WishlistItem, WishlistItem.product_id == Product.id)
+            .where(WishlistItem.user_id == customer.id, Product.is_active == True)
+            .order_by(desc(WishlistItem.created_at))
+        )
+        wishlist_products = w_res.scalars().all()
+
+    ctx["wishlist_products"] = wishlist_products
+    return templates.TemplateResponse(request=request, name="store/wishlist.html", context=ctx)
 
 
 @router.get("/cart", response_class=HTMLResponse)
@@ -1127,6 +1149,110 @@ async def store_submit_review(
         "success": True,
         "message": "دیدگاه ارزشمند شما با موفقیت ثبت شد و پس از بررسی و تایید مدیریت در سایت نمایش داده خواهد شد."
     }
+
+
+# ==========================================
+# Wishlist API Endpoints
+# ==========================================
+
+class WishlistToggleRequest(BaseModel):
+    product_id: int
+
+
+@router.post("/api/wishlist/toggle")
+async def api_wishlist_toggle(
+    payload: WishlistToggleRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+):
+    """Toggle a product in customer's wishlist"""
+    from app.web.routes.customer_auth import CUSTOMER_COOKIE_NAME, verify_customer_session_token
+    customer_id = None
+    c_cookie = request.cookies.get(CUSTOMER_COOKIE_NAME)
+    if c_cookie:
+        customer_id = verify_customer_session_token(c_cookie)
+
+    if not customer_id:
+        return {"success": True, "in_wishlist": None, "is_guest": True}
+
+    prod = await db.get(Product, payload.product_id)
+    if not prod:
+        raise HTTPException(status_code=404, detail="محصول یافت نشد")
+
+    res = await db.execute(
+        select(WishlistItem).where(
+            WishlistItem.user_id == customer_id,
+            WishlistItem.product_id == payload.product_id
+        )
+    )
+    existing = res.scalar_one_or_none()
+    if existing:
+        await db.delete(existing)
+        await db.commit()
+        in_wishlist = False
+    else:
+        new_item = WishlistItem(user_id=customer_id, product_id=payload.product_id)
+        db.add(new_item)
+        await db.commit()
+        in_wishlist = True
+
+    count_res = await db.execute(
+        select(func.count(WishlistItem.id)).where(WishlistItem.user_id == customer_id)
+    )
+    count = count_res.scalar() or 0
+
+    return {"success": True, "in_wishlist": in_wishlist, "count": count}
+
+
+@router.get("/api/wishlist")
+async def api_get_wishlist(request: Request, db: AsyncSession = Depends(get_db)):
+    """Fetch wishlist product IDs for the logged-in customer"""
+    from app.web.routes.customer_auth import CUSTOMER_COOKIE_NAME, verify_customer_session_token
+    customer_id = None
+    c_cookie = request.cookies.get(CUSTOMER_COOKIE_NAME)
+    if c_cookie:
+        customer_id = verify_customer_session_token(c_cookie)
+
+    if not customer_id:
+        return {"wishlist_ids": []}
+
+    res = await db.execute(
+        select(WishlistItem.product_id).where(WishlistItem.user_id == customer_id)
+    )
+    ids = [r[0] for r in res.all()]
+    return {"wishlist_ids": ids}
+
+
+@router.get("/api/wishlist/products")
+async def api_get_wishlist_products(
+    ids: str = Query(..., description="Comma-separated product IDs"),
+    db: AsyncSession = Depends(get_db)
+):
+    """Return product objects for given IDs (for guest wishlist hydration)"""
+    try:
+        pids = [int(x.strip()) for x in ids.split(",") if x.strip().isdigit()][:50]
+    except Exception:
+        pids = []
+
+    if not pids:
+        return {"products": []}
+
+    res = await db.execute(
+        select(Product).where(Product.id.in_(pids), Product.is_active == True)
+    )
+    products = res.scalars().all()
+    out = []
+    for p in products:
+        out.append({
+            "id": p.id,
+            "title": p.title,
+            "price": p.min_price_irr or p.current_price_irr or 0,
+            "image_url": p.image_url,
+            "brand": p.brand,
+            "stock": p.stock_quantity or 0,
+            "is_catalog": getattr(p, "is_catalog", False)
+        })
+    return {"products": out}
 
 
 # ==========================================

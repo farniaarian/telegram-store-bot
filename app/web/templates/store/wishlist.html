@@ -1,0 +1,131 @@
+{% extends "store/base.html" %}
+
+{% block title %}لیست کالاهای موردعلاقه من | {{ store_name }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2.5rem;">
+  <!-- Breadcrumb -->
+  <nav class="breadcrumb-nav" aria-label="مسیر راهنما" style="margin-bottom: 1.25rem;">
+    <a href="/">صفحه اصلی</a>
+    <span class="breadcrumb-separator">/</span>
+    <span style="color: #fff; font-weight: 700;">علاقه‌مندی‌ها</span>
+  </nav>
+
+  <!-- Page Header Banner -->
+  <div style="background: linear-gradient(135deg, rgba(244, 63, 94, 0.12) 0%, rgba(15, 23, 42, 0.8) 100%); border: 1px solid rgba(244, 63, 94, 0.3); border-radius: var(--radius-md); padding: 1.75rem 2rem; margin-bottom: 2rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.4rem;">
+        <span style="font-size: 2rem;">❤️</span>
+        <h1 style="font-size: 1.5rem; font-weight: 900; color: #fff; margin: 0;">کالاهای موردعلاقه من (Wishlist)</h1>
+      </div>
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">
+        لیست محصولاتی که برای خرید بعدی نشان کرده‌اید. در هر زمان می‌توانید آن‌ها را به سبد خرید منتقل کنید.
+      </p>
+    </div>
+    <div>
+      <a href="/products" class="btn-nav-action" style="border-color: var(--border-accent); color: #fff;">
+        <span>🛍️</span>
+        <span>مشاهده همه محصولات</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Loading Indicator -->
+  <div id="wishlist-loading" style="text-align: center; padding: 3rem 1rem; color: var(--text-dim); display: none;">
+    <div style="font-size: 2rem; animation: spin 1s linear infinite; display: inline-block;">⏳</div>
+    <div style="margin-top: 0.75rem; font-weight: 600;">در حال بارگذاری لیست علاقه‌مندی‌ها...</div>
+  </div>
+
+  <!-- Products Grid -->
+  <div class="products-grid" id="wishlist-products-grid" style="margin-bottom: 2.5rem;">
+    {% if wishlist_products %}
+      {% for product in wishlist_products %}
+        {% include "store/components/product_card.html" %}
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <!-- Empty State -->
+  <div id="wishlist-empty-state" style="{% if wishlist_products %}display: none;{% endif %} text-align: center; padding: 4rem 1.5rem; background: var(--bg-surface); border: 1px dashed var(--border-glass); border-radius: var(--radius-md); max-width: 600px; margin: 0 auto;">
+    <div style="font-size: 3.5rem; margin-bottom: 1rem;">🤍</div>
+    <h3 style="font-size: 1.25rem; font-weight: 800; color: #fff; margin-bottom: 0.6rem;">لیست علاقه‌مندی‌های شما خالی است</h3>
+    <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; margin-bottom: 1.75rem;">
+      شما هنوز هیچ محصولی را به لیست موردعلاقه خود اضافه نکرده‌اید. با کلیک روی آیکون قلب روی هر کالا، می‌توانید آن را در اینجا ذخیره کنید.
+    </p>
+    <a href="/products" class="btn-hero-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none;">
+      <span>🔥</span>
+      <span>شروع خرید و مشاهده کالاها</span>
+    </a>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', async function() {
+    await renderWishlistPage();
+  });
+
+  async function renderWishlistPage() {
+    const grid = document.getElementById('wishlist-products-grid');
+    const emptyState = document.getElementById('wishlist-empty-state');
+    const loading = document.getElementById('wishlist-loading');
+    
+    // Check if server already populated products
+    if (grid && grid.children.length > 0) {
+      if (emptyState) emptyState.style.display = 'none';
+      return;
+    }
+
+    const localIds = getWishlist();
+    if (!localIds || localIds.length === 0) {
+      if (grid) grid.innerHTML = '';
+      if (emptyState) emptyState.style.display = 'block';
+      return;
+    }
+
+    // Fetch product details for guest or local stored ids
+    try {
+      if (loading) loading.style.display = 'block';
+      const resp = await fetch('/api/wishlist/products?ids=' + localIds.join(','));
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.products && data.products.length > 0) {
+          if (emptyState) emptyState.style.display = 'none';
+          if (grid) {
+            grid.innerHTML = data.products.map(p => `
+              <article class="product-card" data-product-id="${p.id}">
+                <a href="/product/${p.id}${p.slug ? '-' + p.slug : ''}" class="product-card-img-wrap" title="${p.title}">
+                  <img src="${p.image_url || '/static/images/default-product.png'}" alt="${p.title}" loading="lazy" onerror="this.src='/static/images/default-product.png'">
+                  <button type="button" class="product-wishlist-btn in-wishlist" onclick="event.preventDefault(); event.stopPropagation(); toggleWishlist(${p.id}, this)" title="حذف از علاقه‌مندی‌ها">
+                    <span class="heart-icon">❤️</span>
+                  </button>
+                </a>
+                <div class="product-card-body">
+                  ${p.brand ? `<div class="product-card-brand"><a href="/brand/${p.brand_slug || p.brand}">${p.brand}</a></div>` : ''}
+                  <h3 class="product-card-title">
+                    <a href="/product/${p.id}${p.slug ? '-' + p.slug : ''}">${p.title}</a>
+                  </h3>
+                  <div class="product-card-footer">
+                    <div class="product-price-box">
+                      <span class="product-price-current">${Number(p.price || 0).toLocaleString('fa-IR')} <span class="product-price-unit">تومان</span></span>
+                    </div>
+                    <button class="btn-card-add" onclick="CartManager.add({id: ${p.id}, title: '${p.title.replace(/'/g, "\\'")}', price: ${p.price || 0}, image: '${p.image_url || '/static/images/default-product.png'}', max_stock: ${p.stock || 99}})" title="افزودن به سبد خرید">
+                      <span>+</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            `).join('');
+          }
+        } else {
+          if (grid) grid.innerHTML = '';
+          if (emptyState) emptyState.style.display = 'block';
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load wishlist items:", e);
+    } finally {
+      if (loading) loading.style.display = 'none';
+    }
+  }
+</script>
+{% endblock %}

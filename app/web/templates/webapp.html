@@ -317,31 +317,65 @@
 
     .nav-segmented-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 3px;
-      gap: 3px;
+      gap: 2px;
     }
 
     .nav-tab-btn {
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-dim);
-      padding: 0.35rem 0.2rem;
+      padding: 0.35rem 0.1rem;
       height: 35px;
       border-radius: 9px;
-      font-size: 0.77rem;
+      font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.3rem;
+      gap: 0.2rem;
       white-space: nowrap;
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       user-select: none;
+      position: relative;
+    }
+
+    .prod-wishlist-btn {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      cursor: pointer;
+      z-index: 2;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      color: #94a3b8;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .prod-wishlist-btn:active {
+      transform: scale(0.85);
+    }
+
+    .prod-wishlist-btn.active {
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.5);
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
     }
 
     .nav-tab-btn:hover {
@@ -1090,6 +1124,11 @@
           <span class="tab-icon">🛍️</span>
           <span class="tab-label">فروشگاه</span>
         </button>
+        <button type="button" class="nav-tab-btn" id="tab-btn-wishlist" onclick="switchMainTab('wishlist')">
+          <span class="tab-icon">❤️</span>
+          <span class="tab-label">علاقه‌مندی</span>
+          <span id="tab-wishlist-badge" style="display: none; position: absolute; top: 2px; left: 4px; background: #ef4444; color: #fff; font-size: 0.6rem; border-radius: 999px; padding: 0 4px; min-width: 14px; height: 14px; line-height: 14px; text-align: center; font-weight: 800;"></span>
+        </button>
         <button type="button" class="nav-tab-btn" id="tab-btn-orders" onclick="switchMainTab('orders')">
           <span class="tab-icon">📦</span>
           <span class="tab-label">سفارشات</span>
@@ -1174,6 +1213,25 @@
       در حال بارگذاری کاتالوگ...
     </div>
   </main>
+
+  <!-- Wishlist View -->
+  <section class="orders-container" id="view-wishlist" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; padding: 0 0.5rem;">
+      <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin: 0;">❤️ کالاهای مورد علاقه</h3>
+      <span id="wishlist-count-badge" style="font-size: 0.75rem; color: var(--text-dim);">۰ مورد</span>
+    </div>
+    <div class="products-grid" id="wishlist-grid" style="padding: 0;">
+      <!-- Populated via renderWishlist() -->
+    </div>
+    <div id="wishlist-empty" style="display: none; text-align: center; color: var(--text-dim); padding: 4rem 1rem;">
+      <div style="font-size: 3rem; margin-bottom: 0.75rem;">🤍</div>
+      <p style="font-size: 0.95rem; font-weight: 600; color: #fff; margin-bottom: 0.5rem;">لیست علاقه‌مندی‌های شما خالی است</p>
+      <p style="font-size: 0.8rem; margin-bottom: 1.25rem;">با زدن روی آیکون قلب روی هر کالا، می‌توانید آن را به این لیست اضافه کنید.</p>
+      <button type="button" class="btn-checkout" style="padding: 0.6rem 1.5rem; margin: 0 auto; display: inline-flex;" onclick="switchMainTab('shop')">
+        <span>مشاهده محصولات فروشگاه</span>
+      </button>
+    </div>
+  </section>
 
   <!-- User Orders View (Tracking) -->
   <section class="orders-container" id="view-orders" style="display: none;">
@@ -1626,6 +1684,7 @@
     let allCategories = [];
     let allBrands = [];
     let allTags = [];
+    let wishlistSet = new Set();
     let shippingMethods = [];
     let selectedCatId = 0;
     let selectedBrand = '';
@@ -1668,18 +1727,21 @@
 
     function switchMainTab(tab) {
       const shopTabBtn = document.getElementById('tab-btn-shop');
+      const wishTabBtn = document.getElementById('tab-btn-wishlist');
       const ordersTabBtn = document.getElementById('tab-btn-orders');
       const ticketsTabBtn = document.getElementById('tab-btn-tickets');
       const profileTabBtn = document.getElementById('tab-btn-profile');
 
       const shopView = document.getElementById('products-grid');
+      const wishView = document.getElementById('view-wishlist');
       const ordersView = document.getElementById('view-orders');
       const ticketsView = document.getElementById('view-tickets');
       const profileView = document.getElementById('view-profile');
       const searchRow = document.getElementById('search-filter-section');
 
-      [shopTabBtn, ordersTabBtn, ticketsTabBtn, profileTabBtn].forEach(b => b && b.classList.remove('active'));
+      [shopTabBtn, wishTabBtn, ordersTabBtn, ticketsTabBtn, profileTabBtn].forEach(b => b && b.classList.remove('active'));
       if (shopView) shopView.style.display = 'none';
+      if (wishView) wishView.style.display = 'none';
       if (ordersView) ordersView.style.display = 'none';
       if (ticketsView) ticketsView.style.display = 'none';
       if (profileView) profileView.style.display = 'none';
@@ -1689,6 +1751,10 @@
         if (shopTabBtn) shopTabBtn.classList.add('active');
         if (shopView) shopView.style.display = 'grid';
         if (searchRow) searchRow.style.display = 'block';
+      } else if (tab === 'wishlist') {
+        if (wishTabBtn) wishTabBtn.classList.add('active');
+        if (wishView) wishView.style.display = 'block';
+        renderWishlist();
       } else if (tab === 'orders') {
         if (ordersTabBtn) ordersTabBtn.classList.add('active');
         if (ordersView) ordersView.style.display = 'flex';
@@ -1702,6 +1768,112 @@
         if (profileView) profileView.style.display = 'flex';
       }
       haptic('medium');
+    }
+
+    function renderWishlist() {
+      const container = document.getElementById('wishlist-grid');
+      const emptyView = document.getElementById('wishlist-empty');
+      const badge = document.getElementById('wishlist-count-badge');
+      if (!container) return;
+
+      const wishedProducts = allProducts.filter(p => wishlistSet.has(p.id));
+      if (badge) {
+        badge.textContent = `${wishedProducts.length.toLocaleString('fa-IR')} مورد`;
+      }
+
+      if (wishedProducts.length === 0) {
+        container.innerHTML = '';
+        if (emptyView) emptyView.style.display = 'block';
+        return;
+      }
+
+      if (emptyView) emptyView.style.display = 'none';
+      container.innerHTML = wishedProducts.map(p => buildProductCardHtml(p)).join('');
+    }
+
+    async function toggleMiniAppWishlist(productId) {
+      haptic('light');
+      const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user;
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
+      const parsedQueryId = queryTgId ? parseInt(queryTgId, 10) : 0;
+      const effectiveTgId = tgUser?.id || (userProfile && userProfile.telegram_id > 0 ? userProfile.telegram_id : 0) || (parsedQueryId > 0 ? parsedQueryId : 0);
+
+      const currentlyWished = wishlistSet.has(productId);
+      if (currentlyWished) {
+        wishlistSet.delete(productId);
+      } else {
+        wishlistSet.add(productId);
+      }
+      updateWishlistDom(productId, !currentlyWished);
+
+      try {
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        const res = await fetch('/api/webapp/wishlist/toggle', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `tma ${initData}`
+          },
+          body: JSON.stringify({
+            product_id: productId,
+            telegram_id: effectiveTgId || undefined
+          })
+        });
+        if (!res.ok) throw new Error('خطا در ذخیره وضعیت');
+        const data = await res.json();
+        if (data.wishlist_ids) {
+          wishlistSet = new Set(data.wishlist_ids);
+        }
+        showToast(data.in_wishlist ? 'به علاقه‌مندی‌ها افزوده شد' : 'از علاقه‌مندی‌ها حذف شد', data.in_wishlist ? '❤️' : '💔');
+        updateWishlistBadge();
+        const wishView = document.getElementById('view-wishlist');
+        if (wishView && wishView.style.display !== 'none') {
+          renderWishlist();
+        }
+      } catch (err) {
+        console.error('Wishlist toggle error:', err);
+        if (currentlyWished) {
+          wishlistSet.add(productId);
+        } else {
+          wishlistSet.delete(productId);
+        }
+        updateWishlistDom(productId, currentlyWished);
+        showToast('خطا در برقراری ارتباط با سرور', '❌');
+      }
+    }
+
+    function updateWishlistDom(productId, isWished) {
+      const cards = document.querySelectorAll(`[id="product-card-${productId}"]`);
+      cards.forEach(card => {
+        const btn = card.querySelector('.prod-wishlist-btn');
+        if (btn) {
+          if (isWished) {
+            btn.classList.add('active');
+            btn.textContent = '❤️';
+          } else {
+            btn.classList.remove('active');
+            btn.textContent = '🤍';
+          }
+        }
+      });
+      updateWishlistBadge();
+    }
+
+    function updateWishlistBadge() {
+      const badge = document.getElementById('tab-wishlist-badge');
+      if (badge) {
+        if (wishlistSet.size > 0) {
+          badge.textContent = wishlistSet.size;
+          badge.style.display = 'inline-flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+      const detailBadge = document.getElementById('wishlist-count-badge');
+      if (detailBadge) {
+        detailBadge.textContent = `${wishlistSet.size.toLocaleString('fa-IR')} مورد`;
+      }
     }
 
     async function fetchUserOrders() {
@@ -2243,6 +2415,8 @@
         allProducts = data.products || [];
         allBrands = data.brands || [];
         allTags = data.tags || [];
+        wishlistSet = new Set(data.wishlist_ids || []);
+        updateWishlistBadge();
         shippingMethods = data.shipping_methods || [];
         usdRate = data.usd_rate || 93000;
         eurRate = data.eur_rate || Math.round(usdRate * 1.08);
@@ -2497,102 +2671,35 @@
         return;
       }
 
-      grid.innerHTML = filtered.map(p => {
-        const brandHtml = p.brand ? `<div class="prod-brand-badge">${p.brand}</div>` : '';
-        const imageHtml = p.image_url 
-          ? `<img src="${p.image_url}" alt="${p.title}" loading="lazy">` 
-          : `<span class="prod-image-fallback">📦</span>`;
+    function buildProductCardHtml(p) {
+      const brandHtml = p.brand ? `<div class="prod-brand-badge">${p.brand}</div>` : '';
+      const isWished = wishlistSet.has(p.id);
+      const wishHtml = `
+        <button type="button" class="prod-wishlist-btn ${isWished ? 'active' : ''}" onclick="event.stopPropagation(); toggleMiniAppWishlist(${p.id})" title="${isWished ? 'حذف از علاقه‌مندی' : 'افزودن به علاقه‌مندی'}">
+          ${isWished ? '❤️' : '🤍'}
+        </button>
+      `;
+      const imageHtml = p.image_url 
+        ? `<img src="${p.image_url}" alt="${p.title}" loading="lazy">` 
+        : `<span class="prod-image-fallback">📦</span>`;
 
-        // Wholesale badge info
-        let wholesaleHtml = '';
-        if (p.wholesale_price_irr && p.wholesale_price_irr > 0) {
-          wholesaleHtml = `<span class="prod-wholesale-badge">عمده: ${formatPrice(p.wholesale_price_irr, p.wholesale_price_usd)} (حداقل ${p.min_wholesale_quantity || 5} عدد)</span>`;
-        }
+      // Wholesale badge info
+      let wholesaleHtml = '';
+      if (p.wholesale_price_irr && p.wholesale_price_irr > 0) {
+        wholesaleHtml = `<span class="prod-wholesale-badge">عمده: ${formatPrice(p.wholesale_price_irr, p.wholesale_price_usd)} (حداقل ${p.min_wholesale_quantity || 5} عدد)</span>`;
+      }
 
-        // Variable Product handling
-        if (p.is_variable) {
-          let priceLabel = '';
-          if (p.is_catalog) {
-            priceLabel = '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>';
-          } else if (p.min_price_irr && p.max_price_irr) {
-            priceLabel = (p.min_price_irr === p.max_price_irr)
-              ? formatPrice(p.min_price_irr)
-              : `از ${formatPrice(p.min_price_irr)} تا ${formatPrice(p.max_price_irr)}`;
-          } else {
-            priceLabel = 'دارای چند مدل مختلف';
-          }
-
-          return `
-            <div class="prod-card" id="product-card-${p.id}">
-              <div>
-                <div class="prod-image-wrap">
-                  ${brandHtml}
-                  ${imageHtml}
-                </div>
-                <div class="prod-title">${p.title}</div>
-                <div style="font-size: 0.72rem; color: #c084fc; font-weight: 600; margin-top: 0.25rem;">⚙️ دارای تنوع مدل</div>
-              </div>
-              <div>
-                <div class="prod-price">${priceLabel}</div>
-                ${wholesaleHtml}
-                <div class="prod-actions" style="display: flex; gap: 0.25rem;">
-                  <button class="btn-add-cart" style="flex: 1; ${p.is_catalog ? 'background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);' : ''}" onclick="openVariationPicker(${p.id})">
-                    <span>⚙️</span>
-                    <span>${p.is_catalog ? 'استعلام مدل' : 'مدل'}</span>
-                  </button>
-                  <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">
-                    <span>⭐</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          `;
-        }
-
-        // Simple Product handling
-        const cartKey = `${p.id}_0`;
-        const inCart = cart[cartKey] ? cart[cartKey].quantity : 0;
-        const isOutOfStock = p.stock_quantity <= 0;
-        const priceStr = p.is_catalog
-          ? '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>'
-          : (isUserWholesale && p.wholesale_price_irr ? formatPrice(p.wholesale_price_irr, p.wholesale_price_usd) : formatPrice(p.current_price_irr, p.base_price_usd));
-
-        let actionsHtml = '';
+      // Variable Product handling
+      if (p.is_variable) {
+        let priceLabel = '';
         if (p.is_catalog) {
-          actionsHtml = `
-            <div style="display: flex; gap: 0.25rem; width: 100%;">
-              <button class="btn-add-cart" style="flex: 1; background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);" onclick="submitCatalogInquiry(${p.id})">
-                <span>📩</span>
-                <span>استعلام</span>
-              </button>
-              <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">⭐</button>
-            </div>
-          `;
-        } else if (isOutOfStock) {
-          actionsHtml = `
-            <div style="display: flex; gap: 0.25rem; width: 100%;">
-              <button class="btn-add-cart" style="flex: 1;" disabled>ناموجود</button>
-              <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">⭐</button>
-            </div>
-          `;
-        } else if (inCart === 0) {
-          actionsHtml = `
-            <div style="display: flex; gap: 0.25rem; width: 100%;">
-              <button class="btn-add-cart" style="flex: 1;" onclick="addSimpleToCart(${p.id})">
-                <span>➕</span>
-                <span>خرید</span>
-              </button>
-              <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">⭐</button>
-            </div>
-          `;
+          priceLabel = '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>';
+        } else if (p.min_price_irr && p.max_price_irr) {
+          priceLabel = (p.min_price_irr === p.max_price_irr)
+            ? formatPrice(p.min_price_irr)
+            : `از ${formatPrice(p.min_price_irr)} تا ${formatPrice(p.max_price_irr)}`;
         } else {
-          actionsHtml = `
-            <div class="qty-stepper">
-              <button class="stepper-btn" onclick="addSimpleToCart(${p.id})">+</button>
-              <span class="stepper-qty">${inCart}</span>
-              <button class="stepper-btn" onclick="removeSimpleFromCart(${p.id})">-</button>
-            </div>
-          `;
+          priceLabel = 'دارای چند مدل مختلف';
         }
 
         return `
@@ -2600,20 +2707,128 @@
             <div>
               <div class="prod-image-wrap">
                 ${brandHtml}
+                ${wishHtml}
                 ${imageHtml}
               </div>
               <div class="prod-title">${p.title}</div>
+              <div style="font-size: 0.72rem; color: #c084fc; font-weight: 600; margin-top: 0.25rem;">⚙️ دارای تنوع مدل</div>
             </div>
             <div>
-              <div class="prod-price">${priceStr}</div>
+              <div class="prod-price">${priceLabel}</div>
               ${wholesaleHtml}
-              <div class="prod-actions">
-                ${actionsHtml}
+              <div class="prod-actions" style="display: flex; gap: 0.25rem;">
+                <button class="btn-add-cart" style="flex: 1; ${p.is_catalog ? 'background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);' : ''}" onclick="openVariationPicker(${p.id})">
+                  <span>⚙️</span>
+                  <span>${p.is_catalog ? 'استعلام مدل' : 'مدل'}</span>
+                </button>
+                <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">
+                  <span>⭐</span>
+                </button>
               </div>
             </div>
           </div>
         `;
-      }).join('');
+      }
+
+      // Simple Product handling
+      const cartKey = `${p.id}_0`;
+      const inCart = cart[cartKey] ? cart[cartKey].quantity : 0;
+      const isOutOfStock = p.stock_quantity <= 0;
+      const priceStr = p.is_catalog
+        ? '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>'
+        : (isUserWholesale && p.wholesale_price_irr ? formatPrice(p.wholesale_price_irr, p.wholesale_price_usd) : formatPrice(p.current_price_irr, p.base_price_usd));
+
+      let actionsHtml = '';
+      if (p.is_catalog) {
+        actionsHtml = `
+          <div style="display: flex; gap: 0.25rem; width: 100%;">
+            <button class="btn-add-cart" style="flex: 1; background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);" onclick="submitCatalogInquiry(${p.id})">
+              <span>📩</span>
+              <span>استعلام</span>
+            </button>
+            <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">⭐</button>
+          </div>
+        `;
+      } else if (isOutOfStock) {
+        actionsHtml = `
+          <div style="display: flex; gap: 0.25rem; width: 100%;">
+            <button class="btn-add-cart" style="flex: 1;" disabled>ناموجود</button>
+            <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">⭐</button>
+          </div>
+        `;
+      } else if (inCart === 0) {
+        actionsHtml = `
+          <div style="display: flex; gap: 0.25rem; width: 100%;">
+            <button class="btn-add-cart" style="flex: 1;" onclick="addSimpleToCart(${p.id})">
+              <span>➕</span>
+              <span>خرید</span>
+            </button>
+            <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">⭐</button>
+          </div>
+        `;
+      } else {
+        actionsHtml = `
+          <div class="qty-stepper">
+            <button class="stepper-btn" onclick="addSimpleToCart(${p.id})">+</button>
+            <span class="stepper-qty">${inCart}</span>
+            <button class="stepper-btn" onclick="removeSimpleFromCart(${p.id})">-</button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="prod-card" id="product-card-${p.id}">
+          <div>
+            <div class="prod-image-wrap">
+              ${brandHtml}
+              ${wishHtml}
+              ${imageHtml}
+            </div>
+            <div class="prod-title">${p.title}</div>
+          </div>
+          <div>
+            <div class="prod-price">${priceStr}</div>
+            ${wholesaleHtml}
+            <div class="prod-actions">
+              ${actionsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProducts() {
+      const grid = document.getElementById('products-grid');
+      let filtered = allProducts.filter(p => {
+        if (selectedCatId && p.category_id !== selectedCatId) return false;
+        if (selectedBrand && p.brand !== selectedBrand) return false;
+        if (selectedTag) {
+          const tagsArr = (p.tags || '').split(',').map(t => t.trim());
+          if (!tagsArr.includes(selectedTag)) return false;
+        }
+        return true;
+      });
+
+      if (searchQuery) {
+        filtered = filtered.filter(p => {
+          const matchTitle = (p.title || '').toLowerCase().includes(searchQuery);
+          const matchBrand = (p.brand || '').toLowerCase().includes(searchQuery);
+          const matchTags = (p.tags || '').toLowerCase().includes(searchQuery);
+          const matchDesc = (p.description || '').toLowerCase().includes(searchQuery);
+          return matchTitle || matchBrand || matchTags || matchDesc;
+        });
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div style="grid-column: span 2; text-align: center; color: var(--text-dim); padding: 3rem;">
+            🔍 کالایی مطابق با فیلترها یافت نشد.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => buildProductCardHtml(p)).join('');
     }
 
     // Add / remove simple product
@@ -2644,6 +2859,9 @@
       haptic('light');
       updateCartUI();
       renderProducts();
+      if (document.getElementById('view-wishlist')?.style.display !== 'none') {
+        renderWishlist();
+      }
     }
 
     function removeSimpleFromCart(prodId) {
@@ -2657,6 +2875,9 @@
       haptic('light');
       updateCartUI();
       renderProducts();
+      if (document.getElementById('view-wishlist')?.style.display !== 'none') {
+        renderWishlist();
+      }
     }
 
     function handleDeepLinkProduct() {

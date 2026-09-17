@@ -14,6 +14,15 @@
     {% elif product.is_low_stock %}
       <span class="product-badge-tag" style="background: rgba(245, 158, 11, 0.95); color: #000;">تنها چند عدد باقیست</span>
     {% endif %}
+
+    <button type="button"
+            class="product-wishlist-btn"
+            onclick="event.preventDefault(); event.stopPropagation(); toggleWishlist({{ product.id }}, this)"
+            title="افزودن به علاقه‌مندی‌ها"
+            aria-label="افزودن به علاقه‌مندی‌ها"
+            data-product-id="{{ product.id }}">
+      <span class="heart-icon">🤍</span>
+    </button>
   </a>
 
   <div class="product-card-body">

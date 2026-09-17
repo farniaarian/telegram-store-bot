@@ -186,6 +186,18 @@
         <span>🛒</span>
         <span>افزودن به سبد خرید</span>
       </button>
+
+      <!-- Wishlist Button -->
+      <button type="button"
+              class="product-wishlist-btn-detail"
+              onclick="toggleWishlist({{ product.id }}, this)"
+              title="افزودن به علاقه‌مندی‌ها"
+              aria-label="افزودن به علاقه‌مندی‌ها"
+              data-product-id="{{ product.id }}"
+              style="display: flex; align-items: center; justify-content: center; gap: 0.4rem; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.85rem 1.15rem; color: #f43f5e; cursor: pointer; font-size: 0.9rem; font-weight: 700; transition: var(--transition);">
+        <span class="heart-icon">🤍</span>
+        <span class="wishlist-label">علاقه‌مندی</span>
+      </button>
     </div>
     {% endif %}
 

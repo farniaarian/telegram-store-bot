@@ -1,6 +1,6 @@
 import logging
 from aiogram import Router, F
-from aiogram.types import CallbackQuery, Message, FSInputFile
+from aiogram.types import CallbackQuery, Message, FSInputFile, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.fsm.context import FSMContext
 from aiogram.filters import Command
 from sqlalchemy.future import select
@@ -9,7 +9,8 @@ from sqlalchemy import desc, or_
 import secrets
 from app.database import get_session_context
 from app.models.product import Category, Product, ProductVariation
-from app.models.user import User
+from app.models.user import User, CustomerType
+from app.models.wishlist import WishlistItem
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.ticket import Ticket, TicketMessage, TicketStatus, TicketPriority, TicketSenderType
 from app.services.reporting import send_new_order_alert
@@ -395,7 +396,17 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
             f"━━━━━━━━━━━━━━━━━━━"
         )
 
-        kb = get_product_detail_keyboard(product, in_cart_qty=in_cart_qty)
+        is_wishlisted = False
+        if user:
+            w_res = await session.execute(
+                select(WishlistItem).where(
+                    WishlistItem.user_id == user.id,
+                    WishlistItem.product_id == product.id
+                )
+            )
+            is_wishlisted = w_res.scalar_one_or_none() is not None
+
+        kb = get_product_detail_keyboard(product, in_cart_qty=in_cart_qty, is_wishlisted=is_wishlisted)
 
         # If product has image, send photo; else edit text
         if product.image_url:
@@ -518,3 +529,106 @@ async def cb_handle_catalog_inquiry(query: CallbackQuery):
 
         await query.message.answer(confirm_text, reply_markup=confirm_kb)
         await query.answer("درخواست استعلام قیمت با موفقیت ثبت گردید. ✅", show_alert=True)
+
+@router.callback_query(F.data.startswith("wish_toggle:"))
+async def cb_toggle_wishlist(query: CallbackQuery, state: FSMContext):
+    """Toggle a product in customer's wishlist from bot"""
+    prod_id = int(query.data.split(":")[1])
+    async with get_session_context() as session:
+        product = await session.get(Product, prod_id)
+        if not product or not product.is_active:
+            await query.answer("کالای مورد نظر یافت نشد.", show_alert=True)
+            return
+
+        u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
+        user = u_res.scalar_one_or_none()
+        if not user:
+            user = User(
+                telegram_id=query.from_user.id,
+                full_name=query.from_user.full_name,
+                username=query.from_user.username,
+                customer_type=CustomerType.RETAIL.value
+            )
+            session.add(user)
+            await session.flush()
+
+        w_res = await session.execute(
+            select(WishlistItem).where(
+                WishlistItem.user_id == user.id,
+                WishlistItem.product_id == prod_id
+            )
+        )
+        existing = w_res.scalar_one_or_none()
+        if existing:
+            await session.delete(existing)
+            await session.commit()
+            is_wishlisted = False
+            toast_text = f"💔 «{product.title}» از علاقه‌مندی‌ها حذف شد."
+        else:
+            new_item = WishlistItem(user_id=user.id, product_id=prod_id)
+            session.add(new_item)
+            await session.commit()
+            is_wishlisted = True
+            toast_text = f"❤️ «{product.title}» به علاقه‌مندی‌ها افزوده شد."
+
+        data = await state.get_data()
+        cart = data.get("cart", {})
+        in_cart_qty = cart.get(str(prod_id), 0)
+
+        kb = get_product_detail_keyboard(product, in_cart_qty=in_cart_qty, is_wishlisted=is_wishlisted)
+        try:
+            await query.message.edit_reply_markup(reply_markup=kb)
+        except Exception:
+            pass
+
+        await query.answer(toast_text)
+
+@router.message(F.text == "❤️ علاقه‌مندی‌ها")
+@router.message(Command("wishlist"))
+async def show_wishlist(message: Message):
+    """Display user's wishlisted items with quick action buttons"""
+    async with get_session_context() as session:
+        u_res = await session.execute(select(User).where(User.telegram_id == message.from_user.id))
+        user = u_res.scalar_one_or_none()
+        if not user:
+            await message.answer(
+                "🤍 <b>لیست علاقه‌مندی‌های شما خالی است.</b>\n\n"
+                "با انتخاب دکمه «❤️ افزودن به علاقه‌مندی‌ها» در زیر هر کالا، کالاهای دلخواه خود را ذخیره کنید.",
+                parse_mode="HTML"
+            )
+            return
+
+        w_res = await session.execute(
+            select(Product)
+            .join(WishlistItem, WishlistItem.product_id == Product.id)
+            .where(WishlistItem.user_id == user.id, Product.is_active.is_(True))
+            .order_by(WishlistItem.created_at.desc())
+        )
+        products = w_res.scalars().all()
+
+        if not products:
+            await message.answer(
+                "🤍 <b>لیست علاقه‌مندی‌های شما خالی است.</b>\n\n"
+                "با کلیک روی «❤️ افزودن به علاقه‌مندی‌ها» هنگام مشاهده هر کالا در کاتالوگ، می‌توانید آن را به این لیست اضافه نمایید.",
+                parse_mode="HTML"
+            )
+            return
+
+        buttons = []
+        for p in products:
+            price_text = f"{p.current_price_irr:,.0f} تومان" if not getattr(p, "is_catalog", False) else "استعلامی"
+            btn_text = f"❤️ {p.title} ({price_text})"
+            buttons.append([InlineKeyboardButton(text=btn_text, callback_data=f"prod:{p.id}")])
+
+        buttons.append([
+            InlineKeyboardButton(text="🛍 کاتالوگ محصولات", callback_data="view_categories"),
+            InlineKeyboardButton(text="🛒 سبد خرید", callback_data="view_cart")
+        ])
+        kb = InlineKeyboardMarkup(inline_keyboard=buttons)
+
+        await message.answer(
+            f"❤️ <b>لیست علاقه‌مندی‌های شما ({len(products)} مورد):</b>\n\n"
+            "برای مشاهده جزئیات، مدل‌ها یا خرید روی هر کالا بزنید:",
+            reply_markup=kb,
+            parse_mode="HTML"
+        )
