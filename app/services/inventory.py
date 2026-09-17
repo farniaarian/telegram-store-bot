@@ -1,5 +1,6 @@
 import logging
 from typing import List, Tuple, Optional
+from sqlalchemy import update
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,8 +43,20 @@ async def check_cart_stock(
 async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[Product]:
     """
     Deducts product and variation stock when an order is approved.
+    Uses atomic conditional UPDATEs (WHERE stock >= qty) to prevent race conditions and overselling.
     Returns list of products that reached low stock or out-of-stock.
     """
+    # 1. Atomically claim deduction flag to prevent double-deduction under concurrent calls
+    claim_stmt = (
+        update(Order)
+        .where(Order.id == order_id, Order.is_inventory_deducted == False)
+        .values(is_inventory_deducted=True)
+    )
+    claim_res = await session.execute(claim_stmt)
+    if claim_res.rowcount == 0:
+        logger.info(f"Inventory already deducted for order #{order_id}. Skipping double deduction.")
+        return []
+
     result = await session.execute(
         select(Order)
         .options(selectinload(Order.items))
@@ -53,33 +66,64 @@ async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[P
     if not order:
         return []
 
-    # Security & Financial Integrity: prevent double deduction
-    if getattr(order, "is_inventory_deducted", False):
-        logger.info(f"Inventory already deducted for order #{order.id}. Skipping double deduction.")
-        return []
-
     low_stock_products = []
     for item in order.items:
         if not item.product_id:
             continue
-        product = await session.get(Product, item.product_id)
 
-        # If item has a specific variation, deduct from variation stock
+        # If item has a specific variation, deduct from variation stock atomically
         if item.variation_id:
+            var_stmt = (
+                update(ProductVariation)
+                .where(
+                    ProductVariation.id == item.variation_id,
+                    ProductVariation.stock_quantity >= item.quantity
+                )
+                .values(stock_quantity=ProductVariation.stock_quantity - item.quantity)
+            )
+            var_res = await session.execute(var_stmt)
+            if var_res.rowcount == 0:
+                logger.warning(
+                    f"Shortage detected during atomic deduction for variation #{item.variation_id} "
+                    f"in order #{order_id}. Setting stock to 0."
+                )
+                await session.execute(
+                    update(ProductVariation)
+                    .where(ProductVariation.id == item.variation_id)
+                    .values(stock_quantity=0)
+                )
+
             variation = await session.get(ProductVariation, item.variation_id)
-            if variation:
-                variation.stock_quantity = max(0, variation.stock_quantity - item.quantity)
-                logger.info(f"Deducted {item.quantity} of variation '{variation.title}'. Remaining: {variation.stock_quantity}")
-                if variation.stock_quantity <= 2 and product and product not in low_stock_products:
-                    low_stock_products.append(product)
+            if variation and variation.stock_quantity <= 2:
+                prod = await session.get(Product, item.product_id)
+                if prod and prod not in low_stock_products:
+                    low_stock_products.append(prod)
 
-        if product:
-            product.stock_quantity = max(0, product.stock_quantity - item.quantity)
-            logger.info(f"Deducted {item.quantity} of '{product.title}'. Remaining: {product.stock_quantity}")
-            if product.stock_quantity <= product.low_stock_threshold and product not in low_stock_products:
-                low_stock_products.append(product)
+        # Deduct from main product stock atomically
+        prod_stmt = (
+            update(Product)
+            .where(
+                Product.id == item.product_id,
+                Product.stock_quantity >= item.quantity
+            )
+            .values(stock_quantity=Product.stock_quantity - item.quantity)
+        )
+        prod_res = await session.execute(prod_stmt)
+        if prod_res.rowcount == 0:
+            logger.warning(
+                f"Shortage detected during atomic deduction for product #{item.product_id} "
+                f"in order #{order_id}. Setting stock to 0."
+            )
+            await session.execute(
+                update(Product)
+                .where(Product.id == item.product_id)
+                .values(stock_quantity=0)
+            )
 
-    order.is_inventory_deducted = True
+        product = await session.get(Product, item.product_id)
+        if product and product.stock_quantity <= product.low_stock_threshold and product not in low_stock_products:
+            low_stock_products.append(product)
+
     await session.commit()
 
     # Sync with WooCommerce if enabled

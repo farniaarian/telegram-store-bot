@@ -561,6 +561,14 @@ async def storefront_order_success(
     db: AsyncSession = Depends(get_db)
 ):
     """Order Success and Payment Information Screen"""
+    client_ip = get_client_ip(request)
+    is_allowed, _ = await check_rate_limit(f"order_success:{client_ip}", limit=15, period_seconds=60)
+    if not is_allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="تعداد درخواست‌های مشاهده سفارش بیش از حد مجاز است. لطفاً چند دقیقه دیگر تلاش فرمایید."
+        )
+
     ctx = await get_common_context(request, db)
 
     res = await db.execute(
@@ -601,7 +609,7 @@ async def storefront_order_tracking(
     if search_val:
         # Rate limit order queries to prevent brute-forcing/scraping customer data
         client_ip = get_client_ip(request)
-        is_allowed, _ = await check_rate_limit(f"order_track:{client_ip}", limit=20, period_seconds=60)
+        is_allowed, _ = await check_rate_limit(f"order_track:{client_ip}", limit=10, period_seconds=60)
         if not is_allowed:
             ctx["error"] = "تعداد درخواست‌های استعلام سفارش بیش از حد مجاز است. لطفاً دقایقی بعد مجدداً تلاش فرمایید."
             return templates.TemplateResponse(request=request, name="store/order_tracking.html", context=ctx)
@@ -624,27 +632,18 @@ async def storefront_order_tracking(
         )
         orders = q_res.scalars().all()
         for o in orders:
+            is_exact_order = (search_val == o.order_number)
             tot_usd = float(o.total_amount_currency or (o.total_amount_irr / 100.0 if o.total_amount_irr else 0.0))
-            # SEC: Mask phone number to protect customer PII (e.g. +1-555-***-6789)
             raw_phone = o.shipping_phone or ""
             if len(raw_phone) >= 8:
                 masked_phone = raw_phone[:4] + "***" + raw_phone[-4:]
             else:
                 masked_phone = "***"
-            found_orders.append({
-                "id": o.id,
-                "order_number": o.order_number,
-                "customer_name": o.shipping_full_name,
-                "total_amount_usd": tot_usd,
-                "total_amount_eur": round(tot_usd * 0.92, 2),
-                "status": o.status,
-                "status_title": OrderStatus(o.status).fa_title if o.status in OrderStatus._value2member_map_ else o.status,
-                "tracking_code": o.tracking_code,
-                "courier_name": o.courier_name,
-                "courier_phone": o.courier_phone,
-                "masked_phone": masked_phone,
-                "created_at_str": o.created_at.strftime("%b %d, %Y %H:%M") if o.created_at else "-",
-                "order_items": [
+
+            if is_exact_order:
+                display_name = o.shipping_full_name
+                tracking_code = o.tracking_code
+                order_items = [
                     {
                         "product_title": it.product.title if it.product else "Product",
                         "variation_title": it.variation.title if it.variation else None,
@@ -653,6 +652,27 @@ async def storefront_order_tracking(
                     }
                     for it in o.items
                 ]
+            else:
+                # Mask name and omit item details for phone-number searches
+                parts = (o.shipping_full_name or "").strip().split()
+                display_name = f"{parts[0]} {parts[1][0]}." if len(parts) > 1 else (parts[0][:3] + "***" if parts else "Customer")
+                tracking_code = (o.tracking_code[:3] + "****" + o.tracking_code[-2:]) if (o.tracking_code and len(o.tracking_code) > 5) else "****"
+                order_items = []
+
+            found_orders.append({
+                "id": o.id,
+                "order_number": o.order_number,
+                "customer_name": display_name,
+                "total_amount_usd": tot_usd,
+                "total_amount_eur": round(tot_usd * 0.92, 2),
+                "status": o.status,
+                "status_title": OrderStatus(o.status).fa_title if o.status in OrderStatus._value2member_map_ else o.status,
+                "tracking_code": tracking_code,
+                "courier_name": o.courier_name,
+                "courier_phone": o.courier_phone,
+                "masked_phone": masked_phone,
+                "created_at_str": o.created_at.strftime("%b %d, %Y %H:%M") if o.created_at else "-",
+                "order_items": order_items
             })
 
     ctx["orders"] = found_orders
@@ -720,7 +740,7 @@ async def store_create_order(
 
     if current_customer:
         user = current_customer
-        if customer_name:
+        if customer_name and not user.full_name:
             user.full_name = customer_name
         if clean_phone and not user.phone_number:
             user.phone_number = clean_phone
@@ -729,32 +749,21 @@ async def store_create_order(
         if postal_code:
             user.postal_code = postal_code
     else:
-        u_res = await db.execute(select(User).where(User.phone_number == clean_phone))
-        user = u_res.scalar_one_or_none()
-
-        if not user:
-            # Generate deterministic or unique guest ID
-            seed = f"web_{clean_phone}_{uuid.uuid4().hex}"
-            assigned_tg_id = -int(hashlib.md5(seed.encode()).hexdigest()[:12], 16)
-            user = User(
-                telegram_id=assigned_tg_id,
-                full_name=customer_name,
-                phone_number=clean_phone,
-                address=address,
-                postal_code=postal_code,
-                preferred_currency="USD",
-                customer_type=CustomerType.RETAIL.value
-            )
-            db.add(user)
-            await db.flush()
-        else:
-            # Update details
-            if customer_name:
-                user.full_name = customer_name
-            if address:
-                user.address = address
-            if postal_code:
-                user.postal_code = postal_code
+        # Generate guest user to prevent unauthenticated account takeover/linking by phone number
+        seed = f"web_{clean_phone}_{uuid.uuid4().hex}"
+        assigned_tg_id = -int(hashlib.md5(seed.encode()).hexdigest()[:12], 16)
+        user = User(
+            telegram_id=assigned_tg_id,
+            full_name=customer_name,
+            phone_number=clean_phone,
+            address=address,
+            postal_code=postal_code,
+            preferred_currency="USD",
+            customer_type=CustomerType.RETAIL.value,
+            user_source="STOREFRONT_GUEST"
+        )
+        db.add(user)
+        await db.flush()
 
     is_customer_wholesale = user.is_wholesale if user else False
     is_customer_visitor = user.is_visitor if user else False
