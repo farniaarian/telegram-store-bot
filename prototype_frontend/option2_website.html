@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>آلترناتیو ۲ | فروشگاه مدرن تیره</title>
+    <!-- Vazirmatn Font -->
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.0.0/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Vazirmatn', 'sans-serif'] },
+                    colors: {
+                        darkbg: '#0f172a',
+                        cardbg: '#1e293b',
+                        accent: '#38bdf8', // Light Blue / Neon Cyan
+                        accenthover: '#0ea5e9'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+        }
+
+        .glass-header {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .dark-card {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.3s ease;
+        }
+        .dark-card:hover {
+            border-color: rgba(56, 189, 248, 0.3);
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.1);
+            transform: translateY(-5px);
+        }
+
+        .glow-text {
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+        }
+
+        .btn-neon {
+            background: transparent;
+            border: 1px solid #38bdf8;
+            color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+            transition: all 0.3s ease;
+        }
+        .btn-neon:hover {
+            background: #38bdf8;
+            color: #0f172a;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="fixed w-full top-0 z-50 glass-header">
+        <div class="container mx-auto px-6 py-4 flex items-center justify-between">
+            <a href="#" class="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+                <i class="ri-flashlight-fill text-accent glow-text"></i>
+                سایبرشاپ
+            </a>
+
+            <div class="hidden md:flex bg-slate-800/50 rounded-full px-4 py-2 border border-slate-700 w-96">
+                <i class="ri-search-line text-slate-400"></i>
+                <input type="text" placeholder="جستجو..." class="bg-transparent border-none outline-none w-full mr-2 text-sm text-white placeholder-slate-400">
+            </div>
+
+            <div class="flex items-center gap-6">
+                <a href="#" class="text-slate-300 hover:text-accent transition-colors text-xl relative">
+                    <i class="ri-heart-line"></i>
+                </a>
+                <a href="#" class="text-slate-300 hover:text-accent transition-colors text-xl relative">
+                    <i class="ri-shopping-cart-line"></i>
+                    <span class="absolute -top-2 -right-2 bg-accent text-darkbg text-[10px] font-bold h-4 w-4 rounded-full flex items-center justify-center">۳</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <section class="pt-32 pb-20 px-6 relative overflow-hidden">
+        <!-- Abstract glowing orbs -->
+        <div class="absolute top-20 right-10 w-96 h-96 bg-accent rounded-full opacity-10 blur-[100px]"></div>
+        <div class="absolute bottom-10 left-10 w-64 h-64 bg-purple-500 rounded-full opacity-10 blur-[80px]"></div>
+
+        <div class="container mx-auto text-center relative z-10">
+            <h1 class="text-5xl md:text-7xl font-black mb-6">
+                تجربه‌ی خرید <span class="text-accent glow-text">نسل آینده</span>
+            </h1>
+            <p class="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto mb-10">
+                طراحی شده برای سرعت، امنیت و زیبایی مطلق. دنیایی از گجت‌ها و محصولات دیجیتال با تم تاریک مدرن.
+            </p>
+            <button class="btn-neon px-8 py-4 rounded-full font-bold text-lg">شروع کاوش</button>
+        </div>
+    </section>
+
+    <section class="py-10">
+        <div class="container mx-auto px-6">
+            <div class="flex items-center justify-between mb-8">
+                <h2 class="text-2xl font-bold">جدیدترین محصولات</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Card 1 -->
+                <div class="dark-card rounded-2xl overflow-hidden p-4 relative group">
+                    <button class="absolute top-6 right-6 w-10 h-10 rounded-full bg-slate-800/80 flex items-center justify-center text-slate-400 hover:text-accent z-10 border border-slate-700">
+                        <i class="ri-heart-line"></i>
+                    </button>
+                    <div class="h-64 bg-slate-800/50 rounded-xl mb-4 flex items-center justify-center">
+                        <i class="ri-macbook-line text-6xl text-slate-600"></i>
+                    </div>
+                    <p class="text-xs text-accent font-bold mb-2">لپ‌تاپ گیمینگ</p>
+                    <h3 class="text-lg font-bold mb-4">سیستم پرو ایکس ۲۴</h3>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xl font-bold">۸۵,۰۰۰,۰۰۰ ت</span>
+                        <button class="w-10 h-10 rounded-xl bg-accent text-darkbg flex items-center justify-center hover:bg-accenthover transition-colors">
+                            <i class="ri-add-line"></i>
+                        </button>
+                    </div>
+                </div>
+
+                 <!-- Card 2 -->
+                 <div class="dark-card rounded-2xl overflow-hidden p-4 relative group">
+                    <button class="absolute top-6 right-6 w-10 h-10 rounded-full bg-slate-800/80 flex items-center justify-center text-slate-400 hover:text-accent z-10 border border-slate-700">
+                        <i class="ri-heart-line"></i>
+                    </button>
+                    <div class="h-64 bg-slate-800/50 rounded-xl mb-4 flex items-center justify-center">
+                        <i class="ri-headphone-line text-6xl text-slate-600"></i>
+                    </div>
+                    <p class="text-xs text-accent font-bold mb-2">صوتی</p>
+                    <h3 class="text-lg font-bold mb-4">هدست استودیو بیس</h3>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xl font-bold">۶,۲۰۰,۰۰۰ ت</span>
+                        <button class="w-10 h-10 rounded-xl bg-accent text-darkbg flex items-center justify-center hover:bg-accenthover transition-colors">
+                            <i class="ri-add-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</body>
+</html>

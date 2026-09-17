@@ -14,6 +14,7 @@ from app.models.order import Order
 
 logger = logging.getLogger("store_bot.broadcast")
 
+
 async def get_audience_counts(session: AsyncSession) -> Dict[str, int]:
     """Calculate potential recipients count for each targeting segment"""
     base_cond = (User.telegram_id.isnot(None), User.is_blocked.is_(False))
@@ -21,10 +22,14 @@ async def get_audience_counts(session: AsyncSession) -> Dict[str, int]:
     all_q = select(func.count(User.id)).where(*base_cond)
     all_cnt = (await session.execute(all_q)).scalar() or 0
 
-    retail_q = select(func.count(User.id)).where(*base_cond, User.customer_type == CustomerType.RETAIL)
+    retail_q = select(func.count(User.id)).where(
+        *base_cond, User.customer_type == CustomerType.RETAIL
+    )
     retail_cnt = (await session.execute(retail_q)).scalar() or 0
 
-    wholesale_q = select(func.count(User.id)).where(*base_cond, User.customer_type == CustomerType.WHOLESALE)
+    wholesale_q = select(func.count(User.id)).where(
+        *base_cond, User.customer_type == CustomerType.WHOLESALE
+    )
     wholesale_cnt = (await session.execute(wholesale_q)).scalar() or 0
 
     # Users who have placed at least 1 order
@@ -33,7 +38,9 @@ async def get_audience_counts(session: AsyncSession) -> Dict[str, int]:
     buyers_cnt = (await session.execute(buyers_q)).scalar() or 0
 
     # Users with positive wallet balance
-    wallet_q = select(func.count(User.id)).where(*base_cond, User.wallet_balance_irr > 0)
+    wallet_q = select(func.count(User.id)).where(
+        *base_cond, User.wallet_balance_irr > 0
+    )
     wallet_cnt = (await session.execute(wallet_q)).scalar() or 0
 
     return {
@@ -44,10 +51,9 @@ async def get_audience_counts(session: AsyncSession) -> Dict[str, int]:
         "HAS_WALLET": wallet_cnt,
     }
 
+
 async def get_audience_users(
-    session: AsyncSession,
-    target_type: str,
-    target_user_id: Optional[int] = None
+    session: AsyncSession, target_type: str, target_user_id: Optional[int] = None
 ) -> List[User]:
     """Retrieve list of users matching target criteria"""
     base_cond = [User.telegram_id.isnot(None), User.is_blocked.is_(False)]
@@ -75,13 +81,14 @@ async def get_audience_users(
     res = await session.execute(q)
     return res.scalars().all()
 
+
 async def send_telegram_broadcast(
     bot: Bot,
     users: List[User],
     text: str,
     photo_path: Optional[str] = None,
     button_text: Optional[str] = None,
-    button_url: Optional[str] = None
+    button_url: Optional[str] = None,
 ) -> Tuple[int, int]:
     """
     Safely dispatches broadcast message to users list with Bot API rate limit protection.
@@ -96,7 +103,9 @@ async def send_telegram_broadcast(
         clean_btn_url = button_url.strip()
         if clean_btn_text and clean_btn_url:
             reply_markup = InlineKeyboardMarkup(
-                inline_keyboard=[[InlineKeyboardButton(text=clean_btn_text, url=clean_btn_url)]]
+                inline_keyboard=[
+                    [InlineKeyboardButton(text=clean_btn_text, url=clean_btn_url)]
+                ]
             )
 
     has_photo = bool(photo_path and Path(photo_path).is_file())
@@ -117,7 +126,7 @@ async def send_telegram_broadcast(
                     photo=photo_file,
                     caption=text,
                     parse_mode="HTML",
-                    reply_markup=reply_markup
+                    reply_markup=reply_markup,
                 )
             else:
                 await bot.send_message(
@@ -125,7 +134,7 @@ async def send_telegram_broadcast(
                     text=text,
                     parse_mode="HTML",
                     reply_markup=reply_markup,
-                    disable_web_page_preview=False
+                    disable_web_page_preview=False,
                 )
             sent_count += 1
         except Exception as e:

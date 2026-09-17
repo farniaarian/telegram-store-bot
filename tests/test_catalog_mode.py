@@ -8,11 +8,11 @@ from sqlalchemy.future import select
 from main import app
 from app.config import settings
 from app.database import init_db, get_session_context
-from app.models.user import User
-from app.models.product import Product, ProductVariation
-from app.models.order import Order, OrderItem, OrderStatus
+from app.models.product import Product
+from app.models.order import Order, OrderStatus
 from app.models.ticket import Ticket, TicketMessage
 from app.bot.keyboards.inline import get_products_keyboard, get_product_detail_keyboard
+
 
 class TestCatalogMode(unittest.TestCase):
     def test_catalog_model_and_enum(self):
@@ -28,13 +28,14 @@ class TestCatalogMode(unittest.TestCase):
                     base_price_usd=0.0,
                     stock_quantity=10,
                     is_active=True,
-                    is_catalog=True
+                    is_catalog=True,
                 )
                 session.add(prod)
                 await session.commit()
                 await session.refresh(prod)
                 assert prod.is_catalog is True
                 assert prod.id is not None
+
         asyncio.run(_run())
 
     def test_admin_catalog_crud_and_bulk(self):
@@ -42,8 +43,11 @@ class TestCatalogMode(unittest.TestCase):
             # 1. Login
             login_res = client.post(
                 "/admin/login",
-                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-                follow_redirects=False
+                data={
+                    "username": settings.WEB_ADMIN_USERNAME,
+                    "password": settings.WEB_ADMIN_PASSWORD,
+                },
+                follow_redirects=False,
             )
             assert login_res.status_code == 302
 
@@ -58,9 +62,9 @@ class TestCatalogMode(unittest.TestCase):
                     "stock_quantity": 5,
                     "low_stock_threshold": 1,
                     "description": "توضیحات کالای آزمایشی کاتالوگ",
-                    "is_catalog": "true"
+                    "is_catalog": "true",
                 },
-                follow_redirects=False
+                follow_redirects=False,
             )
             assert add_res.status_code == 302
 
@@ -70,7 +74,7 @@ class TestCatalogMode(unittest.TestCase):
             assert "محصول کاتالوگی آزمایشی" in list_res.text
             assert "کاتالوگ (استعلام)" in list_res.text
 
-            matches = re.findall(r'openEditProductModal\((\d+)\)', list_res.text)
+            matches = re.findall(r"openEditProductModal\((\d+)\)", list_res.text)
             assert len(matches) > 0
             prod_id = int(matches[0])
 
@@ -86,8 +90,8 @@ class TestCatalogMode(unittest.TestCase):
                 json={
                     "action": "set_catalog",
                     "product_ids": [prod_id],
-                    "is_catalog": False
-                }
+                    "is_catalog": False,
+                },
             )
             assert bulk_res1.status_code == 200
             assert bulk_res1.json()["success"] is True
@@ -101,8 +105,8 @@ class TestCatalogMode(unittest.TestCase):
                 json={
                     "action": "set_catalog",
                     "product_ids": [prod_id],
-                    "is_catalog": True
-                }
+                    "is_catalog": True,
+                },
             )
             assert bulk_res2.status_code == 200
             assert bulk_res2.json()["success"] is True
@@ -119,7 +123,7 @@ class TestCatalogMode(unittest.TestCase):
                     base_price_usd=0,
                     stock_quantity=1,
                     is_active=True,
-                    is_catalog=True
+                    is_catalog=True,
                 )
                 session.add(cat_prod)
                 await session.commit()
@@ -131,11 +135,17 @@ class TestCatalogMode(unittest.TestCase):
                 boot_res = client.get("/api/webapp/bootstrap?telegram_id=999888777")
                 assert boot_res.status_code == 200
                 boot_data = boot_res.json()
-                found = any(p["id"] == cat_prod_id and p.get("is_catalog") is True for p in boot_data["products"])
+                found = any(
+                    p["id"] == cat_prod_id and p.get("is_catalog") is True
+                    for p in boot_data["products"]
+                )
                 assert found is True
 
                 # 2. Submit Inquiry
-                with patch("app.services.reporting.send_new_order_alert", new_callable=AsyncMock):
+                with patch(
+                    "app.services.reporting.send_new_order_alert",
+                    new_callable=AsyncMock,
+                ):
                     inquiry_res = client.post(
                         "/api/webapp/inquiry",
                         json={
@@ -145,8 +155,8 @@ class TestCatalogMode(unittest.TestCase):
                             "phone": "09129998877",
                             "product_id": cat_prod_id,
                             "quantity": 1,
-                            "notes": "لطفاً قیمت رنگ مشکی را بفرمایید"
-                        }
+                            "notes": "لطفاً قیمت رنگ مشکی را بفرمایید",
+                        },
                     )
                     assert inquiry_res.status_code == 200
                     inq_data = inquiry_res.json()
@@ -167,7 +177,11 @@ class TestCatalogMode(unittest.TestCase):
                     assert ticket is not None
                     assert "استعلام قیمت" in ticket.subject
 
-                    msg_res = await session.execute(select(TicketMessage).where(TicketMessage.ticket_id == ticket_id))
+                    msg_res = await session.execute(
+                        select(TicketMessage).where(
+                            TicketMessage.ticket_id == ticket_id
+                        )
+                    )
                     msgs = msg_res.scalars().all()
                     assert len(msgs) >= 1
                     assert "محصول خاص استعلامی مینی‌اپ" in msgs[0].message
@@ -175,8 +189,11 @@ class TestCatalogMode(unittest.TestCase):
                 # 4. Admin quotes price and changes status to PENDING_PAYMENT
                 login_res = client.post(
                     "/admin/login",
-                    data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-                    follow_redirects=False
+                    data={
+                        "username": settings.WEB_ADMIN_USERNAME,
+                        "password": settings.WEB_ADMIN_PASSWORD,
+                    },
+                    follow_redirects=False,
                 )
                 assert login_res.status_code == 302
 
@@ -185,8 +202,8 @@ class TestCatalogMode(unittest.TestCase):
                     json={
                         "status": "PENDING_PAYMENT",
                         "total_amount_irr": 15000000,
-                        "admin_notes": "قیمت ۱۵ میلیون تومان پیشنهاد شد."
-                    }
+                        "admin_notes": "قیمت ۱۵ میلیون تومان پیشنهاد شد.",
+                    },
                 )
                 assert edit_res.status_code == 200
                 assert edit_res.json()["status"] == "PENDING_PAYMENT"
@@ -196,6 +213,7 @@ class TestCatalogMode(unittest.TestCase):
                     updated_order = await session.get(Order, order_id)
                     assert updated_order.status == "PENDING_PAYMENT"
                     assert updated_order.total_amount_irr == 15000000
+
         asyncio.run(_run())
 
     def test_bot_keyboards_catalog_mode(self):
@@ -207,7 +225,7 @@ class TestCatalogMode(unittest.TestCase):
                     base_price_usd=0,
                     stock_quantity=10,
                     is_active=True,
-                    is_catalog=True
+                    is_catalog=True,
                 )
                 session.add(simple_cat)
                 await session.commit()
@@ -229,8 +247,9 @@ class TestCatalogMode(unittest.TestCase):
                     for btn in row:
                         if btn.callback_data == f"inquire_prod:{simple_cat.id}":
                             found_detail_inquiry_btn = True
-                            assert ("استعلام" in btn.text or "Inquiry" in btn.text)
+                            assert "استعلام" in btn.text or "Inquiry" in btn.text
                 assert found_detail_inquiry_btn is True
+
         asyncio.run(_run())
 
     def test_bot_inquiry_callback_handler(self):
@@ -246,7 +265,7 @@ class TestCatalogMode(unittest.TestCase):
                     base_price_usd=0,
                     stock_quantity=3,
                     is_active=True,
-                    is_catalog=True
+                    is_catalog=True,
                 )
                 session.add(cat_prod)
                 await session.commit()
@@ -264,7 +283,9 @@ class TestCatalogMode(unittest.TestCase):
             query.message = MagicMock()
             query.message.answer = AsyncMock()
 
-            with patch("app.services.reporting.send_new_order_alert", new_callable=AsyncMock):
+            with patch(
+                "app.services.reporting.send_new_order_alert", new_callable=AsyncMock
+            ):
                 await cb_handle_catalog_inquiry(query)
 
             query.answer.assert_called_once()
@@ -279,7 +300,10 @@ class TestCatalogMode(unittest.TestCase):
                     select(Order).where(Order.status == OrderStatus.INQUIRY.value)
                 )
                 orders = res.scalars().all()
-                assert any(o.customer_notes and "دوربین عکاسی پیشرفته" in o.customer_notes for o in orders)
+                assert any(
+                    o.customer_notes and "دوربین عکاسی پیشرفته" in o.customer_notes
+                    for o in orders
+                )
 
             # 2. Test cb_cart_add guard for catalog product
             cart_query = MagicMock()

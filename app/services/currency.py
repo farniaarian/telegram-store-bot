@@ -13,13 +13,17 @@ logger = logging.getLogger("store_bot.currency")
 # Official UAE Dirham (AED) to US Dollar (USD) pegged exchange rate (1 USD = 3.6725 AED)
 AED_PEG_RATE = 3.6725
 
+
 async def get_setting_value(session: AsyncSession, key: str, default: str) -> str:
     """Helper to get a setting value from DB or fallback to default"""
     result = await session.execute(select(AppSetting).where(AppSetting.key == key))
     setting = result.scalar_one_or_none()
     return setting.value if setting else default
 
-async def set_setting_value(session: AsyncSession, key: str, value: str, description: Optional[str] = None):
+
+async def set_setting_value(
+    session: AsyncSession, key: str, value: str, description: Optional[str] = None
+):
     """Helper to set a setting value in DB"""
     result = await session.execute(select(AppSetting).where(AppSetting.key == key))
     setting = result.scalar_one_or_none()
@@ -32,6 +36,7 @@ async def set_setting_value(session: AsyncSession, key: str, value: str, descrip
         session.add(setting)
     await session.commit()
 
+
 async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[float]:
     """
     Fetch live USD/Tether price in Tomans.
@@ -42,10 +47,7 @@ async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[floa
     4. Ramzinex Public API
     Returns rate in Tomans.
     """
-    headers = {
-        "User-Agent": "Mozilla/5.0 (StoreBot/1.0)",
-        "Accept": "application/json"
-    }
+    headers = {"User-Agent": "Mozilla/5.0 (StoreBot/1.0)", "Accept": "application/json"}
 
     # 0. Custom API endpoint if provided
     if custom_url:
@@ -61,7 +63,9 @@ async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[floa
                                 v = float(data[k])
                                 rate = v / 10.0 if v > 500000 else v
                                 if rate > 10000:
-                                    logger.info(f"Fetched live USD rate from custom API: {rate:,.0f} Toman")
+                                    logger.info(
+                                        f"Fetched live USD rate from custom API: {rate:,.0f} Toman"
+                                    )
                                     return rate
                             except ValueError:
                                 pass
@@ -71,13 +75,17 @@ async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[floa
     # 1. Nobitex orderbook / lastTradePrice
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get("https://api.nobitex.ir/v2/orderbook/USDTIRT", headers=headers)
+            resp = await client.get(
+                "https://api.nobitex.ir/v2/orderbook/USDTIRT", headers=headers
+            )
             if resp.status_code == 200:
                 data = resp.json()
                 if data.get("status") == "ok" and "lastTradePrice" in data:
                     rate = float(data["lastTradePrice"])
                     if rate > 10000:
-                        logger.info(f"Fetched live USD rate from Nobitex: {rate:,.0f} Toman")
+                        logger.info(
+                            f"Fetched live USD rate from Nobitex: {rate:,.0f} Toman"
+                        )
                         return rate
     except Exception as e:
         logger.warning(f"Nobitex orderbook API check failed: {e}")
@@ -85,7 +93,9 @@ async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[floa
     # 2. Nobitex market stats
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get("https://api.nobitex.ir/market/stats", headers=headers)
+            resp = await client.get(
+                "https://api.nobitex.ir/market/stats", headers=headers
+            )
             if resp.status_code == 200:
                 data = resp.json()
                 stats = data.get("stats", {})
@@ -101,7 +111,9 @@ async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[floa
     # 3. Wallex Public API
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get("https://api.wallex.ir/v1/currencies/stats", headers=headers)
+            resp = await client.get(
+                "https://api.wallex.ir/v1/currencies/stats", headers=headers
+            )
             if resp.status_code == 200:
                 data = resp.json()
                 stats = data.get("result", {}).get("currencies", {})
@@ -109,7 +121,9 @@ async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[floa
                 if usdt and "latest_price" in usdt:
                     rate = float(usdt["latest_price"])
                     if rate > 10000:
-                        logger.info(f"Fetched live USD rate from Wallex: {rate:,.0f} Toman")
+                        logger.info(
+                            f"Fetched live USD rate from Wallex: {rate:,.0f} Toman"
+                        )
                         return rate
     except Exception as e:
         logger.warning(f"Wallex API failed: {e}")
@@ -117,13 +131,18 @@ async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[floa
     # 4. Ramzinex Public API
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get("https://publicapi.ramzinex.com/exchange/api/v1.0/exchange/pairs/11/ticker", headers=headers)
+            resp = await client.get(
+                "https://publicapi.ramzinex.com/exchange/api/v1.0/exchange/pairs/11/ticker",
+                headers=headers,
+            )
             if resp.status_code == 200:
                 data = resp.json()
                 price_rial = data.get("data", {}).get("buy")
                 if price_rial and float(price_rial) > 100000:
-                    rate = float(price_rial) / 10.0 # Rial to Toman
-                    logger.info(f"Fetched live USD rate from Ramzinex: {rate:,.0f} Toman")
+                    rate = float(price_rial) / 10.0  # Rial to Toman
+                    logger.info(
+                        f"Fetched live USD rate from Ramzinex: {rate:,.0f} Toman"
+                    )
                     return rate
     except Exception as e:
         logger.warning(f"Ramzinex API failed: {e}")
@@ -131,23 +150,34 @@ async def fetch_live_usd_rate(custom_url: Optional[str] = None) -> Optional[floa
     # 5. Tetherland Public API
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get("https://api.tetherland.com/currencies", headers=headers)
+            resp = await client.get(
+                "https://api.tetherland.com/currencies", headers=headers
+            )
             if resp.status_code == 200:
                 data = resp.json()
-                tether_price = data.get("data", {}).get("currencies", {}).get("USDT", {}).get("price")
+                tether_price = (
+                    data.get("data", {})
+                    .get("currencies", {})
+                    .get("USDT", {})
+                    .get("price")
+                )
                 if tether_price and float(tether_price) > 10000:
                     rate = float(tether_price)
-                    logger.info(f"Fetched live USD rate from Tetherland: {rate:,.0f} Toman")
+                    logger.info(
+                        f"Fetched live USD rate from Tetherland: {rate:,.0f} Toman"
+                    )
                     return rate
     except Exception as e:
         logger.warning(f"Tetherland API failed: {e}")
 
-    logger.warning("Could not fetch live rate from external APIs; using configured database rate.")
+    logger.warning(
+        "Could not fetch live rate from external APIs; using configured database rate."
+    )
     return None
 
+
 async def fetch_live_aed_rate(
-    custom_url: Optional[str] = None,
-    usd_rate: Optional[float] = None
+    custom_url: Optional[str] = None, usd_rate: Optional[float] = None
 ) -> Optional[float]:
     """
     Fetch live UAE Dirham (AED) price in Tomans.
@@ -156,10 +186,7 @@ async def fetch_live_aed_rate(
     2. Pegged conversion from live USD rate (1 USD = 3.6725 AED)
     Returns rate in Tomans.
     """
-    headers = {
-        "User-Agent": "Mozilla/5.0 (StoreBot/1.0)",
-        "Accept": "application/json"
-    }
+    headers = {"User-Agent": "Mozilla/5.0 (StoreBot/1.0)", "Accept": "application/json"}
 
     # 1. Custom API if provided
     if custom_url:
@@ -174,7 +201,9 @@ async def fetch_live_aed_rate(
                                 v = float(data[k])
                                 rate = v / 10.0 if v > 100000 else v
                                 if rate > 3000:
-                                    logger.info(f"Fetched live AED rate from custom API: {rate:,.0f} Toman")
+                                    logger.info(
+                                        f"Fetched live AED rate from custom API: {rate:,.0f} Toman"
+                                    )
                                     return rate
                             except ValueError:
                                 pass
@@ -185,14 +214,16 @@ async def fetch_live_aed_rate(
     effective_usd = usd_rate or await fetch_live_usd_rate(custom_url=custom_url)
     if effective_usd and effective_usd > 10000:
         aed = round(effective_usd / AED_PEG_RATE, 1)
-        logger.info(f"Derived live AED rate from USD ({effective_usd:,.0f} Toman): {aed:,.0f} Toman")
+        logger.info(
+            f"Derived live AED rate from USD ({effective_usd:,.0f} Toman): {aed:,.0f} Toman"
+        )
         return aed
 
     return None
 
+
 async def fetch_live_rate_by_currency(
-    currency_code: str = "USD",
-    custom_url: Optional[str] = None
+    currency_code: str = "USD", custom_url: Optional[str] = None
 ) -> Optional[float]:
     """Fetch live exchange rate based on target currency ('USD' or 'AED')"""
     curr = (currency_code or "USD").upper()
@@ -200,13 +231,14 @@ async def fetch_live_rate_by_currency(
         return await fetch_live_aed_rate(custom_url=custom_url)
     return await fetch_live_usd_rate(custom_url=custom_url)
 
+
 def compute_toman_price(
     usd_price: float,
     dollar_rate: float,
     margin_percent: float = 15.0,
     fixed_fee: float = 0.0,
     rounding_unit: int = 1000,
-    margin_mode: str = "MARKUP"
+    margin_mode: str = "MARKUP",
 ) -> int:
     """
     Calculate Toman product price based on USD base price and formula.
@@ -222,7 +254,7 @@ def compute_toman_price(
     if margin_mode == "MARGIN":
         safe_margin = min(max(margin_percent, 0.0), 95.0)
         with_margin = base_toman / (1.0 - (safe_margin / 100.0))
-    else: # MARKUP
+    else:  # MARKUP
         with_margin = base_toman * (1.0 + (margin_percent / 100.0))
 
     total_raw = with_margin + fixed_fee
@@ -234,16 +266,19 @@ def compute_toman_price(
 
     return int(max(rounded, 0))
 
+
 def get_pricing_breakdown(
     usd_price: float,
     dollar_rate: float,
     margin_percent: float = 15.0,
     fixed_fee: float = 0.0,
-    margin_mode: str = "MARKUP"
+    margin_mode: str = "MARKUP",
 ) -> dict:
     """Provides a detailed transparent breakdown of price calculation"""
     base_toman = int(usd_price * dollar_rate)
-    final_price = compute_toman_price(usd_price, dollar_rate, margin_percent, fixed_fee, margin_mode=margin_mode)
+    final_price = compute_toman_price(
+        usd_price, dollar_rate, margin_percent, fixed_fee, margin_mode=margin_mode
+    )
     profit_toman = max(final_price - base_toman - int(fixed_fee), 0)
     return {
         "usd_price": usd_price,
@@ -253,13 +288,15 @@ def get_pricing_breakdown(
         "profit_toman": profit_toman,
         "fixed_fee": int(fixed_fee),
         "final_toman": final_price,
-        "margin_mode": margin_mode
+        "margin_mode": margin_mode,
     }
+
 
 async def get_pricing_config(session: AsyncSession) -> Tuple[float, float, float]:
     """Retrieve active dollar_rate, margin_percent, and fixed_fee (backward compatible 3-tuple)"""
     conf = await get_extended_pricing_config(session)
     return conf["effective_rate"], conf["margin_percent"], conf["fixed_fee"]
+
 
 async def get_extended_pricing_config(session: AsyncSession) -> dict:
     """
@@ -268,13 +305,27 @@ async def get_extended_pricing_config(session: AsyncSession) -> dict:
     - auto_update_enabled (bool), rate_change_threshold (float)
     - margin_percent, fixed_fee, margin_mode, margin_scope, custom_api_url
     """
-    usd_rate_str = await get_setting_value(session, "usd_rate", str(settings.DEFAULT_USD_RATE))
-    aed_rate_str = await get_setting_value(session, "aed_rate", str(settings.DEFAULT_AED_RATE))
-    margin_str = await get_setting_value(session, "margin_percent", str(settings.DEFAULT_MARGIN_PERCENT))
-    fee_str = await get_setting_value(session, "fixed_fee", str(settings.DEFAULT_FIXED_FEE))
-    base_curr_str = await get_setting_value(session, "pricing_base_currency", settings.DEFAULT_PRICING_BASE_CURRENCY)
-    auto_update_str = await get_setting_value(session, "auto_update_prices", str(settings.DEFAULT_AUTO_UPDATE_PRICES).lower())
-    threshold_str = await get_setting_value(session, "rate_change_threshold", str(settings.DEFAULT_RATE_CHANGE_THRESHOLD))
+    usd_rate_str = await get_setting_value(
+        session, "usd_rate", str(settings.DEFAULT_USD_RATE)
+    )
+    aed_rate_str = await get_setting_value(
+        session, "aed_rate", str(settings.DEFAULT_AED_RATE)
+    )
+    margin_str = await get_setting_value(
+        session, "margin_percent", str(settings.DEFAULT_MARGIN_PERCENT)
+    )
+    fee_str = await get_setting_value(
+        session, "fixed_fee", str(settings.DEFAULT_FIXED_FEE)
+    )
+    base_curr_str = await get_setting_value(
+        session, "pricing_base_currency", settings.DEFAULT_PRICING_BASE_CURRENCY
+    )
+    auto_update_str = await get_setting_value(
+        session, "auto_update_prices", str(settings.DEFAULT_AUTO_UPDATE_PRICES).lower()
+    )
+    threshold_str = await get_setting_value(
+        session, "rate_change_threshold", str(settings.DEFAULT_RATE_CHANGE_THRESHOLD)
+    )
     margin_mode = await get_setting_value(session, "margin_mode", "MARKUP")
     margin_scope = await get_setting_value(session, "margin_scope", "PER_PRODUCT")
     custom_api_url = await get_setting_value(session, "custom_usd_api_url", "")
@@ -304,7 +355,11 @@ async def get_extended_pricing_config(session: AsyncSession) -> dict:
     except ValueError:
         threshold = settings.DEFAULT_RATE_CHANGE_THRESHOLD
 
-    base_currency = base_curr_str.upper() if base_curr_str and base_curr_str.upper() in ("USD", "AED") else "USD"
+    base_currency = (
+        base_curr_str.upper()
+        if base_curr_str and base_curr_str.upper() in ("USD", "AED")
+        else "USD"
+    )
     auto_update_enabled = str(auto_update_str).lower() in ("true", "1", "yes", "on")
     effective_rate = aed_rate if base_currency == "AED" else usd_rate
 
@@ -319,14 +374,15 @@ async def get_extended_pricing_config(session: AsyncSession) -> dict:
         "fixed_fee": fixed_fee,
         "margin_mode": margin_mode,
         "margin_scope": margin_scope,
-        "custom_api_url": custom_api_url
+        "custom_api_url": custom_api_url,
     }
+
 
 async def update_all_product_prices(
     session: AsyncSession,
     new_rate: Optional[float] = None,
     target_currency: Optional[str] = None,
-    force: bool = False
+    force: bool = False,
 ) -> int:
     """
     Recalculate prices for all products and variations that have base_price_usd.
@@ -347,9 +403,13 @@ async def update_all_product_prices(
     margin_scope = conf["margin_scope"]
     threshold = conf["rate_change_threshold"]
 
-    current_applied_rate = conf["aed_rate"] if base_currency == "AED" else conf["usd_rate"]
+    current_applied_rate = (
+        conf["aed_rate"] if base_currency == "AED" else conf["usd_rate"]
+    )
     last_applied_key = f"last_repriced_{base_currency.lower()}_rate"
-    last_applied_str = await get_setting_value(session, last_applied_key, str(current_applied_rate))
+    last_applied_str = await get_setting_value(
+        session, last_applied_key, str(current_applied_rate)
+    )
     try:
         last_applied_rate = float(last_applied_str)
     except ValueError:
@@ -369,30 +429,57 @@ async def update_all_product_prices(
 
         # Apply new rate
         if base_currency == "AED":
-            await set_setting_value(session, "aed_rate", str(new_rate), "Current AED to Toman exchange rate")
-            await set_setting_value(session, last_applied_key, str(new_rate), "Last applied AED rate")
+            await set_setting_value(
+                session, "aed_rate", str(new_rate), "Current AED to Toman exchange rate"
+            )
+            await set_setting_value(
+                session, last_applied_key, str(new_rate), "Last applied AED rate"
+            )
             derived_usd = round(new_rate * AED_PEG_RATE)
-            await set_setting_value(session, "usd_rate", str(derived_usd), "Derived USD rate from AED")
+            await set_setting_value(
+                session, "usd_rate", str(derived_usd), "Derived USD rate from AED"
+            )
             effective_rate = new_rate
         else:
-            await set_setting_value(session, "usd_rate", str(new_rate), "Current USD to Toman exchange rate")
-            await set_setting_value(session, last_applied_key, str(new_rate), "Last applied USD rate")
+            await set_setting_value(
+                session, "usd_rate", str(new_rate), "Current USD to Toman exchange rate"
+            )
+            await set_setting_value(
+                session, last_applied_key, str(new_rate), "Last applied USD rate"
+            )
             derived_aed = round(new_rate / AED_PEG_RATE, 1)
-            await set_setting_value(session, "aed_rate", str(derived_aed), "Derived AED rate from USD")
+            await set_setting_value(
+                session, "aed_rate", str(derived_aed), "Derived AED rate from USD"
+            )
             effective_rate = new_rate
     else:
-        effective_rate = conf["aed_rate"] if base_currency == "AED" else conf["usd_rate"]
+        effective_rate = (
+            conf["aed_rate"] if base_currency == "AED" else conf["usd_rate"]
+        )
 
     # Fetch products with base price or wholesale price
     result = await session.execute(
-        select(Product).where((Product.base_price_usd.isnot(None)) | (Product.wholesale_price_usd.isnot(None)))
+        select(Product).where(
+            (Product.base_price_usd.isnot(None))
+            | (Product.wholesale_price_usd.isnot(None))
+        )
     )
     products = result.scalars().all()
 
     updated_count = 0
     for prod in products:
-        p_margin = prod.custom_margin_percent if (margin_scope == "PER_PRODUCT" and prod.custom_margin_percent is not None) else margin_percent
-        p_fee = float(prod.custom_fixed_fee) if (margin_scope == "PER_PRODUCT" and prod.custom_fixed_fee is not None) else fixed_fee
+        p_margin = (
+            prod.custom_margin_percent
+            if (
+                margin_scope == "PER_PRODUCT" and prod.custom_margin_percent is not None
+            )
+            else margin_percent
+        )
+        p_fee = (
+            float(prod.custom_fixed_fee)
+            if (margin_scope == "PER_PRODUCT" and prod.custom_fixed_fee is not None)
+            else fixed_fee
+        )
 
         if prod.base_price_usd and prod.base_price_usd > 0:
             computed = compute_toman_price(
@@ -400,7 +487,7 @@ async def update_all_product_prices(
                 dollar_rate=effective_rate,
                 margin_percent=p_margin,
                 fixed_fee=p_fee,
-                margin_mode=margin_mode
+                margin_mode=margin_mode,
             )
             if prod.current_price_irr != computed:
                 prod.current_price_irr = computed
@@ -413,19 +500,31 @@ async def update_all_product_prices(
                 dollar_rate=effective_rate,
                 margin_percent=w_margin,
                 fixed_fee=0,
-                margin_mode=margin_mode
+                margin_mode=margin_mode,
             )
             prod.wholesale_price_irr = computed_ws
 
     # Fetch variations with base price or wholesale price
     from app.models.product import ProductVariation
+
     var_result = await session.execute(
-        select(ProductVariation).where((ProductVariation.base_price_usd.isnot(None)) | (ProductVariation.wholesale_price_usd.isnot(None)))
+        select(ProductVariation).where(
+            (ProductVariation.base_price_usd.isnot(None))
+            | (ProductVariation.wholesale_price_usd.isnot(None))
+        )
     )
     variations = var_result.scalars().all()
     for var in variations:
-        v_margin = var.custom_margin_percent if (margin_scope == "PER_PRODUCT" and var.custom_margin_percent is not None) else margin_percent
-        v_fee = float(var.custom_fixed_fee) if (margin_scope == "PER_PRODUCT" and var.custom_fixed_fee is not None) else fixed_fee
+        v_margin = (
+            var.custom_margin_percent
+            if (margin_scope == "PER_PRODUCT" and var.custom_margin_percent is not None)
+            else margin_percent
+        )
+        v_fee = (
+            float(var.custom_fixed_fee)
+            if (margin_scope == "PER_PRODUCT" and var.custom_fixed_fee is not None)
+            else fixed_fee
+        )
 
         if var.base_price_usd and var.base_price_usd > 0:
             computed = compute_toman_price(
@@ -433,7 +532,7 @@ async def update_all_product_prices(
                 dollar_rate=effective_rate,
                 margin_percent=v_margin,
                 fixed_fee=v_fee,
-                margin_mode=margin_mode
+                margin_mode=margin_mode,
             )
             if var.current_price_irr != computed:
                 var.current_price_irr = computed
@@ -446,7 +545,7 @@ async def update_all_product_prices(
                 dollar_rate=effective_rate,
                 margin_percent=w_margin,
                 fixed_fee=0,
-                margin_mode=margin_mode
+                margin_mode=margin_mode,
             )
             var.wholesale_price_irr = computed_ws
 
@@ -459,14 +558,18 @@ async def update_all_product_prices(
     # Push updated prices to WooCommerce if enabled
     try:
         from app.services.woocommerce import get_wc_config, push_prices_to_wc
+
         wc_conf = await get_wc_config(session)
         if wc_conf.get("enabled") and wc_conf.get("sync_prices_to_wc"):
             wc_updated = await push_prices_to_wc(session)
-            logger.info(f"Pushed recalculated prices to WooCommerce for {wc_updated} products.")
+            logger.info(
+                f"Pushed recalculated prices to WooCommerce for {wc_updated} products."
+            )
     except Exception as e:
         logger.warning(f"Could not push updated prices to WooCommerce: {e}")
 
     return updated_count
+
 
 async def fetch_live_eur_rate() -> Optional[float]:
     """
@@ -476,7 +579,9 @@ async def fetch_live_eur_rate() -> Optional[float]:
     headers = {"User-Agent": "Mozilla/5.0 (StoreBot/1.0)", "Accept": "application/json"}
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get("https://api.nobitex.ir/v2/orderbook/EURIRT", headers=headers)
+            resp = await client.get(
+                "https://api.nobitex.ir/v2/orderbook/EURIRT", headers=headers
+            )
             if resp.status_code == 200:
                 data = resp.json()
                 if data.get("status") == "ok" and "lastTradePrice" in data:
@@ -486,6 +591,7 @@ async def fetch_live_eur_rate() -> Optional[float]:
     except Exception as e:
         logger.debug(f"Nobitex EURIRT check failed: {e}")
     return None
+
 
 async def get_eur_rate(session: AsyncSession) -> float:
     """Retrieve EUR rate in Tomans from DB settings or fallback to USD * 1.08"""
@@ -499,6 +605,7 @@ async def get_eur_rate(session: AsyncSession) -> float:
     # Fallback to 1.08x USD
     return round(usd_rate * 1.08)
 
+
 async def get_aed_rate(session: AsyncSession) -> float:
     """Retrieve AED rate in Tomans from DB settings or derive from USD / 3.6725"""
     aed_str = await get_setting_value(session, "aed_rate", "")
@@ -510,12 +617,13 @@ async def get_aed_rate(session: AsyncSession) -> float:
     usd_rate, _, _ = await get_pricing_config(session)
     return round(usd_rate / AED_PEG_RATE, 1)
 
+
 def convert_product_price(
     product: Product,
     currency: str,
     usd_rate: float,
     eur_rate: float,
-    aed_rate: Optional[float] = None
+    aed_rate: Optional[float] = None,
 ) -> Tuple[float, str]:
     """
     Returns (raw_amount: float, formatted_display: str) for a product in the requested currency.
@@ -539,9 +647,10 @@ def convert_product_price(
         val = round(product.current_price_irr / eff_aed, 2)
         return val, f"{val:,.2f} AED"
 
-    else: # IRT (تومان)
+    else:  # IRT (تومان)
         val = float(product.current_price_irr)
         return val, f"{product.current_price_irr:,.0f} تومان"
+
 
 def format_currency_amount(amount: float, currency: str) -> str:
     """Format any monetary amount in the specified currency"""

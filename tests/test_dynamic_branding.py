@@ -1,7 +1,6 @@
 import unittest
 import io
 from fastapi.testclient import TestClient
-from sqlalchemy.future import select
 
 from main import app
 from app.config import settings, Settings
@@ -10,7 +9,6 @@ from app.services.storefront_settings import (
     get_storefront_settings,
     get_storefront_setting,
     update_storefront_settings,
-    DEFAULT_STOREFRONT_CONFIG
 )
 
 
@@ -27,7 +25,7 @@ class TestDynamicBrandingAndMultiInstance(unittest.IsolatedAsyncioTestCase):
             STORE_CURRENCY="GBP",
             STORE_CURRENCY_SYMBOL="£",
             COMPOSE_PROJECT_NAME="apex_store",
-            PORT="8088"
+            PORT="8088",
         )
         self.assertEqual(s.STORE_NAME, "Apex Electronics")
         self.assertEqual(s.STORE_SLOGAN, "Cutting edge gadgets")
@@ -59,8 +57,11 @@ class TestDynamicBrandingAndMultiInstance(unittest.IsolatedAsyncioTestCase):
             # 1. Login as admin
             auth_res = client.post(
                 "/admin/login",
-                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-                follow_redirects=False
+                data={
+                    "username": settings.WEB_ADMIN_USERNAME,
+                    "password": settings.WEB_ADMIN_PASSWORD,
+                },
+                follow_redirects=False,
             )
             self.assertIn(auth_res.status_code, (302, 307))
             cookies = {"store_admin_session": auth_res.cookies["store_admin_session"]}
@@ -74,9 +75,7 @@ class TestDynamicBrandingAndMultiInstance(unittest.IsolatedAsyncioTestCase):
 
             # 3. POST new branding with a mock logo image file
             dummy_png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4"
-            files = {
-                "logo_file": ("test_logo.png", io.BytesIO(dummy_png), "image/png")
-            }
+            files = {"logo_file": ("test_logo.png", io.BytesIO(dummy_png), "image/png")}
             data = {
                 "store_name": "Nordic Apparel Studio",
                 "store_slogan": "Minimalist Scandinavian Fashion",
@@ -101,7 +100,7 @@ class TestDynamicBrandingAndMultiInstance(unittest.IsolatedAsyncioTestCase):
                 data=data,
                 files=files,
                 cookies=cookies,
-                follow_redirects=False
+                follow_redirects=False,
             )
             self.assertIn(post_res.status_code, (302, 303, 307))
 
@@ -116,12 +115,19 @@ class TestDynamicBrandingAndMultiInstance(unittest.IsolatedAsyncioTestCase):
     async def test_bot_welcome_formatting(self):
         """Test formatting of dynamic welcome message with {store_name} and {first_name}"""
         async with get_session_context() as session:
-            await update_storefront_settings(session, {
-                "store_name": "Nordic Apparel Studio",
-                "bot_welcome_message": "Hello {first_name}! Welcome to {store_name} on Telegram."
-            })
+            await update_storefront_settings(
+                session,
+                {
+                    "store_name": "Nordic Apparel Studio",
+                    "bot_welcome_message": "Hello {first_name}! Welcome to {store_name} on Telegram.",
+                },
+            )
 
             cfg = await get_storefront_settings(session)
             template = cfg.get("bot_welcome_message")
-            rendered = template.replace("{first_name}", "Alice").replace("{store_name}", cfg.get("store_name"))
-            self.assertEqual(rendered, "Hello Alice! Welcome to Nordic Apparel Studio on Telegram.")
+            rendered = template.replace("{first_name}", "Alice").replace(
+                "{store_name}", cfg.get("store_name")
+            )
+            self.assertEqual(
+                rendered, "Hello Alice! Welcome to Nordic Apparel Studio on Telegram."
+            )

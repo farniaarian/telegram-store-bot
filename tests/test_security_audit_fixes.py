@@ -3,11 +3,9 @@ import html
 from io import BytesIO
 from unittest.mock import patch, AsyncMock
 from fastapi.testclient import TestClient
-from sqlalchemy.future import select
 from sqlalchemy import delete
 
 from main import app
-from app.config import settings
 from app.database import init_db, get_session_context
 from app.models.user import User
 from app.models.order import Order, OrderStatus
@@ -17,7 +15,6 @@ from app.web.auth import get_current_webapp_user
 
 
 class TestSecurityAuditFixes(unittest.IsolatedAsyncioTestCase):
-
     async def asyncSetUp(self):
         await init_db()
         async with get_session_context() as session:
@@ -35,7 +32,7 @@ class TestSecurityAuditFixes(unittest.IsolatedAsyncioTestCase):
                 phone_number="09121112233",
                 address="تهران، خ آزادی، پلاک ۱۰",
                 postal_code="1234567890",
-                wallet_balance_irr=5000000
+                wallet_balance_irr=5000000,
             )
             session.add(u)
 
@@ -54,7 +51,7 @@ class TestSecurityAuditFixes(unittest.IsolatedAsyncioTestCase):
                 user_id=u.id,
                 total_amount_irr=150000,
                 status=OrderStatus.PENDING_PAYMENT.value,
-                payment_gateway_type="IRANIAN_CARD"
+                payment_gateway_type="IRANIAN_CARD",
             )
             session.add(order)
             await session.commit()
@@ -82,7 +79,10 @@ class TestSecurityAuditFixes(unittest.IsolatedAsyncioTestCase):
 
     def test_webapp_bootstrap_returns_profile_when_authenticated(self):
         """When authenticated via get_current_webapp_user, profile must be populated correctly."""
-        app.dependency_overrides[get_current_webapp_user] = lambda: {"id": self.telegram_id, "first_name": "Ali"}
+        app.dependency_overrides[get_current_webapp_user] = lambda: {
+            "id": self.telegram_id,
+            "first_name": "Ali",
+        }
         with TestClient(app) as client:
             res = client.get(f"/api/webapp/bootstrap?telegram_id={self.telegram_id}")
             self.assertEqual(res.status_code, 200)
@@ -96,18 +96,21 @@ class TestSecurityAuditFixes(unittest.IsolatedAsyncioTestCase):
         """Updating profile must require Telegram authentication and match user id."""
         with TestClient(app) as client:
             # 1. Unauthenticated request must return 401
-            res = client.post("/api/webapp/profile", json={
-                "telegram_id": self.telegram_id,
-                "full_name": "Hacked Name"
-            })
+            res = client.post(
+                "/api/webapp/profile",
+                json={"telegram_id": self.telegram_id, "full_name": "Hacked Name"},
+            )
             self.assertEqual(res.status_code, 401)
 
             # 2. Authenticated as attacker trying to edit victim's profile must return 403
-            app.dependency_overrides[get_current_webapp_user] = lambda: {"id": 999999, "first_name": "Attacker"}
-            res2 = client.post("/api/webapp/profile", json={
-                "telegram_id": self.telegram_id,
-                "full_name": "Hacked Name"
-            })
+            app.dependency_overrides[get_current_webapp_user] = lambda: {
+                "id": 999999,
+                "first_name": "Attacker",
+            }
+            res2 = client.post(
+                "/api/webapp/profile",
+                json={"telegram_id": self.telegram_id, "full_name": "Hacked Name"},
+            )
             self.assertEqual(res2.status_code, 403)
 
     def test_webapp_orders_requires_authentication(self):
@@ -119,22 +122,25 @@ class TestSecurityAuditFixes(unittest.IsolatedAsyncioTestCase):
     def test_webapp_upload_receipt_requires_auth_and_checks_ownership(self):
         """Uploading receipt without auth returns 401; uploading for another user's order returns 403."""
         with TestClient(app) as client:
-            jpg_bytes = b'\xff\xd8\xff\xe0\x00\x10JFIF' + b'\x00' * 30
+            jpg_bytes = b"\xff\xd8\xff\xe0\x00\x10JFIF" + b"\x00" * 30
 
             # 1. Unauthenticated must return 401
             res1 = client.post(
                 "/api/webapp/upload-receipt",
                 data={"order_id": self.order_id},
-                files={"receipt": ("receipt.jpg", BytesIO(jpg_bytes), "image/jpeg")}
+                files={"receipt": ("receipt.jpg", BytesIO(jpg_bytes), "image/jpeg")},
             )
             self.assertEqual(res1.status_code, 401)
 
             # 2. Authenticated as different user must return 403
-            app.dependency_overrides[get_current_webapp_user] = lambda: {"id": 888777, "first_name": "Other"}
+            app.dependency_overrides[get_current_webapp_user] = lambda: {
+                "id": 888777,
+                "first_name": "Other",
+            }
             res2 = client.post(
                 "/api/webapp/upload-receipt",
                 data={"order_id": self.order_id},
-                files={"receipt": ("receipt.jpg", BytesIO(jpg_bytes), "image/jpeg")}
+                files={"receipt": ("receipt.jpg", BytesIO(jpg_bytes), "image/jpeg")},
             )
             self.assertEqual(res2.status_code, 403)
 
@@ -150,12 +156,14 @@ class TestSecurityAuditFixes(unittest.IsolatedAsyncioTestCase):
     def test_woocommerce_webhook_disabled_rejection(self):
         """WooCommerce webhook must reject non-ping events when WooCommerce is disabled."""
         with TestClient(app) as client:
-            with patch("app.web.routes.woocommerce.get_wc_config", new_callable=AsyncMock) as mock_cfg:
+            with patch(
+                "app.web.routes.woocommerce.get_wc_config", new_callable=AsyncMock
+            ) as mock_cfg:
                 mock_cfg.return_value = {"enabled": False}
                 res = client.post(
                     "/api/woocommerce/webhook",
                     headers={"X-WC-Webhook-Topic": "product.updated"},
-                    json={"id": 1, "name": "Fake Update"}
+                    json={"id": 1, "name": "Fake Update"},
                 )
                 self.assertEqual(res.status_code, 403)
                 self.assertIn("disabled", res.json().get("error", "").lower())

@@ -3,25 +3,44 @@ from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text
 from sqlalchemy.orm import relationship
 from app.database import Base
 
+
 class BankCard(Base):
     __tablename__ = "bank_cards"
 
     id = Column(Integer, primary_key=True, index=True)
-    gateway_type = Column(String(32), default="IRANIAN_CARD", nullable=False) # "IRANIAN_CARD", "PAYPAL", "VISA", "MASTERCARD"
-    currency = Column(String(8), default="IRT", nullable=False)               # "IRT", "USD", "EUR", "ALL"
-    card_number = Column(String(128), unique=True, nullable=False)           # Card number or PayPal Email/ID
+    gateway_type = Column(
+        String(32), default="IRANIAN_CARD", nullable=False
+    )  # "IRANIAN_CARD", "PAYPAL", "VISA", "MASTERCARD"
+    currency = Column(
+        String(8), default="IRT", nullable=False
+    )  # "IRT", "USD", "EUR", "ALL"
+    card_number = Column(
+        String(128), unique=True, nullable=False
+    )  # Card number or PayPal Email/ID
     cardholder_name = Column(String(128), nullable=False)
-    bank_name = Column(String(64), nullable=False)                           # e.g. بانک ملی, PayPal, Chase Visa, etc.
-    iban = Column(String(64), nullable=True)                                 # IBAN or Swift or Note
-    instructions = Column(Text, nullable=True)                               # Custom payment note / guide
-    assigned_telegram_user = Column(String(128), nullable=True)             # Telegram @username or numerical User ID
-    
+    bank_name = Column(
+        String(64), nullable=False
+    )  # e.g. بانک ملی, PayPal, Chase Visa, etc.
+    iban = Column(String(64), nullable=True)  # IBAN or Swift or Note
+    instructions = Column(Text, nullable=True)  # Custom payment note / guide
+    assigned_telegram_user = Column(
+        String(128), nullable=True
+    )  # Telegram @username or numerical User ID
+
     is_active = Column(Boolean, default=True, nullable=False)
-    usage_count = Column(Integer, default=0, nullable=False)                 # Count of times assigned in Round-Robin
+    usage_count = Column(
+        Integer, default=0, nullable=False
+    )  # Count of times assigned in Round-Robin
     last_used_at = Column(DateTime, nullable=True)
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+    updated_at = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+    )
 
     orders = relationship("Order", back_populates="bank_card")
 

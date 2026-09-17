@@ -8,7 +8,13 @@ from app.models.shipping import ShippingMethod
 from app.models.setting import AppSetting
 from app.models.broadcast import BroadcastLog
 from app.models.admin_user import AdminUser, AdminRole
-from app.models.ticket import Ticket, TicketMessage, TicketStatus, TicketPriority, TicketSenderType
+from app.models.ticket import (
+    Ticket,
+    TicketMessage,
+    TicketStatus,
+    TicketPriority,
+    TicketSenderType,
+)
 from app.models.review import Review
 from app.models.wishlist import WishlistItem
 

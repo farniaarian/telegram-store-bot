@@ -17,6 +17,7 @@ from app.services.reporting import send_new_order_alert
 
 logger = logging.getLogger("store_bot.crypto_gateway")
 
+
 class CryptoGatewayService:
     @staticmethod
     def is_automated_gateway_enabled() -> bool:
@@ -35,7 +36,7 @@ class CryptoGatewayService:
         currency: str = "USD",
         description: str = "",
         callback_url: str = "",
-        return_url: str = ""
+        return_url: str = "",
     ) -> Dict[str, Any]:
         """
         Create a crypto invoice on the active automated provider (OxaPay / NowPayments).
@@ -57,7 +58,7 @@ class CryptoGatewayService:
                 "description": description or f"Order {order_number}",
                 "callbackUrl": callback_url,
                 "returnUrl": return_url,
-                "feePaidByPayer": 1
+                "feePaidByPayer": 1,
             }
 
             try:
@@ -69,7 +70,7 @@ class CryptoGatewayService:
                             "success": True,
                             "pay_url": data["payLink"],
                             "track_id": str(data.get("trackId", "")),
-                            "provider": "OXAPAY"
+                            "provider": "OXAPAY",
                         }
                     else:
                         err_msg = data.get("message") or str(data)
@@ -82,20 +83,20 @@ class CryptoGatewayService:
         elif provider == "NOWPAYMENTS":
             api_key = settings.NOWPAYMENTS_API_KEY
             if not api_key:
-                return {"success": False, "error": "کلید درگاه NowPayments تنظیم نشده است."}
+                return {
+                    "success": False,
+                    "error": "کلید درگاه NowPayments تنظیم نشده است.",
+                }
 
             url = "https://api.nowpayments.io/v1/invoice"
-            headers = {
-                "x-api-key": api_key,
-                "Content-Type": "application/json"
-            }
+            headers = {"x-api-key": api_key, "Content-Type": "application/json"}
             payload = {
                 "price_amount": float(amount),
                 "price_currency": currency.lower(),
                 "order_id": order_number,
                 "order_description": description or f"Order {order_number}",
                 "ipn_callback_url": callback_url,
-                "success_url": return_url
+                "success_url": return_url,
             }
 
             try:
@@ -108,7 +109,7 @@ class CryptoGatewayService:
                             "success": True,
                             "pay_url": invoice_url,
                             "track_id": str(data.get("id", "")),
-                            "provider": "NOWPAYMENTS"
+                            "provider": "NOWPAYMENTS",
                         }
                     else:
                         err_msg = data.get("message") or str(data)
@@ -121,7 +122,9 @@ class CryptoGatewayService:
         return {"success": False, "error": f"درگاه نامعتبر: {provider}"}
 
     @staticmethod
-    def verify_webhook_signature(provider: str, raw_body: bytes, headers: Dict[str, str]) -> bool:
+    def verify_webhook_signature(
+        provider: str, raw_body: bytes, headers: Dict[str, str]
+    ) -> bool:
         """
         Verify incoming webhook signature (HMAC-SHA512) for tamper prevention.
         """
@@ -134,7 +137,9 @@ class CryptoGatewayService:
             sig = headers.get("hmac") or headers.get("HMAC")
             if not sig:
                 return False
-            expected = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha512).hexdigest()
+            expected = hmac.new(
+                secret.encode("utf-8"), raw_body, hashlib.sha512
+            ).hexdigest()
             return hmac.compare_digest(sig.lower(), expected.lower())
 
         elif provider == "NOWPAYMENTS":
@@ -147,8 +152,10 @@ class CryptoGatewayService:
 
             try:
                 data = json.loads(raw_body.decode("utf-8"))
-                sorted_json = json.dumps(data, sort_keys=True, separators=(',', ':'))
-                expected = hmac.new(secret.encode("utf-8"), sorted_json.encode("utf-8"), hashlib.sha512).hexdigest()
+                sorted_json = json.dumps(data, sort_keys=True, separators=(",", ":"))
+                expected = hmac.new(
+                    secret.encode("utf-8"), sorted_json.encode("utf-8"), hashlib.sha512
+                ).hexdigest()
                 return hmac.compare_digest(sig.lower(), expected.lower())
             except Exception as e:
                 logger.error(f"Failed to verify NowPayments signature: {e}")
@@ -161,7 +168,7 @@ class CryptoGatewayService:
         db: AsyncSession,
         payload: Dict[str, Any],
         provider: str,
-        bot: Optional[Bot] = None
+        bot: Optional[Bot] = None,
     ) -> Dict[str, Any]:
         """
         Process a verified webhook callback:
@@ -190,7 +197,9 @@ class CryptoGatewayService:
             if st in ["finished", "confirmed"]:
                 is_paid = True
             tx_id = str(payload.get("payment_id") or "")
-            amount = float(payload.get("price_amount") or payload.get("pay_amount") or 0.0)
+            amount = float(
+                payload.get("price_amount") or payload.get("pay_amount") or 0.0
+            )
 
         if not order_number:
             return {"success": False, "error": "Order number missing in webhook"}
@@ -208,12 +217,20 @@ class CryptoGatewayService:
             return {"success": False, "error": f"Order {order_number} not found"}
 
         if not is_paid:
-            logger.info(f"Crypto webhook order {order_number} status not paid: {payload.get('status') or payload.get('payment_status')}")
+            logger.info(
+                f"Crypto webhook order {order_number} status not paid: {payload.get('status') or payload.get('payment_status')}"
+            )
             return {"success": True, "message": "Status recorded (not paid yet)"}
 
         # If already approved or shipped, avoid duplicate processing
-        if order.status in [OrderStatus.APPROVED.value, OrderStatus.PROCESSING.value, OrderStatus.SHIPPED.value]:
-            logger.info(f"Order {order_number} already approved. Skipping duplicate webhook.")
+        if order.status in [
+            OrderStatus.APPROVED.value,
+            OrderStatus.PROCESSING.value,
+            OrderStatus.SHIPPED.value,
+        ]:
+            logger.info(
+                f"Order {order_number} already approved. Skipping duplicate webhook."
+            )
             return {"success": True, "message": "Already approved"}
 
         # Approve order
@@ -232,15 +249,21 @@ class CryptoGatewayService:
                 if item.variation_id:
                     v_obj = await db.get(ProductVariation, item.variation_id)
                     if v_obj:
-                        v_obj.stock_quantity = max(0, (v_obj.stock_quantity or 0) - item.quantity)
+                        v_obj.stock_quantity = max(
+                            0, (v_obj.stock_quantity or 0) - item.quantity
+                        )
                 elif item.product_id:
                     p_obj = await db.get(Product, item.product_id)
                     if p_obj:
-                        p_obj.stock_quantity = max(0, (p_obj.stock_quantity or 0) - item.quantity)
+                        p_obj.stock_quantity = max(
+                            0, (p_obj.stock_quantity or 0) - item.quantity
+                        )
             order.is_inventory_deducted = True
 
         await db.commit()
-        logger.info(f"Order {order_number} automatically approved via {provider} crypto payment!")
+        logger.info(
+            f"Order {order_number} automatically approved via {provider} crypto payment!"
+        )
 
         # Notify customer via Telegram
         if bot and order.user and order.user.telegram_id:
@@ -253,15 +276,25 @@ class CryptoGatewayService:
                     f"✨ پرداخت شما با موفقیت در شبکه بلاک‌چین تایید شد و سفارش وارد مرحله آماده‌سازی و ارسال گردید.\n\n"
                     f"از خرید و اعتماد شما سپاسگزاریم! 🛍"
                 )
-                await bot.send_message(chat_id=order.user.telegram_id, text=success_msg, parse_mode="HTML")
+                await bot.send_message(
+                    chat_id=order.user.telegram_id, text=success_msg, parse_mode="HTML"
+                )
             except Exception as e:
-                logger.warning(f"Could not send telegram confirmation to user {order.user.telegram_id}: {e}")
+                logger.warning(
+                    f"Could not send telegram confirmation to user {order.user.telegram_id}: {e}"
+                )
 
         # Send alert to supergroup
         if bot:
             try:
                 await send_new_order_alert(bot, db, order.id)
             except Exception as e:
-                logger.warning(f"Could not send supergroup alert for crypto order {order.id}: {e}")
+                logger.warning(
+                    f"Could not send supergroup alert for crypto order {order.id}: {e}"
+                )
 
-        return {"success": True, "order_number": order.order_number, "status": "APPROVED"}
+        return {
+            "success": True,
+            "order_number": order.order_number,
+            "status": "APPROVED",
+        }

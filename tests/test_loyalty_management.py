@@ -9,13 +9,13 @@ from app.config import settings
 from app.database import init_db, get_session_context
 from app.models.user import User, CustomerType
 from app.models.order import Order, OrderStatus
-from app.models.wallet import WalletTransaction, WalletTransactionType
+from app.models.wallet import WalletTransaction
 from app.models.setting import AppSetting
 from app.web.auth import get_current_webapp_user
 from app.services.gamification import (
     get_loyalty_config,
     set_loyalty_config,
-    award_loyalty_points
+    award_loyalty_points,
 )
 
 
@@ -28,13 +28,17 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                 delete(User).where(User.telegram_id.in_([888111001, 888111002]))
             )
             await session.execute(
-                delete(AppSetting).where(AppSetting.key.in_([
-                    "loyalty_enabled",
-                    "loyalty_spend_per_point",
-                    "loyalty_point_value_irr",
-                    "loyalty_referral_bonus_points",
-                    "loyalty_min_redeem_points"
-                ]))
+                delete(AppSetting).where(
+                    AppSetting.key.in_(
+                        [
+                            "loyalty_enabled",
+                            "loyalty_spend_per_point",
+                            "loyalty_point_value_irr",
+                            "loyalty_referral_bonus_points",
+                            "loyalty_min_redeem_points",
+                        ]
+                    )
+                )
             )
             await session.commit()
 
@@ -47,7 +51,7 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                 wallet_balance_irr=50000,
                 loyalty_points=10,
                 customer_type=CustomerType.RETAIL,
-                referral_code="LOYALREF1"
+                referral_code="LOYALREF1",
             )
             session.add(u_referrer)
             await session.flush()
@@ -61,7 +65,7 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                 loyalty_points=35,
                 customer_type=CustomerType.RETAIL,
                 referrer_id=u_referrer.id,
-                referral_code="LOYALREF2"
+                referral_code="LOYALREF2",
             )
             session.add(u_customer)
             await session.commit()
@@ -83,26 +87,31 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                 )
             )
             await session.execute(
-                delete(User).where(
-                    User.telegram_id.in_([888111001, 888111002])
-                )
+                delete(User).where(User.telegram_id.in_([888111001, 888111002]))
             )
             await session.execute(
-                delete(AppSetting).where(AppSetting.key.in_([
-                    "loyalty_enabled",
-                    "loyalty_spend_per_point",
-                    "loyalty_point_value_irr",
-                    "loyalty_referral_bonus_points",
-                    "loyalty_min_redeem_points"
-                ]))
+                delete(AppSetting).where(
+                    AppSetting.key.in_(
+                        [
+                            "loyalty_enabled",
+                            "loyalty_spend_per_point",
+                            "loyalty_point_value_irr",
+                            "loyalty_referral_bonus_points",
+                            "loyalty_min_redeem_points",
+                        ]
+                    )
+                )
             )
             await session.commit()
 
     def _get_admin_cookie(self, client):
         login_res = client.post(
             "/admin/login",
-            data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-            follow_redirects=False
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
         )
         return login_res.cookies.get("store_admin_session")
 
@@ -124,7 +133,7 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                 spend_per_point_irr=50000,
                 point_value_irr=2000,
                 referral_bonus_points=50,
-                min_redeem_points=25
+                min_redeem_points=25,
             )
 
             # Retrieve updated config
@@ -145,7 +154,7 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                 spend_per_point_irr=25000,
                 point_value_irr=1000,
                 referral_bonus_points=15,
-                min_redeem_points=10
+                min_redeem_points=10,
             )
 
             # Create an approved order with 100,000 Tomans
@@ -153,7 +162,7 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                 order_number="ORD-LOYAL-1",
                 user_id=self.customer_id,
                 total_amount_irr=100000,
-                status=OrderStatus.APPROVED.value
+                status=OrderStatus.APPROVED.value,
             )
             session.add(order)
             await session.commit()
@@ -164,12 +173,16 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(earned, 4)
 
             # Check customer points: initial 35 + 4 = 39
-            res_c = await session.execute(select(User).where(User.id == self.customer_id))
+            res_c = await session.execute(
+                select(User).where(User.id == self.customer_id)
+            )
             c = res_c.scalar_one()
             self.assertEqual(c.loyalty_points, 39)
 
             # Check referrer points: initial 10 + 15 = 25
-            res_r = await session.execute(select(User).where(User.id == self.referrer_id))
+            res_r = await session.execute(
+                select(User).where(User.id == self.referrer_id)
+            )
             r = res_r.scalar_one()
             self.assertEqual(r.loyalty_points, 25)
 
@@ -182,14 +195,14 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                 spend_per_point_irr=50000,
                 point_value_irr=1000,
                 referral_bonus_points=20,
-                min_redeem_points=10
+                min_redeem_points=10,
             )
 
             order = Order(
                 order_number="ORD-LOYAL-2",
                 user_id=self.customer_id,
                 total_amount_irr=200000,
-                status=OrderStatus.APPROVED.value
+                status=OrderStatus.APPROVED.value,
             )
             session.add(order)
             await session.commit()
@@ -199,7 +212,9 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(earned, 0)
 
             # Customer points must remain 35
-            res_c = await session.execute(select(User).where(User.id == self.customer_id))
+            res_c = await session.execute(
+                select(User).where(User.id == self.customer_id)
+            )
             c = res_c.scalar_one()
             self.assertEqual(c.loyalty_points, 35)
 
@@ -215,9 +230,9 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                     "spend_per_point_irr": "60000",
                     "point_value_irr": "1500",
                     "referral_bonus_points": "30",
-                    "min_redeem_points": "15"
+                    "min_redeem_points": "15",
                 },
-                follow_redirects=False
+                follow_redirects=False,
             )
             self.assertIn(res.status_code, [302, 303])
             self.assertIn("/admin/settings", res.headers["location"])
@@ -227,7 +242,9 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
         with TestClient(app) as client:
             cookie = self._get_admin_cookie(client)
 
-            with patch("app.web.routes.users.bot.send_message", new_callable=AsyncMock) as mock_send:
+            with patch(
+                "app.web.routes.users.bot.send_message", new_callable=AsyncMock
+            ) as mock_send:
                 # 1. Add 20 points
                 res_add = client.post(
                     f"/admin/api/users/{self.customer_id}/adjust-points",
@@ -236,8 +253,8 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                         "action": "add",
                         "points": 20,
                         "description": "پاداش مشارکت",
-                        "notify_user": True
-                    }
+                        "notify_user": True,
+                    },
                 )
                 self.assertEqual(res_add.status_code, 200)
                 data_add = res_add.json()
@@ -253,8 +270,8 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                         "action": "deduct",
                         "points": 15,
                         "description": "کسر دستی",
-                        "notify_user": False
-                    }
+                        "notify_user": False,
+                    },
                 )
                 self.assertEqual(res_deduct.status_code, 200)
                 data_deduct = res_deduct.json()
@@ -267,8 +284,8 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                     json={
                         "action": "deduct",
                         "points": 100,
-                        "description": "کسر غیرمجاز"
-                    }
+                        "description": "کسر غیرمجاز",
+                    },
                 )
                 self.assertEqual(res_over.status_code, 400)
                 self.assertIn("کمتر از تعداد کسر", res_over.json()["detail"])
@@ -281,7 +298,7 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
             # Details API
             res_details = client.get(
                 f"/admin/api/users/{self.customer_id}",
-                cookies={"store_admin_session": cookie}
+                cookies={"store_admin_session": cookie},
             )
             self.assertEqual(res_details.status_code, 200)
             data = res_details.json()
@@ -289,7 +306,9 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(data["user"]["loyalty_points"], 35)
 
             # Page render
-            res_page = client.get("/admin/users", cookies={"store_admin_session": cookie})
+            res_page = client.get(
+                "/admin/users", cookies={"store_admin_session": cookie}
+            )
             self.assertEqual(res_page.status_code, 200)
             self.assertIn("مجموع امتیازات وفاداری", res_page.text)
             self.assertIn("امتیاز وفاداری", res_page.text)
@@ -307,34 +326,29 @@ class TestLoyaltyManagement(unittest.IsolatedAsyncioTestCase):
                 spend_per_point_irr=50000,
                 point_value_irr=1000,
                 referral_bonus_points=10,
-                min_redeem_points=10
+                min_redeem_points=10,
             )
 
         with TestClient(app) as client:
             # 1. Redeem 20 points (customer has 35 points, rate 1 point = 1,000 Tomans)
-            res = client.post(
-                "/api/webapp/wallet/redeem-points",
-                data={"points": 20}
-            )
+            res = client.post("/api/webapp/wallet/redeem-points", data={"points": 20})
             self.assertEqual(res.status_code, 200)
             data = res.json()
             self.assertEqual(data["status"], "success")
             self.assertEqual(data["remaining_points"], 15)  # 35 - 20
             self.assertEqual(data["added_balance"], 20000)  # 20 * 1,000
-            self.assertEqual(data["new_balance"], 30000)    # 10,000 + 20,000
+            self.assertEqual(data["new_balance"], 30000)  # 10,000 + 20,000
 
             # 2. Redeem below min points limit (e.g. 5 points when min is 10)
             res_min = client.post(
-                "/api/webapp/wallet/redeem-points",
-                data={"points": 5}
+                "/api/webapp/wallet/redeem-points", data={"points": 5}
             )
             self.assertEqual(res_min.status_code, 400)
             self.assertIn("حداقل امتیاز مجاز", res_min.json()["detail"])
 
             # 3. Redeem more than remaining points
             res_exceed = client.post(
-                "/api/webapp/wallet/redeem-points",
-                data={"points": 50}
+                "/api/webapp/wallet/redeem-points", data={"points": 50}
             )
             self.assertEqual(res_exceed.status_code, 400)
             self.assertIn("کافی نیست", res_exceed.json()["detail"])

@@ -1,5 +1,6 @@
 from aiogram.fsm.state import State, StatesGroup
 
+
 class CheckoutStates(StatesGroup):
     waiting_for_name = State()
     waiting_for_phone = State()
@@ -10,8 +11,10 @@ class CheckoutStates(StatesGroup):
     waiting_for_payment_gateway = State()
     waiting_for_receipt_photo = State()
 
+
 class CatalogSearchStates(StatesGroup):
     waiting_for_keyword = State()
+
 
 class AdminStates(StatesGroup):
     waiting_for_reject_reason = State()

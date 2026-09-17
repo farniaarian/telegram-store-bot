@@ -9,7 +9,10 @@ from app.models.card import BankCard
 
 logger = logging.getLogger("store_bot.round_robin")
 
-async def get_next_payment_account(session: AsyncSession, gateway_type: str = "IRANIAN_CARD") -> Optional[BankCard]:
+
+async def get_next_payment_account(
+    session: AsyncSession, gateway_type: str = "IRANIAN_CARD"
+) -> Optional[BankCard]:
     """
     Selects the next active payment account (Iranian Card, PayPal, Visa, MasterCard)
     in Round-Robin fashion within the requested gateway_type.
@@ -21,13 +24,17 @@ async def get_next_payment_account(session: AsyncSession, gateway_type: str = "I
         select(BankCard)
         .where(BankCard.is_active.is_(True))
         .where(BankCard.gateway_type == gateway_type)
-        .order_by(asc(BankCard.usage_count), asc(BankCard.last_used_at), asc(BankCard.id))
+        .order_by(
+            asc(BankCard.usage_count), asc(BankCard.last_used_at), asc(BankCard.id)
+        )
     )
     result = await session.execute(query)
     account = result.scalars().first()
 
     if not account:
-        logger.warning(f"No active payment accounts available for gateway: {gateway_type}!")
+        logger.warning(
+            f"No active payment accounts available for gateway: {gateway_type}!"
+        )
         return None
 
     account.usage_count += 1
@@ -35,8 +42,11 @@ async def get_next_payment_account(session: AsyncSession, gateway_type: str = "I
     await session.commit()
     await session.refresh(account)
 
-    logger.info(f"Assigned Payment Account #{account.id} ({account.gateway_type} - {account.cardholder_name}) [Usage: {account.usage_count}]")
+    logger.info(
+        f"Assigned Payment Account #{account.id} ({account.gateway_type} - {account.cardholder_name}) [Usage: {account.usage_count}]"
+    )
     return account
+
 
 async def get_next_bank_card(session: AsyncSession) -> Optional[BankCard]:
     """Backward-compatible wrapper for Iranian Card-to-Card"""

@@ -1,14 +1,23 @@
 import enum
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, BigInteger, String, Boolean, DateTime, ForeignKey
+from sqlalchemy import (
+    Column,
+    Integer,
+    BigInteger,
+    String,
+    Boolean,
+    DateTime,
+    ForeignKey,
+)
 from sqlalchemy.orm import relationship
 from app.database import Base
-from app.models.wallet import WalletTransaction
+
 
 class CustomerType(str, enum.Enum):
-    RETAIL = "RETAIL"         # مشتری عادی
-    WHOLESALE = "WHOLESALE"   # همکار / عمده‌فروش
-    VISITOR = "VISITOR"       # ویزیتور / بازاریاب
+    RETAIL = "RETAIL"  # مشتری عادی
+    WHOLESALE = "WHOLESALE"  # همکار / عمده‌فروش
+    VISITOR = "VISITOR"  # ویزیتور / بازاریاب
+
 
 class User(Base):
     __tablename__ = "users"
@@ -20,32 +29,48 @@ class User(Base):
     phone_number = Column(String(64), nullable=True)
     address = Column(String(500), nullable=True)
     postal_code = Column(String(32), nullable=True)
-    preferred_currency = Column(String(8), default="IRT", nullable=False) # "IRT", "USD", "EUR"
+    preferred_currency = Column(
+        String(8), default="IRT", nullable=False
+    )  # "IRT", "USD", "EUR"
     is_blocked = Column(Boolean, default=False)
 
     # Wallet balance in Tomans
     wallet_balance_irr = Column(BigInteger, default=0, nullable=False)
-    
+
     # Loyalty points
     loyalty_points = Column(Integer, default=0, nullable=False)
 
     # Customer classification: RETAIL vs WHOLESALE vs VISITOR
-    customer_type = Column(String(32), default=CustomerType.RETAIL.value, nullable=False)
+    customer_type = Column(
+        String(32), default=CustomerType.RETAIL.value, nullable=False
+    )
 
     # Origin / Provenance
     user_source = Column(String(32), default="TELEGRAM", nullable=True)
 
     # Referral & Affiliate
     referral_code = Column(String(32), unique=True, index=True, nullable=True)
-    referrer_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    referrer_id = Column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+    updated_at = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+    )
 
     orders = relationship("Order", back_populates="user", cascade="all, delete-orphan")
-    wallet_transactions = relationship("WalletTransaction", back_populates="user", cascade="all, delete-orphan")
+    wallet_transactions = relationship(
+        "WalletTransaction", back_populates="user", cascade="all, delete-orphan"
+    )
     referrer = relationship("User", remote_side=[id], backref="referrals")
-    reviews = relationship("Review", back_populates="user", cascade="all, delete-orphan")
+    reviews = relationship(
+        "Review", back_populates="user", cascade="all, delete-orphan"
+    )
 
     @property
     def is_wholesale(self) -> bool:

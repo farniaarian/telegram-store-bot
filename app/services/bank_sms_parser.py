@@ -2,6 +2,7 @@ import re
 from dataclasses import dataclass
 from typing import Optional, Dict, Any
 
+
 @dataclass
 class ParsedBankSMS:
     is_deposit: bool
@@ -27,6 +28,7 @@ class ParsedBankSMS:
             "raw_text": self.raw_text,
         }
 
+
 class BankSMSParser:
     """
     Intelligent regex & token parser for SMS notifications from Iranian banks.
@@ -35,13 +37,34 @@ class BankSMSParser:
     """
 
     # Persian & Arabic digit translation table to ASCII
-    DIGIT_MAP = str.maketrans({
-        '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
-        '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
-        '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
-        '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
-        'ك': 'ک', 'ي': 'ی', 'ئ': 'ی', 'ء': '',
-    })
+    DIGIT_MAP = str.maketrans(
+        {
+            "۰": "0",
+            "۱": "1",
+            "۲": "2",
+            "۳": "3",
+            "۴": "4",
+            "۵": "5",
+            "۶": "6",
+            "۷": "7",
+            "۸": "8",
+            "۹": "9",
+            "٠": "0",
+            "١": "1",
+            "٢": "2",
+            "٣": "3",
+            "٤": "4",
+            "٥": "5",
+            "٦": "6",
+            "٧": "7",
+            "٨": "8",
+            "٩": "9",
+            "ك": "ک",
+            "ي": "ی",
+            "ئ": "ی",
+            "ء": "",
+        }
+    )
 
     # Bank signatures map
     BANK_IDENTIFIERS = [
@@ -76,29 +99,44 @@ class BankSMSParser:
         # Replace zero-width spaces, commas in numbers
         norm = norm.replace("\u200c", " ").replace("،", ",")
         # Replace commas between digits: "5,000,000" -> "5000000"
-        norm = re.sub(r'(\d),(\d)', r'\1\2', norm)
+        norm = re.sub(r"(\d),(\d)", r"\1\2", norm)
         return norm.strip()
 
     @classmethod
     def is_deposit(cls, text: str) -> bool:
         """Check whether the SMS represents an incoming deposit/transfer, not a withdrawal or purchase."""
         t = cls.normalize_text(text)
-        
+
         # Explicit debit keywords (if any of these exist without clear deposit context, reject)
         debit_patterns = [
-            r'برداشت\b', r'خرید\b', r'بدهکار\b', r'کسر شد', r'خرید اینترنتی',
-            r'شارژ\b', r'کارمزد\b', r'قبض\b', r'انتقال از کارت\b', r'کاهش موجودی'
+            r"برداشت\b",
+            r"خرید\b",
+            r"بدهکار\b",
+            r"کسر شد",
+            r"خرید اینترنتی",
+            r"شارژ\b",
+            r"کارمزد\b",
+            r"قبض\b",
+            r"انتقال از کارت\b",
+            r"کاهش موجودی",
         ]
         for pat in debit_patterns:
             if re.search(pat, t):
                 # Check if it was "واریز" (e.g. sometimes "انتقال از ... واریز به")
-                if not re.search(r'واریز\s*به|واریز\s*شد|واریز:', t):
+                if not re.search(r"واریز\s*به|واریز\s*شد|واریز:", t):
                     return False
 
         # Positive deposit patterns
         deposit_patterns = [
-            r'واریز\b', r'انتقال به\b', r'بستانکار\b', r'واریز پایا\b', r'واریز ساتنا\b',
-            r'افزایش موجودی\b', r'دریافت شد\b', r'واریز شد\b', r'واریز:'
+            r"واریز\b",
+            r"انتقال به\b",
+            r"بستانکار\b",
+            r"واریز پایا\b",
+            r"واریز ساتنا\b",
+            r"افزایش موجودی\b",
+            r"دریافت شد\b",
+            r"واریز شد\b",
+            r"واریز:",
         ]
         for pat in deposit_patterns:
             if re.search(pat, t):
@@ -127,8 +165,8 @@ class BankSMSParser:
         # 1. Check for explicit "تومان" (Toman)
         # e.g., "واریز 500037 تومان" or "مبلغ: 500037 تومان"
         toman_match = re.search(
-            r'(?:مبلغ|واریز|انتقال|بستانکار|به مبلغ)?\s*[:\s]*\+?(\d+)\s*(?:تومان|تومانت|ت\b)',
-            t
+            r"(?:مبلغ|واریز|انتقال|بستانکار|به مبلغ)?\s*[:\s]*\+?(\d+)\s*(?:تومان|تومانت|ت\b)",
+            t,
         )
         if toman_match:
             amt = int(toman_match.group(1))
@@ -137,15 +175,15 @@ class BankSMSParser:
         # 2. Check for explicit "ریال" (Rial)
         # e.g., "مبلغ: 5000370 ریال" or "واریز 5000370 ریال"
         rial_match = re.search(
-            r'(?:مبلغ|واریز|انتقال|بستانکار|به مبلغ)?\s*[:\s]*\+?(\d+)\s*(?:ریال|IRR)',
-            t
+            r"(?:مبلغ|واریز|انتقال|بستانکار|به مبلغ)?\s*[:\s]*\+?(\d+)\s*(?:ریال|IRR)",
+            t,
         )
         if rial_match:
             amt_rial = int(rial_match.group(1))
             return amt_rial // 10, amt_rial
 
         # 3. Look for "مبلغ[: ]\+?(\d+)"
-        gen_match = re.search(r'(?:مبلغ|واریز)[:\s]*\+?(\d+)', t)
+        gen_match = re.search(r"(?:مبلغ|واریز)[:\s]*\+?(\d+)", t)
         if gen_match:
             num = int(gen_match.group(1))
             # If the number has 6 or more digits and ends with 0, typical for Rial in Iranian banks
@@ -165,18 +203,18 @@ class BankSMSParser:
         account_num = None
 
         # Look for masked card numbers e.g. 603799******1234 or *1234 or کارت 1234
-        card_match = re.search(r'(?:کارت|کارت:\s*|به کارت\s*)[^\d]*(\d{4,16})', t)
+        card_match = re.search(r"(?:کارت|کارت:\s*|به کارت\s*)[^\d]*(\d{4,16})", t)
         if card_match:
             val = card_match.group(1)
             card_last4 = val[-4:]
         else:
             # Look for 6037... or asterisks e.g. ***1234 or *1234
-            mask_match = re.search(r'\*{1,6}(\d{4})', t)
+            mask_match = re.search(r"\*{1,6}(\d{4})", t)
             if mask_match:
                 card_last4 = mask_match.group(1)
 
         # Look for account number e.g. به حساب 123456789 or حساب: 123456789
-        acc_match = re.search(r'(?:حساب|به حساب|به:\s*)[^\d]*(\d{6,14})', t)
+        acc_match = re.search(r"(?:حساب|به حساب|به:\s*)[^\d]*(\d{6,14})", t)
         if acc_match:
             account_num = acc_match.group(1)
 
@@ -187,11 +225,11 @@ class BankSMSParser:
         """Extract tracking code, reference number (RRN), or ارجاع / پیگیری."""
         t = cls.normalize_text(text)
         patterns = [
-            r'(?:پیگیری|کد پیگیری|شماره پیگیری|شماره پیگیري|پیگیري)[:\s]*([a-zA-Z0-9]+)',
-            r'(?:مرجع|کد مرجع|شماره مرجع)[:\s]*([a-zA-Z0-9]+)',
-            r'(?:ارجاع|کد ارجاع|شماره ارجاع)[:\s]*([a-zA-Z0-9]+)',
-            r'(?:رهگیری|کد رهگیری)[:\s]*([a-zA-Z0-9]+)',
-            r'(?:RRN|Ref)[:\s]*([a-zA-Z0-9]+)',
+            r"(?:پیگیری|کد پیگیری|شماره پیگیری|شماره پیگیري|پیگیري)[:\s]*([a-zA-Z0-9]+)",
+            r"(?:مرجع|کد مرجع|شماره مرجع)[:\s]*([a-zA-Z0-9]+)",
+            r"(?:ارجاع|کد ارجاع|شماره ارجاع)[:\s]*([a-zA-Z0-9]+)",
+            r"(?:رهگیری|کد رهگیری)[:\s]*([a-zA-Z0-9]+)",
+            r"(?:RRN|Ref)[:\s]*([a-zA-Z0-9]+)",
         ]
         for pat in patterns:
             m = re.search(pat, t)
@@ -203,7 +241,7 @@ class BankSMSParser:
     def extract_balance(cls, text: str) -> Optional[int]:
         """Extract account remaining balance in Tomans if present."""
         t = cls.normalize_text(text)
-        m = re.search(r'(?:موجودی|مانده)[:\s]*(\d+)\s*(ریال|تومان)?', t)
+        m = re.search(r"(?:موجودی|مانده)[:\s]*(\d+)\s*(ریال|تومان)?", t)
         if m:
             num = int(m.group(1))
             unit = m.group(2)
@@ -232,5 +270,5 @@ class BankSMSParser:
             account_number=acc,
             reference_id=ref,
             balance_toman=bal,
-            raw_text=text
+            raw_text=text,
         )

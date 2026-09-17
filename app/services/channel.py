@@ -8,10 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from aiogram import Bot
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile, URLInputFile
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
 
 from app.config import settings
-from app.models.setting import AppSetting
 from app.models.product import Product
 from app.services.currency import get_setting_value, set_setting_value
 
@@ -26,18 +25,18 @@ def clean_hashtag(text: Optional[str]) -> str:
     """
     if not text:
         return ""
-    
+
     # Strip whitespace
     clean = text.strip()
     if not clean:
         return ""
 
     # Replace spaces, hyphens, slashes, and dots with underscores
-    clean = re.sub(r'[\s\-\/\.\(\)\[\]\{\}\:\,]+', '_', clean)
+    clean = re.sub(r"[\s\-\/\.\(\)\[\]\{\}\:\,]+", "_", clean)
     # Remove unwanted punctuation
-    clean = re.sub(r'[\#\!\@\$\%\^\&\*\+\=\?\"\'\;\<\>\~]+', '', clean)
+    clean = re.sub(r"[\#\!\@\$\%\^\&\*\+\=\?\"\'\;\<\>\~]+", "", clean)
     # Collapse multiple underscores
-    clean = re.sub(r'_+', '_', clean).strip('_')
+    clean = re.sub(r"_+", "_", clean).strip("_")
 
     if not clean:
         return ""
@@ -53,17 +52,17 @@ def clean_caption_text(html_text: Optional[str], max_length: int = 500) -> str:
         return ""
 
     # Replace <br> and </p> with newlines
-    text = re.sub(r'<br\s*[\/]?>', '\n', html_text, flags=re.IGNORECASE)
-    text = re.sub(r'<\/p>', '\n\n', text, flags=re.IGNORECASE)
+    text = re.sub(r"<br\s*[\/]?>", "\n", html_text, flags=re.IGNORECASE)
+    text = re.sub(r"<\/p>", "\n\n", text, flags=re.IGNORECASE)
     # Strip all remaining HTML tags
-    text = re.sub(r'<[^>]+>', '', text)
+    text = re.sub(r"<[^>]+>", "", text)
     # Replace multiple empty lines
-    text = re.sub(r'\n{3,}', '\n\n', text).strip()
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
 
     if len(text) > max_length:
         # Truncate to nearest space
         truncated = text[:max_length]
-        last_space = truncated.rfind(' ')
+        last_space = truncated.rfind(" ")
         if last_space > 0:
             text = truncated[:last_space] + "..."
         else:
@@ -76,13 +75,15 @@ async def get_channel_config(session: AsyncSession) -> Dict[str, Any]:
     channel_id = await get_setting_value(session, "telegram_channel_id", "")
     auto_post = await get_setting_value(session, "telegram_channel_auto_post", "false")
     bot_username = await get_setting_value(session, "telegram_channel_bot_username", "")
-    app_short_name = await get_setting_value(session, "telegram_channel_app_short_name", "app")
+    app_short_name = await get_setting_value(
+        session, "telegram_channel_app_short_name", "app"
+    )
 
     return {
         "channel_id": channel_id.strip(),
         "auto_post": auto_post.lower() == "true",
         "bot_username": bot_username.strip().lstrip("@"),
-        "app_short_name": app_short_name.strip() or "app"
+        "app_short_name": app_short_name.strip() or "app",
     }
 
 
@@ -91,22 +92,42 @@ async def set_channel_config(
     channel_id: str,
     auto_post: bool,
     bot_username: str = "",
-    app_short_name: str = "app"
+    app_short_name: str = "app",
 ):
     """Save Telegram Channel configuration into AppSetting."""
-    await set_setting_value(session, "telegram_channel_id", channel_id.strip(), "Telegram Channel ID or @Username")
-    await set_setting_value(session, "telegram_channel_auto_post", "true" if auto_post else "false", "Auto-post new products to channel")
+    await set_setting_value(
+        session,
+        "telegram_channel_id",
+        channel_id.strip(),
+        "Telegram Channel ID or @Username",
+    )
+    await set_setting_value(
+        session,
+        "telegram_channel_auto_post",
+        "true" if auto_post else "false",
+        "Auto-post new products to channel",
+    )
     if bot_username is not None:
-        await set_setting_value(session, "telegram_channel_bot_username", bot_username.strip().lstrip("@"), "Bot Username for channel deep links")
+        await set_setting_value(
+            session,
+            "telegram_channel_bot_username",
+            bot_username.strip().lstrip("@"),
+            "Bot Username for channel deep links",
+        )
     if app_short_name is not None:
-        await set_setting_value(session, "telegram_channel_app_short_name", app_short_name.strip() or "app", "Telegram Mini App short name")
+        await set_setting_value(
+            session,
+            "telegram_channel_app_short_name",
+            app_short_name.strip() or "app",
+            "Telegram Mini App short name",
+        )
 
 
 def format_channel_product_post(
     product: Product,
     bot_username: str = "",
     app_short_name: str = "app",
-    webapp_url: str = ""
+    webapp_url: str = "",
 ) -> Tuple[str, InlineKeyboardMarkup, str]:
     """
     Format a complete Telegram Channel product announcement post:
@@ -125,22 +146,26 @@ def format_channel_product_post(
 
     # 3. Hashtags
     hashtags_list = []
-    
+
     # Category hashtag
     cat_name = product.category.name if product.category else None
     if cat_name:
         cat_tag = clean_hashtag(cat_name)
         if cat_tag:
-            hashtags_list.append(f"📁 <b>دسته‌بندی:</b> #{clean_hashtag('دسته_' + cat_name).lstrip('#')}")
+            hashtags_list.append(
+                f"📁 <b>دسته‌بندی:</b> #{clean_hashtag('دسته_' + cat_name).lstrip('#')}"
+            )
 
     # Brand hashtag
     if product.brand and product.brand.strip():
         brand_clean = product.brand.strip()
-        hashtags_list.append(f"🏷️ <b>برند:</b> #{clean_hashtag('برند_' + brand_clean).lstrip('#')}")
+        hashtags_list.append(
+            f"🏷️ <b>برند:</b> #{clean_hashtag('برند_' + brand_clean).lstrip('#')}"
+        )
 
     # Tags hashtags
     if product.tags and product.tags.strip():
-        raw_tags = [t.strip() for t in re.split(r'[,،\s]+', product.tags) if t.strip()]
+        raw_tags = [t.strip() for t in re.split(r"[,،\s]+", product.tags) if t.strip()]
         tag_hashtags = [clean_hashtag(t) for t in raw_tags if clean_hashtag(t)]
         if tag_hashtags:
             hashtags_list.append(f"🔖 <b>برچسب‌ها:</b> {' '.join(tag_hashtags[:8])}")
@@ -152,7 +177,9 @@ def format_channel_product_post(
     # Fallback to telegram bot start deep link: https://t.me/<bot_username>?start=prod_<id>
     # Fallback to web link: <clean_webapp_url>?prod=<id>
     if bot_username and app_short_name:
-        mini_app_url = f"https://t.me/{bot_username}/{app_short_name}?startapp=prod_{product.id}"
+        mini_app_url = (
+            f"https://t.me/{bot_username}/{app_short_name}?startapp=prod_{product.id}"
+        )
     elif bot_username:
         mini_app_url = f"https://t.me/{bot_username}?start=prod_{product.id}"
     else:
@@ -170,7 +197,9 @@ def format_channel_product_post(
         caption_parts.append("━━━━━━━━━━━━━━━━━━━")
 
     caption_parts.append("🛍️ <b>ثبت سفارش و خرید آنلاین:</b>")
-    caption_parts.append(f"👇 جهت مشاهده و ثبت سفارش مستقیم در مینی‌اپ کلیک کنید:\n🔗 <a href=\"{mini_app_url}\">ورود به مینی‌اپ فروشگاه</a>")
+    caption_parts.append(
+        f'👇 جهت مشاهده و ثبت سفارش مستقیم در مینی‌اپ کلیک کنید:\n🔗 <a href="{mini_app_url}">ورود به مینی‌اپ فروشگاه</a>'
+    )
 
     caption = "\n".join(caption_parts)
 
@@ -179,9 +208,13 @@ def format_channel_product_post(
         [InlineKeyboardButton(text="🛍️ ثبت سفارش در مینی‌اپ", url=mini_app_url)]
     ]
     if bot_username:
-        inline_buttons.append([
-            InlineKeyboardButton(text="🤖 ورود به ربات فروشگاه", url=f"https://t.me/{bot_username}")
-        ])
+        inline_buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="🤖 ورود به ربات فروشگاه", url=f"https://t.me/{bot_username}"
+                )
+            ]
+        )
 
     keyboard = InlineKeyboardMarkup(inline_keyboard=inline_buttons)
     return caption, keyboard, mini_app_url
@@ -197,7 +230,11 @@ async def test_channel_access(bot: Bot, channel_id: str) -> Dict[str, Any]:
         return {"success": False, "error": "شناسه یا یوزرنیم کانال خالی است."}
 
     # Normalize @username or numeric chat_id
-    if not clean_target.startswith("@") and not clean_target.startswith("-100") and not clean_target.startswith("-"):
+    if (
+        not clean_target.startswith("@")
+        and not clean_target.startswith("-100")
+        and not clean_target.startswith("-")
+    ):
         clean_target = f"@{clean_target}"
 
     try:
@@ -205,7 +242,9 @@ async def test_channel_access(bot: Bot, channel_id: str) -> Dict[str, Any]:
         bot_info = await bot.get_me()
         member = await bot.get_chat_member(chat_id=clean_target, user_id=bot_info.id)
 
-        can_post = getattr(member, "can_post_messages", True) # In channels or supergroups
+        can_post = getattr(
+            member, "can_post_messages", True
+        )  # In channels or supergroups
         is_admin = member.status in ["administrator", "creator"]
 
         return {
@@ -215,20 +254,18 @@ async def test_channel_access(bot: Bot, channel_id: str) -> Dict[str, Any]:
             "chat_id": chat.id,
             "bot_status": member.status,
             "is_admin": is_admin,
-            "can_post": can_post
+            "can_post": can_post,
         }
     except Exception as e:
         logger.warning(f"Error testing channel access for {clean_target}: {e}")
         return {
             "success": False,
-            "error": f"خطا در برقراری ارتباط با کانال ({clean_target}): {str(e)}"
+            "error": f"خطا در برقراری ارتباط با کانال ({clean_target}): {str(e)}",
         }
 
 
 async def send_product_to_channel(
-    bot: Bot,
-    session: AsyncSession,
-    product_id: int
+    bot: Bot, session: AsyncSession, product_id: int
 ) -> Dict[str, Any]:
     """
     Publish an individual product to the configured Telegram channel.
@@ -266,7 +303,7 @@ async def send_product_to_channel(
         product=product,
         bot_username=bot_user,
         app_short_name=conf["app_short_name"],
-        webapp_url=settings.clean_webapp_url
+        webapp_url=settings.clean_webapp_url,
     )
 
     try:
@@ -291,14 +328,14 @@ async def send_product_to_channel(
                 photo=photo_target,
                 caption=caption,
                 parse_mode="HTML",
-                reply_markup=keyboard
+                reply_markup=keyboard,
             )
         else:
             sent_msg = await bot.send_message(
                 chat_id=channel_id,
                 text=caption,
                 parse_mode="HTML",
-                reply_markup=keyboard
+                reply_markup=keyboard,
             )
 
         product.is_channel_posted = True
@@ -306,27 +343,26 @@ async def send_product_to_channel(
         product.channel_message_id = sent_msg.message_id
         await session.commit()
 
-        logger.info(f"Published product #{product.id} ({product.title}) to channel {channel_id} (msg #{sent_msg.message_id})")
+        logger.info(
+            f"Published product #{product.id} ({product.title}) to channel {channel_id} (msg #{sent_msg.message_id})"
+        )
         return {
             "success": True,
             "message_id": sent_msg.message_id,
             "channel": channel_id,
             "mini_app_url": mini_app_url,
             "is_channel_posted": True,
-            "channel_posted_at": product.channel_posted_at.strftime("%Y/%m/%d %H:%M")
+            "channel_posted_at": product.channel_posted_at.strftime("%Y/%m/%d %H:%M"),
         }
     except Exception as e:
-        logger.error(f"Failed to publish product #{product.id} to channel {channel_id}: {e}")
-        return {
-            "success": False,
-            "error": f"خطا در ارسال به کانال: {str(e)}"
-        }
+        logger.error(
+            f"Failed to publish product #{product.id} to channel {channel_id}: {e}"
+        )
+        return {"success": False, "error": f"خطا در ارسال به کانال: {str(e)}"}
 
 
 async def auto_post_product_if_enabled(
-    bot: Bot,
-    session: AsyncSession,
-    product_id: int
+    bot: Bot, session: AsyncSession, product_id: int
 ) -> Optional[Dict[str, Any]]:
     """Hook called upon product creation. Publishes product to channel if auto-posting is active."""
     try:

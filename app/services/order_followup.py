@@ -8,15 +8,12 @@ from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.models.order import Order, OrderStatus
-from app.models.setting import AppSetting
 
 logger = logging.getLogger(__name__)
 
 
 def format_order_followup_message(
-    order: Order,
-    status_val: str,
-    extra_data: Optional[dict] = None
+    order: Order, status_val: str, extra_data: Optional[dict] = None
 ) -> Tuple[str, Optional[InlineKeyboardMarkup]]:
     """
     Constructs an informative, polite, Persian HTML message and inline keyboard
@@ -41,16 +38,16 @@ def format_order_followup_message(
     if status_str == OrderStatus.APPROVED.value:
         title = "🎉 <b>سفارش شما تایید شد!</b>"
         body = (
-            f"فیش واریزی شما توسط بخش مالی تایید گردید و فاکتور نهایی شد. ✨\n\n"
-            f"📦 <b>وضعیت کنونی:</b> در صف پردازش و بسته‌بندی انبار\n"
-            f"به محض آماده‌سازی و ارسال مرسوله، مشخصات تحویل به اطلاع شما خواهد رسید."
+            "فیش واریزی شما توسط بخش مالی تایید گردید و فاکتور نهایی شد. ✨\n\n"
+            "📦 <b>وضعیت کنونی:</b> در صف پردازش و بسته‌بندی انبار\n"
+            "به محض آماده‌سازی و ارسال مرسوله، مشخصات تحویل به اطلاع شما خواهد رسید."
         )
 
     elif status_str == OrderStatus.PROCESSING.value:
         title = "📦 <b>سفارش شما در حال پردازش و بسته‌بندی است</b>"
         body = (
-            f"اقلام سفارش شما توسط تیم انبارداری در حال جمع‌آوری، کنترل اصالت و بسته‌بندی نهایی است. ⏳\n\n"
-            f"به زودی مرسوله جهت ارسال تحویل شرکت حمل‌ونقل یا پیک خواهد شد."
+            "اقلام سفارش شما توسط تیم انبارداری در حال جمع‌آوری، کنترل اصالت و بسته‌بندی نهایی است. ⏳\n\n"
+            "به زودی مرسوله جهت ارسال تحویل شرکت حمل‌ونقل یا پیک خواهد شد."
         )
 
     elif status_str == OrderStatus.SHIPPED.value:
@@ -66,7 +63,9 @@ def format_order_followup_message(
             if c_name:
                 c_info.append(f"👤 <b>سفیر / پیک:</b> {c_name}")
             if c_phone:
-                c_info.append(f"📞 <b>شماره تماس راننده پیک:</b> <code>{c_phone}</code>")
+                c_info.append(
+                    f"📞 <b>شماره تماس راننده پیک:</b> <code>{c_phone}</code>"
+                )
             if s_note:
                 c_info.append(f"⏱ <b>توضیحات و هماهنگی:</b> {s_note}")
 
@@ -96,7 +95,9 @@ def format_order_followup_message(
             if s_note:
                 p_info.append(f"📝 <b>یادداشت مراجعه:</b> {s_note}")
 
-            info_block = "\n".join(p_info) if p_info else "بسته شما در فروشگاه آماده تحویل است."
+            info_block = (
+                "\n".join(p_info) if p_info else "بسته شما در فروشگاه آماده تحویل است."
+            )
             body = (
                 f"بسته سفارش شما بسته‌بندی شده و آماده تحویل به شما می‌باشد.\n\n"
                 f"{info_block}\n\n"
@@ -111,12 +112,20 @@ def format_order_followup_message(
 
             tr_lines = []
             if tr_code:
-                tr_lines.append(f"📮 <b>کد رهگیری پستی (۲۴ رقمی):</b>\n<code>{tr_code}</code>")
+                tr_lines.append(
+                    f"📮 <b>کد رهگیری پستی (۲۴ رقمی):</b>\n<code>{tr_code}</code>"
+                )
                 post_url = f"https://tracking.post.ir/?id={tr_code}"
-                tr_lines.append(f"🔗 <a href='{post_url}'>کلیک جهت رهگیری در سامانه شرکت ملی پست</a>")
-                keyboard_buttons.append([
-                    InlineKeyboardButton(text="🔎 سامانه آنلاین رهگیری پست", url=post_url)
-                ])
+                tr_lines.append(
+                    f"🔗 <a href='{post_url}'>کلیک جهت رهگیری در سامانه شرکت ملی پست</a>"
+                )
+                keyboard_buttons.append(
+                    [
+                        InlineKeyboardButton(
+                            text="🔎 سامانه آنلاین رهگیری پست", url=post_url
+                        )
+                    ]
+                )
             if s_note:
                 tr_lines.append(f"📝 <b>توضیحات ارسال:</b> {s_note}")
 
@@ -131,7 +140,11 @@ def format_order_followup_message(
 
     elif status_str == OrderStatus.REJECTED.value:
         title = "❌ <b>عدم تایید فیش / سفارش</b>"
-        reason = extra.get("reason") or order.reject_reason or "فیش واریزی مورد تایید قرار نگرفت."
+        reason = (
+            extra.get("reason")
+            or order.reject_reason
+            or "فیش واریزی مورد تایید قرار نگرفت."
+        )
         body = (
             f"فیش واریزی ارسال‌شده برای سفارش شما تایید نگردید.\n\n"
             f"⚠️ <b>علت:</b> {reason}\n\n"
@@ -140,7 +153,11 @@ def format_order_followup_message(
 
     elif status_str == OrderStatus.CANCELLED.value:
         title = "🚫 <b>سفارش شما لغو شد</b>"
-        reason = extra.get("reason") or order.reject_reason or "سفارش توسط مدیریت یا عدم واریز لغو گردید."
+        reason = (
+            extra.get("reason")
+            or order.reject_reason
+            or "سفارش توسط مدیریت یا عدم واریز لغو گردید."
+        )
         body = (
             f"این سفارش لغو شده است.\n\n"
             f"علت: {reason}\n\n"
@@ -148,7 +165,11 @@ def format_order_followup_message(
         )
 
     else:
-        status_fa = OrderStatus(status_str).fa_title if status_str in OrderStatus.__members__ else status_str
+        status_fa = (
+            OrderStatus(status_str).fa_title
+            if status_str in OrderStatus.__members__
+            else status_str
+        )
         title = f"🔔 <b>بروزرسانی وضعیت سفارش: {status_fa}</b>"
         body = f"وضعیت سفارش شما به <b>{status_fa}</b> تغییر یافت."
 
@@ -167,11 +188,19 @@ def format_order_followup_message(
     sup_user = getattr(settings, "support_chat_username", None)
     if sup_user:
         sup_user = str(sup_user).lstrip("@")
-        keyboard_buttons.append([
-            InlineKeyboardButton(text="💬 ارتباط با پشتیبانی", url=f"https://t.me/{sup_user}")
-        ])
+        keyboard_buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="💬 ارتباط با پشتیبانی", url=f"https://t.me/{sup_user}"
+                )
+            ]
+        )
 
-    kb = InlineKeyboardMarkup(inline_keyboard=keyboard_buttons) if keyboard_buttons else None
+    kb = (
+        InlineKeyboardMarkup(inline_keyboard=keyboard_buttons)
+        if keyboard_buttons
+        else None
+    )
     return msg, kb
 
 
@@ -180,7 +209,7 @@ async def send_order_followup_to_customer(
     session: AsyncSession,
     order_id: int,
     new_status: str,
-    extra_data: Optional[dict] = None
+    extra_data: Optional[dict] = None,
 ) -> bool:
     """
     Loads order with relationships, generates rich notification,
@@ -197,7 +226,9 @@ async def send_order_followup_to_customer(
         order = res.scalar_one_or_none()
 
         if not order or not order.user or not order.user.telegram_id:
-            logger.info(f"Order #{order_id} has no valid customer telegram_id to notify.")
+            logger.info(
+                f"Order #{order_id} has no valid customer telegram_id to notify."
+            )
             return False
 
         msg, kb = format_order_followup_message(order, new_status, extra_data)
@@ -207,11 +238,15 @@ async def send_order_followup_to_customer(
             text=msg,
             parse_mode="HTML",
             reply_markup=kb,
-            disable_web_page_preview=True
+            disable_web_page_preview=True,
         )
-        logger.info(f"Sent follow-up notification to customer {order.user.telegram_id} for order #{order.order_number} ({new_status})")
+        logger.info(
+            f"Sent follow-up notification to customer {order.user.telegram_id} for order #{order.order_number} ({new_status})"
+        )
         return True
 
     except Exception as e:
-        logger.warning(f"Failed to send follow-up notification for order #{order_id} ({new_status}): {e}")
+        logger.warning(
+            f"Failed to send follow-up notification for order #{order_id} ({new_status}): {e}"
+        )
         return False

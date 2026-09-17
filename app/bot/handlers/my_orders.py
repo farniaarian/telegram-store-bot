@@ -1,6 +1,11 @@
 import logging
 from aiogram import Router, F
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import (
+    Message,
+    CallbackQuery,
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+)
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.future import select
 from sqlalchemy import desc
@@ -16,7 +21,12 @@ from app.bot.states import CheckoutStates
 logger = logging.getLogger("store_bot.my_orders")
 router = Router(name="my_orders_router")
 
-@router.message(F.text.in_(["📦 پیگیری سفارش‌ها", "📦 پیگیری سفارش‌های من", "پیگیری سفارش", "پیگیری سفارشات"]))
+
+@router.message(
+    F.text.in_(
+        ["📦 پیگیری سفارش‌ها", "📦 پیگیری سفارش‌های من", "پیگیری سفارش", "پیگیری سفارشات"]
+    )
+)
 async def show_my_orders(message: Message):
     """List recent orders placed by this customer with interactive actions"""
     async with get_session_context() as session:
@@ -29,7 +39,7 @@ async def show_my_orders(message: Message):
                 "📦 <b>شما هنوز هیچ سفارشی در فروشگاه ثبت نکرده‌اید!</b>\n\n"
                 "پس از ثبت اولین خرید، می‌توانید وضعیت پرداخت و ارسال مرسوله خود را در اینجا پیگیری کنید.\n\n"
                 "🛍 برای شروع خرید، از دکمه «<b>🛍 کاتالوگ محصولات</b>» استفاده فرمایید.",
-                parse_mode="HTML"
+                parse_mode="HTML",
             )
             return
 
@@ -47,27 +57,35 @@ async def show_my_orders(message: Message):
                 "📦 <b>شما هنوز هیچ سفارشی در فروشگاه ثبت نکرده‌اید!</b>\n\n"
                 "پس از ثبت اولین خرید، می‌توانید وضعیت پرداخت و ارسال مرسوله خود را در اینجا پیگیری کنید.\n\n"
                 "🛍 برای شروع خرید، از دکمه «<b>🛍 کاتالوگ محصولات</b>» استفاده فرمایید.",
-                parse_mode="HTML"
+                parse_mode="HTML",
             )
             return
 
         await message.answer(
             f"📦 <b>لیست {len(orders)} سفارش اخیر شما:</b>\n"
             f"<i>برای سفارش‌های در انتظار پرداخت، می‌توانید مستقیماً فیش واریزی خود را ارسال فرمایید.</i>",
-            parse_mode="HTML"
+            parse_mode="HTML",
         )
 
         for o in orders:
-            j_date = jdatetime.datetime.fromgregorian(datetime=o.created_at).strftime("%Y/%m/%d - %H:%M")
-            status_badge = OrderStatus(o.status).fa_title if o.status in OrderStatus.__members__ else o.status
-            items_summary = ", ".join([f"{it.product_title} (×{it.quantity})" for it in o.items])
+            j_date = jdatetime.datetime.fromgregorian(datetime=o.created_at).strftime(
+                "%Y/%m/%d - %H:%M"
+            )
+            status_badge = (
+                OrderStatus(o.status).fa_title
+                if o.status in OrderStatus.__members__
+                else o.status
+            )
+            items_summary = ", ".join(
+                [f"{it.product_title} (×{it.quantity})" for it in o.items]
+            )
 
             card_lines = [
                 f"🔖 <b>شماره سفارش:</b> <code>{o.order_number}</code>",
                 f"🗓 <b>تاریخ ثبت:</b> {j_date}",
                 f"🛍 <b>اقلام:</b> {items_summary}",
                 f"💰 <b>مبلغ نهایی:</b> <b>{o.total_amount_irr:,.0f} تومان</b>",
-                f"🚦 <b>وضعیت:</b> {status_badge}"
+                f"🚦 <b>وضعیت:</b> {status_badge}",
             ]
 
             deliv_type = getattr(o, "delivery_type", "POST") or "POST"
@@ -79,7 +97,9 @@ async def show_my_orders(message: Message):
                     if o.courier_name:
                         card_lines.append(f"👤 <b>پیک / سفیر:</b> {o.courier_name}")
                     if o.courier_phone:
-                        card_lines.append(f"📞 <b>تلفن تماس راننده:</b> <code>{o.courier_phone}</code>")
+                        card_lines.append(
+                            f"📞 <b>تلفن تماس راننده:</b> <code>{o.courier_phone}</code>"
+                        )
                     if o.shipping_note:
                         card_lines.append(f"⏱ <b>توضیحات:</b> {o.shipping_note}")
                 elif deliv_type == "IN_PERSON":
@@ -89,13 +109,19 @@ async def show_my_orders(message: Message):
                     if o.pickup_hours:
                         card_lines.append(f"🕒 <b>ساعات مراجعه:</b> {o.pickup_hours}")
                     if o.courier_phone:
-                        card_lines.append(f"📞 <b>تلفن هماهنگی:</b> <code>{o.courier_phone}</code>")
+                        card_lines.append(
+                            f"📞 <b>تلفن هماهنگی:</b> <code>{o.courier_phone}</code>"
+                        )
                     if o.shipping_note:
                         card_lines.append(f"📝 <b>توضیحات:</b> {o.shipping_note}")
                 else:
                     if o.tracking_code:
-                        card_lines.append(f"📮 <b>کد رهگیری پستی:</b> <code>{o.tracking_code}</code>")
-                        card_lines.append(f"🔗 <a href=\"https://tracking.post.ir/?id={o.tracking_code}\">رهگیری آنلاین مرسوله در سامانه پست</a>")
+                        card_lines.append(
+                            f"📮 <b>کد رهگیری پستی:</b> <code>{o.tracking_code}</code>"
+                        )
+                        card_lines.append(
+                            f'🔗 <a href="https://tracking.post.ir/?id={o.tracking_code}">رهگیری آنلاین مرسوله در سامانه پست</a>'
+                        )
                     if o.shipping_note:
                         card_lines.append(f"📝 <b>توضیحات ارسال:</b> {o.shipping_note}")
 
@@ -104,17 +130,27 @@ async def show_my_orders(message: Message):
 
             kb = None
             if o.status == OrderStatus.PENDING_PAYMENT.value:
-                card_lines.append("⚠️ <i>این سفارش در انتظار پرداخت است. جهت تکمیل سفارش دکمه زیر را لمس کنید:</i>")
-                kb = InlineKeyboardMarkup(inline_keyboard=[
-                    [InlineKeyboardButton(text="💳 پرداخت و ارسال فیش واریزی 📤", callback_data=f"pay_order:{o.id}")]
-                ])
+                card_lines.append(
+                    "⚠️ <i>این سفارش در انتظار پرداخت است. جهت تکمیل سفارش دکمه زیر را لمس کنید:</i>"
+                )
+                kb = InlineKeyboardMarkup(
+                    inline_keyboard=[
+                        [
+                            InlineKeyboardButton(
+                                text="💳 پرداخت و ارسال فیش واریزی 📤",
+                                callback_data=f"pay_order:{o.id}",
+                            )
+                        ]
+                    ]
+                )
 
             await message.answer(
                 "\n".join(card_lines),
                 reply_markup=kb,
                 parse_mode="HTML",
-                disable_web_page_preview=True
+                disable_web_page_preview=True,
             )
+
 
 @router.callback_query(F.data.startswith("pay_order:"))
 async def cb_pay_order(query: CallbackQuery, state: FSMContext):
@@ -122,7 +158,9 @@ async def cb_pay_order(query: CallbackQuery, state: FSMContext):
     order_id = int(query.data.split(":")[1])
     async with get_session_context() as session:
         o_res = await session.execute(
-            select(Order).options(selectinload(Order.bank_card)).where(Order.id == order_id)
+            select(Order)
+            .options(selectinload(Order.bank_card))
+            .where(Order.id == order_id)
         )
         order = o_res.scalar_one_or_none()
         if not order:
@@ -137,7 +175,9 @@ async def cb_pay_order(query: CallbackQuery, state: FSMContext):
         card = order.bank_card
         if not card:
             c_res = await session.execute(
-                select(BankCard).where(BankCard.is_active.is_(True)).order_by(BankCard.usage_count.asc())
+                select(BankCard)
+                .where(BankCard.is_active.is_(True))
+                .order_by(BankCard.usage_count.asc())
             )
             card = c_res.scalars().first()
 
@@ -166,4 +206,3 @@ async def cb_pay_order(query: CallbackQuery, state: FSMContext):
         await state.set_state(CheckoutStates.waiting_for_receipt_photo)
         await state.update_data(order_id=order.id)
         await query.answer()
-

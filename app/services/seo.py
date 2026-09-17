@@ -1,8 +1,9 @@
 import re
 import html
-from typing import List, Optional, Any, Union
+from typing import List, Optional, Any
 from datetime import datetime, timezone
 from app.config import settings
+
 
 def persian_slugify(text: str) -> str:
     """
@@ -40,13 +41,19 @@ def clean_description_meta(text: Optional[str], max_length: int = 160) -> str:
     return clean
 
 
-def generate_product_schema(product, base_url: str, reviews: Optional[List] = None) -> dict:
+def generate_product_schema(
+    product, base_url: str, reviews: Optional[List] = None
+) -> dict:
     """
     Generate Schema.org Product JSON-LD structured data for Google Rich Results.
     """
     slug = persian_slugify(product.title)
-    product_url = f"{base_url.rstrip('/')}/product/{product.id}-{slug}" if slug else f"{base_url.rstrip('/')}/product/{product.id}"
-    
+    product_url = (
+        f"{base_url.rstrip('/')}/product/{product.id}-{slug}"
+        if slug
+        else f"{base_url.rstrip('/')}/product/{product.id}"
+    )
+
     # Image resolution
     image_url = product.image_url
     if image_url and not image_url.startswith("http"):
@@ -55,16 +62,26 @@ def generate_product_schema(product, base_url: str, reviews: Optional[List] = No
         image_url = f"{base_url.rstrip('/')}/static/images/default-product.png"
 
     # Price & Stock
-    is_in_stock = getattr(product, "is_in_stock", (getattr(product, "stock_quantity", 0) or 0) > 0)
-    price = product.min_price_irr if getattr(product, "is_variable", False) else (getattr(product, "current_price_irr", 0) or 0)
+    is_in_stock = getattr(
+        product, "is_in_stock", (getattr(product, "stock_quantity", 0) or 0) > 0
+    )
+    price = (
+        product.min_price_irr
+        if getattr(product, "is_variable", False)
+        else (getattr(product, "current_price_irr", 0) or 0)
+    )
 
     schema = {
         "@context": "https://schema.org/",
         "@type": "Product",
         "name": product.title,
         "image": [image_url],
-        "description": clean_description_meta(product.description or product.title, 200),
-        "sku": f"PRD-{product.id}" if not getattr(product, "wc_sku", None) else product.wc_sku,
+        "description": clean_description_meta(
+            product.description or product.title, 200
+        ),
+        "sku": f"PRD-{product.id}"
+        if not getattr(product, "wc_sku", None)
+        else product.wc_sku,
         "offers": {
             "@type": "Offer",
             "url": product_url,
@@ -72,19 +89,15 @@ def generate_product_schema(product, base_url: str, reviews: Optional[List] = No
             "price": str(price),
             "priceValidUntil": "2030-12-31",
             "itemCondition": "https://schema.org/NewCondition",
-            "availability": "https://schema.org/InStock" if is_in_stock else "https://schema.org/OutOfStock",
-            "seller": {
-                "@type": "Organization",
-                "name": settings.STORE_NAME
-            }
-        }
+            "availability": "https://schema.org/InStock"
+            if is_in_stock
+            else "https://schema.org/OutOfStock",
+            "seller": {"@type": "Organization", "name": settings.STORE_NAME},
+        },
     }
 
     if product.brand:
-        schema["brand"] = {
-            "@type": "Brand",
-            "name": product.brand
-        }
+        schema["brand"] = {"@type": "Brand", "name": product.brand}
 
     # AggregateRating if reviews exist
     if reviews and len(reviews) > 0:
@@ -96,7 +109,7 @@ def generate_product_schema(product, base_url: str, reviews: Optional[List] = No
                 "ratingValue": f"{avg_rating:.1f}",
                 "reviewCount": str(len(ratings)),
                 "bestRating": "5",
-                "worstRating": "1"
+                "worstRating": "1",
             }
 
     return schema
@@ -115,17 +128,12 @@ def generate_breadcrumb_schema(crumbs: List[Any], base_url: str = "") -> dict:
             name, url = c.get("name", ""), c.get("url", "")
         if base_url and not url.startswith("http"):
             url = f"{base_url.rstrip('/')}/{url.lstrip('/')}"
-        items.append({
-            "@type": "ListItem",
-            "position": idx,
-            "name": name,
-            "item": url
-        })
+        items.append({"@type": "ListItem", "position": idx, "name": name, "item": url})
 
     return {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
-        "itemListElement": items
+        "itemListElement": items,
     }
 
 
@@ -143,8 +151,8 @@ def generate_website_schema(base_url: str) -> dict:
         "potentialAction": {
             "@type": "SearchAction",
             "target": f"{clean_base}/products?q={{search_term_string}}",
-            "query-input": "required name=search_term_string"
-        }
+            "query-input": "required name=search_term_string",
+        },
     }
 
 
@@ -164,21 +172,18 @@ def generate_organization_schema(base_url: str) -> dict:
             "telephone": settings.STORE_PHONE,
             "contactType": "customer service",
             "areaServed": "IR",
-            "availableLanguage": ["Persian"]
+            "availableLanguage": ["Persian"],
         },
         "address": {
             "@type": "PostalAddress",
             "streetAddress": settings.STORE_ADDRESS,
-            "addressCountry": "IR"
-        }
+            "addressCountry": "IR",
+        },
     }
 
 
 def generate_sitemap_xml(
-    products: List,
-    categories: List,
-    brands: List[str],
-    base_url: str
+    products: List, categories: List, brands: List[str], base_url: str
 ) -> str:
     """
     Generate dynamic Google-compliant XML sitemap (sitemap.xml) with image extensions.
@@ -188,7 +193,7 @@ def generate_sitemap_xml(
 
     xml_lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
     ]
 
     # 1. Homepage
@@ -217,7 +222,11 @@ def generate_sitemap_xml(
     # 4. Categories
     for c in categories:
         slug = persian_slugify(c.name)
-        cat_url = f"{clean_base}/category/{c.id}-{slug}" if slug else f"{clean_base}/category/{c.id}"
+        cat_url = (
+            f"{clean_base}/category/{c.id}-{slug}"
+            if slug
+            else f"{clean_base}/category/{c.id}"
+        )
         xml_lines.append(f"""  <url>
     <loc>{cat_url}</loc>
     <changefreq>weekly</changefreq>
@@ -241,12 +250,24 @@ def generate_sitemap_xml(
         if not getattr(p, "is_active", True):
             continue
         p_slug = persian_slugify(p.title)
-        p_url = f"{clean_base}/product/{p.id}-{p_slug}" if p_slug else f"{clean_base}/product/{p.id}"
-        p_updated = p.updated_at.strftime("%Y-%m-%d") if getattr(p, "updated_at", None) else now_str
+        p_url = (
+            f"{clean_base}/product/{p.id}-{p_slug}"
+            if p_slug
+            else f"{clean_base}/product/{p.id}"
+        )
+        p_updated = (
+            p.updated_at.strftime("%Y-%m-%d")
+            if getattr(p, "updated_at", None)
+            else now_str
+        )
 
         image_tag = ""
         if p.image_url:
-            img = p.image_url if p.image_url.startswith("http") else f"{clean_base}/{p.image_url.lstrip('/')}"
+            img = (
+                p.image_url
+                if p.image_url.startswith("http")
+                else f"{clean_base}/{p.image_url.lstrip('/')}"
+            )
             image_tag = f"""
     <image:image>
       <image:loc>{html.escape(img)}</image:loc>

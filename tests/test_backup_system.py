@@ -2,7 +2,6 @@ import pytest
 import zipfile
 import gzip
 import json
-from pathlib import Path
 from starlette.testclient import TestClient
 
 from main import app
@@ -10,8 +9,9 @@ from app.config import settings
 from app.services.backup import (
     create_database_backup,
     create_full_system_backup,
-    get_database_file_path
+    get_database_file_path,
 )
+
 
 @pytest.mark.anyio
 async def test_database_backup_creation():
@@ -25,9 +25,10 @@ async def test_database_backup_creation():
     assert backup_path.stat().st_size > 0
 
     # Verify gzip can decompress it
-    with gzip.open(backup_path, 'rb') as f:
+    with gzip.open(backup_path, "rb") as f:
         content = f.read(100)
         assert len(content) > 0
+
 
 @pytest.mark.anyio
 async def test_full_system_backup_creation():
@@ -43,7 +44,7 @@ async def test_full_system_backup_creation():
     assert zip_path.stat().st_size > 0
 
     # Verify ZIP contents
-    with zipfile.ZipFile(zip_path, 'r') as zipf:
+    with zipfile.ZipFile(zip_path, "r") as zipf:
         namelist = zipf.namelist()
         assert "manifest.json" in namelist
         assert "database/store.db" in namelist
@@ -58,25 +59,31 @@ async def test_full_system_backup_creation():
         assert manifest_data["has_env"] is True
         assert manifest_data["total_media_files"] > 0
 
+
 def test_backup_download_endpoints():
     with TestClient(app) as client:
         # 1. Unauthenticated download should be rejected
-        unauth_res = client.get("/admin/backup/download?type=full", follow_redirects=False)
+        unauth_res = client.get(
+            "/admin/backup/download?type=full", follow_redirects=False
+        )
         assert unauth_res.status_code in (302, 307, 401, 403)
 
         # 2. Authenticated Admin download
         login_res = client.post(
             "/admin/login",
-            data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-            follow_redirects=False
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
         )
         assert login_res.status_code == 302
         dev_cookie = login_res.cookies["store_admin_session"]
-        
+
         # Download DB backup
         db_res = client.get(
             "/admin/backup/download?type=db",
-            cookies={"store_admin_session": dev_cookie}
+            cookies={"store_admin_session": dev_cookie},
         )
         assert db_res.status_code == 200
         assert "application/gzip" in db_res.headers.get("content-type", "")
@@ -84,8 +91,7 @@ def test_backup_download_endpoints():
         # Download Full Backup
         full_res = client.get(
             "/admin/backup/download?type=full",
-            cookies={"store_admin_session": dev_cookie}
+            cookies={"store_admin_session": dev_cookie},
         )
         assert full_res.status_code == 200
         assert "application/zip" in full_res.headers.get("content-type", "")
-

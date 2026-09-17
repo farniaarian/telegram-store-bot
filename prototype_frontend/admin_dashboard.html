@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبورد ادمین | سنگین و دیتا‌محور</title>
+    <!-- Vazirmatn Font -->
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.0.0/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Vazirmatn', 'sans-serif'] },
+                    colors: {
+                        primary: '#4f46e5', // Indigo 600
+                        sidebar: '#111827', // Gray 900
+                        surface: '#ffffff',
+                        background: '#f3f4f6', // Gray 100
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <!-- Chart.js (Simulation) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        /* Dashboard Card */
+        .dash-card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        /* Table specific */
+        .data-table th {
+            background-color: #f9fafb;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            color: #6b7280;
+            padding: 12px 16px;
+            text-align: right;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .data-table td {
+            padding: 16px;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 0.875rem;
+            color: #374151;
+        }
+        .data-table tr:hover {
+            background-color: #f9fafb;
+        }
+
+        /* Sidebar active link */
+        .nav-link.active {
+            background-color: rgba(79, 70, 229, 0.1);
+            color: #818cf8;
+            border-right: 3px solid #818cf8;
+        }
+    </style>
+</head>
+<body class="antialiased flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-sidebar text-gray-300 flex flex-col h-full shrink-0 transition-all">
+        <div class="h-16 flex items-center px-6 border-b border-gray-800">
+            <h1 class="text-white font-bold text-xl flex items-center gap-2">
+                <i class="ri-dashboard-3-fill text-primary"></i> پنل ادمین
+            </h1>
+        </div>
+
+        <div class="flex-1 overflow-y-auto py-4">
+            <p class="px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">اصلی</p>
+            <nav class="space-y-1">
+                <a href="#" class="nav-link active flex items-center gap-3 px-6 py-3 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-bar-chart-box-line text-lg"></i> پیشخوان
+                </a>
+                <a href="#" class="nav-link flex items-center gap-3 px-6 py-3 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-shopping-cart-2-line text-lg"></i> سفارشات
+                    <span class="mr-auto bg-primary text-white text-[10px] px-2 py-0.5 rounded-full">۱۲</span>
+                </a>
+                <a href="#" class="nav-link flex items-center gap-3 px-6 py-3 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-box-3-line text-lg"></i> محصولات
+                </a>
+                <a href="#" class="nav-link flex items-center gap-3 px-6 py-3 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-group-line text-lg"></i> کاربران
+                </a>
+            </nav>
+
+            <p class="px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 mt-8">عملیات</p>
+            <nav class="space-y-1">
+                <a href="#" class="nav-link flex items-center gap-3 px-6 py-3 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-ticket-2-line text-lg"></i> کدهای تخفیف
+                </a>
+                <a href="#" class="nav-link flex items-center gap-3 px-6 py-3 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-bank-card-line text-lg"></i> تراکنش‌ها / کیف پول
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-4 border-t border-gray-800">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center">
+                    <i class="ri-user-settings-line text-gray-300"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-sm font-bold text-white">مدیر کل</span>
+                    <span class="text-xs text-gray-500">ادمین ارشد</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+
+        <!-- Topbar -->
+        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 shrink-0 z-10">
+            <div class="flex items-center gap-4">
+                <button class="text-gray-500 hover:text-gray-700">
+                    <i class="ri-menu-fold-line text-xl"></i>
+                </button>
+                <div class="relative hidden md:block">
+                    <i class="ri-search-line absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" placeholder="جستجو (شماره سفارش، موبایل)..." class="pl-4 pr-10 py-2 bg-gray-100 border-transparent rounded-lg text-sm focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none w-80 transition-all">
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button class="text-gray-500 hover:text-gray-700 relative">
+                    <i class="ri-notification-3-line text-xl"></i>
+                    <span class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+                </button>
+                <button class="flex items-center gap-2 bg-gray-100 px-3 py-1.5 rounded-lg hover:bg-gray-200 transition-colors">
+                    <i class="ri-moon-line text-gray-600"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Scrollable Area -->
+        <div class="flex-1 overflow-y-auto p-6">
+
+            <!-- Page Header -->
+            <div class="mb-6 flex justify-between items-end">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">پیشخوان آماری</h2>
+                    <p class="text-sm text-gray-500 mt-1">خلاصه وضعیت فروشگاه در ۳۰ روز گذشته</p>
+                </div>
+                <button class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-indigo-700 transition-colors shadow-sm">
+                    <i class="ri-download-cloud-2-line"></i> خروجی اکسل
+                </button>
+            </div>
+
+            <!-- Stats KPI Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                <!-- KPI 1 -->
+                <div class="dash-card p-5">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-green-100 text-green-600 flex items-center justify-center text-xl">
+                            <i class="ri-money-dollar-circle-line"></i>
+                        </div>
+                        <span class="flex items-center gap-1 text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md">
+                            <i class="ri-arrow-right-up-line"></i> ۱۲.۵٪
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-500 font-medium mb-1">فروش کل (تومان)</p>
+                    <h3 class="text-2xl font-bold text-gray-900">۱۴۵,۲۰۰,۰۰۰</h3>
+                </div>
+
+                <!-- KPI 2 -->
+                <div class="dash-card p-5">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-xl">
+                            <i class="ri-shopping-bag-3-line"></i>
+                        </div>
+                        <span class="flex items-center gap-1 text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md">
+                            <i class="ri-arrow-right-up-line"></i> ۸.۲٪
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-500 font-medium mb-1">تعداد سفارشات</p>
+                    <h3 class="text-2xl font-bold text-gray-900">۱,۲۸۴</h3>
+                </div>
+
+                <!-- KPI 3 -->
+                <div class="dash-card p-5">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center text-xl">
+                            <i class="ri-user-add-line"></i>
+                        </div>
+                        <span class="flex items-center gap-1 text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-md">
+                            <i class="ri-arrow-right-down-line"></i> ۲.۱٪
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-500 font-medium mb-1">مشتریان جدید</p>
+                    <h3 class="text-2xl font-bold text-gray-900">۳۴۲</h3>
+                </div>
+
+                <!-- KPI 4 -->
+                <div class="dash-card p-5">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="w-10 h-10 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center text-xl">
+                            <i class="ri-alert-line"></i>
+                        </div>
+                        <span class="flex items-center gap-1 text-xs font-bold text-gray-600 bg-gray-100 px-2 py-1 rounded-md">
+                            بدون تغییر
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-500 font-medium mb-1">کالاهای رو به اتمام</p>
+                    <h3 class="text-2xl font-bold text-gray-900">۱۸</h3>
+                </div>
+            </div>
+
+            <!-- Charts & Tables Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <!-- Main Chart -->
+                <div class="dash-card p-5 lg:col-span-2">
+                    <h3 class="font-bold text-gray-900 mb-4">روند فروش (۳۰ روز اخیر)</h3>
+                    <div class="h-64 w-full relative">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Activity / Minor widget -->
+                <div class="dash-card p-5">
+                    <h3 class="font-bold text-gray-900 mb-4">درخواست‌های پشتیبانی</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-2 h-2 mt-2 rounded-full bg-red-500"></div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">پیگیری سفارش ORD-2391</p>
+                                <p class="text-xs text-gray-500">توسط علی احمدی - ۱۰ دقیقه پیش</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-2 h-2 mt-2 rounded-full bg-yellow-500"></div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">مشکل در پرداخت زرین‌پال</p>
+                                <p class="text-xs text-gray-500">توسط سارا رضایی - ۱ ساعت پیش</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-2 h-2 mt-2 rounded-full bg-blue-500"></div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">درخواست مرجوعی کالا</p>
+                                <p class="text-xs text-gray-500">توسط مهران - ۳ ساعت پیش</p>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="w-full mt-6 text-sm text-primary font-medium hover:text-indigo-800">مشاهده همه تیکت‌ها</button>
+                </div>
+            </div>
+
+            <!-- Heavy Data Table -->
+            <div class="dash-card overflow-hidden">
+                <div class="p-5 border-b border-gray-200 flex justify-between items-center bg-white">
+                    <h3 class="font-bold text-gray-900">آخرین سفارشات ثبت شده</h3>
+                    <div class="flex gap-2">
+                        <button class="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded"><i class="ri-filter-3-line"></i></button>
+                        <button class="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded"><i class="ri-refresh-line"></i></button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full text-right data-table whitespace-nowrap">
+                        <thead>
+                            <tr>
+                                <th>شماره سفارش</th>
+                                <th>مشتری</th>
+                                <th>تاریخ ثبت</th>
+                                <th>مبلغ کل (تومان)</th>
+                                <th>وضعیت پرداخت</th>
+                                <th>وضعیت ارسال</th>
+                                <th>عملیات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="font-mono text-xs bg-gray-100 px-2 py-1 rounded">ORD-8921-A</span></td>
+                                <td>
+                                    <div class="flex flex-col">
+                                        <span class="font-medium text-gray-900">محمد محمدی</span>
+                                        <span class="text-xs text-gray-500">۰۹۱۲۳۴۵۶۷۸۹</span>
+                                    </div>
+                                </td>
+                                <td>۱۴۰۲/۰۷/۲۵ - ۱۴:۳۰</td>
+                                <td><span class="font-medium">۱,۲۵۰,۰۰۰</span></td>
+                                <td><span class="bg-green-100 text-green-700 text-xs font-bold px-2.5 py-1 rounded-full">پرداخت شده</span></td>
+                                <td><span class="bg-yellow-100 text-yellow-700 text-xs font-bold px-2.5 py-1 rounded-full">در حال پردازش</span></td>
+                                <td>
+                                    <button class="text-primary hover:text-indigo-900 text-sm font-medium">مشاهده</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><span class="font-mono text-xs bg-gray-100 px-2 py-1 rounded">ORD-8920-B</span></td>
+                                <td>
+                                    <div class="flex flex-col">
+                                        <span class="font-medium text-gray-900">زهرا رحیمی</span>
+                                        <span class="text-xs text-gray-500">۰۹۳۵۱۱۲۲۳۳۴</span>
+                                    </div>
+                                </td>
+                                <td>۱۴۰۲/۰۷/۲۵ - ۱۳:۱۵</td>
+                                <td><span class="font-medium">۴۵۰,۰۰۰</span></td>
+                                <td><span class="bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full">در انتظار واریز</span></td>
+                                <td><span class="bg-gray-100 text-gray-600 text-xs font-bold px-2.5 py-1 rounded-full">معلق</span></td>
+                                <td>
+                                    <button class="text-primary hover:text-indigo-900 text-sm font-medium">مشاهده</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><span class="font-mono text-xs bg-gray-100 px-2 py-1 rounded">ORD-8919-C</span></td>
+                                <td>
+                                    <div class="flex flex-col">
+                                        <span class="font-medium text-gray-900">شرکت پیشگامان</span>
+                                        <span class="text-xs text-gray-500">مشتری عمده (B2B)</span>
+                                    </div>
+                                </td>
+                                <td>۱۴۰۲/۰۷/۲۴ - ۱۸:۰۰</td>
+                                <td><span class="font-medium">۱۵,۰۰۰,۰۰۰</span></td>
+                                <td><span class="bg-green-100 text-green-700 text-xs font-bold px-2.5 py-1 rounded-full">پرداخت شده</span></td>
+                                <td><span class="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-full">ارسال شده (پست)</span></td>
+                                <td>
+                                    <button class="text-primary hover:text-indigo-900 text-sm font-medium">مشاهده</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="p-4 border-t border-gray-200 bg-gray-50 flex justify-between items-center text-sm text-gray-500">
+                    <span>نمایش ۱ تا ۳ از ۱,۲۸۴ رکورد</span>
+                    <div class="flex gap-1">
+                        <button class="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 disabled:opacity-50">قبلی</button>
+                        <button class="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 bg-white">۱</button>
+                        <button class="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100">۲</button>
+                        <button class="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100">۳</button>
+                        <button class="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100">بعدی</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Chart Init Script -->
+    <script>
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['۱ مهر', '۵ مهر', '۱۰ مهر', '۱۵ مهر', '۲۰ مهر', '۲۵ مهر'],
+                datasets: [{
+                    label: 'فروش روزانه',
+                    data: [12, 19, 15, 25, 22, 30],
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { borderDash: [4, 4] } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -21,15 +21,17 @@ router = APIRouter()
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
+
 class CouponValidateRequest(BaseModel):
     code: str
     order_amount_irr: int
+
 
 @router.get("/coupons", response_class=HTMLResponse)
 async def coupons_list(
     request: Request,
     admin: AdminUser = Depends(require_permission("coupons")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     result = await db.execute(select(Coupon).order_by(desc(Coupon.id)))
     coupons = result.scalars().all()
@@ -41,8 +43,9 @@ async def coupons_list(
             "active_page": "coupons",
             "current_admin": admin,
             "coupons": coupons,
-        }
+        },
     )
+
 
 @router.post("/coupons/add")
 async def add_coupon(
@@ -54,7 +57,7 @@ async def add_coupon(
     max_uses: Optional[int] = Form(None),
     expires_at_str: Optional[str] = Form(None),
     admin: AdminUser = Depends(require_permission("coupons")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     clean_code = code.strip().upper()
     existing = await db.execute(select(Coupon).where(Coupon.code == clean_code))
@@ -72,11 +75,15 @@ async def add_coupon(
         code=clean_code,
         discount_type=discount_type,
         discount_value=discount_value,
-        max_discount_amount_irr=max_discount_amount_irr if max_discount_amount_irr and max_discount_amount_irr > 0 else None,
-        min_order_amount_irr=min_order_amount_irr if min_order_amount_irr and min_order_amount_irr > 0 else None,
+        max_discount_amount_irr=max_discount_amount_irr
+        if max_discount_amount_irr and max_discount_amount_irr > 0
+        else None,
+        min_order_amount_irr=min_order_amount_irr
+        if min_order_amount_irr and min_order_amount_irr > 0
+        else None,
         max_uses=max_uses if max_uses and max_uses > 0 else None,
         expires_at=expires_at,
-        is_active=True
+        is_active=True,
     )
     db.add(coupon)
     await db.commit()
@@ -84,11 +91,12 @@ async def add_coupon(
 
     return RedirectResponse("/admin/coupons", status_code=status.HTTP_302_FOUND)
 
+
 @router.post("/coupons/{coupon_id}/toggle")
 async def toggle_coupon(
     coupon_id: int,
     admin: AdminUser = Depends(require_permission("coupons")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     coupon = await db.get(Coupon, coupon_id)
     if coupon:
@@ -96,11 +104,12 @@ async def toggle_coupon(
         await db.commit()
     return RedirectResponse("/admin/coupons", status_code=status.HTTP_302_FOUND)
 
+
 @router.post("/coupons/{coupon_id}/delete")
 async def delete_coupon(
     coupon_id: int,
     admin: AdminUser = Depends(require_permission("coupons")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     coupon = await db.get(Coupon, coupon_id)
     if coupon:
@@ -108,10 +117,10 @@ async def delete_coupon(
         await db.commit()
     return RedirectResponse("/admin/coupons", status_code=status.HTTP_302_FOUND)
 
+
 @router.post("/api/coupon/validate")
 async def api_validate_coupon(
-    payload: CouponValidateRequest,
-    db: AsyncSession = Depends(get_db)
+    payload: CouponValidateRequest, db: AsyncSession = Depends(get_db)
 ):
     """API for Bot and Mini App to validate a coupon code and calculate discount"""
     clean_code = payload.code.strip().upper()
@@ -119,20 +128,25 @@ async def api_validate_coupon(
     coupon = result.scalar_one_or_none()
 
     if not coupon:
-        return JSONResponse({"valid": False, "message": "کد تخفیف وارد شده معتبر نیست."}, status_code=400)
+        return JSONResponse(
+            {"valid": False, "message": "کد تخفیف وارد شده معتبر نیست."},
+            status_code=400,
+        )
 
     is_valid, err_msg = coupon.is_valid(payload.order_amount_irr)
     if not is_valid:
         return JSONResponse({"valid": False, "message": err_msg}, status_code=400)
 
     discount = coupon.calculate_discount(payload.order_amount_irr)
-    return JSONResponse({
-        "valid": True,
-        "coupon_id": coupon.id,
-        "code": coupon.code,
-        "discount_type": coupon.discount_type,
-        "discount_value": coupon.discount_value,
-        "discount_amount_irr": discount,
-        "formatted_discount": f"{discount:,.0f} تومان",
-        "message": f"کد تخفیف با موفقیت اعمال شد ({discount:,.0f} تومان کسر شد)."
-    })
+    return JSONResponse(
+        {
+            "valid": True,
+            "coupon_id": coupon.id,
+            "code": coupon.code,
+            "discount_type": coupon.discount_type,
+            "discount_value": coupon.discount_value,
+            "discount_amount_irr": discount,
+            "formatted_discount": f"{discount:,.0f} تومان",
+            "message": f"کد تخفیف با موفقیت اعمال شد ({discount:,.0f} تومان کسر شد).",
+        }
+    )

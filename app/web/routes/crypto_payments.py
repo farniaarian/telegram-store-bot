@@ -12,11 +12,10 @@ from app.bot.bot_instance import bot
 logger = logging.getLogger("store_bot.crypto_payments")
 router = APIRouter(prefix="/api/crypto", tags=["crypto_payments"])
 
+
 @router.post("/webhook/{provider}")
 async def crypto_webhook(
-    provider: str,
-    request: Request,
-    db: AsyncSession = Depends(get_db)
+    provider: str, request: Request, db: AsyncSession = Depends(get_db)
 ):
     """
     Unified Webhook handler for automated crypto gateways (OxaPay, NowPayments).
@@ -26,12 +25,16 @@ async def crypto_webhook(
     headers = dict(request.headers)
 
     # 1. Verify HMAC Signature
-    is_valid = CryptoGatewayService.verify_webhook_signature(provider, raw_body, headers)
+    is_valid = CryptoGatewayService.verify_webhook_signature(
+        provider, raw_body, headers
+    )
     if not is_valid:
-        logger.warning(f"Unauthorized {provider} webhook attempt: invalid HMAC signature.")
+        logger.warning(
+            f"Unauthorized {provider} webhook attempt: invalid HMAC signature."
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Invalid webhook cryptographic signature"
+            detail="Invalid webhook cryptographic signature",
         )
 
     # 2. Parse payload
@@ -39,17 +42,17 @@ async def crypto_webhook(
         payload = json.loads(raw_body.decode("utf-8"))
     except Exception as e:
         logger.error(f"Failed to decode {provider} webhook JSON: {e}")
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Malformed JSON payload")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Malformed JSON payload"
+        )
 
     # 3. Process order approval
     result = await CryptoGatewayService.process_webhook_payment(
-        db=db,
-        payload=payload,
-        provider=provider,
-        bot=bot
+        db=db, payload=payload, provider=provider, bot=bot
     )
 
     return JSONResponse(content=result)
+
 
 @router.get("/callback/success", response_class=HTMLResponse)
 async def crypto_payment_success(order_id: str = ""):
@@ -57,7 +60,8 @@ async def crypto_payment_success(order_id: str = ""):
     User return landing page after completing crypto payment on hosted gateway page.
     """
     safe_order_id = html.escape(str(order_id).strip())[:64]
-    return HTMLResponse(content=f"""
+    return HTMLResponse(
+        content=f"""
     <!DOCTYPE html>
     <html lang="fa" dir="rtl">
     <head>
@@ -112,4 +116,5 @@ async def crypto_payment_success(order_id: str = ""):
         </div>
     </body>
     </html>
-    """)
+    """
+    )

@@ -1,22 +1,18 @@
 import asyncio
 import uuid
 import random
-import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
 from fastapi.testclient import TestClient
-from sqlalchemy.future import select
-from sqlalchemy.orm import selectinload
 
 from main import app
 from app.database import get_session_context, init_db
 from app.models.user import User
-from app.models.product import Product
-from app.models.order import Order, OrderItem, OrderStatus
+from app.models.order import Order, OrderStatus
 from app.models.admin_user import AdminUser, AdminRole
 from app.web.auth import hash_password, create_access_token
 from app.services.order_followup import (
     format_order_followup_message,
-    send_order_followup_to_customer
+    send_order_followup_to_customer,
 )
 
 
@@ -43,7 +39,9 @@ def test_format_order_followup_messages():
     assert "غذای خشک سگ رویال کنین" in msg_app
 
     # 2. PROCESSING
-    msg_proc, kb_proc = format_order_followup_message(order, OrderStatus.PROCESSING.value)
+    msg_proc, kb_proc = format_order_followup_message(
+        order, OrderStatus.PROCESSING.value
+    )
     assert "در حال پردازش و بسته‌بندی است" in msg_proc
     assert "ORD-TEST-100" in msg_proc
 
@@ -56,7 +54,11 @@ def test_format_order_followup_messages():
     assert "123456789012345678901234" in msg_post
     assert "https://tracking.post.ir/?id=123456789012345678901234" in msg_post
     assert kb_post is not None
-    assert any("سامانه آنلاین رهگیری پست" in b.text for row in kb_post.inline_keyboard for b in row)
+    assert any(
+        "سامانه آنلاین رهگیری پست" in b.text
+        for row in kb_post.inline_keyboard
+        for b in row
+    )
 
     # 4. SHIPPED - COURIER
     order.delivery_type = "COURIER"
@@ -82,7 +84,9 @@ def test_format_order_followup_messages():
     assert "02122334455" in msg_inp
 
     # 6. REJECTED
-    msg_rej, kb_rej = format_order_followup_message(order, OrderStatus.REJECTED.value, {"reason": "مبلغ واریزی کمتر از فاکتور است"})
+    msg_rej, kb_rej = format_order_followup_message(
+        order, OrderStatus.REJECTED.value, {"reason": "مبلغ واریزی کمتر از فاکتور است"}
+    )
     assert "عدم تایید فیش / سفارش" in msg_rej
     assert "مبلغ واریزی کمتر از فاکتور است" in msg_rej
 
@@ -96,9 +100,7 @@ def test_send_order_followup_to_customer_async():
         await init_db()
         async with get_session_context() as session:
             user = User(
-                telegram_id=rand_tg_id,
-                username=f"cust_{uid}",
-                full_name="کاربر تستی"
+                telegram_id=rand_tg_id, username=f"cust_{uid}", full_name="کاربر تستی"
             )
             session.add(user)
             await session.flush()
@@ -110,7 +112,7 @@ def test_send_order_followup_to_customer_async():
                 status=OrderStatus.PENDING_APPROVAL.value,
                 delivery_type="COURIER",
                 courier_phone="09121112233",
-                courier_name="پیک تستی"
+                courier_name="پیک تستی",
             )
             session.add(order)
             await session.commit()
@@ -122,7 +124,7 @@ def test_send_order_followup_to_customer_async():
                 bot=mock_bot,
                 session=session,
                 order_id=order_id,
-                new_status=OrderStatus.SHIPPED.value
+                new_status=OrderStatus.SHIPPED.value,
             )
 
         assert ok is True
@@ -155,33 +157,31 @@ def test_dispatch_tracking_api_rbac():
                 password_hash=hash_password("Pass123!"),
                 full_name="Developer Dispatcher",
                 role=AdminRole.DEVELOPER,
-                is_active=True
+                is_active=True,
             )
             store_mgr = AdminUser(
                 username=mgr_user,
                 password_hash=hash_password("Pass123!"),
                 full_name="Store Manager Dispatcher",
                 role=AdminRole.STORE_MANAGER,
-                is_active=True
+                is_active=True,
             )
             fulfill = AdminUser(
                 username=ful_user,
                 password_hash=hash_password("Pass123!"),
                 full_name="Fulfillment Dispatcher",
                 role=AdminRole.FULFILLMENT,
-                is_active=True
+                is_active=True,
             )
             acct = AdminUser(
                 username=act_user,
                 password_hash=hash_password("Pass123!"),
                 full_name="Accountant Dispatcher",
                 role=AdminRole.ACCOUNTANT,
-                is_active=True
+                is_active=True,
             )
             cust = User(
-                telegram_id=rand_tg,
-                username=f"cust_{uid}",
-                full_name="مشتری رهگیری"
+                telegram_id=rand_tg, username=f"cust_{uid}", full_name="مشتری رهگیری"
             )
             session.add_all([dev, store_mgr, fulfill, acct, cust])
             await session.flush()
@@ -191,7 +191,7 @@ def test_dispatch_tracking_api_rbac():
                 user_id=cust.id,
                 total_amount_irr=450000,
                 status=OrderStatus.APPROVED.value,
-                delivery_type="POST"
+                delivery_type="POST",
             )
             session.add(order)
             await session.commit()
@@ -200,20 +200,28 @@ def test_dispatch_tracking_api_rbac():
     order_id = asyncio.run(_setup())
 
     dev_token = create_access_token(data={"sub": dev_user, "role": AdminRole.DEVELOPER})
-    mgr_token = create_access_token(data={"sub": mgr_user, "role": AdminRole.STORE_MANAGER})
-    ful_token = create_access_token(data={"sub": ful_user, "role": AdminRole.FULFILLMENT})
-    act_token = create_access_token(data={"sub": act_user, "role": AdminRole.ACCOUNTANT})
+    mgr_token = create_access_token(
+        data={"sub": mgr_user, "role": AdminRole.STORE_MANAGER}
+    )
+    ful_token = create_access_token(
+        data={"sub": ful_user, "role": AdminRole.FULFILLMENT}
+    )
+    act_token = create_access_token(
+        data={"sub": act_user, "role": AdminRole.ACCOUNTANT}
+    )
 
     # 1. Accountant must be FORBIDDEN (403)
     res_acct = client.post(
         f"/admin/api/orders/{order_id}/dispatch-tracking",
         json={"delivery_type": "POST", "tracking_code": "111222333444"},
-        cookies={"store_admin_session": act_token}
+        cookies={"store_admin_session": act_token},
     )
     assert res_acct.status_code == 403
 
     # 2. Fulfillment role must SUCCEED (200)
-    with patch("app.web.routes.orders.send_order_followup_to_customer", new_callable=AsyncMock) as mock_follow:
+    with patch(
+        "app.web.routes.orders.send_order_followup_to_customer", new_callable=AsyncMock
+    ) as mock_follow:
         mock_follow.return_value = True
         res_ful = client.post(
             f"/admin/api/orders/{order_id}/dispatch-tracking",
@@ -223,9 +231,9 @@ def test_dispatch_tracking_api_rbac():
                 "courier_name": "پیک سریع",
                 "shipping_note": "تحویل ۳۰ دقیقه دیگر",
                 "new_status": "SHIPPED",
-                "notify_customer": True
+                "notify_customer": True,
             },
-            cookies={"store_admin_session": ful_token}
+            cookies={"store_admin_session": ful_token},
         )
         assert res_ful.status_code == 200
         data = res_ful.json()
@@ -235,7 +243,9 @@ def test_dispatch_tracking_api_rbac():
         mock_follow.assert_called_once()
 
     # 3. Store Manager role must SUCCEED (200)
-    with patch("app.web.routes.orders.send_order_followup_to_customer", new_callable=AsyncMock) as mock_follow:
+    with patch(
+        "app.web.routes.orders.send_order_followup_to_customer", new_callable=AsyncMock
+    ) as mock_follow:
         mock_follow.return_value = True
         res_mgr = client.post(
             f"/admin/api/orders/{order_id}/dispatch-tracking",
@@ -245,9 +255,9 @@ def test_dispatch_tracking_api_rbac():
                 "pickup_hours": "۹ الی ۱۸",
                 "courier_phone": "02166554433",
                 "new_status": "PROCESSING",
-                "notify_customer": True
+                "notify_customer": True,
             },
-            cookies={"store_admin_session": mgr_token}
+            cookies={"store_admin_session": mgr_token},
         )
         assert res_mgr.status_code == 200
         data = res_mgr.json()
@@ -256,7 +266,9 @@ def test_dispatch_tracking_api_rbac():
         assert data["delivery_type"] == "IN_PERSON"
 
     # 4. Developer role must SUCCEED (200)
-    with patch("app.web.routes.orders.send_order_followup_to_customer", new_callable=AsyncMock) as mock_follow:
+    with patch(
+        "app.web.routes.orders.send_order_followup_to_customer", new_callable=AsyncMock
+    ) as mock_follow:
         mock_follow.return_value = True
         res_dev = client.post(
             f"/admin/api/orders/{order_id}/dispatch-tracking",
@@ -264,9 +276,9 @@ def test_dispatch_tracking_api_rbac():
                 "delivery_type": "POST",
                 "tracking_code": "987654321098765432109876",
                 "new_status": "SHIPPED",
-                "notify_customer": True
+                "notify_customer": True,
             },
-            cookies={"store_admin_session": dev_token}
+            cookies={"store_admin_session": dev_token},
         )
         assert res_dev.status_code == 200
         data = res_dev.json()

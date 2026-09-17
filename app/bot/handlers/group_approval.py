@@ -14,16 +14,21 @@ from app.services.reporting import (
     update_receipt_status_in_group,
     send_low_stock_alert,
     send_active_order_card,
-    update_active_order_shipped
+    update_active_order_shipped,
 )
 from app.services.order_followup import send_order_followup_to_customer
-from app.services.gamification import award_loyalty_points, refund_order_wallet_if_needed
+from app.services.gamification import (
+    award_loyalty_points,
+    refund_order_wallet_if_needed,
+)
 
 logger = logging.getLogger("store_bot.approval")
 router = Router(name="group_approval_router")
 
+
 def is_authorized_admin(user_id: int) -> bool:
     return user_id in settings.admin_ids
+
 
 @router.callback_query(F.data.startswith("approve_rcpt:"))
 async def cb_approve_receipt(query: CallbackQuery):
@@ -32,9 +37,13 @@ async def cb_approve_receipt(query: CallbackQuery):
     if settings.admin_ids and query.from_user.id not in settings.admin_ids:
         # Check if chat is the supergroup and user is chat administrator
         try:
-            member = await query.bot.get_chat_member(query.message.chat.id, query.from_user.id)
+            member = await query.bot.get_chat_member(
+                query.message.chat.id, query.from_user.id
+            )
             if member.status not in ["creator", "administrator"]:
-                await query.answer("⛔️ شما مجاز به تایید این فیش نیستید.", show_alert=True)
+                await query.answer(
+                    "⛔️ شما مجاز به تایید این فیش نیستید.", show_alert=True
+                )
                 return
         except Exception:
             await query.answer("⛔️ شما مجاز به تایید این فیش نیستید.", show_alert=True)
@@ -63,7 +72,7 @@ async def cb_approve_receipt(query: CallbackQuery):
         order.approved_by = admin_name
         order.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await session.commit()
-        
+
         # Award loyalty points
         await award_loyalty_points(session, order.id)
 
@@ -73,6 +82,7 @@ async def cb_approve_receipt(query: CallbackQuery):
         # Bi-directional sync with WooCommerce
         try:
             from app.services.woocommerce import update_wc_order_status
+
             await update_wc_order_status(session, order.id, "APPROVED")
         except Exception:
             pass
@@ -86,7 +96,7 @@ async def cb_approve_receipt(query: CallbackQuery):
             session=session,
             order=order,
             new_status=OrderStatus.APPROVED,
-            admin_name=admin_name
+            admin_name=admin_name,
         )
 
         # Send to Active Orders topic for packing & shipping
@@ -102,24 +112,27 @@ async def cb_approve_receipt(query: CallbackQuery):
                 bot=query.bot,
                 session=session,
                 order_id=order.id,
-                new_status=OrderStatus.APPROVED.value
+                new_status=OrderStatus.APPROVED.value,
             )
         except Exception as e:
             logger.warning(f"Failed to notify customer about order approval: {e}")
 
     await query.answer("✅ فیش واریزی با موفقیت تایید و موجودی انبار کسر شد.")
-    
+
     # If the callback came from a message with inline keyboard in private chat, edit it
     if query.message.chat.type == "private":
         await query.message.edit_reply_markup(reply_markup=None)
         await query.message.answer(f"✅ سفارش {order.order_number} تایید شد.")
+
 
 @router.callback_query(F.data.startswith("reject_rcpt:"))
 async def cb_reject_receipt(query: CallbackQuery):
     """Admin rejects payment receipt"""
     if settings.admin_ids and query.from_user.id not in settings.admin_ids:
         try:
-            member = await query.bot.get_chat_member(query.message.chat.id, query.from_user.id)
+            member = await query.bot.get_chat_member(
+                query.message.chat.id, query.from_user.id
+            )
             if member.status not in ["creator", "administrator"]:
                 await query.answer("⛔️ شما مجاز به رد این فیش نیستید.", show_alert=True)
                 return
@@ -152,6 +165,7 @@ async def cb_reject_receipt(query: CallbackQuery):
         # Bi-directional sync with WooCommerce
         try:
             from app.services.woocommerce import update_wc_order_status
+
             await update_wc_order_status(session, order.id, "REJECTED")
         except Exception:
             pass
@@ -163,7 +177,7 @@ async def cb_reject_receipt(query: CallbackQuery):
             order=order,
             new_status=OrderStatus.REJECTED,
             admin_name=admin_name,
-            reason=order.reject_reason
+            reason=order.reject_reason,
         )
 
         # Notify customer
@@ -173,7 +187,7 @@ async def cb_reject_receipt(query: CallbackQuery):
                 session=session,
                 order_id=order.id,
                 new_status=OrderStatus.REJECTED.value,
-                extra_data={"reason": order.reject_reason}
+                extra_data={"reason": order.reject_reason},
             )
         except Exception as e:
             logger.warning(f"Failed to notify customer about order rejection: {e}")
@@ -183,6 +197,7 @@ async def cb_reject_receipt(query: CallbackQuery):
     if query.message.chat.type == "private":
         await query.message.edit_reply_markup(reply_markup=None)
         await query.message.answer(f"❌ سفارش {order.order_number} رد شد.")
+
 
 @router.callback_query(F.data.startswith("mark_shipped:"))
 async def cb_mark_shipped_by_member(query: CallbackQuery):
@@ -207,7 +222,9 @@ async def cb_mark_shipped_by_member(query: CallbackQuery):
             return
 
         if order.status == OrderStatus.SHIPPED.value:
-            await query.answer("این سفارش قبلاً به عنوان ارسال شده ثبت گردیده است.", show_alert=True)
+            await query.answer(
+                "این سفارش قبلاً به عنوان ارسال شده ثبت گردیده است.", show_alert=True
+            )
             return
 
         # Update order status
@@ -219,16 +236,14 @@ async def cb_mark_shipped_by_member(query: CallbackQuery):
         # Bi-directional sync with WooCommerce
         try:
             from app.services.woocommerce import update_wc_order_status
+
             await update_wc_order_status(session, order.id, "SHIPPED")
         except Exception:
             pass
 
         # Update Active Orders topic card
         await update_active_order_shipped(
-            bot=query.bot,
-            session=session,
-            order=order,
-            shipped_by_name=member_name
+            bot=query.bot, session=session, order=order, shipped_by_name=member_name
         )
 
         # Notify Customer
@@ -237,12 +252,13 @@ async def cb_mark_shipped_by_member(query: CallbackQuery):
                 bot=query.bot,
                 session=session,
                 order_id=order.id,
-                new_status=OrderStatus.SHIPPED.value
+                new_status=OrderStatus.SHIPPED.value,
             )
         except Exception as e:
             logger.warning(f"Failed to notify customer about shipment: {e}")
 
     await query.answer("✅ ثبت شد! سفارش به عنوان ارسال شده علامت‌گذاری گردید.")
+
 
 @router.callback_query(F.data.startswith("adm_user_role:"))
 async def cb_adm_user_role(query: CallbackQuery):
@@ -281,9 +297,12 @@ async def cb_adm_user_role(query: CallbackQuery):
                     f"کاربر گرامی، سطح حساب شما توسط مدیریت فروشگاه به <b>«{role_name}»</b> تغییر یافت.\n"
                     f"{role_msg}"
                 )
-                await query.bot.send_message(chat_id=user.telegram_id, text=notify_txt, parse_mode="HTML")
+                await query.bot.send_message(
+                    chat_id=user.telegram_id, text=notify_txt, parse_mode="HTML"
+                )
             except Exception:
                 pass
+
 
 @router.callback_query(F.data.startswith("adm_user_wallet:"))
 async def cb_adm_user_wallet(query: CallbackQuery):
@@ -298,27 +317,32 @@ async def cb_adm_user_wallet(query: CallbackQuery):
         charge_amount = 200000
         user.wallet_balance_irr = (user.wallet_balance_irr or 0) + charge_amount
         from app.models.wallet import WalletTransaction, WalletTransactionType
+
         tx = WalletTransaction(
             user_id=user.id,
             amount_irr=charge_amount,
             balance_after_irr=user.wallet_balance_irr,
             tx_type=WalletTransactionType.DEPOSIT.value,
-            description=f"شارژ هدیه توسط مدیریت در تاپیک اعضا ({query.from_user.full_name})"
+            description=f"شارژ هدیه توسط مدیریت در تاپیک اعضا ({query.from_user.full_name})",
         )
         session.add(tx)
         await session.commit()
 
-        await query.answer(f"مبلغ {charge_amount:,.0f} تومان به کیف پول افزوده شد.\nموجودی جدید: {user.wallet_balance_irr:,.0f} تومان", show_alert=True)
+        await query.answer(
+            f"مبلغ {charge_amount:,.0f} تومان به کیف پول افزوده شد.\nموجودی جدید: {user.wallet_balance_irr:,.0f} تومان",
+            show_alert=True,
+        )
 
         if user.telegram_id:
             try:
                 await query.bot.send_message(
                     chat_id=user.telegram_id,
                     text=f"🎁 <b>شارژ هدیه از سوی مدیریت فروشگاه!</b>\n\nمبلغ <b>{charge_amount:,.0f} تومان</b> به کیف پول شما اضافه شد.\n💳 موجودی فعلی: <b>{user.wallet_balance_irr:,.0f} تومان</b>",
-                    parse_mode="HTML"
+                    parse_mode="HTML",
                 )
             except Exception:
                 pass
+
 
 @router.callback_query(F.data.startswith("adm_user_toggle:"))
 async def cb_adm_user_toggle(query: CallbackQuery):
@@ -335,6 +359,7 @@ async def cb_adm_user_toggle(query: CallbackQuery):
         status_txt = "مسدود شد 🚫" if user.is_blocked else "فعال شد 🟢"
         await query.answer(f"وضعیت کاربر: {status_txt}", show_alert=True)
 
+
 @router.callback_query(F.data.startswith("adm_user_info:"))
 async def cb_adm_user_info(query: CallbackQuery):
     """Show details of user from supergroup topic"""
@@ -346,9 +371,13 @@ async def cb_adm_user_info(query: CallbackQuery):
             return
 
         from sqlalchemy import func
+
         orders_res = await session.execute(
-            select(func.count(Order.id), func.coalesce(func.sum(Order.total_amount_irr), 0))
-            .where(Order.user_id == user.id, Order.status == OrderStatus.APPROVED.value)
+            select(
+                func.count(Order.id), func.coalesce(func.sum(Order.total_amount_irr), 0)
+            ).where(
+                Order.user_id == user.id, Order.status == OrderStatus.APPROVED.value
+            )
         )
         order_count, total_spent = orders_res.one()
 
@@ -362,4 +391,3 @@ async def cb_adm_user_info(query: CallbackQuery):
             f"نوع حساب: {'عمده‌فروش' if user.customer_type == 'WHOLESALE' else 'عادی'}"
         )
         await query.answer(info, show_alert=True)
-

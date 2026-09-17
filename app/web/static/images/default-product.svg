@@ -15,7 +15,7 @@
   </defs>
   <rect width="400" height="400" fill="url(#bg)"/>
   <circle cx="200" cy="180" r="130" fill="url(#glow)"/>
-  
+
   <!-- Modern Shopping Bag Icon -->
   <g transform="translate(130, 95)" fill="none" stroke="url(#primaryGrad)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M20 45 L120 45 L110 135 L30 135 Z" fill="rgba(56, 189, 248, 0.08)"/>

@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 from typing import List, Any
 from pydantic import Field, AliasChoices, model_validator
@@ -6,13 +5,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
 class Settings(BaseSettings):
     # Telegram Bot
     BOT_TOKEN: str = "1234567890:ABCdefGHIjklMNOpqrsTUVwxyz1234567"
     TELEGRAM_CLIENT_ID: str = ""
     TELEGRAM_CLIENT_SECRET: str = ""
-    ADMIN_IDS: str = Field(default="0", validation_alias=AliasChoices("ADMIN_IDS", "ADMIN_IDS_RAW"))
-    
+    ADMIN_IDS: str = Field(
+        default="0", validation_alias=AliasChoices("ADMIN_IDS", "ADMIN_IDS_RAW")
+    )
+
     # Supergroup Forum Topics
     SUPERGROUP_ID: int = 0
     TOPIC_ORDERS_ID: int = 0
@@ -36,16 +38,23 @@ class Settings(BaseSettings):
 
     # Web Admin & Mini App
     WEB_HOST: str = "0.0.0.0"
-    WEB_PORT: int = Field(default=8000, validation_alias=AliasChoices("WEB_PORT", "APP_PORT", "PORT"))
+    WEB_PORT: int = Field(
+        default=8000, validation_alias=AliasChoices("WEB_PORT", "APP_PORT", "PORT")
+    )
     WEBAPP_URL: str = "http://localhost:8000"
     WEB_ADMIN_USERNAME: str = "admin"
     WEB_ADMIN_PASSWORD: str = "adminpassword123"
     SECRET_KEY: str = "supersecretkey-change-me-in-production-123456789"
 
     # Storefront, Branding & SEO Settings (100% Variable)
-    STORE_NAME: str = Field(default="فروشگاه آنلاین", validation_alias=AliasChoices("STORE_NAME", "APP_NAME"))
+    STORE_NAME: str = Field(
+        default="فروشگاه آنلاین",
+        validation_alias=AliasChoices("STORE_NAME", "APP_NAME"),
+    )
     STORE_SLOGAN: str = "خرید آنلاین با بهترین کیفیت و تضمین اصالت"
-    STORE_DESCRIPTION: str = "مرجع تخصصی خرید آنلاین با تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور"
+    STORE_DESCRIPTION: str = (
+        "مرجع تخصصی خرید آنلاین با تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور"
+    )
     STORE_KEYWORDS: str = "فروشگاه آنلاین, خرید اینترنتی, فروشگاه تلگرام, سفارش آنلاین"
     STORE_PHONE: str = "021-12345678"
     STORE_ADDRESS: str = "تهران، خیابان ولیعصر"
@@ -60,16 +69,31 @@ class Settings(BaseSettings):
     TELEGRAM_SUPPORT: str = ""
     INSTAGRAM_ID: str = ""
     BOT_WELCOME_MESSAGE: str = ""
-    STOREFRONT_DOMAIN: str = ""   # e.g. "shop.yourdomain.com"
-    ADMIN_DOMAIN: str = ""        # e.g. "bot.yourdomain.com"
-    STOREFRONT_URL: str = ""      # e.g. "https://shop.yourdomain.com"
+    STOREFRONT_DOMAIN: str = ""  # e.g. "shop.yourdomain.com"
+    ADMIN_DOMAIN: str = ""  # e.g. "bot.yourdomain.com"
+    STOREFRONT_URL: str = ""  # e.g. "https://shop.yourdomain.com"
 
     # Pricing & Currency
     DEFAULT_USD_RATE: float = 93000.0
     DEFAULT_AED_RATE: float = 26000.0
-    DEFAULT_PRICING_BASE_CURRENCY: str = Field(default="USD", validation_alias=AliasChoices("DEFAULT_PRICING_BASE_CURRENCY", "PRICING_BASE_CURRENCY"))  # "USD" or "AED"
-    DEFAULT_AUTO_UPDATE_PRICES: bool = Field(default=True, validation_alias=AliasChoices("DEFAULT_AUTO_UPDATE_PRICES", "AUTO_UPDATE_PRICES"))
-    DEFAULT_RATE_CHANGE_THRESHOLD: float = Field(default=0.0, validation_alias=AliasChoices("DEFAULT_RATE_CHANGE_THRESHOLD", "RATE_CHANGE_THRESHOLD"))  # Min price delta in Tomans to trigger repricing
+    DEFAULT_PRICING_BASE_CURRENCY: str = Field(
+        default="USD",
+        validation_alias=AliasChoices(
+            "DEFAULT_PRICING_BASE_CURRENCY", "PRICING_BASE_CURRENCY"
+        ),
+    )  # "USD" or "AED"
+    DEFAULT_AUTO_UPDATE_PRICES: bool = Field(
+        default=True,
+        validation_alias=AliasChoices(
+            "DEFAULT_AUTO_UPDATE_PRICES", "AUTO_UPDATE_PRICES"
+        ),
+    )
+    DEFAULT_RATE_CHANGE_THRESHOLD: float = Field(
+        default=0.0,
+        validation_alias=AliasChoices(
+            "DEFAULT_RATE_CHANGE_THRESHOLD", "RATE_CHANGE_THRESHOLD"
+        ),
+    )  # Min price delta in Tomans to trigger repricing
     DEFAULT_MARGIN_PERCENT: float = 15.0
     DEFAULT_FIXED_FEE: float = 20000.0
     DAILY_UPDATE_HOUR: int = 9
@@ -110,9 +134,7 @@ class Settings(BaseSettings):
         return data
 
     model_config = SettingsConfigDict(
-        env_file=str(BASE_DIR / ".env"),
-        env_file_encoding="utf-8",
-        extra="ignore"
+        env_file=str(BASE_DIR / ".env"), env_file_encoding="utf-8", extra="ignore"
     )
 
     @property
@@ -144,6 +166,7 @@ class Settings(BaseSettings):
         if not url.endswith("/webapp"):
             url = f"{url}/webapp"
         return url
+
 
 settings = Settings()
 

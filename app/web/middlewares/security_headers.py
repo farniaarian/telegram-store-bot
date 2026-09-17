@@ -3,6 +3,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """
     Applies comprehensive HTTP security headers to protect against:
@@ -40,20 +41,30 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
                 if origin:
                     parsed_origin = urllib.parse.urlparse(origin)
                     origin_domain = (parsed_origin.netloc or "").split(":")[0].lower()
-                    if origin_domain and origin_domain != host_domain and origin_domain not in ("localhost", "127.0.0.1", "testserver"):
+                    if (
+                        origin_domain
+                        and origin_domain != host_domain
+                        and origin_domain
+                        not in ("localhost", "127.0.0.1", "testserver")
+                    ):
                         return Response(
                             content="CSRF verification failed: Cross-site Origin forbidden",
                             status_code=403,
-                            media_type="text/plain"
+                            media_type="text/plain",
                         )
                 elif referer:
                     parsed_referer = urllib.parse.urlparse(referer)
                     referer_domain = (parsed_referer.netloc or "").split(":")[0].lower()
-                    if referer_domain and referer_domain != host_domain and referer_domain not in ("localhost", "127.0.0.1", "testserver"):
+                    if (
+                        referer_domain
+                        and referer_domain != host_domain
+                        and referer_domain
+                        not in ("localhost", "127.0.0.1", "testserver")
+                    ):
                         return Response(
                             content="CSRF verification failed: Cross-site Referer forbidden",
                             status_code=403,
-                            media_type="text/plain"
+                            media_type="text/plain",
                         )
 
         response = await call_next(request)
@@ -82,11 +93,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # 7. Clickjacking / Frame Ancestors
         # Telegram Mini App (/webapp) MUST allow embedding in Telegram iframes (web.telegram.org)
         if path.startswith("/webapp") or path.startswith("/api/webapp"):
-            headers["Content-Security-Policy"] = "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org;"
+            headers["Content-Security-Policy"] = (
+                "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org;"
+            )
             if "X-Frame-Options" in headers:
                 del headers["X-Frame-Options"]
         else:
             headers["X-Frame-Options"] = "SAMEORIGIN"
 
         return response
-

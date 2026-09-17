@@ -20,7 +20,11 @@ from app.models.broadcast import BroadcastLog
 from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
-from app.services.broadcast import get_audience_counts, get_audience_users, send_telegram_broadcast
+from app.services.broadcast import (
+    get_audience_counts,
+    get_audience_users,
+    send_telegram_broadcast,
+)
 from app.utils.security import is_valid_image
 
 logger = logging.getLogger("store_bot.routes.broadcast")
@@ -33,11 +37,12 @@ router = APIRouter()
 UPLOAD_DIR = Path("uploads/broadcasts")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
+
 @router.get("/broadcast", response_class=HTMLResponse)
 async def broadcast_page(
     request: Request,
     admin: AdminUser = Depends(require_permission("broadcast")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Admin Message Broadcast & Notification Center page"""
     counts = await get_audience_counts(db)
@@ -57,7 +62,9 @@ async def broadcast_page(
         j_date = ""
         if l.created_at:
             try:
-                j_date = jdatetime.datetime.fromgregorian(datetime=l.created_at).strftime("%Y/%m/%d %H:%M")
+                j_date = jdatetime.datetime.fromgregorian(
+                    datetime=l.created_at
+                ).strftime("%Y/%m/%d %H:%M")
             except Exception:
                 j_date = str(l.created_at)[:16]
 
@@ -67,25 +74,28 @@ async def broadcast_page(
             "WHOLESALE": "💼 همکاران / عمده‌فروشان",
             "HAS_ORDERS": "🛍️ خریداران قبلی",
             "HAS_WALLET": "💰 دارندگان کیف پول",
-            "DIRECT_USER": f"🎯 کاربر انتخابی ({l.target_user.full_name if l.target_user else l.target_user_id})"
+            "DIRECT_USER": f"🎯 کاربر انتخابی ({l.target_user.full_name if l.target_user else l.target_user_id})",
         }
 
-        formatted_logs.append({
-            "id": l.id,
-            "target_title": target_titles.get(l.target_type, l.target_type),
-            "target_type": l.target_type,
-            "message_snippet": l.message_text[:60] + ("..." if len(l.message_text) > 60 else ""),
-            "full_message": l.message_text,
-            "has_photo": l.has_photo,
-            "photo_url": l.photo_url,
-            "button_text": l.button_text,
-            "button_url": l.button_url,
-            "total_recipients": l.total_recipients,
-            "sent_count": l.sent_count,
-            "failed_count": l.failed_count,
-            "sender_admin": l.sender_admin,
-            "created_at": j_date
-        })
+        formatted_logs.append(
+            {
+                "id": l.id,
+                "target_title": target_titles.get(l.target_type, l.target_type),
+                "target_type": l.target_type,
+                "message_snippet": l.message_text[:60]
+                + ("..." if len(l.message_text) > 60 else ""),
+                "full_message": l.message_text,
+                "has_photo": l.has_photo,
+                "photo_url": l.photo_url,
+                "button_text": l.button_text,
+                "button_url": l.button_url,
+                "total_recipients": l.total_recipients,
+                "sent_count": l.sent_count,
+                "failed_count": l.failed_count,
+                "sender_admin": l.sender_admin,
+                "created_at": j_date,
+            }
+        )
 
     return templates.TemplateResponse(
         request=request,
@@ -95,24 +105,26 @@ async def broadcast_page(
             "current_admin": admin,
             "counts": counts,
             "logs": formatted_logs,
-            "admin_name": admin.full_name or admin.username
-        }
+            "admin_name": admin.full_name or admin.username,
+        },
     )
+
 
 @router.get("/api/broadcast/audience-counts")
 async def api_audience_counts(
     admin: AdminUser = Depends(require_permission("broadcast")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Retrieve real-time user counts per segment"""
     counts = await get_audience_counts(db)
     return JSONResponse({"success": True, "counts": counts})
 
+
 @router.get("/api/broadcast/users-search")
 async def api_users_search(
     q: Optional[str] = None,
     admin: AdminUser = Depends(require_permission("broadcast")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Search users for direct message picker"""
     if not q or len(q.strip()) < 1:
@@ -128,14 +140,16 @@ async def api_users_search(
         conds = [
             User.full_name.ilike(term),
             User.username.ilike(term),
-            User.phone_number.ilike(term)
+            User.phone_number.ilike(term),
         ]
         if q.strip().isdigit():
             conds.append(User.telegram_id == int(q.strip()))
 
         res = await db.execute(
             select(User)
-            .where(User.telegram_id.isnot(None), User.is_blocked.is_(False), or_(*conds))
+            .where(
+                User.telegram_id.isnot(None), User.is_blocked.is_(False), or_(*conds)
+            )
             .order_by(desc(User.id))
             .limit(25)
         )
@@ -144,17 +158,20 @@ async def api_users_search(
     data = []
     for u in users:
         role_title = "همکار" if u.customer_type == CustomerType.WHOLESALE else "عادی"
-        data.append({
-            "id": u.id,
-            "telegram_id": u.telegram_id,
-            "full_name": u.full_name or "بدون نام",
-            "username": f"@{u.username}" if u.username else "-",
-            "phone_number": u.phone_number or "-",
-            "role": role_title,
-            "wallet": u.wallet_balance_irr
-        })
+        data.append(
+            {
+                "id": u.id,
+                "telegram_id": u.telegram_id,
+                "full_name": u.full_name or "بدون نام",
+                "username": f"@{u.username}" if u.username else "-",
+                "phone_number": u.phone_number or "-",
+                "role": role_title,
+                "wallet": u.wallet_balance_irr,
+            }
+        )
 
     return JSONResponse({"success": True, "users": data})
+
 
 @router.post("/api/broadcast/send")
 async def api_send_broadcast(
@@ -165,19 +182,28 @@ async def api_send_broadcast(
     button_url: Optional[str] = Form(None),
     photo: Optional[UploadFile] = File(None),
     admin: AdminUser = Depends(require_permission("broadcast")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Send broadcast or direct message to targeted Telegram users"""
     clean_text = message_text.strip()
     if not clean_text:
         raise HTTPException(status_code=400, detail="متن پیام نمی‌تواند خالی باشد.")
 
-    valid_targets = ["ALL", "RETAIL", "WHOLESALE", "HAS_ORDERS", "HAS_WALLET", "DIRECT_USER"]
+    valid_targets = [
+        "ALL",
+        "RETAIL",
+        "WHOLESALE",
+        "HAS_ORDERS",
+        "HAS_WALLET",
+        "DIRECT_USER",
+    ]
     if target_type not in valid_targets:
         raise HTTPException(status_code=400, detail="نوع مخاطب نامعتبر است.")
 
     if target_type == "DIRECT_USER" and not target_user_id:
-        raise HTTPException(status_code=400, detail="لطفاً کاربر مقصد را انتخاب فرمایید.")
+        raise HTTPException(
+            status_code=400, detail="لطفاً کاربر مقصد را انتخاب فرمایید."
+        )
 
     # Process optional photo upload
     photo_path = None
@@ -190,14 +216,14 @@ async def api_send_broadcast(
             if not is_valid_image(content):
                 raise HTTPException(
                     status_code=400,
-                    detail="فایل تصویر ارسالی معتبر نیست (فرمت‌های مجاز: JPEG, PNG, WEBP)."
+                    detail="فایل تصویر ارسالی معتبر نیست (فرمت‌های مجاز: JPEG, PNG, WEBP).",
                 )
             # SEC: Enforce max 5 MB on broadcast photos
             MAX_PHOTO_SIZE = 5 * 1024 * 1024
             if len(content) > MAX_PHOTO_SIZE:
                 raise HTTPException(
                     status_code=413,
-                    detail="حجم تصویر انتخابی بیش از حد مجاز است (حداکثر ۵ مگابایت)."
+                    detail="حجم تصویر انتخابی بیش از حد مجاز است (حداکثر ۵ مگابایت).",
                 )
             saved_filename = f"bc_{uuid.uuid4().hex[:12]}{ext}"
             file_dest = UPLOAD_DIR / saved_filename
@@ -209,18 +235,24 @@ async def api_send_broadcast(
     # Get target users
     users = await get_audience_users(db, target_type, target_user_id)
     if not users:
-        raise HTTPException(status_code=404, detail="هیچ کاربر فعالی با مشخصات انتخاب‌شده یافت نشد.")
+        raise HTTPException(
+            status_code=404, detail="هیچ کاربر فعالی با مشخصات انتخاب‌شده یافت نشد."
+        )
 
     # Validate button if provided
-    clean_btn_text = button_text.strip() if button_text and button_text.strip() else None
+    clean_btn_text = (
+        button_text.strip() if button_text and button_text.strip() else None
+    )
     clean_btn_url = button_url.strip() if button_url and button_url.strip() else None
     if clean_btn_text and not clean_btn_url:
         clean_btn_url = "https://t.me"  # fallback url if missing
     # SEC: Block dangerous URI schemes in button URLs (javascript:, data:, etc.)
-    if clean_btn_url and not clean_btn_url.lower().startswith(("https://", "http://", "tg://", "tel:", "mailto:")):
+    if clean_btn_url and not clean_btn_url.lower().startswith(
+        ("https://", "http://", "tg://", "tel:", "mailto:")
+    ):
         raise HTTPException(
             status_code=400,
-            detail="آدرس دکمه پیام باید با https://, http://, tg://, tel: یا mailto: شروع شود."
+            detail="آدرس دکمه پیام باید با https://, http://, tg://, tel: یا mailto: شروع شود.",
         )
 
     # Dispatch messages
@@ -230,7 +262,7 @@ async def api_send_broadcast(
         text=clean_text,
         photo_path=photo_path,
         button_text=clean_btn_text,
-        button_url=clean_btn_url
+        button_url=clean_btn_url,
     )
 
     # Record log
@@ -246,15 +278,17 @@ async def api_send_broadcast(
         sent_count=sent_count,
         failed_count=failed_count,
         sender_admin=admin.full_name or admin.username,
-        created_at=datetime.now(timezone.utc).replace(tzinfo=None)
+        created_at=datetime.now(timezone.utc).replace(tzinfo=None),
     )
     db.add(log)
     await db.commit()
 
-    return JSONResponse({
-        "success": True,
-        "message": f"پیام با موفقیت به {sent_count} کاربر ارسال گردید. (خطا: {failed_count})",
-        "sent_count": sent_count,
-        "failed_count": failed_count,
-        "total": len(users)
-    })
+    return JSONResponse(
+        {
+            "success": True,
+            "message": f"پیام با موفقیت به {sent_count} کاربر ارسال گردید. (خطا: {failed_count})",
+            "sent_count": sent_count,
+            "failed_count": failed_count,
+            "total": len(users),
+        }
+    )

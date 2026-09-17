@@ -14,12 +14,24 @@ CACHE_KEY_STOREFRONT = "storefront_dynamic_settings"
 DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     # Brand & Identity (100% Variable)
     "store_name": getattr(settings, "STORE_NAME", "فروشگاه آنلاین") or "فروشگاه آنلاین",
-    "store_slogan": getattr(settings, "STORE_SLOGAN", "تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور"),
-    "store_description": getattr(settings, "STORE_DESCRIPTION", "مرجع تخصصی خرید آنلاین کالا با ضمانت اصالت و ارسال سریع"),
-    "store_keywords": getattr(settings, "STORE_KEYWORDS", "فروشگاه آنلاین, خرید اینترنتی, فروشگاه تلگرام, سفارش آنلاین"),
+    "store_slogan": getattr(
+        settings, "STORE_SLOGAN", "تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور"
+    ),
+    "store_description": getattr(
+        settings,
+        "STORE_DESCRIPTION",
+        "مرجع تخصصی خرید آنلاین کالا با ضمانت اصالت و ارسال سریع",
+    ),
+    "store_keywords": getattr(
+        settings,
+        "STORE_KEYWORDS",
+        "فروشگاه آنلاین, خرید اینترنتی, فروشگاه تلگرام, سفارش آنلاین",
+    ),
     "store_phone": getattr(settings, "STORE_PHONE", "021-12345678"),
     "store_address": getattr(settings, "STORE_ADDRESS", "تهران، خیابان ولیعصر"),
-    "store_hours": getattr(settings, "STORE_HOURS", "شنبه تا پنجشنبه ۹ الی ۲۱ • جمعه‌ها ۱۰ الی ۱۶"),
+    "store_hours": getattr(
+        settings, "STORE_HOURS", "شنبه تا پنجشنبه ۹ الی ۲۱ • جمعه‌ها ۱۰ الی ۱۶"
+    ),
     "store_logo_url": getattr(settings, "STORE_LOGO_URL", ""),
     "store_favicon_url": getattr(settings, "STORE_FAVICON_URL", ""),
     "brand_logo_icon": getattr(settings, "STORE_BRAND_ICON", "🛍️"),
@@ -29,14 +41,11 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     "instagram_id": getattr(settings, "INSTAGRAM_ID", ""),
     "storefront_domain": getattr(settings, "STOREFRONT_DOMAIN", "") or "",
     "storefront_url": getattr(settings, "STOREFRONT_URL", "") or "",
-
     # Currency
     "currency": getattr(settings, "STORE_CURRENCY", "IRT"),
     "currency_symbol": getattr(settings, "STORE_CURRENCY_SYMBOL", "تومان"),
-
     # Telegram Bot
     "bot_welcome_message": getattr(settings, "BOT_WELCOME_MESSAGE", ""),
-
     # Hero Banner
     "hero_badge": "✨ جشنواره تخفیف‌های شگفت‌انگیز فروشگاه",
     "hero_title": "بهترین انتخاب‌ها با بالاترین کیفیت و ضمانت",
@@ -46,12 +55,10 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     "hero_cta_secondary_text": "📦 پیگیری آنلاین سفارش",
     "hero_cta_secondary_link": "/order-track",
     "hero_image_url": "",
-
     # Top Announcement Bar
     "announcement_enabled": "true",
     "announcement_text": "✨ تضمین ۱۰۰٪ اصالت کالا و تاریخ مصرف معتبر • ارسال فوری با بسته‌بندی ایمن به سراسر کشور",
     "announcement_link": "",
-
     # Value Props / Features
     "feature_1_title": "ضمانت ۱۰۰٪ اصالت کالا",
     "feature_1_desc": "ارائه کالاها با تضمین اصالت و بسته‌بندی اورجینال",
@@ -61,18 +68,16 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     "feature_3_desc": "مشاوره خرید و پیگیری سفارش‌ها توسط کارشناسان در تلگرام و تلفن",
     "feature_4_title": "تضمین بهترین قیمت",
     "feature_4_desc": "قیمت‌گذاری منصفانه و تخفیف‌های ویژه همراهان و مشتریان وفادار",
-
     # Footer
     "footer_about_text": "فروشگاه اینترنتی ما مرجع تخصصی عرضه باکیفیت‌ترین محصولات با ضمانت اصالت کالا، بهترین قیمت و ارسال سریع به سراسر کشور است.",
     "footer_copyright": "تمامی حقوق مادی و معنوی برای این فروشگاه محفوظ است.",
-
     # Trust Badges & Enamad
     "trust_badges_enabled": "true",
     "trust_badges_title": "نماد اعتماد و مجوزها",
     "enamad_code": "",
     "samandehi_code": "",
     "custom_trust_html": "",
-    "trust_security_text": "خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی"
+    "trust_security_text": "خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی",
 }
 
 _memory_sf_cache: Optional[Dict[str, str]] = None
@@ -96,7 +101,9 @@ async def get_storefront_settings(db: AsyncSession) -> Dict[str, str]:
 
     try:
         keys_to_fetch = list(DEFAULT_STOREFRONT_CONFIG.keys())
-        q = await db.execute(select(AppSetting).where(AppSetting.key.in_(keys_to_fetch)))
+        q = await db.execute(
+            select(AppSetting).where(AppSetting.key.in_(keys_to_fetch))
+        )
         rows = q.scalars().all()
         for r in rows:
             if r.value is not None:
@@ -109,7 +116,9 @@ async def get_storefront_settings(db: AsyncSession) -> Dict[str, str]:
     return result
 
 
-async def update_storefront_settings(db: AsyncSession, data: Dict[str, Any]) -> Dict[str, str]:
+async def update_storefront_settings(
+    db: AsyncSession, data: Dict[str, Any]
+) -> Dict[str, str]:
     """
     Updates customizable storefront settings in the database.
     Clears cache immediately.
@@ -121,7 +130,11 @@ async def update_storefront_settings(db: AsyncSession, data: Dict[str, Any]) -> 
             res = await db.execute(select(AppSetting).where(AppSetting.key == key))
             item = res.scalar_one_or_none()
             if not item:
-                item = AppSetting(key=key, value=clean_val, description="Storefront Customization Setting")
+                item = AppSetting(
+                    key=key,
+                    value=clean_val,
+                    description="Storefront Customization Setting",
+                )
                 db.add(item)
             else:
                 item.value = clean_val
@@ -132,8 +145,9 @@ async def update_storefront_settings(db: AsyncSession, data: Dict[str, Any]) -> 
     return await get_storefront_settings(db)
 
 
-async def get_storefront_setting(db: AsyncSession, key: str, default: Any = None) -> Any:
+async def get_storefront_setting(
+    db: AsyncSession, key: str, default: Any = None
+) -> Any:
     """Convenience helper to fetch a single storefront setting value"""
     cfg = await get_storefront_settings(db)
     return cfg.get(key, default)
-

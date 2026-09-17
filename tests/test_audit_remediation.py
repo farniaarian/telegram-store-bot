@@ -1,10 +1,10 @@
 import unittest
-from unittest.mock import patch, AsyncMock
+from unittest.mock import patch
 from fastapi import HTTPException
 from starlette.testclient import TestClient
-from starlette.datastructures import Headers
 
 from main import app
+
 try:
     from app.web.routes.bank_sms import verify_sms_webhook_token
 except ImportError:
@@ -13,7 +13,6 @@ from app.web.auth import hash_password, verify_password
 
 
 class TestAuditRemediation(unittest.IsolatedAsyncioTestCase):
-
     def test_bank_sms_constant_time_verification(self):
         if verify_sms_webhook_token is None:
             self.skipTest("bank_sms route not present in this branch")
@@ -28,21 +27,31 @@ class TestAuditRemediation(unittest.IsolatedAsyncioTestCase):
 
             # 1. Valid via Header
             req = DummyRequest()
-            res = verify_sms_webhook_token(req, x_sms_secret="super_secret_token_123", secret_query=None)
+            res = verify_sms_webhook_token(
+                req, x_sms_secret="super_secret_token_123", secret_query=None
+            )
             self.assertTrue(res)
 
             # 2. Valid via Query
-            res = verify_sms_webhook_token(req, x_sms_secret=None, secret_query="super_secret_token_123")
+            res = verify_sms_webhook_token(
+                req, x_sms_secret=None, secret_query="super_secret_token_123"
+            )
             self.assertTrue(res)
 
             # 3. Valid via Bearer Auth
-            req_bearer = DummyRequest(headers={"Authorization": "Bearer super_secret_token_123"})
-            res = verify_sms_webhook_token(req_bearer, x_sms_secret=None, secret_query=None)
+            req_bearer = DummyRequest(
+                headers={"Authorization": "Bearer super_secret_token_123"}
+            )
+            res = verify_sms_webhook_token(
+                req_bearer, x_sms_secret=None, secret_query=None
+            )
             self.assertTrue(res)
 
             # 4. Invalid secret
             with self.assertRaises(HTTPException) as ctx:
-                verify_sms_webhook_token(req, x_sms_secret="wrong_token", secret_query=None)
+                verify_sms_webhook_token(
+                    req, x_sms_secret="wrong_token", secret_query=None
+                )
             self.assertEqual(ctx.exception.status_code, 401)
 
             # 5. Missing secret when configured
@@ -69,29 +78,36 @@ class TestAuditRemediation(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(headers.get("x-frame-options"), "SAMEORIGIN")
         self.assertEqual(headers.get("x-content-type-options"), "nosniff")
         self.assertEqual(headers.get("x-xss-protection"), "1; mode=block")
-        self.assertEqual(headers.get("referrer-policy"), "strict-origin-when-cross-origin")
+        self.assertEqual(
+            headers.get("referrer-policy"), "strict-origin-when-cross-origin"
+        )
         self.assertIn("geolocation=()", headers.get("permissions-policy", ""))
 
     def test_security_headers_https_and_webapp(self):
         client = TestClient(app)
-        
+
         # Test HSTS header on HTTPS
         res_https = client.get("/", headers={"x-forwarded-proto": "https"})
         self.assertEqual(
             res_https.headers.get("strict-transport-security"),
-            "max-age=31536000; includeSubDomains"
+            "max-age=31536000; includeSubDomains",
         )
 
         # Test Telegram Mini App frame-ancestors
         res_webapp = client.get("/webapp")
-        self.assertIn("frame-ancestors 'self' https://web.telegram.org", res_webapp.headers.get("content-security-policy", ""))
+        self.assertIn(
+            "frame-ancestors 'self' https://web.telegram.org",
+            res_webapp.headers.get("content-security-policy", ""),
+        )
         self.assertNotIn("x-frame-options", res_webapp.headers)
 
     async def test_database_backup_service(self):
         from app.services.backup import create_database_backup
+
         with patch("app.services.backup.settings") as mock_settings:
             import tempfile
             from pathlib import Path
+
             with tempfile.TemporaryDirectory() as tmpdir:
                 db_path = Path(tmpdir) / "test.db"
                 db_path.write_bytes(b"SQLite format 3\x00")

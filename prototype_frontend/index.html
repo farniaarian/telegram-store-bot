@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فروشگاه لایف‌استایل | نسخه آزمایشی</title>
+    <!-- Vazirmatn Font -->
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.0.0/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fdf8f6',
+                            100: '#f2e8e5',
+                            200: '#eaddd7',
+                            300: '#e0cec7',
+                            400: '#d2bab0',
+                            500: '#c5a89c', // Rose Gold / Soft Brown
+                            600: '#b09083',
+                            700: '#9b7b6e',
+                            800: '#84665a',
+                            900: '#6d5146',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #fdfdfd;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .product-card {
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .product-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(197, 168, 156, 0.15);
+        }
+
+        .product-card:hover .product-img {
+            transform: scale(1.05);
+        }
+
+        .product-img {
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .btn-brand {
+            background-color: #c5a89c;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .btn-brand:hover {
+            background-color: #b09083;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(197, 168, 156, 0.3);
+        }
+
+        .wishlist-btn {
+            color: #c5a89c;
+            background: white;
+            transition: all 0.3s ease;
+        }
+        .wishlist-btn:hover {
+            background: #fdf8f6;
+            color: #b09083;
+            transform: scale(1.1);
+        }
+
+        /* Hide scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #eaddd7;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #c5a89c;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header -->
+    <header class="fixed w-full top-0 z-50 glass-nav transition-all duration-300">
+        <div class="container mx-auto px-4 lg:px-8 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-6">
+                <!-- Mobile Menu Button -->
+                <button class="lg:hidden text-gray-700 text-2xl">
+                    <i class="ri-menu-4-line"></i>
+                </button>
+                <!-- Logo -->
+                <a href="#" class="text-2xl font-bold tracking-tight text-brand-900 flex items-center gap-2">
+                    <i class="ri-shopping-bag-3-fill text-brand-500"></i>
+                    لایف‌استایل
+                </a>
+
+                <!-- Desktop Nav -->
+                <nav class="hidden lg:flex items-center gap-8 mr-8">
+                    <a href="#" class="text-gray-600 hover:text-brand-600 transition-colors font-medium">جدیدترین‌ها</a>
+                    <a href="#" class="text-gray-600 hover:text-brand-600 transition-colors font-medium">پوشاک</a>
+                    <a href="#" class="text-gray-600 hover:text-brand-600 transition-colors font-medium">اکسسوری</a>
+                    <a href="#" class="text-gray-600 hover:text-brand-600 transition-colors font-medium">گجت‌ها</a>
+                </nav>
+            </div>
+
+            <div class="flex items-center gap-5">
+                <!-- Search Module (replaces old header categories) -->
+                <div class="hidden md:flex items-center bg-gray-50 rounded-full px-4 py-2 border border-gray-100 focus-within:border-brand-300 focus-within:shadow-sm transition-all w-64">
+                    <i class="ri-search-line text-gray-400"></i>
+                    <input type="text" placeholder="جستجوی محصولات..." class="bg-transparent border-none outline-none w-full mr-2 text-sm text-gray-700 placeholder-gray-400">
+                </div>
+
+                <a href="#" class="text-gray-600 hover:text-brand-600 transition-colors text-xl relative group">
+                    <i class="ri-heart-3-line"></i>
+                    <span class="absolute -top-1 -right-2 bg-red-400 text-white text-[10px] font-bold h-4 w-4 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">۰</span>
+                </a>
+                <a href="#" class="text-gray-600 hover:text-brand-600 transition-colors text-xl">
+                    <i class="ri-user-line"></i>
+                </a>
+                <a href="#" class="text-gray-600 hover:text-brand-600 transition-colors text-xl relative">
+                    <i class="ri-shopping-cart-2-line"></i>
+                    <span class="absolute -top-1 -right-2 bg-brand-500 text-white text-[10px] font-bold h-4 w-4 rounded-full flex items-center justify-center">۲</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden bg-brand-50">
+        <!-- Background Image -->
+        <div class="absolute inset-0 z-0">
+            <img src="/Users/arianfarnia/.gemini/antigravity-ide/brain/f925a991-6064-4531-bafd-f968e850d183/hero_banner_1789669712122.jpg" alt="Hero Background" class="w-full h-full object-cover opacity-30 mix-blend-multiply">
+            <div class="absolute inset-0 bg-gradient-to-l from-brand-50/90 to-transparent"></div>
+        </div>
+
+        <div class="container mx-auto px-4 lg:px-8 relative z-10">
+            <div class="max-w-2xl gsap-hero-text">
+                <span class="inline-block py-1 px-3 rounded-full bg-brand-100 text-brand-800 text-sm font-semibold mb-6">کالکشن پاییزه ۲۰۲۶</span>
+                <h1 class="text-5xl lg:text-7xl font-bold text-gray-900 leading-tight mb-6">
+                    زیبایی در <br>
+                    <span class="text-brand-600">سادگی است.</span>
+                </h1>
+                <p class="text-lg text-gray-600 mb-10 leading-relaxed max-w-lg">
+                    جدیدترین محصولات مینیمال و کلاسیک با کیفیتی بی‌نظیر. استایلی متمایز برای زندگی روزمره شما.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                    <a href="#products" class="btn-brand px-8 py-4 rounded-full font-medium text-lg flex items-center gap-2">
+                        مشاهده محصولات <i class="ri-arrow-left-line"></i>
+                    </a>
+                    <a href="#" class="px-8 py-4 rounded-full font-medium text-lg text-gray-700 bg-white shadow-sm border border-gray-100 hover:shadow-md transition-all flex items-center gap-2">
+                        پرفروش‌ترین‌ها
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Categories Slider (Minimal) -->
+    <section class="py-12 border-b border-gray-100 bg-white">
+        <div class="container mx-auto px-4 lg:px-8">
+            <div class="flex justify-center gap-8 md:gap-16 flex-wrap gsap-stagger">
+                <a href="#" class="flex flex-col items-center gap-3 group">
+                    <div class="w-16 h-16 rounded-full bg-brand-50 flex items-center justify-center text-brand-600 text-2xl group-hover:bg-brand-500 group-hover:text-white transition-all duration-300">
+                        <i class="ri-t-shirt-line"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-600 group-hover:text-brand-600 transition-colors">پوشاک</span>
+                </a>
+                <a href="#" class="flex flex-col items-center gap-3 group">
+                    <div class="w-16 h-16 rounded-full bg-brand-50 flex items-center justify-center text-brand-600 text-2xl group-hover:bg-brand-500 group-hover:text-white transition-all duration-300">
+                        <i class="ri-macbook-line"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-600 group-hover:text-brand-600 transition-colors">گجت‌ها</span>
+                </a>
+                <a href="#" class="flex flex-col items-center gap-3 group">
+                    <div class="w-16 h-16 rounded-full bg-brand-50 flex items-center justify-center text-brand-600 text-2xl group-hover:bg-brand-500 group-hover:text-white transition-all duration-300">
+                        <i class="ri-watch-line"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-600 group-hover:text-brand-600 transition-colors">ساعت و اکسسوری</span>
+                </a>
+                <a href="#" class="flex flex-col items-center gap-3 group">
+                    <div class="w-16 h-16 rounded-full bg-brand-50 flex items-center justify-center text-brand-600 text-2xl group-hover:bg-brand-500 group-hover:text-white transition-all duration-300">
+                        <i class="ri-handbag-line"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-600 group-hover:text-brand-600 transition-colors">کیف و کفش</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trending Products Section -->
+    <section id="products" class="py-20 bg-white">
+        <div class="container mx-auto px-4 lg:px-8">
+            <div class="flex items-end justify-between mb-12">
+                <div>
+                    <h2 class="text-3xl font-bold text-gray-900 mb-2">پیشنهادهای ویژه</h2>
+                    <p class="text-gray-500">محبوب‌ترین محصولات این ماه از نگاه مشتریان</p>
+                </div>
+                <a href="#" class="hidden md:flex items-center gap-1 text-brand-600 font-medium hover:gap-2 transition-all">
+                    مشاهده همه <i class="ri-arrow-left-s-line"></i>
+                </a>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+
+                <!-- Product 1 -->
+                <div class="product-card group relative bg-white rounded-2xl overflow-hidden border border-gray-100/50">
+                    <div class="absolute top-4 right-4 z-10 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity transform translate-x-4 group-hover:translate-x-0">
+                        <button class="wishlist-btn w-10 h-10 rounded-full shadow-md flex items-center justify-center text-lg" title="افزودن به علاقه‌مندی‌ها">
+                            <i class="ri-heart-line"></i>
+                        </button>
+                    </div>
+                    <div class="relative h-72 bg-gray-50 overflow-hidden flex items-center justify-center p-6">
+                        <img src="/Users/arianfarnia/.gemini/antigravity-ide/brain/f925a991-6064-4531-bafd-f968e850d183/product_watch_1789669722675.jpg" alt="Smart Watch" class="product-img w-full h-full object-contain mix-blend-darken">
+                        <!-- Tag -->
+                        <span class="absolute top-4 left-4 bg-gray-900 text-white text-xs font-bold px-3 py-1 rounded-full">جدید</span>
+                    </div>
+                    <div class="p-6">
+                        <p class="text-xs text-brand-500 font-bold mb-1 tracking-wider uppercase">ساعت و گجت</p>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2 truncate">ساعت هوشمند پریمیوم چرمی</h3>
+                        <div class="flex items-center gap-1 mb-4">
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-half-fill text-yellow-400 text-sm"></i>
+                            <span class="text-xs text-gray-400 mr-1">(۱۲۴ نظر)</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex flex-col">
+                                <span class="text-sm text-gray-400 line-through">۴,۲۰۰,۰۰۰ تومان</span>
+                                <span class="text-xl font-bold text-brand-600">۳,۸۵۰,۰۰۰ <span class="text-sm font-normal">تومان</span></span>
+                            </div>
+                            <button class="w-12 h-12 rounded-full bg-gray-50 text-gray-900 hover:bg-brand-500 hover:text-white transition-colors flex items-center justify-center text-xl shadow-sm">
+                                <i class="ri-add-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product 2 -->
+                <div class="product-card group relative bg-white rounded-2xl overflow-hidden border border-gray-100/50">
+                    <div class="absolute top-4 right-4 z-10 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity transform translate-x-4 group-hover:translate-x-0">
+                        <button class="wishlist-btn w-10 h-10 rounded-full shadow-md flex items-center justify-center text-lg">
+                            <i class="ri-heart-line"></i>
+                        </button>
+                    </div>
+                    <div class="relative h-72 bg-gray-50 overflow-hidden flex items-center justify-center p-6">
+                        <img src="/Users/arianfarnia/.gemini/antigravity-ide/brain/f925a991-6064-4531-bafd-f968e850d183/product_headphones_1789669734257.jpg" alt="Headphones" class="product-img w-full h-full object-contain mix-blend-darken">
+                    </div>
+                    <div class="p-6">
+                        <p class="text-xs text-brand-500 font-bold mb-1 tracking-wider uppercase">لوازم صوتی</p>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2 truncate">هدفون بی‌سیم رزگلد نویز کنسلینگ</h3>
+                        <div class="flex items-center gap-1 mb-4">
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <span class="text-xs text-gray-400 mr-1">(۸۹ نظر)</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex flex-col">
+                                <span class="text-xl font-bold text-brand-600">۴,۹۵۰,۰۰۰ <span class="text-sm font-normal">تومان</span></span>
+                            </div>
+                            <button class="w-12 h-12 rounded-full bg-gray-50 text-gray-900 hover:bg-brand-500 hover:text-white transition-colors flex items-center justify-center text-xl shadow-sm">
+                                <i class="ri-add-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product 3 -->
+                <div class="product-card group relative bg-white rounded-2xl overflow-hidden border border-gray-100/50">
+                    <div class="absolute top-4 right-4 z-10 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity transform translate-x-4 group-hover:translate-x-0">
+                        <button class="wishlist-btn w-10 h-10 rounded-full shadow-md flex items-center justify-center text-lg">
+                            <i class="ri-heart-line"></i>
+                        </button>
+                    </div>
+                    <div class="relative h-72 bg-gray-50 overflow-hidden flex items-center justify-center p-6">
+                        <img src="/Users/arianfarnia/.gemini/antigravity-ide/brain/f925a991-6064-4531-bafd-f968e850d183/product_backpack_1789669790069.jpg" alt="Leather Backpack" class="product-img w-full h-full object-contain mix-blend-darken">
+                        <!-- Tag -->
+                        <span class="absolute top-4 left-4 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">٪۲۰ تخفیف</span>
+                    </div>
+                    <div class="p-6">
+                        <p class="text-xs text-brand-500 font-bold mb-1 tracking-wider uppercase">کیف و چرم</p>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2 truncate">کوله پشتی چرم طبیعی کلاسیک</h3>
+                        <div class="flex items-center gap-1 mb-4">
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-line text-yellow-400 text-sm"></i>
+                            <span class="text-xs text-gray-400 mr-1">(۴۵ نظر)</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex flex-col">
+                                <span class="text-sm text-gray-400 line-through">۲,۴۰۰,۰۰۰ تومان</span>
+                                <span class="text-xl font-bold text-brand-600">۱,۹۲۰,۰۰۰ <span class="text-sm font-normal">تومان</span></span>
+                            </div>
+                            <button class="w-12 h-12 rounded-full bg-gray-50 text-gray-900 hover:bg-brand-500 hover:text-white transition-colors flex items-center justify-center text-xl shadow-sm">
+                                <i class="ri-add-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product 4 -->
+                <div class="product-card group relative bg-white rounded-2xl overflow-hidden border border-gray-100/50">
+                    <div class="absolute top-4 right-4 z-10 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity transform translate-x-4 group-hover:translate-x-0">
+                        <button class="wishlist-btn w-10 h-10 rounded-full shadow-md flex items-center justify-center text-lg text-red-500 bg-red-50">
+                            <i class="ri-heart-fill"></i>
+                        </button>
+                    </div>
+                    <div class="relative h-72 bg-gray-50 overflow-hidden flex items-center justify-center p-6">
+                        <img src="/Users/arianfarnia/.gemini/antigravity-ide/brain/f925a991-6064-4531-bafd-f968e850d183/product_sunglasses_1789669801356.jpg" alt="Sunglasses" class="product-img w-full h-full object-contain mix-blend-darken">
+                    </div>
+                    <div class="p-6">
+                        <p class="text-xs text-brand-500 font-bold mb-1 tracking-wider uppercase">اکسسوری</p>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2 truncate">عینک آفتابی فریم طلا پریمیوم</h3>
+                        <div class="flex items-center gap-1 mb-4">
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <i class="ri-star-fill text-yellow-400 text-sm"></i>
+                            <span class="text-xs text-gray-400 mr-1">(۲۱۰ نظر)</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div class="flex flex-col">
+                                <span class="text-xl font-bold text-brand-600">۱,۶۵۰,۰۰۰ <span class="text-sm font-normal">تومان</span></span>
+                            </div>
+                            <button class="w-12 h-12 rounded-full bg-gray-50 text-gray-900 hover:bg-brand-500 hover:text-white transition-colors flex items-center justify-center text-xl shadow-sm">
+                                <i class="ri-add-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer Promo -->
+    <section class="bg-brand-900 text-white py-16">
+        <div class="container mx-auto px-4 text-center">
+            <h3 class="text-2xl lg:text-4xl font-bold mb-6">به باشگاه مشتریان ویژه ما بپیوندید</h3>
+            <p class="text-brand-200 mb-8 max-w-xl mx-auto">با ثبت‌نام در خبرنامه، از جدیدترین محصولات و تخفیف‌های ویژه تا ۵۰ درصد مطلع شوید و ۱۰٪ تخفیف روی اولین خرید خود دریافت کنید.</p>
+            <div class="flex max-w-md mx-auto bg-white/10 rounded-full p-1 backdrop-blur-sm border border-white/20">
+                <input type="email" placeholder="ایمیل خود را وارد کنید..." class="bg-transparent border-none outline-none text-white px-4 py-3 w-full placeholder-brand-200" dir="ltr">
+                <button class="bg-white text-brand-900 font-bold px-6 py-3 rounded-full hover:bg-brand-50 transition-colors">عضویت</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- GSAP for Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script>
+        // Simple GSAP animations for the new premium feel
+        gsap.from(".gsap-hero-text > *", {
+            y: 30,
+            opacity: 0,
+            duration: 1,
+            stagger: 0.15,
+            ease: "power3.out",
+            delay: 0.2
+        });
+
+        gsap.from(".gsap-stagger > *", {
+            y: 20,
+            opacity: 0,
+            duration: 0.8,
+            stagger: 0.1,
+            ease: "power2.out",
+            delay: 0.6
+        });
+
+        gsap.from(".product-card", {
+            y: 40,
+            opacity: 0,
+            duration: 0.8,
+            stagger: 0.1,
+            ease: "back.out(1.2)",
+            scrollTrigger: {
+                trigger: "#products",
+                start: "top 80%"
+            }
+        });
+    </script>
+</body>
+</html>

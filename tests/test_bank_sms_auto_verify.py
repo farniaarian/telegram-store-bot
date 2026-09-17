@@ -1,17 +1,15 @@
 import os
 import unittest
-from datetime import datetime, timezone
 
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./data/test_sms.db"
 
-from sqlalchemy.future import select
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from starlette.testclient import TestClient
 
 from app.database import Base
 from app.config import settings
 from app.models.card import BankCard
-from app.models.user import User, CustomerType
+from app.models.user import User
 from app.models.product import Product, Category
 from app.models.order import Order, OrderItem, OrderStatus
 from app.services.bank_sms_parser import BankSMSParser
@@ -21,7 +19,10 @@ from main import app
 
 TEST_DB_URL = "sqlite+aiosqlite:///./data/test_sms.db"
 test_engine = create_async_engine(TEST_DB_URL, echo=False)
-TestSession = async_sessionmaker(test_engine, expire_on_commit=False, class_=AsyncSession)
+TestSession = async_sessionmaker(
+    test_engine, expire_on_commit=False, class_=AsyncSession
+)
+
 
 class TestBankSMSAutoVerify(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
@@ -107,7 +108,9 @@ class TestBankSMSAutoVerify(unittest.IsolatedAsyncioTestCase):
             await session.flush()
 
             # First order
-            delta1 = await allocate_unique_payment_delta(session, base_amount_irr=500000, bank_card_id=1)
+            delta1 = await allocate_unique_payment_delta(
+                session, base_amount_irr=500000, bank_card_id=1
+            )
             self.assertGreater(delta1, 0)
             order1 = Order(
                 order_number="ORD-TEST-001",
@@ -115,13 +118,15 @@ class TestBankSMSAutoVerify(unittest.IsolatedAsyncioTestCase):
                 bank_card_id=1,
                 total_amount_irr=500000 + delta1,
                 payment_delta_irr=delta1,
-                status=OrderStatus.PENDING_PAYMENT.value
+                status=OrderStatus.PENDING_PAYMENT.value,
             )
             session.add(order1)
             await session.commit()
 
             # Second order with same base amount
-            delta2 = await allocate_unique_payment_delta(session, base_amount_irr=500000, bank_card_id=1)
+            delta2 = await allocate_unique_payment_delta(
+                session, base_amount_irr=500000, bank_card_id=1
+            )
             self.assertGreater(delta2, 0)
             self.assertNotEqual(delta1, delta2)
 
@@ -135,7 +140,7 @@ class TestBankSMSAutoVerify(unittest.IsolatedAsyncioTestCase):
                 currency="IRT",
                 bank_name="بانک ملی",
                 cardholder_name="فروشگاه تست",
-                card_number="6037991812341234"
+                card_number="6037991812341234",
             )
             cat = Category(name="تستی")
             session.add_all([user, card, cat])
@@ -145,7 +150,7 @@ class TestBankSMSAutoVerify(unittest.IsolatedAsyncioTestCase):
                 title="هدفون بلوتوثی",
                 category_id=cat.id,
                 stock_quantity=10,
-                current_price_irr=500000
+                current_price_irr=500000,
             )
             session.add(prod)
             await session.flush()
@@ -160,7 +165,7 @@ class TestBankSMSAutoVerify(unittest.IsolatedAsyncioTestCase):
                 payment_gateway_type="IRANIAN_CARD",
                 payment_account_identifier=card.card_number,
                 status=OrderStatus.PENDING_PAYMENT.value,
-                is_inventory_deducted=False
+                is_inventory_deducted=False,
             )
             session.add(order)
             await session.flush()
@@ -171,7 +176,7 @@ class TestBankSMSAutoVerify(unittest.IsolatedAsyncioTestCase):
                 product_title=prod.title,
                 quantity=2,
                 unit_price_irr=250000,
-                total_price_irr=500000
+                total_price_irr=500000,
             )
             session.add(oi)
             await session.commit()
@@ -190,10 +195,7 @@ class TestBankSMSAutoVerify(unittest.IsolatedAsyncioTestCase):
 
         async with TestSession() as session:
             result = await BankSMSService.process_incoming_sms(
-                raw_text=sms_text,
-                sender="Bank Melli",
-                db=session,
-                bot=None
+                raw_text=sms_text, sender="Bank Melli", db=session, bot=None
             )
 
         self.assertTrue(result["success"])
@@ -216,14 +218,16 @@ class TestBankSMSAutoVerify(unittest.IsolatedAsyncioTestCase):
         client = TestClient(app)
 
         # 1. No auth -> 401
-        res = client.post("/api/payments/bank-sms-webhook", json={"message": "واریز 10000 ریال"})
+        res = client.post(
+            "/api/payments/bank-sms-webhook", json={"message": "واریز 10000 ریال"}
+        )
         self.assertEqual(res.status_code, 401)
 
         # 2. Invalid secret -> 401
         res = client.post(
             "/api/payments/bank-sms-webhook",
             json={"message": "واریز 10000 ریال"},
-            headers={"X-SMS-Secret": "wrong_secret"}
+            headers={"X-SMS-Secret": "wrong_secret"},
         )
         self.assertEqual(res.status_code, 401)
 
@@ -231,7 +235,7 @@ class TestBankSMSAutoVerify(unittest.IsolatedAsyncioTestCase):
         res = client.post(
             "/api/payments/bank-sms-webhook",
             json={"message": "واریز 10000 ریال", "sender": "بانک ملی"},
-            headers={"X-SMS-Secret": "test-sms-secret-123"}
+            headers={"X-SMS-Secret": "test-sms-secret-123"},
         )
         self.assertEqual(res.status_code, 200)
         data = res.json()

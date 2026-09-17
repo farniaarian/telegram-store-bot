@@ -4,7 +4,7 @@
          alt="{{ product.title }}"
          loading="lazy"
          onerror="this.src='/static/images/default-product.png'">
-    
+
     {% if product.is_catalog %}
       <span class="product-badge-tag" style="background: rgba(99, 102, 241, 0.95); color: #fff;">📖 کاتالوگ</span>
     {% elif not product.is_in_stock %}

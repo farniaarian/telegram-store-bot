@@ -13,8 +13,10 @@ from app.models.admin_user import AdminUser
 from app.models.setting import AppSetting
 from app.models.product import Product
 from app.services.woocommerce import (
-    get_wc_config, test_wc_connection, sync_products_from_wc,
-    push_prices_to_wc, handle_wc_webhook
+    get_wc_config,
+    test_wc_connection,
+    sync_products_from_wc,
+    handle_wc_webhook,
 )
 from app.config import settings
 import hmac
@@ -27,13 +29,14 @@ router = APIRouter(tags=["WooCommerce"])
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
+
 @router.post("/api/woocommerce/webhook")
 async def receive_wc_webhook(
     request: Request,
     x_wc_webhook_topic: Optional[str] = Header(None),
     x_wc_webhook_id: Optional[str] = Header(None),
     x_wc_webhook_signature: Optional[str] = Header(None),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Public webhook receiver for WooCommerce real-time events.
@@ -58,51 +61,76 @@ async def receive_wc_webhook(
         except Exception:
             try:
                 import urllib.parse
+
                 decoded = raw_body.decode("utf-8", errors="ignore")
                 payload = dict(urllib.parse.parse_qsl(decoded))
             except Exception:
                 payload = {}
 
     # If it's a ping or test delivery from WooCommerce upon saving webhook
-    if is_ping or ("webhook_id" in payload and "name" not in payload and "id" not in payload):
-        logger.info(f"WooCommerce webhook ping test accepted: topic={topic}, payload={payload}")
+    if is_ping or (
+        "webhook_id" in payload and "name" not in payload and "id" not in payload
+    ):
+        logger.info(
+            f"WooCommerce webhook ping test accepted: topic={topic}, payload={payload}"
+        )
         return JSONResponse(
-            content={"received": True, "message": "WooCommerce Webhook ping accepted successfully"},
-            status_code=200
+            content={
+                "received": True,
+                "message": "WooCommerce Webhook ping accepted successfully",
+            },
+            status_code=200,
         )
 
     if not payload:
-        return JSONResponse(content={"received": False, "error": "Invalid or empty payload"}, status_code=400)
+        return JSONResponse(
+            content={"received": False, "error": "Invalid or empty payload"},
+            status_code=400,
+        )
 
     # Check if WooCommerce integration is enabled
     wc_config = await get_wc_config(db)
     if not wc_config.get("enabled"):
-        logger.warning("Rejected WooCommerce webhook: WooCommerce integration is disabled.")
-        return JSONResponse(content={"received": False, "error": "WooCommerce integration is disabled"}, status_code=403)
+        logger.warning(
+            "Rejected WooCommerce webhook: WooCommerce integration is disabled."
+        )
+        return JSONResponse(
+            content={"received": False, "error": "WooCommerce integration is disabled"},
+            status_code=403,
+        )
 
     # Check HMAC signature if webhook secret is configured
-    secret = (wc_config.get("webhook_secret") or settings.WOOCOMMERCE_WEBHOOK_SECRET or "").strip()
+    secret = (
+        wc_config.get("webhook_secret") or settings.WOOCOMMERCE_WEBHOOK_SECRET or ""
+    ).strip()
     if secret:
         if not x_wc_webhook_signature:
             logger.warning("WooCommerce webhook missing signature.")
-            return JSONResponse(content={"received": False, "error": "Missing signature"}, status_code=401)
+            return JSONResponse(
+                content={"received": False, "error": "Missing signature"},
+                status_code=401,
+            )
 
         expected_sig = base64.b64encode(
-            hmac.new(secret.encode('utf-8'), raw_body, hashlib.sha256).digest()
-        ).decode('utf-8')
+            hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).digest()
+        ).decode("utf-8")
 
         if not hmac.compare_digest(expected_sig, x_wc_webhook_signature):
             logger.warning("WooCommerce webhook signature mismatch.")
-            return JSONResponse(content={"received": False, "error": "Invalid signature"}, status_code=401)
+            return JSONResponse(
+                content={"received": False, "error": "Invalid signature"},
+                status_code=401,
+            )
 
     res = await handle_wc_webhook(topic, payload, db)
     return JSONResponse(content={"received": True, "result": res})
+
 
 @router.get("/admin/woocommerce", response_class=HTMLResponse)
 async def wc_settings_page(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    admin: AdminUser = Depends(require_developer)
+    admin: AdminUser = Depends(require_developer),
 ):
     """Render WooCommerce integration dashboard and settings"""
     wc_config = await get_wc_config(db)
@@ -120,9 +148,10 @@ async def wc_settings_page(
             "wc": wc_config,
             "synced_count": len(synced_products),
             "msg": request.query_params.get("msg"),
-            "error": request.query_params.get("error")
-        }
+            "error": request.query_params.get("error"),
+        },
     )
+
 
 @router.post("/admin/woocommerce/settings")
 async def save_wc_settings(
@@ -135,7 +164,7 @@ async def save_wc_settings(
     wc_sync_prices_to_wc: Optional[str] = Form(None),
     wc_usd_meta_key: str = Form("_usd_price"),
     db: AsyncSession = Depends(get_db),
-    admin: AdminUser = Depends(require_developer)
+    admin: AdminUser = Depends(require_developer),
 ):
     """Save WooCommerce configuration to AppSetting table"""
     is_enabled = "true" if wc_enabled else "false"
@@ -144,9 +173,14 @@ async def save_wc_settings(
     clean_wc_url = wc_url.strip().rstrip("/")
     if clean_wc_url:
         import re
-        clean_wc_url = re.sub(r'/wp-json(/wc/v[1-3])?/?$', '', clean_wc_url, flags=re.IGNORECASE)
-        clean_wc_url = re.sub(r'/wp-admin/?$', '', clean_wc_url, flags=re.IGNORECASE)
-        if not clean_wc_url.startswith("http://") and not clean_wc_url.startswith("https://"):
+
+        clean_wc_url = re.sub(
+            r"/wp-json(/wc/v[1-3])?/?$", "", clean_wc_url, flags=re.IGNORECASE
+        )
+        clean_wc_url = re.sub(r"/wp-admin/?$", "", clean_wc_url, flags=re.IGNORECASE)
+        if not clean_wc_url.startswith("http://") and not clean_wc_url.startswith(
+            "https://"
+        ):
             clean_wc_url = f"https://{clean_wc_url}"
 
     pairs = {
@@ -156,7 +190,7 @@ async def save_wc_settings(
         "wc_consumer_secret": wc_consumer_secret.strip(),
         "wc_webhook_secret": wc_webhook_secret.strip(),
         "wc_sync_prices_to_wc": sync_prices,
-        "wc_usd_meta_key": wc_usd_meta_key.strip() or "_usd_price"
+        "wc_usd_meta_key": wc_usd_meta_key.strip() or "_usd_price",
     }
 
     for k, v in pairs.items():
@@ -169,13 +203,17 @@ async def save_wc_settings(
 
     await db.commit()
     logger.info("Updated WooCommerce settings in database.")
-    return RedirectResponse(url="/admin/woocommerce?msg=تنظیمات ووکامرس با موفقیت ذخیره شد.", status_code=302)
+    return RedirectResponse(
+        url="/admin/woocommerce?msg=تنظیمات ووکامرس با موفقیت ذخیره شد.",
+        status_code=302,
+    )
+
 
 @router.post("/admin/woocommerce/sync")
 async def trigger_wc_sync(
     request: Request,
     db: AsyncSession = Depends(get_db),
-    admin: AdminUser = Depends(require_developer)
+    admin: AdminUser = Depends(require_developer),
 ):
     """Trigger full product and category sync from WooCommerce"""
     result = await sync_products_from_wc(db)
@@ -186,14 +224,17 @@ async def trigger_wc_sync(
         err = result.get("message", "خطا در همگام‌سازی با ووکامرس.")
         return RedirectResponse(url=f"/admin/woocommerce?error={err}", status_code=302)
 
+
 @router.post("/admin/woocommerce/test")
 async def test_connection_ajax(
     wc_url: str = Form(""),
     wc_consumer_key: str = Form(""),
     wc_consumer_secret: str = Form(""),
     db: AsyncSession = Depends(get_db),
-    admin: AdminUser = Depends(require_developer)
+    admin: AdminUser = Depends(require_developer),
 ):
     """AJAX test connection endpoint"""
-    success, message, info = await test_wc_connection(wc_url, wc_consumer_key, wc_consumer_secret, db)
+    success, message, info = await test_wc_connection(
+        wc_url, wc_consumer_key, wc_consumer_secret, db
+    )
     return JSONResponse(content={"success": success, "message": message, "info": info})

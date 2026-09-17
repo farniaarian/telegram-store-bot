@@ -7,10 +7,9 @@ from sqlalchemy.future import select
 from app.models.order import Order, OrderStatus
 from app.config import settings
 
+
 async def allocate_unique_payment_delta(
-    session: AsyncSession,
-    base_amount_irr: int,
-    bank_card_id: Optional[int] = None
+    session: AsyncSession, base_amount_irr: int, bank_card_id: Optional[int] = None
 ) -> int:
     """
     Allocate a small unique Toman suffix (e.g. 10 to 99 Tomans) for card-to-card orders
@@ -24,11 +23,15 @@ async def allocate_unique_payment_delta(
 
     # Look back within match window
     window_minutes = getattr(settings, "BANK_SMS_MATCH_WINDOW_MINUTES", 60)
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=window_minutes)
+    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(
+        minutes=window_minutes
+    )
 
     query = select(Order).where(
-        Order.status.in_([OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]),
-        Order.created_at >= cutoff
+        Order.status.in_(
+            [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]
+        ),
+        Order.created_at >= cutoff,
     )
     if bank_card_id:
         query = query.where(Order.bank_card_id == bank_card_id)
@@ -49,5 +52,7 @@ async def allocate_unique_payment_delta(
         available_deltas = [d for d in range(101, 1000) if d not in used_deltas]
 
     if available_deltas:
-        return random.choice(available_deltas[:10])  # Pick randomly from the first 10 lowest available
+        return random.choice(
+            available_deltas[:10]
+        )  # Pick randomly from the first 10 lowest available
     return random.randint(11, 99)

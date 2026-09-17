@@ -3,7 +3,6 @@ from fastapi import APIRouter, Request, Depends, Form, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
-from sqlalchemy import desc
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
 from typing import Optional
@@ -20,17 +19,22 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 router = APIRouter()
 
+
 @router.get("/cards", response_class=HTMLResponse)
 async def cards_list(
     request: Request,
     category: Optional[str] = None,
     admin: AdminUser = Depends(require_permission("cards")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     query = select(BankCard).order_by(BankCard.gateway_type, BankCard.id)
     if category and category != "ALL":
-        query = select(BankCard).where(BankCard.gateway_type == category).order_by(BankCard.id)
-    
+        query = (
+            select(BankCard)
+            .where(BankCard.gateway_type == category)
+            .order_by(BankCard.id)
+        )
+
     res = await db.execute(query)
     cards = res.scalars().all()
 
@@ -58,23 +62,28 @@ async def cards_list(
             "bank_sms_webhook_url": f"{str(request.base_url).rstrip('/')}/api/payments/bank-sms-webhook",
             "bank_sms_secret": settings.BANK_SMS_WEBHOOK_SECRET,
             "bank_sms_enabled": getattr(settings, "BANK_SMS_AUTO_VERIFY_ENABLED", True),
-        }
+        },
     )
+
 
 @router.get("/cards/export")
 async def export_cards_excel(
     category: Optional[str] = None,
     admin: AdminUser = Depends(require_permission("cards")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Generate and download payment accounts and bank cards list in Excel format"""
     query = select(BankCard).order_by(BankCard.gateway_type, BankCard.id)
     if category and category != "ALL":
-        query = select(BankCard).where(BankCard.gateway_type == category).order_by(BankCard.id)
+        query = (
+            select(BankCard)
+            .where(BankCard.gateway_type == category)
+            .order_by(BankCard.id)
+        )
 
     query = query.execution_options(yield_per=1000)
     res = await db.stream_scalars(query)
-    
+
     cards = []
     async for partition in res.partitions(100):
         cards.extend(partition)
@@ -85,8 +94,9 @@ async def export_cards_excel(
     return Response(
         content=excel_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename={filename}"}
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
+
 
 @router.post("/cards/add")
 async def add_bank_card(
@@ -99,7 +109,7 @@ async def add_bank_card(
     instructions: Optional[str] = Form(None),
     assigned_telegram_user: Optional[str] = Form(None),
     admin: AdminUser = Depends(require_permission("cards")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     clean_val = card_number.strip()
     if gateway_type not in ["PAYPAL", "CRYPTO_WALLET"]:
@@ -108,7 +118,12 @@ async def add_bank_card(
             clean_val = digits
 
     clean_tg = assigned_telegram_user.strip() if assigned_telegram_user else None
-    if clean_tg and not clean_tg.startswith("@") and not clean_tg.isdigit() and " " not in clean_tg:
+    if (
+        clean_tg
+        and not clean_tg.startswith("@")
+        and not clean_tg.isdigit()
+        and " " not in clean_tg
+    ):
         clean_tg = f"@{clean_tg}"
 
     account = BankCard(
@@ -121,12 +136,15 @@ async def add_bank_card(
         instructions=instructions.strip() if instructions else None,
         assigned_telegram_user=clean_tg,
         is_active=True,
-        usage_count=0
+        usage_count=0,
     )
     db.add(account)
     await db.commit()
 
-    return RedirectResponse(f"/admin/cards?category={gateway_type}", status_code=status.HTTP_302_FOUND)
+    return RedirectResponse(
+        f"/admin/cards?category={gateway_type}", status_code=status.HTTP_302_FOUND
+    )
+
 
 @router.post("/cards/{card_id}/edit")
 async def edit_bank_card(
@@ -141,7 +159,7 @@ async def edit_bank_card(
     assigned_telegram_user: Optional[str] = Form(None),
     is_active: Optional[bool] = Form(True),
     admin: AdminUser = Depends(require_permission("cards")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     card = await db.get(BankCard, card_id)
     if not card:
@@ -154,7 +172,12 @@ async def edit_bank_card(
             clean_val = digits
 
     clean_tg = assigned_telegram_user.strip() if assigned_telegram_user else None
-    if clean_tg and not clean_tg.startswith("@") and not clean_tg.isdigit() and " " not in clean_tg:
+    if (
+        clean_tg
+        and not clean_tg.startswith("@")
+        and not clean_tg.isdigit()
+        and " " not in clean_tg
+    ):
         clean_tg = f"@{clean_tg}"
 
     card.bank_name = bank_name.strip()
@@ -168,13 +191,16 @@ async def edit_bank_card(
     card.is_active = bool(is_active)
     await db.commit()
 
-    return RedirectResponse(f"/admin/cards?category={gateway_type}", status_code=status.HTTP_302_FOUND)
+    return RedirectResponse(
+        f"/admin/cards?category={gateway_type}", status_code=status.HTTP_302_FOUND
+    )
+
 
 @router.post("/cards/{card_id}/toggle")
 async def toggle_bank_card(
     card_id: int,
     admin: AdminUser = Depends(require_permission("cards")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     card = await db.get(BankCard, card_id)
     if card:
@@ -182,11 +208,12 @@ async def toggle_bank_card(
         await db.commit()
     return RedirectResponse("/admin/cards", status_code=status.HTTP_302_FOUND)
 
+
 @router.post("/cards/{card_id}/delete")
 async def delete_bank_card(
     card_id: int,
     admin: AdminUser = Depends(require_permission("cards")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     card = await db.get(BankCard, card_id)
     if card:

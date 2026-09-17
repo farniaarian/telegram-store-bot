@@ -1,4 +1,3 @@
-import os
 import re
 import uuid
 import hashlib
@@ -9,8 +8,17 @@ from datetime import datetime, timezone
 
 import aiofiles
 import secrets
-from fastapi import APIRouter, Depends, Request, Form, File, UploadFile, HTTPException, Query, status
-from fastapi.responses import HTMLResponse, JSONResponse, Response, RedirectResponse
+from fastapi import (
+    APIRouter,
+    Depends,
+    Request,
+    Form,
+    File,
+    UploadFile,
+    HTTPException,
+    Query,
+)
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from sqlalchemy import func, desc, asc, or_
@@ -25,11 +33,10 @@ from app.utils.security import (
     sanitize_text,
     validate_iranian_phone,
     get_client_ip,
-    check_rate_limit
+    check_rate_limit,
 )
 from app.models.product import Category, Product, ProductVariation
 from app.models.shipping import ShippingMethod
-from app.models.card import BankCard
 from app.models.user import User, CustomerType
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.coupon import Coupon
@@ -47,7 +54,7 @@ from app.services.seo import (
     generate_breadcrumb_schema,
     generate_website_schema,
     generate_organization_schema,
-    generate_sitemap_xml
+    generate_sitemap_xml,
 )
 from app.web.middlewares.domain import get_storefront_base_url
 from app.bot.bot_instance import bot
@@ -58,10 +65,12 @@ router = APIRouter()
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
+
 class StoreCartItem(BaseModel):
     product_id: int
     variation_id: Optional[int] = None
     quantity: int
+
 
 class StoreOrderRequest(BaseModel):
     customer_name: str
@@ -75,15 +84,18 @@ class StoreOrderRequest(BaseModel):
     referrer_code: Optional[str] = None
     items: List[StoreCartItem]
 
+
 class StoreReviewRequest(BaseModel):
     product_id: int
     rating: int
     author_name: str
     comment: str
 
+
 class ValidateCouponRequest(BaseModel):
     code: str
     cart_subtotal: float
+
 
 async def get_common_context(request: Request, db: AsyncSession) -> dict:
     """Prepare common layout context variables including SEO, dynamic settings, and category trees"""
@@ -91,17 +103,17 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
     sf_cfg = await get_storefront_settings(db)
 
     # Categories
-    cat_res = await db.execute(select(Category).where(Category.is_active == True).order_by(Category.name))
+    cat_res = await db.execute(
+        select(Category).where(Category.is_active == True).order_by(Category.name)
+    )
     categories = cat_res.scalars().all()
 
     # Format categories with slugs
     formatted_cats = []
     for c in categories:
-        formatted_cats.append({
-            "id": c.id,
-            "name": c.name,
-            "slug": persian_slugify(c.name)
-        })
+        formatted_cats.append(
+            {"id": c.id, "name": c.name, "slug": persian_slugify(c.name)}
+        )
 
     # Telegram bot username
     tg_bot_username = ""
@@ -112,10 +124,18 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
     except Exception:
         pass
 
-    announcement_enabled = sf_cfg.get("announcement_enabled", "true").lower() in ["true", "1", "yes"]
+    announcement_enabled = sf_cfg.get("announcement_enabled", "true").lower() in [
+        "true",
+        "1",
+        "yes",
+    ]
 
     # Customer authentication from session cookie
-    from app.web.routes.customer_auth import CUSTOMER_COOKIE_NAME, verify_customer_session_token
+    from app.web.routes.customer_auth import (
+        CUSTOMER_COOKIE_NAME,
+        verify_customer_session_token,
+    )
+
     current_customer = None
     c_cookie = request.cookies.get(CUSTOMER_COOKIE_NAME)
     if c_cookie:
@@ -134,7 +154,9 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
         "canonical_url": f"{base_url}{request.url.path}",
         "store_name": sf_cfg.get("store_name", settings.STORE_NAME),
         "store_slogan": sf_cfg.get("store_slogan", ""),
-        "store_description": sf_cfg.get("store_description", settings.STORE_DESCRIPTION),
+        "store_description": sf_cfg.get(
+            "store_description", settings.STORE_DESCRIPTION
+        ),
         "store_keywords": sf_cfg.get("store_keywords", ""),
         "store_phone": sf_cfg.get("store_phone", settings.STORE_PHONE),
         "store_address": sf_cfg.get("store_address", settings.STORE_ADDRESS),
@@ -157,12 +179,14 @@ async def get_common_context(request: Request, db: AsyncSession) -> dict:
         "current_customer": current_customer,
         "is_wholesale": is_wholesale,
         "is_visitor": is_visitor,
-        "current_year": datetime.now(timezone.utc).replace(tzinfo=None).year
+        "current_year": datetime.now(timezone.utc).replace(tzinfo=None).year,
     }
+
 
 # ==========================================
 # 1. Storefront SSR HTML Pages
 # ==========================================
+
 
 @router.get("/", response_class=HTMLResponse)
 async def storefront_home(request: Request, db: AsyncSession = Depends(get_db)):
@@ -222,23 +246,33 @@ async def storefront_home(request: Request, db: AsyncSession = Depends(get_db)):
     # Categories with product counts
     cat_res = await db.execute(
         select(Category.id, Category.name, func.count(Product.id).label("prod_count"))
-        .outerjoin(Product, (Product.category_id == Category.id) & (Product.is_active == True))
+        .outerjoin(
+            Product, (Product.category_id == Category.id) & (Product.is_active == True)
+        )
         .where(Category.is_active == True)
         .group_by(Category.id, Category.name)
     )
     cat_rows = cat_res.all()
     home_categories = [
-        {"id": r[0], "name": r[1], "slug": persian_slugify(r[1]), "products_count": r[2]}
+        {
+            "id": r[0],
+            "name": r[1],
+            "slug": persian_slugify(r[1]),
+            "products_count": r[2],
+        }
         for r in cat_rows
     ]
 
     # Distinct Brands
     brand_res = await db.execute(
-        select(Product.brand).where(Product.is_active == True, Product.brand != None).distinct()
+        select(Product.brand)
+        .where(Product.is_active == True, Product.brand != None)
+        .distinct()
     )
     brands = [
         {"name": b[0], "slug": persian_slugify(b[0])}
-        for b in brand_res.all() if b[0] and b[0].strip()
+        for b in brand_res.all()
+        if b[0] and b[0].strip()
     ]
 
     ctx["featured_products"] = featured_products
@@ -246,7 +280,9 @@ async def storefront_home(request: Request, db: AsyncSession = Depends(get_db)):
     ctx["categories"] = home_categories
     ctx["brands"] = brands
 
-    return templates.TemplateResponse(request=request, name="store/home.html", context=ctx)
+    return templates.TemplateResponse(
+        request=request, name="store/home.html", context=ctx
+    )
 
 
 @router.get("/products", response_class=HTMLResponse)
@@ -258,7 +294,7 @@ async def storefront_catalog(
     in_stock: Optional[str] = Query(None),
     sort: str = Query("newest"),
     page: int = Query(1, ge=1),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Filterable and Searchable Product Catalog Archive"""
     ctx = await get_common_context(request, db)
@@ -278,7 +314,11 @@ async def storefront_catalog(
         if stock_str.isdigit():
             clean_in_stock = int(stock_str)
     clean_sort = sort if isinstance(sort, str) else "newest"
-    clean_page = int(page) if (isinstance(page, int) or (isinstance(page, str) and str(page).isdigit())) else 1
+    clean_page = (
+        int(page)
+        if (isinstance(page, int) or (isinstance(page, str) and str(page).isdigit()))
+        else 1
+    )
 
     # Build query
     query = (
@@ -295,7 +335,7 @@ async def storefront_catalog(
                 Product.title.ilike(search_term),
                 Product.description.ilike(search_term),
                 Product.brand.ilike(search_term),
-                Product.tags.ilike(search_term)
+                Product.tags.ilike(search_term),
             )
         )
 
@@ -303,7 +343,9 @@ async def storefront_catalog(
     current_category = None
     if clean_category_id and clean_category_id > 0:
         query = query.where(Product.category_id == clean_category_id)
-        c_res = await db.execute(select(Category).where(Category.id == clean_category_id))
+        c_res = await db.execute(
+            select(Category).where(Category.id == clean_category_id)
+        )
         current_category = c_res.scalar_one_or_none()
 
     # Brand filter
@@ -314,10 +356,7 @@ async def storefront_catalog(
     # In-stock only filter
     if clean_in_stock and clean_in_stock == 1:
         query = query.where(
-            or_(
-                Product.stock_quantity > 0,
-                Product.product_type == "variable"
-            )
+            or_(Product.stock_quantity > 0, Product.product_type == "variable")
         )
 
     # Sorting
@@ -353,12 +392,15 @@ async def storefront_catalog(
     )
     all_brands = [
         {"name": b[0], "slug": persian_slugify(b[0]), "count": b[1]}
-        for b in brand_q.all() if b[0] and b[0].strip()
+        for b in brand_q.all()
+        if b[0] and b[0].strip()
     ]
 
     # Query param helper closures for template
     def set_query_param(key, value):
-        url = request.url.replace_query_params(**{**dict(request.query_params), key: value})
+        url = request.url.replace_query_params(
+            **{**dict(request.query_params), key: value}
+        )
         return str(url)
 
     def remove_query_param(key):
@@ -376,7 +418,7 @@ async def storefront_catalog(
     ctx["active_brand"] = brand or ""
     ctx["current_category"] = current_category
     ctx["current_brand"] = brand or ""
-    ctx["in_stock_only"] = (in_stock == 1)
+    ctx["in_stock_only"] = in_stock == 1
     ctx["sort_by"] = sort
     ctx["all_brands"] = all_brands
     ctx["request_path"] = request.url.path
@@ -386,22 +428,28 @@ async def storefront_catalog(
     # Custom SEO Titles
     if q:
         ctx["page_title"] = f"نتایج جستجو برای {q} (تعداد {total_count})"
-        ctx["page_meta_desc"] = f"خرید آنلاین بهترین کالاهای مرتبط با {q} در فروشگاه {settings.STORE_NAME}"
+        ctx["page_meta_desc"] = (
+            f"خرید آنلاین بهترین کالاهای مرتبط با {q} در فروشگاه {settings.STORE_NAME}"
+        )
     elif current_category:
         ctx["page_title"] = f"خرید محصولات دسته‌بندی {current_category.name}"
-        ctx["page_meta_desc"] = f"خرید آنلاین انواع محصولات و ملزومات در دسته {current_category.name} با ضمانت اصالت و ارسال سریع"
+        ctx["page_meta_desc"] = (
+            f"خرید آنلاین انواع محصولات و ملزومات در دسته {current_category.name} با ضمانت اصالت و ارسال سریع"
+        )
     elif brand:
         ctx["page_title"] = f"خرید محصولات برند {brand}"
-        ctx["page_meta_desc"] = f"مشاهده و خرید تمامی غذاها و ملزومات حیوانات خانگی برند معتبر {brand} با اصالت ۱۰۰٪ کالا"
+        ctx["page_meta_desc"] = (
+            f"مشاهده و خرید تمامی غذاها و ملزومات حیوانات خانگی برند معتبر {brand} با اصالت ۱۰۰٪ کالا"
+        )
 
-    return templates.TemplateResponse(request=request, name="store/products.html", context=ctx)
+    return templates.TemplateResponse(
+        request=request, name="store/products.html", context=ctx
+    )
 
 
 @router.get("/product/{product_identifier}", response_class=HTMLResponse)
 async def storefront_product_detail(
-    request: Request,
-    product_identifier: str,
-    db: AsyncSession = Depends(get_db)
+    request: Request, product_identifier: str, db: AsyncSession = Depends(get_db)
 ):
     """SEO-Optimized Product Detail Page with Rich Schema & Variations"""
     match = re.match(r"^(\d+)", product_identifier)
@@ -412,10 +460,7 @@ async def storefront_product_detail(
 
     res = await db.execute(
         select(Product)
-        .options(
-            selectinload(Product.variations),
-            selectinload(Product.category)
-        )
+        .options(selectinload(Product.variations), selectinload(Product.category))
         .where(Product.id == product_id, Product.is_active == True)
     )
     product = res.scalar_one_or_none()
@@ -440,23 +485,33 @@ async def storefront_product_detail(
 
     # SEO Metadata & Schemas
     base_url = ctx["base_url"]
-    prod_canonical = f"{base_url}/product/{product.id}-{product.slug}" if product.slug else f"{base_url}/product/{product.id}"
-    
+    prod_canonical = (
+        f"{base_url}/product/{product.id}-{product.slug}"
+        if product.slug
+        else f"{base_url}/product/{product.id}"
+    )
+
     img_full = product.image_url or f"{base_url}/static/images/default-product.png"
     if img_full and not img_full.startswith("http"):
         img_full = f"{base_url}/{img_full.lstrip('/')}"
 
     crumbs = [{"name": "خانه", "url": "/"}]
     if product.category:
-        crumbs.append({
-            "name": product.category.name,
-            "url": f"/category/{product.category.id}-{product.category_slug}" if product.category_slug else f"/category/{product.category.id}"
-        })
+        crumbs.append(
+            {
+                "name": product.category.name,
+                "url": f"/category/{product.category.id}-{product.category_slug}"
+                if product.category_slug
+                else f"/category/{product.category.id}",
+            }
+        )
     crumbs.append({"name": product.title, "url": prod_canonical})
 
     ctx["product"] = product
     ctx["product_url"] = prod_canonical
-    ctx["product_meta_desc"] = clean_description_meta(product.description or product.title, 160)
+    ctx["product_meta_desc"] = clean_description_meta(
+        product.description or product.title, 160
+    )
     ctx["product_image_full"] = img_full
     ctx["reviews"] = reviews
     ctx["reviews_count"] = len(reviews)
@@ -467,7 +522,11 @@ async def storefront_product_detail(
     # Initial price
     if product.is_variable and product.variations:
         active_vars = [v for v in product.variations if v.is_active]
-        ctx["initial_price"] = active_vars[0].current_price_irr if active_vars else product.current_price_irr
+        ctx["initial_price"] = (
+            active_vars[0].current_price_irr
+            if active_vars
+            else product.current_price_irr
+        )
     else:
         ctx["initial_price"] = product.current_price_irr
 
@@ -487,14 +546,14 @@ async def storefront_product_detail(
             rp.brand_slug = persian_slugify(rp.brand)
     ctx["related_products"] = related_products
 
-    return templates.TemplateResponse(request=request, name="store/product_detail.html", context=ctx)
+    return templates.TemplateResponse(
+        request=request, name="store/product_detail.html", context=ctx
+    )
 
 
 @router.get("/category/{category_identifier}", response_class=HTMLResponse)
 async def storefront_category_view(
-    request: Request,
-    category_identifier: str,
-    db: AsyncSession = Depends(get_db)
+    request: Request, category_identifier: str, db: AsyncSession = Depends(get_db)
 ):
     """Dedicated category archive page"""
     match = re.match(r"^(\d+)", category_identifier)
@@ -508,16 +567,16 @@ async def storefront_category_view(
         brand=request.query_params.get("brand"),
         in_stock=1 if request.query_params.get("in_stock") == "1" else None,
         sort=request.query_params.get("sort", "newest"),
-        page=int(request.query_params.get("page", 1)) if request.query_params.get("page", "").isdigit() else 1,
-        db=db
+        page=int(request.query_params.get("page", 1))
+        if request.query_params.get("page", "").isdigit()
+        else 1,
+        db=db,
     )
 
 
 @router.get("/brand/{brand_name}", response_class=HTMLResponse)
 async def storefront_brand_view(
-    request: Request,
-    brand_name: str,
-    db: AsyncSession = Depends(get_db)
+    request: Request, brand_name: str, db: AsyncSession = Depends(get_db)
 ):
     """Dedicated brand archive page"""
     cleaned_brand = brand_name.replace("-", " ")
@@ -528,8 +587,10 @@ async def storefront_brand_view(
         brand=cleaned_brand,
         in_stock=1 if request.query_params.get("in_stock") == "1" else None,
         sort=request.query_params.get("sort", "newest"),
-        page=int(request.query_params.get("page", 1)) if request.query_params.get("page", "").isdigit() else 1,
-        db=db
+        page=int(request.query_params.get("page", 1))
+        if request.query_params.get("page", "").isdigit()
+        else 1,
+        db=db,
     )
 
 
@@ -551,7 +612,9 @@ async def storefront_wishlist(request: Request, db: AsyncSession = Depends(get_d
         wishlist_products = w_res.scalars().all()
 
     ctx["wishlist_products"] = wishlist_products
-    return templates.TemplateResponse(request=request, name="store/wishlist.html", context=ctx)
+    return templates.TemplateResponse(
+        request=request, name="store/wishlist.html", context=ctx
+    )
 
 
 @router.get("/cart", response_class=HTMLResponse)
@@ -559,7 +622,9 @@ async def storefront_cart(request: Request, db: AsyncSession = Depends(get_db)):
     """Dedicated Shopping Cart Page"""
     ctx = await get_common_context(request, db)
     ctx["current_route"] = "cart"
-    return templates.TemplateResponse(request=request, name="store/cart.html", context=ctx)
+    return templates.TemplateResponse(
+        request=request, name="store/cart.html", context=ctx
+    )
 
 
 @router.get("/checkout", response_class=HTMLResponse)
@@ -569,35 +634,38 @@ async def storefront_checkout(request: Request, db: AsyncSession = Depends(get_d
     ctx["current_route"] = "checkout"
 
     # Shipping Methods
-    ship_res = await db.execute(select(ShippingMethod).where(ShippingMethod.is_active == True).order_by(ShippingMethod.id))
+    ship_res = await db.execute(
+        select(ShippingMethod)
+        .where(ShippingMethod.is_active == True)
+        .order_by(ShippingMethod.id)
+    )
     ctx["shipping_methods"] = ship_res.scalars().all()
 
-    return templates.TemplateResponse(request=request, name="store/checkout.html", context=ctx)
+    return templates.TemplateResponse(
+        request=request, name="store/checkout.html", context=ctx
+    )
 
 
 @router.get("/order/success/{order_number}", response_class=HTMLResponse)
 async def storefront_order_success(
-    request: Request,
-    order_number: str,
-    db: AsyncSession = Depends(get_db)
+    request: Request, order_number: str, db: AsyncSession = Depends(get_db)
 ):
     """Order Success and Payment Information Screen"""
     client_ip = get_client_ip(request)
-    is_allowed, _ = await check_rate_limit(f"order_success:{client_ip}", limit=15, period_seconds=60)
+    is_allowed, _ = await check_rate_limit(
+        f"order_success:{client_ip}", limit=15, period_seconds=60
+    )
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد درخواست‌های مشاهده سفارش بیش از حد مجاز است. لطفاً چند دقیقه دیگر تلاش فرمایید."
+            detail="تعداد درخواست‌های مشاهده سفارش بیش از حد مجاز است. لطفاً چند دقیقه دیگر تلاش فرمایید.",
         )
 
     ctx = await get_common_context(request, db)
 
     res = await db.execute(
         select(Order)
-        .options(
-            selectinload(Order.items),
-            selectinload(Order.bank_card)
-        )
+        .options(selectinload(Order.items), selectinload(Order.bank_card))
         .where(Order.order_number == order_number)
     )
     order = res.scalar_one_or_none()
@@ -605,10 +673,16 @@ async def storefront_order_success(
         raise HTTPException(status_code=404, detail="سفارش مورد نظر یافت نشد")
 
     ctx["order"] = order
-    ctx["status_title"] = OrderStatus(order.status).fa_title if order.status in OrderStatus._value2member_map_ else order.status
+    ctx["status_title"] = (
+        OrderStatus(order.status).fa_title
+        if order.status in OrderStatus._value2member_map_
+        else order.status
+    )
     ctx["bank_card"] = order.bank_card
 
-    return templates.TemplateResponse(request=request, name="store/order_success.html", context=ctx)
+    return templates.TemplateResponse(
+        request=request, name="store/order_success.html", context=ctx
+    )
 
 
 @router.get("/order-track", response_class=HTMLResponse)
@@ -616,7 +690,7 @@ async def storefront_order_tracking(
     request: Request,
     q: Optional[str] = Query(None),
     query: Optional[str] = Query(None),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Order and Shipping Tracking Page"""
     ctx = await get_common_context(request, db)
@@ -630,22 +704,27 @@ async def storefront_order_tracking(
     if search_val:
         # Rate limit order queries to prevent brute-forcing/scraping customer data
         client_ip = get_client_ip(request)
-        is_allowed, _ = await check_rate_limit(f"order_track:{client_ip}", limit=10, period_seconds=60)
+        is_allowed, _ = await check_rate_limit(
+            f"order_track:{client_ip}", limit=10, period_seconds=60
+        )
         if not is_allowed:
-            ctx["error"] = "تعداد درخواست‌های استعلام سفارش بیش از حد مجاز است. لطفاً دقایقی بعد مجدداً تلاش فرمایید."
-            return templates.TemplateResponse(request=request, name="store/order_tracking.html", context=ctx)
+            ctx["error"] = (
+                "تعداد درخواست‌های استعلام سفارش بیش از حد مجاز است. لطفاً دقایقی بعد مجدداً تلاش فرمایید."
+            )
+            return templates.TemplateResponse(
+                request=request, name="store/order_tracking.html", context=ctx
+            )
 
         # Search by order_number or phone
         q_res = await db.execute(
             select(Order)
             .options(
                 selectinload(Order.items).selectinload(OrderItem.product),
-                selectinload(Order.items).selectinload(OrderItem.variation)
+                selectinload(Order.items).selectinload(OrderItem.variation),
             )
             .where(
                 or_(
-                    Order.order_number == search_val,
-                    Order.shipping_phone == search_val
+                    Order.order_number == search_val, Order.shipping_phone == search_val
                 )
             )
             .order_by(desc(Order.id))
@@ -653,7 +732,7 @@ async def storefront_order_tracking(
         )
         orders = q_res.scalars().all()
         for o in orders:
-            is_exact_order = (search_val == o.order_number)
+            is_exact_order = search_val == o.order_number
             raw_phone = o.shipping_phone or ""
             if len(raw_phone) >= 8:
                 masked_phone = raw_phone[:4] + "***" + raw_phone[-4:]
@@ -668,54 +747,71 @@ async def storefront_order_tracking(
                         "product_title": it.product.title if it.product else "کالا",
                         "variation_title": it.variation.title if it.variation else None,
                         "quantity": it.quantity,
-                        "unit_price_irr": it.unit_price_irr
+                        "unit_price_irr": it.unit_price_irr,
                     }
                     for it in o.items
                 ]
             else:
                 # Mask name and omit item details for phone-number searches
                 parts = (o.shipping_full_name or "").strip().split()
-                display_name = f"{parts[0]} {parts[1][0]}." if len(parts) > 1 else (parts[0][:3] + "***" if parts else "مشتری")
-                tracking_code = (o.tracking_code[:3] + "****" + o.tracking_code[-2:]) if (o.tracking_code and len(o.tracking_code) > 5) else "****"
+                display_name = (
+                    f"{parts[0]} {parts[1][0]}."
+                    if len(parts) > 1
+                    else (parts[0][:3] + "***" if parts else "مشتری")
+                )
+                tracking_code = (
+                    (o.tracking_code[:3] + "****" + o.tracking_code[-2:])
+                    if (o.tracking_code and len(o.tracking_code) > 5)
+                    else "****"
+                )
                 order_items = []
 
-            found_orders.append({
-                "id": o.id,
-                "order_number": o.order_number,
-                "customer_name": display_name,
-                "total_amount_irr": o.total_amount_irr,
-                "status": o.status,
-                "status_title": OrderStatus(o.status).fa_title if o.status in OrderStatus._value2member_map_ else o.status,
-                "tracking_code": tracking_code,
-                "courier_name": o.courier_name,
-                "courier_phone": o.courier_phone,
-                "masked_phone": masked_phone,
-                "created_at_fa": o.created_at.strftime("%Y/%m/%d - %H:%M") if o.created_at else "-",
-                "order_items": order_items
-            })
+            found_orders.append(
+                {
+                    "id": o.id,
+                    "order_number": o.order_number,
+                    "customer_name": display_name,
+                    "total_amount_irr": o.total_amount_irr,
+                    "status": o.status,
+                    "status_title": OrderStatus(o.status).fa_title
+                    if o.status in OrderStatus._value2member_map_
+                    else o.status,
+                    "tracking_code": tracking_code,
+                    "courier_name": o.courier_name,
+                    "courier_phone": o.courier_phone,
+                    "masked_phone": masked_phone,
+                    "created_at_fa": o.created_at.strftime("%Y/%m/%d - %H:%M")
+                    if o.created_at
+                    else "-",
+                    "order_items": order_items,
+                }
+            )
 
     ctx["orders"] = found_orders
-    return templates.TemplateResponse(request=request, name="store/order_tracking.html", context=ctx)
+    return templates.TemplateResponse(
+        request=request, name="store/order_tracking.html", context=ctx
+    )
 
 
 # ==========================================
 # 2. Storefront Client API Endpoints
 # ==========================================
 
+
 @router.post("/api/store/order")
 async def store_create_order(
-    request: Request,
-    payload: StoreOrderRequest,
-    db: AsyncSession = Depends(get_db)
+    request: Request, payload: StoreOrderRequest, db: AsyncSession = Depends(get_db)
 ):
     """Create order from web storefront, deduct stock, assign card, and send alerts"""
     # 0. Anti-abuse rate limiting (Max 10 checkouts per minute per IP)
     client_ip = get_client_ip(request)
-    is_allowed, _ = await check_rate_limit(f"checkout:{client_ip}", limit=10, period_seconds=60)
+    is_allowed, _ = await check_rate_limit(
+        f"checkout:{client_ip}", limit=10, period_seconds=60
+    )
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد تلاش‌های ثبت سفارش بیش از حد مجاز است. لطفاً چند دقیقه دیگر مجدداً اقدام فرمایید."
+            detail="تعداد تلاش‌های ثبت سفارش بیش از حد مجاز است. لطفاً چند دقیقه دیگر مجدداً اقدام فرمایید.",
         )
 
     if not payload.items:
@@ -724,10 +820,15 @@ async def store_create_order(
     # Validate item quantities (strictly between 1 and 100)
     for it in payload.items:
         if not isinstance(it.quantity, int) or it.quantity < 1 or it.quantity > 100:
-            raise HTTPException(status_code=400, detail="تعداد سفارش هر کالا باید عددی بین ۱ تا ۱۰۰ باشد.")
+            raise HTTPException(
+                status_code=400,
+                detail="تعداد سفارش هر کالا باید عددی بین ۱ تا ۱۰۰ باشد.",
+            )
 
     # 1. Validate stock availability
-    cart_tuples = [(it.product_id, it.quantity, it.variation_id) for it in payload.items]
+    cart_tuples = [
+        (it.product_id, it.quantity, it.variation_id) for it in payload.items
+    ]
     is_valid, err_msg = await check_cart_stock(db, cart_tuples)
     if not is_valid:
         raise HTTPException(status_code=400, detail=err_msg)
@@ -737,22 +838,38 @@ async def store_create_order(
     if not clean_phone:
         raise HTTPException(
             status_code=400,
-            detail="شماره موبایل وارد شده نامعتبر است. لطفاً یک شماره همراه معتبر ۱۱ رقمی (مانند ۰۹۱۲۳۴۵۶۷۸۹) وارد نمایید."
+            detail="شماره موبایل وارد شده نامعتبر است. لطفاً یک شماره همراه معتبر ۱۱ رقمی (مانند ۰۹۱۲۳۴۵۶۷۸۹) وارد نمایید.",
         )
 
     # Input sanitization against Stored XSS
     customer_name = sanitize_text(payload.customer_name, max_length=128)
     if not customer_name:
-        raise HTTPException(status_code=400, detail="لطفاً نام و نام خانوادگی را وارد نمایید.")
+        raise HTTPException(
+            status_code=400, detail="لطفاً نام و نام خانوادگی را وارد نمایید."
+        )
     address = sanitize_text(payload.address, max_length=500)
     if not address:
-        raise HTTPException(status_code=400, detail="لطفاً نشانی کامل پستی را وارد نمایید.")
-    postal_code = sanitize_text(payload.postal_code, max_length=16) if payload.postal_code else None
-    customer_notes = sanitize_text(payload.customer_notes, max_length=500) if payload.customer_notes else None
+        raise HTTPException(
+            status_code=400, detail="لطفاً نشانی کامل پستی را وارد نمایید."
+        )
+    postal_code = (
+        sanitize_text(payload.postal_code, max_length=16)
+        if payload.postal_code
+        else None
+    )
+    customer_notes = (
+        sanitize_text(payload.customer_notes, max_length=500)
+        if payload.customer_notes
+        else None
+    )
 
     # 3. Find or create user
     user = None
-    from app.web.routes.customer_auth import CUSTOMER_COOKIE_NAME, verify_customer_session_token
+    from app.web.routes.customer_auth import (
+        CUSTOMER_COOKIE_NAME,
+        verify_customer_session_token,
+    )
+
     c_cookie = request.cookies.get(CUSTOMER_COOKIE_NAME)
     if c_cookie:
         c_uid = verify_customer_session_token(c_cookie)
@@ -771,7 +888,7 @@ async def store_create_order(
             postal_code=postal_code,
             preferred_currency="IRT",
             customer_type=CustomerType.RETAIL.value,
-            user_source="STOREFRONT_GUEST"
+            user_source="STOREFRONT_GUEST",
         )
         db.add(user)
         await db.flush()
@@ -793,7 +910,8 @@ async def store_create_order(
             select(User).where(
                 or_(
                     User.referral_code == ref_code_clean,
-                    User.telegram_id == (int(ref_code_clean) if ref_code_clean.isdigit() else -1)
+                    User.telegram_id
+                    == (int(ref_code_clean) if ref_code_clean.isdigit() else -1),
                 )
             )
         )
@@ -811,16 +929,29 @@ async def store_create_order(
     for item in payload.items:
         prod = await db.get(Product, item.product_id)
         if not prod or not prod.is_active:
-            raise HTTPException(status_code=400, detail=f"محصول با شناسه {item.product_id} در دسترس نیست")
+            raise HTTPException(
+                status_code=400,
+                detail=f"محصول با شناسه {item.product_id} در دسترس نیست",
+            )
 
         var = None
         if item.variation_id:
             var = await db.get(ProductVariation, item.variation_id)
             if not var or var.product_id != prod.id or not var.is_active:
-                raise HTTPException(status_code=400, detail="تنوع محصول انتخاب شده معتبر نیست")
-            unit_price = var.get_effective_price(is_wholesale=is_user_wholesale, is_visitor=is_user_visitor, quantity=item.quantity)
+                raise HTTPException(
+                    status_code=400, detail="تنوع محصول انتخاب شده معتبر نیست"
+                )
+            unit_price = var.get_effective_price(
+                is_wholesale=is_user_wholesale,
+                is_visitor=is_user_visitor,
+                quantity=item.quantity,
+            )
         else:
-            unit_price = prod.get_effective_price(is_wholesale=is_user_wholesale, is_visitor=is_user_visitor, quantity=item.quantity)
+            unit_price = prod.get_effective_price(
+                is_wholesale=is_user_wholesale,
+                is_visitor=is_user_visitor,
+                quantity=item.quantity,
+            )
 
         item_total = unit_price * item.quantity
         items_total += item_total
@@ -833,7 +964,7 @@ async def store_create_order(
                 variation_title=var.title if var else None,
                 quantity=item.quantity,
                 unit_price_irr=unit_price,
-                total_price_irr=item_total
+                total_price_irr=item_total,
             )
         )
 
@@ -851,7 +982,9 @@ async def store_create_order(
     coupon_id = None
     if payload.coupon_code and payload.coupon_code.strip():
         c_code = payload.coupon_code.strip().upper()
-        c_res = await db.execute(select(Coupon).where(Coupon.code == c_code, Coupon.is_active == True))
+        c_res = await db.execute(
+            select(Coupon).where(Coupon.code == c_code, Coupon.is_active == True)
+        )
         coupon = c_res.scalar_one_or_none()
         if coupon:
             c_valid, _ = coupon.is_valid(items_total)
@@ -874,8 +1007,11 @@ async def store_create_order(
 
     # Allocate unique payment delta for Bank SMS matching
     delta = 0
-    if gw_type == "IRANIAN_CARD" and getattr(settings, "BANK_SMS_AUTO_VERIFY_ENABLED", True):
+    if gw_type == "IRANIAN_CARD" and getattr(
+        settings, "BANK_SMS_AUTO_VERIFY_ENABLED", True
+    ):
         from app.services.unique_amount import allocate_unique_payment_delta
+
         delta = await allocate_unique_payment_delta(db, final_total, assigned_card_id)
 
     final_total_with_delta = final_total + delta
@@ -903,7 +1039,7 @@ async def store_create_order(
         shipping_phone=clean_phone,
         shipping_address=address,
         shipping_postal_code=postal_code,
-        customer_notes=customer_notes
+        customer_notes=customer_notes,
     )
     db.add(order)
     await db.flush()
@@ -927,7 +1063,10 @@ async def store_create_order(
 
     # If automated crypto gateway is enabled and chosen, generate payment link
     crypto_pay_url = None
-    if gw_type in ["CRYPTO_WALLET", "CRYPTO_AUTOMATED"] and CryptoGatewayService.is_automated_gateway_enabled():
+    if (
+        gw_type in ["CRYPTO_WALLET", "CRYPTO_AUTOMATED"]
+        and CryptoGatewayService.is_automated_gateway_enabled()
+    ):
         calc_amount = round(final_total / 95000.0, 2)
         inv = await CryptoGatewayService.create_invoice(
             order_number=order.order_number,
@@ -935,7 +1074,7 @@ async def store_create_order(
             currency="USD",
             description=f"Store Order {order.order_number}",
             callback_url=f"{settings.clean_webapp_url}/api/crypto/webhook/{settings.CRYPTO_GATEWAY_PROVIDER.lower()}",
-            return_url=f"{settings.clean_webapp_url}/api/crypto/callback/success"
+            return_url=f"{settings.clean_webapp_url}/api/crypto/callback/success",
         )
         if inv.get("success"):
             crypto_pay_url = inv.get("pay_url")
@@ -944,7 +1083,9 @@ async def store_create_order(
     try:
         await send_new_order_alert(bot, db, order.id)
     except Exception as e:
-        logger.warning(f"Could not dispatch Telegram alert for web order {order.id}: {e}")
+        logger.warning(
+            f"Could not dispatch Telegram alert for web order {order.id}: {e}"
+        )
 
     return {
         "success": True,
@@ -957,7 +1098,7 @@ async def store_create_order(
         "bank_name": assigned_card.bank_name if assigned_card else None,
         "iban": assigned_card.iban if assigned_card else None,
         "instructions": assigned_card.instructions if assigned_card else None,
-        "crypto_pay_url": crypto_pay_url
+        "crypto_pay_url": crypto_pay_url,
     }
 
 
@@ -966,16 +1107,18 @@ async def store_upload_receipt(
     request: Request,
     order_id: int = Form(...),
     receipt_image: UploadFile = File(...),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Upload payment card-to-card receipt with strict file security & anti-abuse checks"""
     # 0. Anti-abuse rate limit (Max 5 receipt uploads per minute per IP)
     client_ip = get_client_ip(request)
-    is_allowed, _ = await check_rate_limit(f"receipt_upload:{client_ip}", limit=5, period_seconds=60)
+    is_allowed, _ = await check_rate_limit(
+        f"receipt_upload:{client_ip}", limit=5, period_seconds=60
+    )
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد تلاش‌های ارسال فیش بیش از حد مجاز است. لطفاً چند دقیقه دیگر مجدداً تلاش فرمایید."
+            detail="تعداد تلاش‌های ارسال فیش بیش از حد مجاز است. لطفاً چند دقیقه دیگر مجدداً تلاش فرمایید.",
         )
 
     order = await db.get(Order, order_id)
@@ -983,10 +1126,13 @@ async def store_upload_receipt(
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
 
     # SEC-06: Only allow uploading receipt if order is in valid pending state
-    if order.status not in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]:
+    if order.status not in [
+        OrderStatus.PENDING_PAYMENT.value,
+        OrderStatus.PENDING_APPROVAL.value,
+    ]:
         raise HTTPException(
             status_code=400,
-            detail="امکان ارسال یا تغییر فیش برای این سفارش وجود ندارد (وضعیت سفارش نامعتبر است)."
+            detail="امکان ارسال یا تغییر فیش برای این سفارش وجود ندارد (وضعیت سفارش نامعتبر است).",
         )
 
     # SEC-05: Enforce strict file size limits (Max 10 MB)
@@ -995,14 +1141,14 @@ async def store_upload_receipt(
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(
             status_code=413,
-            detail="حجم تصویر فیش بیش از حد مجاز است (حداکثر حجم مجاز ۱۰ مگابایت می‌باشد)."
+            detail="حجم تصویر فیش بیش از حد مجاز است (حداکثر حجم مجاز ۱۰ مگابایت می‌باشد).",
         )
 
     # SEC-05: Magic bytes verification (JPEG, PNG, WEBP)
     if not is_valid_image(content):
         raise HTTPException(
             status_code=400,
-            detail="فایل ارسالی تصویر معتبر نمی‌باشد (فرمت‌های مجاز: JPEG, PNG, WEBP)."
+            detail="فایل ارسالی تصویر معتبر نمی‌باشد (فرمت‌های مجاز: JPEG, PNG, WEBP).",
         )
 
     # SEC-05: Whitelist extensions and generate cryptographically unguessable token
@@ -1024,7 +1170,9 @@ async def store_upload_receipt(
     try:
         await send_receipt_for_approval(bot, db, order.id)
     except Exception as e:
-        logger.warning(f"Could not send receipt approval alert for order {order.id}: {e}")
+        logger.warning(
+            f"Could not send receipt approval alert for order {order.id}: {e}"
+        )
 
     return {"success": True, "message": "رسید با موفقیت ثبت شد و در صف بررسی قرار گرفت"}
 
@@ -1033,18 +1181,23 @@ class SubmitTxidRequest(BaseModel):
     order_id: int
     txid: str
 
+
 @router.post("/api/store/submit-txid")
 async def store_submit_txid(
-    payload: SubmitTxidRequest,
-    db: AsyncSession = Depends(get_db)
+    payload: SubmitTxidRequest, db: AsyncSession = Depends(get_db)
 ):
     """Submit blockchain transaction hash (TXID) for crypto order"""
     order = await db.get(Order, payload.order_id)
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
 
-    if order.status not in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]:
-        raise HTTPException(status_code=400, detail="امکان ثبت هش برای این سفارش وجود ندارد")
+    if order.status not in [
+        OrderStatus.PENDING_PAYMENT.value,
+        OrderStatus.PENDING_APPROVAL.value,
+    ]:
+        raise HTTPException(
+            status_code=400, detail="امکان ثبت هش برای این سفارش وجود ندارد"
+        )
 
     clean_txid = sanitize_text(payload.txid.strip())
     if len(clean_txid) < 8:
@@ -1057,32 +1210,39 @@ async def store_submit_txid(
     try:
         await send_receipt_for_approval(bot, db, order.id)
     except Exception as e:
-        logger.warning(f"Could not send receipt approval alert for order {order.id}: {e}")
+        logger.warning(
+            f"Could not send receipt approval alert for order {order.id}: {e}"
+        )
 
-    return {"success": True, "message": "هش تراکنش با موفقیت ثبت و در صف بررسی قرار گرفت"}
+    return {
+        "success": True,
+        "message": "هش تراکنش با موفقیت ثبت و در صف بررسی قرار گرفت",
+    }
 
 
 @router.post("/api/store/validate-coupon")
 async def store_validate_coupon(
-    request: Request,
-    payload: ValidateCouponRequest,
-    db: AsyncSession = Depends(get_db)
+    request: Request, payload: ValidateCouponRequest, db: AsyncSession = Depends(get_db)
 ):
     """Validate discount coupon code with anti-bruteforce protection"""
     # Rate limit coupon checks (Max 20 attempts per minute per IP)
     client_ip = get_client_ip(request)
-    is_allowed, _ = await check_rate_limit(f"coupon_val:{client_ip}", limit=20, period_seconds=60)
+    is_allowed, _ = await check_rate_limit(
+        f"coupon_val:{client_ip}", limit=20, period_seconds=60
+    )
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد استعلام‌های کد تخفیف بیش از حد مجاز است. لطفاً کمی بعد مجدداً امتحان کنید."
+            detail="تعداد استعلام‌های کد تخفیف بیش از حد مجاز است. لطفاً کمی بعد مجدداً امتحان کنید.",
         )
 
     if not payload.code or not payload.code.strip():
         raise HTTPException(status_code=400, detail="کد تخفیف را وارد فرمایید")
 
     clean_code = sanitize_text(payload.code, max_length=32).upper()
-    c_res = await db.execute(select(Coupon).where(Coupon.code == clean_code, Coupon.is_active == True))
+    c_res = await db.execute(
+        select(Coupon).where(Coupon.code == clean_code, Coupon.is_active == True)
+    )
     coupon = c_res.scalar_one_or_none()
     if not coupon:
         raise HTTPException(status_code=400, detail="کد تخفیف نامعتبر یا منقضی شده است")
@@ -1090,7 +1250,9 @@ async def store_validate_coupon(
     subtotal = payload.cart_subtotal
     is_c_valid, c_err = coupon.is_valid(subtotal)
     if not is_c_valid:
-        raise HTTPException(status_code=400, detail=c_err or "کد تخفیف نامعتبر یا منقضی شده است")
+        raise HTTPException(
+            status_code=400, detail=c_err or "کد تخفیف نامعتبر یا منقضی شده است"
+        )
 
     discount = coupon.calculate_discount(subtotal)
     return {"valid": True, "discount_amount": discount}
@@ -1098,18 +1260,18 @@ async def store_validate_coupon(
 
 @router.post("/api/store/review")
 async def store_submit_review(
-    request: Request,
-    payload: StoreReviewRequest,
-    db: AsyncSession = Depends(get_db)
+    request: Request, payload: StoreReviewRequest, db: AsyncSession = Depends(get_db)
 ):
     """Submit customer review from web storefront with moderation queue and XSS protection"""
     # Rate limit reviews (Max 5 reviews per 5 minutes per IP)
     client_ip = get_client_ip(request)
-    is_allowed, _ = await check_rate_limit(f"review_submit:{client_ip}", limit=5, period_seconds=300)
+    is_allowed, _ = await check_rate_limit(
+        f"review_submit:{client_ip}", limit=5, period_seconds=300
+    )
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد ثبت دیدگاه بیش از حد مجاز است. لطفاً دقایقی دیگر مجدداً امتحان فرمایید."
+            detail="تعداد ثبت دیدگاه بیش از حد مجاز است. لطفاً دقایقی دیگر مجدداً امتحان فرمایید.",
         )
 
     prod = await db.get(Product, payload.product_id)
@@ -1130,7 +1292,11 @@ async def store_submit_review(
     u_res = await db.execute(select(User).where(User.telegram_id == dummy_tg))
     user = u_res.scalar_one_or_none()
     if not user:
-        user = User(telegram_id=dummy_tg, full_name=author, customer_type=CustomerType.RETAIL.value)
+        user = User(
+            telegram_id=dummy_tg,
+            full_name=author,
+            customer_type=CustomerType.RETAIL.value,
+        )
         db.add(user)
         await db.flush()
 
@@ -1140,14 +1306,14 @@ async def store_submit_review(
         product_id=prod.id,
         rating=payload.rating,
         comment=comment,
-        is_approved=False
+        is_approved=False,
     )
     db.add(review)
     await db.commit()
 
     return {
         "success": True,
-        "message": "دیدگاه ارزشمند شما با موفقیت ثبت شد و پس از بررسی و تایید مدیریت در سایت نمایش داده خواهد شد."
+        "message": "دیدگاه ارزشمند شما با موفقیت ثبت شد و پس از بررسی و تایید مدیریت در سایت نمایش داده خواهد شد.",
     }
 
 
@@ -1155,18 +1321,21 @@ async def store_submit_review(
 # Wishlist API Endpoints
 # ==========================================
 
+
 class WishlistToggleRequest(BaseModel):
     product_id: int
 
 
 @router.post("/api/wishlist/toggle")
 async def api_wishlist_toggle(
-    payload: WishlistToggleRequest,
-    request: Request,
-    db: AsyncSession = Depends(get_db)
+    payload: WishlistToggleRequest, request: Request, db: AsyncSession = Depends(get_db)
 ):
     """Toggle a product in customer's wishlist"""
-    from app.web.routes.customer_auth import CUSTOMER_COOKIE_NAME, verify_customer_session_token
+    from app.web.routes.customer_auth import (
+        CUSTOMER_COOKIE_NAME,
+        verify_customer_session_token,
+    )
+
     customer_id = None
     c_cookie = request.cookies.get(CUSTOMER_COOKIE_NAME)
     if c_cookie:
@@ -1182,7 +1351,7 @@ async def api_wishlist_toggle(
     res = await db.execute(
         select(WishlistItem).where(
             WishlistItem.user_id == customer_id,
-            WishlistItem.product_id == payload.product_id
+            WishlistItem.product_id == payload.product_id,
         )
     )
     existing = res.scalar_one_or_none()
@@ -1207,7 +1376,11 @@ async def api_wishlist_toggle(
 @router.get("/api/wishlist")
 async def api_get_wishlist(request: Request, db: AsyncSession = Depends(get_db)):
     """Fetch wishlist product IDs for the logged-in customer"""
-    from app.web.routes.customer_auth import CUSTOMER_COOKIE_NAME, verify_customer_session_token
+    from app.web.routes.customer_auth import (
+        CUSTOMER_COOKIE_NAME,
+        verify_customer_session_token,
+    )
+
     customer_id = None
     c_cookie = request.cookies.get(CUSTOMER_COOKIE_NAME)
     if c_cookie:
@@ -1226,7 +1399,7 @@ async def api_get_wishlist(request: Request, db: AsyncSession = Depends(get_db))
 @router.get("/api/wishlist/products")
 async def api_get_wishlist_products(
     ids: str = Query(..., description="Comma-separated product IDs"),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Return product objects for given IDs (for guest wishlist hydration)"""
     try:
@@ -1243,21 +1416,24 @@ async def api_get_wishlist_products(
     products = res.scalars().all()
     out = []
     for p in products:
-        out.append({
-            "id": p.id,
-            "title": p.title,
-            "price": p.min_price_irr or p.current_price_irr or 0,
-            "image_url": p.image_url,
-            "brand": p.brand,
-            "stock": p.stock_quantity or 0,
-            "is_catalog": getattr(p, "is_catalog", False)
-        })
+        out.append(
+            {
+                "id": p.id,
+                "title": p.title,
+                "price": p.min_price_irr or p.current_price_irr or 0,
+                "image_url": p.image_url,
+                "brand": p.brand,
+                "stock": p.stock_quantity or 0,
+                "is_catalog": getattr(p, "is_catalog", False),
+            }
+        )
     return {"products": out}
 
 
 # ==========================================
 # 3. SEO Files: sitemap.xml & robots.txt
 # ==========================================
+
 
 @router.get("/sitemap.xml", response_class=Response)
 async def storefront_sitemap(request: Request, db: AsyncSession = Depends(get_db)):
@@ -1271,7 +1447,9 @@ async def storefront_sitemap(request: Request, db: AsyncSession = Depends(get_db
     categories = cat_res.scalars().all()
 
     brand_res = await db.execute(
-        select(Product.brand).where(Product.is_active == True, Product.brand != None).distinct()
+        select(Product.brand)
+        .where(Product.is_active == True, Product.brand != None)
+        .distinct()
     )
     brands = [b[0] for b in brand_res.all() if b[0] and b[0].strip()]
 

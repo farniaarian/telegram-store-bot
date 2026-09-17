@@ -1,8 +1,8 @@
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 from fastapi.testclient import TestClient
 from sqlalchemy.future import select
-from sqlalchemy import delete, text
+from sqlalchemy import delete
 
 from main import app
 from app.config import settings
@@ -19,9 +19,19 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
         await init_db()
         async with get_session_context() as session:
             # Clean up test users
-            await session.execute(delete(WalletTransaction).where(WalletTransaction.description.like("%test_ref_%")))
-            await session.execute(delete(Order).where(Order.tracking_code.like("REF-TEST-%")))
-            await session.execute(delete(User).where(User.telegram_id.in_([888111222, 888333444, 888555666])))
+            await session.execute(
+                delete(WalletTransaction).where(
+                    WalletTransaction.description.like("%test_ref_%")
+                )
+            )
+            await session.execute(
+                delete(Order).where(Order.tracking_code.like("REF-TEST-%"))
+            )
+            await session.execute(
+                delete(User).where(
+                    User.telegram_id.in_([888111222, 888333444, 888555666])
+                )
+            )
             await session.commit()
 
             # 1. Referrer user
@@ -33,7 +43,7 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
                 wallet_balance_irr=100000,
                 customer_type=CustomerType.RETAIL,
                 is_blocked=False,
-                referral_code="TOPREF99"
+                referral_code="TOPREF99",
             )
             session.add(referrer)
             await session.flush()
@@ -48,31 +58,33 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
                 customer_type=CustomerType.RETAIL,
                 is_blocked=False,
                 referrer_id=referrer.id,
-                referral_code="BUYER88"
+                referral_code="BUYER88",
             )
             session.add(referred)
 
             # 3. Create a test product and shipping method
-            prod_res = await session.execute(select(Product).where(Product.is_active == True))
+            prod_res = await session.execute(
+                select(Product).where(Product.is_active == True)
+            )
             prod = prod_res.scalars().first()
             if not prod:
                 prod = Product(
                     title="محصول تست رفرال",
                     base_price_usd=10.0,
                     stock_quantity=50,
-                    is_active=True
+                    is_active=True,
                 )
                 session.add(prod)
                 await session.flush()
             self.product_id = prod.id
 
-            ship_res = await session.execute(select(ShippingMethod).where(ShippingMethod.is_active == True))
+            ship_res = await session.execute(
+                select(ShippingMethod).where(ShippingMethod.is_active == True)
+            )
             ship = ship_res.scalars().first()
             if not ship:
                 ship = ShippingMethod(
-                    title="پست پیشتاز",
-                    cost_irr=50000,
-                    is_active=True
+                    title="پست پیشتاز", cost_irr=50000, is_active=True
                 )
                 session.add(ship)
                 await session.flush()
@@ -84,16 +96,31 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
 
     async def asyncTearDown(self):
         async with get_session_context() as session:
-            await session.execute(delete(WalletTransaction).where(WalletTransaction.user_id.in_([self.referrer_id, self.referred_id])))
-            await session.execute(delete(Order).where(Order.user_id.in_([self.referrer_id, self.referred_id])))
-            await session.execute(delete(User).where(User.telegram_id.in_([888111222, 888333444, 888555666])))
+            await session.execute(
+                delete(WalletTransaction).where(
+                    WalletTransaction.user_id.in_([self.referrer_id, self.referred_id])
+                )
+            )
+            await session.execute(
+                delete(Order).where(
+                    Order.user_id.in_([self.referrer_id, self.referred_id])
+                )
+            )
+            await session.execute(
+                delete(User).where(
+                    User.telegram_id.in_([888111222, 888333444, 888555666])
+                )
+            )
             await session.commit()
 
     def _get_admin_cookie(self, client):
         login_res = client.post(
             "/admin/login",
-            data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-            follow_redirects=False
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
         )
         return login_res.cookies["store_admin_session"]
 
@@ -112,7 +139,9 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
 
             # Ensure old problematic pattern is NOT present
             self.assertNotIn(f"openWalletModal({self.referred_id}, None,", res.text)
-            self.assertNotIn(f"openMessageModal({self.referred_id}, 'علی O'Connor", res.text)
+            self.assertNotIn(
+                f"openMessageModal({self.referred_id}, 'علی O'Connor", res.text
+            )
 
     def test_adjust_wallet_for_null_balance_user(self):
         """Admin can deposit and withdraw on a user who initially has NULL or 0 balance without 500 error."""
@@ -122,8 +151,12 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
             # 1. Deposit
             res_dep = client.post(
                 f"/admin/api/users/{self.referred_id}/wallet",
-                json={"action": "deposit", "amount": 250000, "description": "شارژ هدیه تست"},
-                cookies={"store_admin_session": cookie}
+                json={
+                    "action": "deposit",
+                    "amount": 250000,
+                    "description": "شارژ هدیه تست",
+                },
+                cookies={"store_admin_session": cookie},
             )
             self.assertEqual(res_dep.status_code, 200)
             data_dep = res_dep.json()
@@ -134,7 +167,7 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
             res_wd = client.post(
                 f"/admin/api/users/{self.referred_id}/wallet",
                 json={"action": "withdraw", "amount": 50000, "description": "کسر تست"},
-                cookies={"store_admin_session": cookie}
+                cookies={"store_admin_session": cookie},
             )
             self.assertEqual(res_wd.status_code, 200)
             data_wd = res_wd.json()
@@ -146,11 +179,16 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
         with TestClient(app) as client:
             cookie = self._get_admin_cookie(client)
 
-            with patch("app.web.routes.users.bot.send_message", side_effect=Exception("TelegramForbiddenError: bot was blocked by the user")):
+            with patch(
+                "app.web.routes.users.bot.send_message",
+                side_effect=Exception(
+                    "TelegramForbiddenError: bot was blocked by the user"
+                ),
+            ):
                 res = client.post(
                     f"/admin/api/users/{self.referred_id}/send-message",
                     json={"message": "سلام تست پیام"},
-                    cookies={"store_admin_session": cookie}
+                    cookies={"store_admin_session": cookie},
                 )
                 self.assertEqual(res.status_code, 400)
                 data = res.json()
@@ -172,12 +210,8 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
                 "use_wallet": True,  # User checks use_wallet even if balance is 0/NULL
                 "referrer_code": "TOPREF99",
                 "items": [
-                    {
-                        "product_id": self.product_id,
-                        "variation_id": None,
-                        "quantity": 1
-                    }
-                ]
+                    {"product_id": self.product_id, "variation_id": None, "quantity": 1}
+                ],
             }
 
             res = client.post("/api/webapp/order", json=payload)
@@ -204,7 +238,7 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
                     status=OrderStatus.PENDING_APPROVAL.value,
                     items_total_irr=1000000,
                     total_amount_irr=1000000,
-                    tracking_code="REF-TEST-001"
+                    tracking_code="REF-TEST-001",
                 )
                 session.add(order)
                 await session.flush()
@@ -215,21 +249,28 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
                 count_res = await session.execute(
                     select(func.count(Order.id)).where(
                         Order.user_id == order.user_id,
-                        Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value])
+                        Order.status.in_(
+                            [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]
+                        ),
                     )
                 )
                 approved_count = count_res.scalar() or 0
                 self.assertGreaterEqual(approved_count, 1)
 
-                reward_irr = int(order.items_total_irr * (settings.DEFAULT_REFERRAL_REWARD_PERCENT / 100.0))
-                referrer.wallet_balance_irr = (referrer.wallet_balance_irr or 0) + reward_irr
+                reward_irr = int(
+                    order.items_total_irr
+                    * (settings.DEFAULT_REFERRAL_REWARD_PERCENT / 100.0)
+                )
+                referrer.wallet_balance_irr = (
+                    referrer.wallet_balance_irr or 0
+                ) + reward_irr
                 w_tx = WalletTransaction(
                     user_id=referrer.id,
                     amount_irr=reward_irr,
                     balance_after_irr=referrer.wallet_balance_irr,
                     tx_type=WalletTransactionType.AFFILIATE_REWARD.value,
                     order_id=order.id,
-                    description=f"test_ref_پاداش معرفی ({order.order_number})"
+                    description=f"test_ref_پاداش معرفی ({order.order_number})",
                 )
                 session.add(w_tx)
                 await session.commit()
@@ -237,8 +278,9 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
                 # Verify transaction saved and hybrid property works in query
                 tx_check = await session.execute(
                     select(WalletTransaction).where(
-                        WalletTransaction.tx_type == WalletTransactionType.AFFILIATE_REWARD.value,
-                        WalletTransaction.user_id == referrer.id
+                        WalletTransaction.tx_type
+                        == WalletTransactionType.AFFILIATE_REWARD.value,
+                        WalletTransaction.user_id == referrer.id,
                     )
                 )
                 found_txs = tx_check.scalars().all()
@@ -246,6 +288,7 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(referrer.wallet_balance_irr, init_bal + reward_irr)
 
         from sqlalchemy import func
+
         asyncio.run(_test_approval())
 
     def test_wallet_transaction_hybrid_property_in_query(self):
@@ -255,12 +298,14 @@ class TestReferralBugfix(unittest.IsolatedAsyncioTestCase):
             async def _check_query():
                 async with get_session_context() as session:
                     stmt = select(WalletTransaction).where(
-                        WalletTransaction.tx_type == WalletTransactionType.AFFILIATE_REWARD.value
+                        WalletTransaction.tx_type
+                        == WalletTransactionType.AFFILIATE_REWARD.value
                     )
                     res = await session.execute(stmt)
                     # Expression should execute properly without SQL error or evaluation to FALSE
                     return res.scalars().all()
 
             import asyncio
+
             txs = asyncio.run(_check_query())
             self.assertIsInstance(txs, list)

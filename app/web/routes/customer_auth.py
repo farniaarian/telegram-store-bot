@@ -2,7 +2,6 @@ import time
 import hmac
 import hashlib
 import base64
-import json
 import logging
 from typing import Optional
 from pathlib import Path
@@ -10,12 +9,13 @@ from pathlib import Path
 try:
     import jwt
     from jwt import PyJWKClient
+
     HAS_PYJWT = True
 except ImportError:
     HAS_PYJWT = False
     from jose import jwt, jwk
 
-from fastapi import APIRouter, Request, Depends, HTTPException, Query, Body, Response, status
+from fastapi import APIRouter, Request, Depends, HTTPException, Query, Body, status
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,8 +27,10 @@ from app.database import get_db
 from app.models.user import User, CustomerType
 from app.models.order import Order, OrderItem
 from app.models.wallet import WalletTransaction
-from app.services.gamification import get_loyalty_config, convert_loyalty_points_to_wallet
-from app.bot.bot_instance import bot
+from app.services.gamification import (
+    get_loyalty_config,
+    convert_loyalty_points_to_wallet,
+)
 
 logger = logging.getLogger("store_bot.customer_auth")
 router = APIRouter(tags=["Storefront Customer Authentication"])
@@ -44,7 +46,9 @@ def generate_customer_session_token(user_id: int) -> str:
     """Generate tamper-proof signed customer session token"""
     ts = int(time.time())
     payload = f"{user_id}:{ts}"
-    sig = hmac.new(settings.SECRET_KEY.encode(), payload.encode(), hashlib.sha256).hexdigest()
+    sig = hmac.new(
+        settings.SECRET_KEY.encode(), payload.encode(), hashlib.sha256
+    ).hexdigest()
     raw = f"{payload}:{sig}"
     return base64.urlsafe_b64encode(raw.encode()).decode()
 
@@ -67,9 +71,7 @@ def verify_customer_session_token(token: str) -> Optional[int]:
             return None
 
         expected_sig = hmac.new(
-            settings.SECRET_KEY.encode(),
-            f"{user_id}:{ts}".encode(),
-            hashlib.sha256
+            settings.SECRET_KEY.encode(), f"{user_id}:{ts}".encode(), hashlib.sha256
         ).hexdigest()
 
         if hmac.compare_digest(expected_sig, sig):
@@ -81,8 +83,7 @@ def verify_customer_session_token(token: str) -> Optional[int]:
 
 
 async def get_current_customer(
-    request: Request,
-    db: AsyncSession = Depends(get_db)
+    request: Request, db: AsyncSession = Depends(get_db)
 ) -> Optional[User]:
     """Dependency to get currently authenticated storefront customer"""
     token = request.cookies.get(CUSTOMER_COOKIE_NAME)
@@ -97,6 +98,7 @@ async def get_current_customer(
     if user and not user.is_blocked:
         return user
     return None
+
 
 get_current_customer_optional = get_current_customer
 
@@ -136,9 +138,7 @@ def verify_telegram_authorization(auth_data: dict, bot_token: str) -> bool:
 
     secret_key = hashlib.sha256(bot_token.encode()).digest()
     calculated_hash = hmac.new(
-        secret_key,
-        data_check_string.encode(),
-        hashlib.sha256
+        secret_key, data_check_string.encode(), hashlib.sha256
     ).hexdigest()
 
     return hmac.compare_digest(calculated_hash, received_hash)
@@ -148,13 +148,14 @@ _telegram_jwks_client = None
 _telegram_jwks_cache: Optional[dict] = None
 _telegram_jwks_cache_time: float = 0.0
 
+
 def get_telegram_jwks_client():
     global _telegram_jwks_client
     if _telegram_jwks_client is None and HAS_PYJWT:
         _telegram_jwks_client = PyJWKClient(
             "https://oauth.telegram.org/.well-known/jwks.json",
             cache_keys=True,
-            max_cached_keys=16
+            max_cached_keys=16,
         )
     return _telegram_jwks_client
 
@@ -165,7 +166,10 @@ def get_telegram_jwks_raw() -> dict:
     if _telegram_jwks_cache is None or (now - _telegram_jwks_cache_time > 3600):
         try:
             import httpx
-            r = httpx.get("https://oauth.telegram.org/.well-known/jwks.json", timeout=10.0)
+
+            r = httpx.get(
+                "https://oauth.telegram.org/.well-known/jwks.json", timeout=10.0
+            )
             if r.status_code == 200:
                 _telegram_jwks_cache = r.json()
                 _telegram_jwks_cache_time = now
@@ -194,7 +198,7 @@ def verify_telegram_id_token(id_token: str, bot_id: Optional[str] = None) -> dic
                 signing_key.key,
                 algorithms=["RS256"],
                 issuer="https://oauth.telegram.org",
-                options={"verify_aud": False}
+                options={"verify_aud": False},
             )
         else:
             payload = jwt.decode(
@@ -210,7 +214,9 @@ def verify_telegram_id_token(id_token: str, bot_id: Optional[str] = None) -> dic
         header = jwt.get_unverified_header(id_token)
         kid = header.get("kid")
         jwks_data = get_telegram_jwks_raw()
-        key_dict = next((k for k in jwks_data.get("keys", []) if k.get("kid") == kid), None)
+        key_dict = next(
+            (k for k in jwks_data.get("keys", []) if k.get("kid") == kid), None
+        )
         if not key_dict and jwks_data.get("keys"):
             key_dict = jwks_data["keys"][0]
         if not key_dict:
@@ -221,7 +227,7 @@ def verify_telegram_id_token(id_token: str, bot_id: Optional[str] = None) -> dic
         kwargs = {
             "algorithms": ["RS256"],
             "issuer": "https://oauth.telegram.org",
-            "options": options
+            "options": options,
         }
         if expected_aud:
             kwargs["audience"] = str(expected_aud)
@@ -235,21 +241,20 @@ async def customer_login_page(
     request: Request,
     next: Optional[str] = Query(None),
     customer: Optional[User] = Depends(get_current_customer),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Renders the official Telegram Login Widget page for storefront customers"""
     if customer:
         return RedirectResponse(url=next or "/my-account", status_code=302)
 
     from app.web.routes.storefront import get_common_context
+
     ctx = await get_common_context(request, db)
     ctx["current_route"] = "login"
     ctx["next_url"] = next or "/my-account"
 
     return templates.TemplateResponse(
-        request=request,
-        name="store/login.html",
-        context=ctx
+        request=request, name="store/login.html", context=ctx
     )
 
 
@@ -264,7 +269,7 @@ async def telegram_login_callback(
     auth_date: int = Query(...),
     hash: str = Query(...),
     next: Optional[str] = Query("/my-account"),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Handles GET callback from Telegram Login Widget when user authorizes with Telegram.
@@ -277,7 +282,7 @@ async def telegram_login_callback(
         "username": username,
         "photo_url": photo_url,
         "auth_date": auth_date,
-        "hash": hash
+        "hash": hash,
     }
 
     bot_token = settings.BOT_TOKEN
@@ -285,14 +290,16 @@ async def telegram_login_callback(
         logger.warning(f"Invalid Telegram auth attempt for tg_id={id}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="اعتبارسنجی ورود با تلگرام ناموفق بود. لطفاً مجدداً امتحان فرمایید."
+            detail="اعتبارسنجی ورود با تلگرام ناموفق بود. لطفاً مجدداً امتحان فرمایید.",
         )
 
     # Find or create User
     res = await db.execute(select(User).where(User.telegram_id == id))
     user = res.scalar_one_or_none()
 
-    full_name = f"{first_name or ''} {last_name or ''}".strip() or username or f"User_{id}"
+    full_name = (
+        f"{first_name or ''} {last_name or ''}".strip() or username or f"User_{id}"
+    )
 
     if not user:
         user = User(
@@ -300,7 +307,7 @@ async def telegram_login_callback(
             username=username,
             full_name=full_name,
             customer_type=CustomerType.RETAIL.value,
-            preferred_currency="IRT"
+            preferred_currency="IRT",
         )
         db.add(user)
         await db.commit()
@@ -329,15 +336,14 @@ async def telegram_login_callback(
         max_age=SESSION_MAX_AGE,
         httponly=True,
         samesite="lax",
-        secure=False # allows localhost & HTTP/HTTPS
+        secure=False,  # allows localhost & HTTP/HTTPS
     )
     return response
 
 
 @router.post("/api/auth/telegram/oidc-callback")
 async def telegram_oidc_login_callback(
-    payload: dict = Body(...),
-    db: AsyncSession = Depends(get_db)
+    payload: dict = Body(...), db: AsyncSession = Depends(get_db)
 ):
     """
     Handles POST callback from Telegram Login Library (OpenID Connect / telegram-login.js).
@@ -347,7 +353,7 @@ async def telegram_oidc_login_callback(
     if not id_token:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="توکن شناسایی تلگرام ارسال نشده است."
+            detail="توکن شناسایی تلگرام ارسال نشده است.",
         )
 
     try:
@@ -356,7 +362,7 @@ async def telegram_oidc_login_callback(
         logger.warning(f"Failed to verify Telegram ID token: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="اعتبارسنجی ورود با تلگرام ناموفق بود. لطفاً مجدداً امتحان فرمایید."
+            detail="اعتبارسنجی ورود با تلگرام ناموفق بود. لطفاً مجدداً امتحان فرمایید.",
         )
 
     # Extract user information from verified claims
@@ -364,15 +370,14 @@ async def telegram_oidc_login_callback(
     if not tg_id_val:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="شناسه کاربری تلگرام در توکن یافت نشد."
+            detail="شناسه کاربری تلگرام در توکن یافت نشد.",
         )
 
     try:
         tg_id = int(tg_id_val)
     except (ValueError, TypeError):
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="شناسه تلگرام نامعتبر است."
+            status_code=status.HTTP_400_BAD_REQUEST, detail="شناسه تلگرام نامعتبر است."
         )
 
     username = claims.get("preferred_username")
@@ -381,7 +386,12 @@ async def telegram_oidc_login_callback(
     full_name_claim = claims.get("name")
     phone_number = claims.get("phone_number")
 
-    full_name = full_name_claim or f"{first_name or ''} {last_name or ''}".strip() or username or f"User_{tg_id}"
+    full_name = (
+        full_name_claim
+        or f"{first_name or ''} {last_name or ''}".strip()
+        or username
+        or f"User_{tg_id}"
+    )
 
     # Find or create User
     res = await db.execute(select(User).where(User.telegram_id == tg_id))
@@ -394,7 +404,7 @@ async def telegram_oidc_login_callback(
             full_name=full_name,
             phone_number=str(phone_number) if phone_number else None,
             customer_type=CustomerType.RETAIL.value,
-            preferred_currency="IRT"
+            preferred_currency="IRT",
         )
         db.add(user)
         await db.commit()
@@ -418,26 +428,27 @@ async def telegram_oidc_login_callback(
     if not dest_url.startswith("/"):
         dest_url = "/my-account"
 
-    response = JSONResponse({
-        "success": True,
-        "message": f"خوش آمدید، {user.full_name}!",
-        "redirect_url": dest_url
-    })
+    response = JSONResponse(
+        {
+            "success": True,
+            "message": f"خوش آمدید، {user.full_name}!",
+            "redirect_url": dest_url,
+        }
+    )
     response.set_cookie(
         key=CUSTOMER_COOKIE_NAME,
         value=token,
         max_age=SESSION_MAX_AGE,
         httponly=True,
         samesite="lax",
-        secure=False
+        secure=False,
     )
     return response
 
 
 @router.post("/api/auth/telegram/ajax-login")
 async def telegram_ajax_login(
-    payload: dict = Body(...),
-    db: AsyncSession = Depends(get_db)
+    payload: dict = Body(...), db: AsyncSession = Depends(get_db)
 ):
     """
     Handles POST callback from Telegram Login Widget (data-onauth callback).
@@ -448,7 +459,7 @@ async def telegram_ajax_login(
     if not verify_telegram_authorization(payload, bot_token):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="اطلاعات احراز هویت تلگرام معتبر نیست."
+            detail="اطلاعات احراز هویت تلگرام معتبر نیست.",
         )
 
     tg_id = int(payload.get("id"))
@@ -458,7 +469,9 @@ async def telegram_ajax_login(
 
     res = await db.execute(select(User).where(User.telegram_id == tg_id))
     user = res.scalar_one_or_none()
-    full_name = f"{first_name or ''} {last_name or ''}".strip() or username or f"User_{tg_id}"
+    full_name = (
+        f"{first_name or ''} {last_name or ''}".strip() or username or f"User_{tg_id}"
+    )
 
     if not user:
         user = User(
@@ -466,7 +479,7 @@ async def telegram_ajax_login(
             username=username,
             full_name=full_name,
             customer_type=CustomerType.RETAIL.value,
-            preferred_currency="IRT"
+            preferred_currency="IRT",
         )
         db.add(user)
         await db.commit()
@@ -482,18 +495,20 @@ async def telegram_ajax_login(
         raise HTTPException(status_code=403, detail="حساب کاربری شما مسدود شده است.")
 
     token = generate_customer_session_token(user.id)
-    response = JSONResponse({
-        "success": True,
-        "message": f"خوش آمدید، {user.full_name}!",
-        "redirect_url": "/my-account"
-    })
+    response = JSONResponse(
+        {
+            "success": True,
+            "message": f"خوش آمدید، {user.full_name}!",
+            "redirect_url": "/my-account",
+        }
+    )
     response.set_cookie(
         key=CUSTOMER_COOKIE_NAME,
         value=token,
         max_age=SESSION_MAX_AGE,
         httponly=True,
         samesite="lax",
-        secure=False
+        secure=False,
     )
     return response
 
@@ -510,13 +525,14 @@ async def customer_logout():
 async def customer_account_dashboard(
     request: Request,
     customer: Optional[User] = Depends(get_current_customer),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Customer Account Dashboard: Profile, Orders, Referrals, and Points Conversion"""
     if not customer:
         return RedirectResponse(url="/auth/login?next=/my-account", status_code=302)
 
     from app.web.routes.storefront import get_common_context
+
     ctx = await get_common_context(request, db)
     ctx["current_route"] = "my_account"
     ctx["customer"] = customer
@@ -528,7 +544,7 @@ async def customer_account_dashboard(
         select(Order)
         .options(
             selectinload(Order.items).selectinload(OrderItem.product),
-            selectinload(Order.items).selectinload(OrderItem.variation)
+            selectinload(Order.items).selectinload(OrderItem.variation),
         )
         .where(Order.user_id == customer.id)
         .order_by(Order.id.desc())
@@ -551,17 +567,23 @@ async def customer_account_dashboard(
     total_sub_orders_amount = 0
 
     for su in sub_users:
-        su_orders = [o for o in (su.orders or []) if o.status in ["APPROVED", "SHIPPED", "COMPLETED"]]
+        su_orders = [
+            o
+            for o in (su.orders or [])
+            if o.status in ["APPROVED", "SHIPPED", "COMPLETED"]
+        ]
         su_spend = sum(o.total_amount_irr or 0 for o in su_orders)
         total_sub_orders_count += len(su_orders)
         total_sub_orders_amount += su_spend
 
-        sub_users_data.append({
-            "user": su,
-            "orders_count": len(su_orders),
-            "total_spend_irr": su_spend,
-            "orders": sorted(su_orders, key=lambda x: x.id, reverse=True)
-        })
+        sub_users_data.append(
+            {
+                "user": su,
+                "orders_count": len(su_orders),
+                "total_spend_irr": su_spend,
+                "orders": sorted(su_orders, key=lambda x: x.id, reverse=True),
+            }
+        )
 
     ctx["sub_users"] = sub_users_data
     ctx["sub_users_count"] = len(sub_users)
@@ -573,11 +595,15 @@ async def customer_account_dashboard(
     ctx["loyalty_config"] = loyalty_cfg
     ctx["point_value_irr"] = loyalty_cfg["point_value_irr"]
     ctx["min_redeem_points"] = loyalty_cfg["min_redeem_points"]
-    ctx["points_cash_value"] = (customer.loyalty_points or 0) * loyalty_cfg["point_value_irr"]
+    ctx["points_cash_value"] = (customer.loyalty_points or 0) * loyalty_cfg[
+        "point_value_irr"
+    ]
 
     # Referral link
     bot_username = ctx.get("telegram_bot_username") or "StoreBot"
-    ctx["referral_link"] = f"https://t.me/{bot_username}?start=ref_{customer.telegram_id}"
+    ctx["referral_link"] = (
+        f"https://t.me/{bot_username}?start=ref_{customer.telegram_id}"
+    )
 
     # Recent wallet transactions
     tx_res = await db.execute(
@@ -589,9 +615,7 @@ async def customer_account_dashboard(
     ctx["wallet_transactions"] = tx_res.scalars().all()
 
     return templates.TemplateResponse(
-        request=request,
-        name="store/my_account.html",
-        context=ctx
+        request=request, name="store/my_account.html", context=ctx
     )
 
 
@@ -599,19 +623,19 @@ async def customer_account_dashboard(
 async def api_customer_convert_points(
     payload: dict = Body(...),
     customer: Optional[User] = Depends(get_current_customer),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Converts customer loyalty points to wallet balance"""
     if not customer:
-        raise HTTPException(status_code=401, detail="لطفاً ابتدا وارد حساب کاربری خود شوید.")
+        raise HTTPException(
+            status_code=401, detail="لطفاً ابتدا وارد حساب کاربری خود شوید."
+        )
 
     points_req = payload.get("points")
     points_to_convert = int(points_req) if points_req is not None else None
 
     success, msg, converted, credited_irr = await convert_loyalty_points_to_wallet(
-        db=db,
-        user_id=customer.id,
-        points_to_convert=points_to_convert
+        db=db, user_id=customer.id, points_to_convert=points_to_convert
     )
 
     if not success:
@@ -624,5 +648,5 @@ async def api_customer_convert_points(
         "converted_points": converted,
         "credited_amount_irr": credited_irr,
         "new_wallet_balance_irr": customer.wallet_balance_irr,
-        "new_loyalty_points": customer.loyalty_points
+        "new_loyalty_points": customer.loyalty_points,
     }

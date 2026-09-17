@@ -5,7 +5,7 @@ from sqlalchemy import delete
 
 from main import app
 from app.database import init_db, get_session_context
-from app.models.user import User, CustomerType
+from app.models.user import User
 from app.models.product import Product
 from app.models.shipping import ShippingMethod
 from app.models.order import Order, OrderItem
@@ -22,11 +22,17 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
             await session.execute(delete(OrderItem))
             await session.execute(delete(Order))
             await session.execute(delete(WalletTransaction))
-            await session.execute(delete(User).where(User.phone_number.in_(["09120000001", "09120000002", "09120000003"])))
+            await session.execute(
+                delete(User).where(
+                    User.phone_number.in_(["09120000001", "09120000002", "09120000003"])
+                )
+            )
 
             # Ensure at least 1 active IRANIAN_CARD
             card_res = await session.execute(
-                select(BankCard).where(BankCard.is_active == True, BankCard.gateway_type == "IRANIAN_CARD")
+                select(BankCard).where(
+                    BankCard.is_active == True, BankCard.gateway_type == "IRANIAN_CARD"
+                )
             )
             card = card_res.scalars().first()
             if not card:
@@ -35,12 +41,14 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
                     card_number="5022291012345678",
                     cardholder_name="تست حساب",
                     bank_name="بانک پاسارگاد",
-                    is_active=True
+                    is_active=True,
                 )
                 session.add(card)
 
             # Ensure at least 1 active product
-            p_res = await session.execute(select(Product).where(Product.is_active == True))
+            p_res = await session.execute(
+                select(Product).where(Product.is_active == True)
+            )
             prod = p_res.scalars().first()
             if not prod:
                 prod = Product(
@@ -48,7 +56,7 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
                     base_price_usd=20.0,
                     current_price_irr=500000,
                     stock_quantity=100,
-                    is_active=True
+                    is_active=True,
                 )
                 session.add(prod)
                 await session.flush()
@@ -58,27 +66,29 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
             self.product_id = prod.id
 
             # Ensure shipping method
-            s_res = await session.execute(select(ShippingMethod).where(ShippingMethod.is_active == True))
+            s_res = await session.execute(
+                select(ShippingMethod).where(ShippingMethod.is_active == True)
+            )
             ship = s_res.scalars().first()
             if not ship:
                 ship = ShippingMethod(
-                    title="پست پیشتاز",
-                    cost_irr=45000,
-                    is_active=True
+                    title="پست پیشتاز", cost_irr=45000, is_active=True
                 )
                 session.add(ship)
                 await session.flush()
             self.shipping_id = ship.id
 
             # Coupon
-            c_res = await session.execute(select(Coupon).where(Coupon.code == "TESTDISC10"))
+            c_res = await session.execute(
+                select(Coupon).where(Coupon.code == "TESTDISC10")
+            )
             coupon = c_res.scalars().first()
             if not coupon:
                 coupon = Coupon(
                     code="TESTDISC10",
                     discount_type=DiscountType.PERCENTAGE.value,
                     discount_value=10.0,
-                    is_active=True
+                    is_active=True,
                 )
                 session.add(coupon)
 
@@ -94,9 +104,7 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
                 "address": "تهران، میدان ونک، پلاک ۱۰",
                 "postal_code": "1994712345",
                 "shipping_method_id": self.shipping_id,
-                "items": [
-                    {"product_id": self.product_id, "quantity": 1}
-                ]
+                "items": [{"product_id": self.product_id, "quantity": 1}],
             }
             res = client.post("/api/webapp/order", json=payload)
             self.assertEqual(res.status_code, 200)
@@ -116,9 +124,7 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
                 "phone": "09120000002",
                 "address": "شیراز، خیابان زند، کوچه ۱",
                 "shipping_method_id": self.shipping_id,
-                "items": [
-                    {"product_id": self.product_id, "quantity": 2}
-                ]
+                "items": [{"product_id": self.product_id, "quantity": 2}],
             }
             res = client.post("/api/webapp/order", json=payload)
             self.assertEqual(res.status_code, 200)
@@ -136,16 +142,17 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
                 "address": "اصفهان، چهارباغ عباسی",
                 "shipping_method_id": self.shipping_id,
                 "coupon_code": "TESTDISC10",
-                "items": [
-                    {"product_id": self.product_id, "quantity": 1}
-                ]
+                "items": [{"product_id": self.product_id, "quantity": 1}],
             }
             res = client.post("/api/webapp/order", json=payload)
             self.assertEqual(res.status_code, 200)
             data = res.json()
             self.assertTrue(data["success"])
             self.assertGreater(data["discount_amount"], 0)
-            self.assertEqual(data["final_total"], data["items_total"] - data["discount_amount"] + data["shipping_cost"])
+            self.assertEqual(
+                data["final_total"],
+                data["items_total"] - data["discount_amount"] + data["shipping_cost"],
+            )
 
     def test_order_model_telegram_id_property(self):
         """Order.telegram_id should return user.telegram_id without AttributeError."""
@@ -161,20 +168,24 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
         from app.utils.security import is_valid_image
 
         # JPEG
-        self.assertTrue(is_valid_image(b'\xff\xd8\xff\xe0\x00\x10JFIF'))
+        self.assertTrue(is_valid_image(b"\xff\xd8\xff\xe0\x00\x10JFIF"))
         # PNG
-        self.assertTrue(is_valid_image(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR'))
+        self.assertTrue(is_valid_image(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"))
         # WEBP
-        self.assertTrue(is_valid_image(b'RIFF\x24\x00\x00\x00WEBPVP8 '))
+        self.assertTrue(is_valid_image(b"RIFF\x24\x00\x00\x00WEBPVP8 "))
         # GIF
-        self.assertTrue(is_valid_image(b'GIF89a\x01\x00\x01\x00'))
+        self.assertTrue(is_valid_image(b"GIF89a\x01\x00\x01\x00"))
         # iOS HEIC
-        self.assertTrue(is_valid_image(b'\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic'))
+        self.assertTrue(
+            is_valid_image(b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic")
+        )
         # iOS HEIF mif1
-        self.assertTrue(is_valid_image(b'\x00\x00\x00\x1cftypmif1\x00\x00\x00\x00mif1heic'))
+        self.assertTrue(
+            is_valid_image(b"\x00\x00\x00\x1cftypmif1\x00\x00\x00\x00mif1heic")
+        )
         # Invalid
-        self.assertFalse(is_valid_image(b'NOT_AN_IMAGE_FILE'))
-        self.assertFalse(is_valid_image(b''))
+        self.assertFalse(is_valid_image(b"NOT_AN_IMAGE_FILE"))
+        self.assertFalse(is_valid_image(b""))
 
     def test_receipt_upload_with_authenticated_tg_user_and_heic_photo(self):
         """Simulate real Telegram user uploading iPhone HEIC receipt photo without 500 error."""
@@ -189,24 +200,29 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
                 "phone": "09120000001",
                 "address": "تهران",
                 "shipping_method_id": self.shipping_id,
-                "items": [{"product_id": self.product_id, "quantity": 1}]
+                "items": [{"product_id": self.product_id, "quantity": 1}],
             }
             res = client.post("/api/webapp/order", json=create_payload)
             self.assertEqual(res.status_code, 200)
             order_id = res.json()["order_id"]
 
             # Mock authenticated Telegram user matching order owner
-            app.dependency_overrides[get_current_webapp_user] = lambda: {"id": 77665544, "first_name": "Ali"}
+            app.dependency_overrides[get_current_webapp_user] = lambda: {
+                "id": 77665544,
+                "first_name": "Ali",
+            }
             try:
                 # Valid HEIC image simulation
-                heic_bytes = b'\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic' + b'\x00' * 50
+                heic_bytes = (
+                    b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic" + b"\x00" * 50
+                )
                 files = {
                     "receipt": ("IMG_1234.HEIC", BytesIO(heic_bytes), "image/heic")
                 }
                 upload_res = client.post(
                     "/api/webapp/upload-receipt",
                     data={"order_id": order_id},
-                    files=files
+                    files=files,
                 )
                 self.assertEqual(upload_res.status_code, 200)
                 data = upload_res.json()
@@ -227,23 +243,27 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
                 "phone": "09120000001",
                 "address": "اصفهان، میدان آزادی",
                 "shipping_method_id": self.shipping_id,
-                "items": [{"product_id": self.product_id, "quantity": 1}]
+                "items": [{"product_id": self.product_id, "quantity": 1}],
             }
             res = client.post("/api/webapp/order", json=create_payload)
             self.assertEqual(res.status_code, 200)
             order_id = res.json()["order_id"]
 
             # Mock different Telegram user
-            app.dependency_overrides[get_current_webapp_user] = lambda: {"id": 99999999, "first_name": "Attacker"}
+            app.dependency_overrides[get_current_webapp_user] = lambda: {
+                "id": 99999999,
+                "first_name": "Attacker",
+            }
             try:
-                jpg_bytes = b'\xff\xd8\xff\xe0\x00\x10JFIF' + b'\x00' * 30
+                jpg_bytes = b"\xff\xd8\xff\xe0\x00\x10JFIF" + b"\x00" * 30
                 upload_res = client.post(
                     "/api/webapp/upload-receipt",
                     data={"order_id": order_id},
-                    files={"receipt": ("receipt.jpg", BytesIO(jpg_bytes), "image/jpeg")}
+                    files={
+                        "receipt": ("receipt.jpg", BytesIO(jpg_bytes), "image/jpeg")
+                    },
                 )
                 self.assertEqual(upload_res.status_code, 403)
                 self.assertIn("عدم دسترسی", upload_res.json()["detail"])
             finally:
                 app.dependency_overrides.pop(get_current_webapp_user, None)
-

@@ -32,21 +32,23 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
                     category_id=cat.id,
                     current_price_irr=150000,
                     stock_quantity=10,
-                    is_active=True
+                    is_active=True,
                 )
                 session.add(prod)
                 await session.flush()
             self.test_product_id = prod.id
 
             # Ensure a test user exists
-            user_res = await session.execute(select(User).where(User.telegram_id == 888777666))
+            user_res = await session.execute(
+                select(User).where(User.telegram_id == 888777666)
+            )
             user = user_res.scalar_one_or_none()
             if not user:
                 user = User(
                     telegram_id=888777666,
                     full_name="کاربر تست",
                     username="test_wishlist_user",
-                    customer_type=CustomerType.RETAIL.value
+                    customer_type=CustomerType.RETAIL.value,
                 )
                 session.add(user)
                 await session.flush()
@@ -61,7 +63,7 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             res = await session.execute(
                 select(WishlistItem).where(
                     WishlistItem.user_id == self.test_user_id,
-                    WishlistItem.product_id == self.test_product_id
+                    WishlistItem.product_id == self.test_product_id,
                 )
             )
             for item in res.scalars().all():
@@ -69,7 +71,9 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             await session.commit()
 
             # Add new item
-            new_item = WishlistItem(user_id=self.test_user_id, product_id=self.test_product_id)
+            new_item = WishlistItem(
+                user_id=self.test_user_id, product_id=self.test_product_id
+            )
             session.add(new_item)
             await session.commit()
 
@@ -77,7 +81,7 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             q_res = await session.execute(
                 select(WishlistItem).where(
                     WishlistItem.user_id == self.test_user_id,
-                    WishlistItem.product_id == self.test_product_id
+                    WishlistItem.product_id == self.test_product_id,
                 )
             )
             found = q_res.scalar_one_or_none()
@@ -102,15 +106,14 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(home_res.status_code, 200)
             self.assertIn("search-subheader-section", home_res.text)
             self.assertIn("header-wishlist-badge", home_res.text)
-            self.assertIn('/wishlist', home_res.text)
+            self.assertIn("/wishlist", home_res.text)
 
     def test_storefront_wishlist_api_guest(self):
         """Test guest user toggle and product hydration endpoints"""
         with TestClient(app) as client:
             # Toggle product as guest (handled in localStorage by client)
             toggle_res = client.post(
-                "/api/wishlist/toggle",
-                json={"product_id": self.test_product_id}
+                "/api/wishlist/toggle", json={"product_id": self.test_product_id}
             )
             self.assertEqual(toggle_res.status_code, 200)
             data = toggle_res.json()
@@ -126,15 +129,18 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
 
     def test_storefront_wishlist_api_authenticated(self):
         """Test logged-in customer wishlist database toggle and sync"""
-        from app.web.routes.customer_auth import CUSTOMER_COOKIE_NAME, generate_customer_session_token
+        from app.web.routes.customer_auth import (
+            CUSTOMER_COOKIE_NAME,
+            generate_customer_session_token,
+        )
+
         token = generate_customer_session_token(self.test_user_id)
         with TestClient(app) as client:
             client.cookies.set(CUSTOMER_COOKIE_NAME, token)
 
             # 1. Toggle product into DB wishlist
             toggle_res = client.post(
-                "/api/wishlist/toggle",
-                json={"product_id": self.test_product_id}
+                "/api/wishlist/toggle", json={"product_id": self.test_product_id}
             )
             self.assertEqual(toggle_res.status_code, 200)
             data = toggle_res.json()
@@ -148,8 +154,7 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
 
             # 3. Untoggle product
             toggle_res2 = client.post(
-                "/api/wishlist/toggle",
-                json={"product_id": self.test_product_id}
+                "/api/wishlist/toggle", json={"product_id": self.test_product_id}
             )
             self.assertEqual(toggle_res2.status_code, 200)
             data2 = toggle_res2.json()
@@ -159,7 +164,9 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
         """Test WebApp toggle endpoint and bootstrap wishlist_ids payload"""
         with TestClient(app) as client:
             # 1. Bootstrap for this user
-            boot_res = client.get(f"/api/webapp/bootstrap?telegram_id={self.test_telegram_id}")
+            boot_res = client.get(
+                f"/api/webapp/bootstrap?telegram_id={self.test_telegram_id}"
+            )
             self.assertEqual(boot_res.status_code, 200)
             boot_data = boot_res.json()
             self.assertIn("wishlist_ids", boot_data)
@@ -169,8 +176,8 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
                 "/api/webapp/wishlist/toggle",
                 json={
                     "product_id": self.test_product_id,
-                    "telegram_id": self.test_telegram_id
-                }
+                    "telegram_id": self.test_telegram_id,
+                },
             )
             self.assertEqual(w_res.status_code, 200)
             w_data = w_res.json()
@@ -179,7 +186,9 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             self.assertIn(self.test_product_id, w_data["wishlist_ids"])
 
             # 3. Verify in bootstrap
-            boot_res2 = client.get(f"/api/webapp/bootstrap?telegram_id={self.test_telegram_id}")
+            boot_res2 = client.get(
+                f"/api/webapp/bootstrap?telegram_id={self.test_telegram_id}"
+            )
             self.assertEqual(boot_res2.status_code, 200)
             self.assertIn(self.test_product_id, boot_res2.json()["wishlist_ids"])
 
@@ -188,8 +197,8 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
                 "/api/webapp/wishlist/toggle",
                 json={
                     "product_id": self.test_product_id,
-                    "telegram_id": self.test_telegram_id
-                }
+                    "telegram_id": self.test_telegram_id,
+                },
             )
             self.assertEqual(w_res2.status_code, 200)
             self.assertFalse(w_res2.json()["in_wishlist"])
@@ -208,17 +217,25 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             current_price_irr=100000,
             stock_quantity=5,
             is_active=True,
-            is_catalog=False
+            is_catalog=False,
         )
 
         # Not wishlisted state
-        kb_not_wished = get_product_detail_keyboard(dummy_prod, in_cart_qty=0, is_wishlisted=False)
-        inline_texts = [btn.text for row in kb_not_wished.inline_keyboard for btn in row]
+        kb_not_wished = get_product_detail_keyboard(
+            dummy_prod, in_cart_qty=0, is_wishlisted=False
+        )
+        inline_texts = [
+            btn.text for row in kb_not_wished.inline_keyboard for btn in row
+        ]
         self.assertIn("❤️ افزودن به علاقه‌مندی‌ها", inline_texts)
 
         # Wishlisted state
-        kb_wished = get_product_detail_keyboard(dummy_prod, in_cart_qty=0, is_wishlisted=True)
-        inline_texts_wished = [btn.text for row in kb_wished.inline_keyboard for btn in row]
+        kb_wished = get_product_detail_keyboard(
+            dummy_prod, in_cart_qty=0, is_wishlisted=True
+        )
+        inline_texts_wished = [
+            btn.text for row in kb_wished.inline_keyboard for btn in row
+        ]
         self.assertIn("💔 حذف از علاقه‌مندی‌ها", inline_texts_wished)
 
     def test_admin_css_responsiveness(self):

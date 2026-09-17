@@ -1,12 +1,10 @@
-import asyncio
-import os
 import unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from main import app
 from fastapi.testclient import TestClient
-from app.database import init_db, get_session_context, engine, Base
+from app.database import init_db, get_session_context
 from app.models.coupon import Coupon, DiscountType
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.product import Product
@@ -14,8 +12,8 @@ from app.models.user import User
 from app.services.inventory import deduct_order_inventory, restore_order_inventory
 from sqlalchemy import delete
 
-class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
 
+class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         await init_db()
         async with get_session_context() as session:
@@ -33,14 +31,15 @@ class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
                 code="EXPIRED50",
                 discount_type=DiscountType.PERCENTAGE.value,
                 discount_value=50.0,
-                expires_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=1),
-                is_active=True
+                expires_at=datetime.now(timezone.utc).replace(tzinfo=None)
+                - timedelta(days=1),
+                is_active=True,
             )
             inactive_coupon = Coupon(
                 code="INACTIVE20",
                 discount_type=DiscountType.PERCENTAGE.value,
                 discount_value=20.0,
-                is_active=False
+                is_active=False,
             )
             valid_coupon = Coupon(
                 code="SAVE20",
@@ -48,7 +47,7 @@ class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
                 discount_value=20.0,
                 min_order_amount_irr=100000,
                 max_discount_amount_irr=30000,
-                is_active=True
+                is_active=True,
             )
             session.add_all([expired_coupon, inactive_coupon, valid_coupon])
             await session.commit()
@@ -90,7 +89,7 @@ class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
                 shipping_phone="09121112233",
                 shipping_full_name="Target User A",
                 status=OrderStatus.PENDING_PAYMENT.value,
-                total_amount_irr=500000
+                total_amount_irr=500000,
             )
             order2 = Order(
                 order_number="ORD-TEST-1002",
@@ -98,7 +97,7 @@ class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
                 shipping_phone="09129998877",
                 shipping_full_name="Target User B",
                 status=OrderStatus.PENDING_PAYMENT.value,
-                total_amount_irr=600000
+                total_amount_irr=600000,
             )
             session.add_all([order1, order2])
             await session.commit()
@@ -130,7 +129,7 @@ class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
                 title="Test Inventory Product",
                 current_price_irr=100000,
                 stock_quantity=10,
-                is_active=True
+                is_active=True,
             )
             session.add_all([user, product])
             await session.commit()
@@ -143,7 +142,7 @@ class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
                 status=OrderStatus.APPROVED.value,
                 total_amount_irr=200000,
                 shipping_full_name="Inv Customer",
-                shipping_phone="09120000000"
+                shipping_phone="09120000000",
             )
             session.add(order)
             await session.commit()
@@ -155,7 +154,7 @@ class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
                 product_title=product.title,
                 quantity=3,
                 unit_price_irr=100000,
-                total_price_irr=300000
+                total_price_irr=300000,
             )
             session.add(item)
             await session.commit()
@@ -185,7 +184,7 @@ class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
                 resp = client.post(
                     "/api/payments/bank-sms-webhook",
                     json={"message": "واریز ۵۰،۰۰۰ تومان"},
-                    headers={"X-SMS-Secret": "wrong_secret"}
+                    headers={"X-SMS-Secret": "wrong_secret"},
                 )
                 self.assertEqual(resp.status_code, 401)
 
@@ -193,6 +192,6 @@ class TestSecurityAndBugAudit(unittest.IsolatedAsyncioTestCase):
                 resp = client.post(
                     "/api/payments/bank-sms-webhook",
                     json={"message": "واریز ۵۰،۰۰۰ تومان به حساب"},
-                    headers={"X-SMS-Secret": "super_secret_token_12345"}
+                    headers={"X-SMS-Secret": "super_secret_token_12345"},
                 )
                 self.assertEqual(resp.status_code, 200)

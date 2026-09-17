@@ -5,7 +5,7 @@ from sqlalchemy.future import select
 from main import app
 from app.config import settings
 from app.database import init_db, get_session_context
-from app.models.product import Category, Product, Brand
+from app.models.product import Brand
 
 
 class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
@@ -36,8 +36,11 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             # 1. Login to admin
             auth_res = client.post(
                 "/admin/login",
-                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-                follow_redirects=False
+                data={
+                    "username": settings.WEB_ADMIN_USERNAME,
+                    "password": settings.WEB_ADMIN_PASSWORD,
+                },
+                follow_redirects=False,
             )
             self.assertIn(auth_res.status_code, (302, 307))
             cookies = {"store_admin_session": auth_res.cookies["store_admin_session"]}
@@ -52,9 +55,13 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             # 3. Create a new Category
             create_cat = client.post(
                 "/admin/categories/create",
-                data={"name": "دسته‌بندی آزمایشی ضد آلرژی", "slug": "anti-allergy-test", "icon": "🌿"},
+                data={
+                    "name": "دسته‌بندی آزمایشی ضد آلرژی",
+                    "slug": "anti-allergy-test",
+                    "icon": "🌿",
+                },
                 cookies=cookies,
-                follow_redirects=False
+                follow_redirects=False,
             )
             self.assertIn(create_cat.status_code, (302, 303, 307))
 
@@ -66,9 +73,13 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             # 4. Create a new Brand
             create_brand = client.post(
                 "/admin/brands/create",
-                data={"name": "برند اکسترا پرمیوم", "slug": "extra-premium-test", "description": "تست برند باکیفیت"},
+                data={
+                    "name": "برند اکسترا پرمیوم",
+                    "slug": "extra-premium-test",
+                    "description": "تست برند باکیفیت",
+                },
                 cookies=cookies,
-                follow_redirects=False
+                follow_redirects=False,
             )
             self.assertIn(create_brand.status_code, (302, 303, 307))
 
@@ -77,9 +88,7 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
 
             # 5. Sync brands from products
             sync_res = client.post(
-                "/admin/brands/sync",
-                cookies=cookies,
-                follow_redirects=False
+                "/admin/brands/sync", cookies=cookies, follow_redirects=False
             )
             self.assertIn(sync_res.status_code, (302, 303, 307))
 
@@ -121,23 +130,33 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             # 1. Login to admin
             auth_res = client.post(
                 "/admin/login",
-                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-                follow_redirects=False
+                data={
+                    "username": settings.WEB_ADMIN_USERNAME,
+                    "password": settings.WEB_ADMIN_PASSWORD,
+                },
+                follow_redirects=False,
             )
             self.assertIn(auth_res.status_code, (302, 307))
             cookies = {"store_admin_session": auth_res.cookies["store_admin_session"]}
 
             # 2. Configure Enamad and custom badge with toggle ON
             test_enamad = '<a id="enamad-test-badge" referrerpolicy="origin" target="_blank" href="https://trustseal.enamad.ir/?id=99999"><img src="https://trustseal.enamad.ir/logo.aspx?id=99999"></a>'
-            test_custom_html = '<div id="custom-cert-block">گواهی استاندارد بین‌المللی ISO</div>'
+            test_custom_html = (
+                '<div id="custom-cert-block">گواهی استاندارد بین‌المللی ISO</div>'
+            )
             payload_enabled = {
                 "trust_badges_enabled": "true",
                 "trust_badges_title": "نمادها و افتخارات رسمی",
                 "enamad_code": test_enamad,
                 "custom_trust_html": test_custom_html,
-                "trust_security_text": "خرید امن با درگاه شاپرک و ضمانت اصالت"
+                "trust_security_text": "خرید امن با درگاه شاپرک و ضمانت اصالت",
             }
-            save_res = client.post("/admin/storefront", data=payload_enabled, cookies=cookies, follow_redirects=False)
+            save_res = client.post(
+                "/admin/storefront",
+                data=payload_enabled,
+                cookies=cookies,
+                follow_redirects=False,
+            )
             self.assertIn(save_res.status_code, (302, 303, 307))
 
             # 3. Check storefront footer when badges are ENABLED
@@ -152,9 +171,14 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             payload_disabled = {
                 "trust_badges_title": "نمادها و افتخارات رسمی",
                 "enamad_code": test_enamad,
-                "custom_trust_html": test_custom_html
+                "custom_trust_html": test_custom_html,
             }
-            save_res_off = client.post("/admin/storefront", data=payload_disabled, cookies=cookies, follow_redirects=False)
+            save_res_off = client.post(
+                "/admin/storefront",
+                data=payload_disabled,
+                cookies=cookies,
+                follow_redirects=False,
+            )
             self.assertIn(save_res_off.status_code, (302, 303, 307))
 
             # 5. Check storefront footer when badges are DISABLED
@@ -170,8 +194,11 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             # 1. Login to admin
             auth_res = client.post(
                 "/admin/login",
-                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-                follow_redirects=False
+                data={
+                    "username": settings.WEB_ADMIN_USERNAME,
+                    "password": settings.WEB_ADMIN_PASSWORD,
+                },
+                follow_redirects=False,
             )
             self.assertIn(auth_res.status_code, (302, 307))
             cookies = {"store_admin_session": auth_res.cookies["store_admin_session"]}
@@ -180,7 +207,7 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             # /admin/products?search=&category_id=&brand=&stock_status=low&product_type=
             res = client.get(
                 "/admin/products?search=&category_id=&brand=&stock_status=low&product_type=",
-                cookies=cookies
+                cookies=cookies,
             )
             self.assertEqual(res.status_code, 200)
             self.assertIn("لیست محصولات فروشگاه", res.text)
@@ -189,19 +216,16 @@ class TestTaxonomyAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             # 3. Test with a valid category_id as integer in query
             res_cat = client.get(
                 "/admin/products?search=&category_id=1&brand=&stock_status=&product_type=",
-                cookies=cookies
+                cookies=cookies,
             )
             self.assertEqual(res_cat.status_code, 200)
 
             # 4. Test excel export with empty category_id
             res_export = client.get(
-                "/admin/products/export?category_id=&brand=",
-                cookies=cookies
+                "/admin/products/export?category_id=&brand=", cookies=cookies
             )
             self.assertEqual(res_export.status_code, 200)
 
             # 5. Test storefront public catalog with empty category_id and in_stock
             res_store = client.get("/products?search=&category_id=&in_stock=&brand=")
             self.assertEqual(res_store.status_code, 200)
-
-

@@ -9,8 +9,7 @@ from app.config import settings
 logger = logging.getLogger("store_bot.bot")
 
 bot = Bot(
-    token=settings.BOT_TOKEN,
-    default=DefaultBotProperties(parse_mode=ParseMode.HTML)
+    token=settings.BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML)
 )
 
 dp = Dispatcher(storage=MemoryStorage())

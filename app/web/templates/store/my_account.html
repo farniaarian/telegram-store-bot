@@ -5,7 +5,7 @@
 
 {% block content %}
 <div style="max-width: 1140px; margin: 1.5rem auto 3rem; padding: 0 1rem;">
-  
+
   <!-- Profile & Overview Header Card -->
   <div style="background: linear-gradient(135deg, rgba(19, 27, 46, 0.95) 0%, rgba(15, 23, 42, 0.85) 100%); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 1.75rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; box-shadow: var(--shadow-lg);">
     <div style="position: absolute; top: -60px; left: -60px; width: 220px; height: 220px; background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%); pointer-events: none;"></div>
@@ -19,7 +19,7 @@
         <div>
           <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
             <h1 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin: 0;">{{ customer.full_name or 'مشتری گرامی' }}</h1>
-            
+
             {% if is_visitor %}
               <span style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.35) 100%); border: 1px solid #10b981; color: #34d399; font-size: 0.78rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 0.3rem;">
                 <span>🤝</span> {{ customer.role_title_fa }}
@@ -65,7 +65,7 @@
 
     <!-- Quick Stat Cards Grid -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-glass);">
-      
+
       <!-- Wallet Balance -->
       <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem; position: relative;">
         <span style="font-size: 0.78rem; color: var(--text-dim); display: block; font-weight: 700;">موجودی کیف پول</span>
@@ -145,7 +145,7 @@
     </div>
 
     <div style="display: flex; align-items: center; gap: 0.75rem;">
-      <button type="button" id="convert-points-btn" onclick="redeemAllPoints()" 
+      <button type="button" id="convert-points-btn" onclick="redeemAllPoints()"
               {% if (customer.loyalty_points or 0) < min_redeem_points %}disabled{% endif %}
               style="background: #10b981; color: #000; font-weight: 800; border: none; padding: 0.7rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; transition: var(--transition); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);">
         <span>⚡ تبدیل امتیازات به کیف پول</span>
@@ -170,7 +170,7 @@
 
   <!-- TAB 1: Referrals & Network (Zir-Majmooeh) -->
   <div id="tab-pane-referrals" class="account-tab-pane active">
-    
+
     {% if customer.is_visitor %}
     <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem;">
       <span style="font-size: 2rem;">🤝</span>
@@ -193,9 +193,9 @@
       </p>
 
       <div style="display: flex; gap: 0.5rem; max-width: 650px;">
-        <input type="text" readonly id="ref-link-input" value="{{ referral_link }}" 
+        <input type="text" readonly id="ref-link-input" value="{{ referral_link }}"
                style="flex: 1; background: var(--bg-card); border: 1px solid var(--border-glass); color: #38bdf8; padding: 0.7rem 1rem; border-radius: var(--radius-sm); font-size: 0.88rem; direction: ltr; font-family: monospace;">
-        <button type="button" onclick="copyReferralLink()" 
+        <button type="button" onclick="copyReferralLink()"
                 style="background: var(--primary); color: #000; font-weight: 800; border: none; padding: 0.7rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; white-space: nowrap;">
           📋 کپی لینک
         </button>
@@ -233,7 +233,7 @@
           {% for item in sub_users %}
             {% set su = item.user %}
             <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1.25rem; transition: var(--transition);">
-              
+
               <!-- Sub-user Summary Row -->
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
                 <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -258,7 +258,7 @@
                     <span style="font-size: 0.74rem; color: var(--text-dim); display: block;">مجموع خرید</span>
                     <strong style="color: #10b981; font-size: 0.95rem;">{{ "{:,.0f}".format(item.total_spend_irr) }} تومان</strong>
                   </div>
-                  <button type="button" onclick="toggleSubUserOrders('sub-orders-{{ su.id }}')" 
+                  <button type="button" onclick="toggleSubUserOrders('sub-orders-{{ su.id }}')"
                           style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-glass); color: var(--primary); padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.78rem; font-weight: 700; cursor: pointer;">
                     مشاهده ریز خریدها ▾
                   </button>

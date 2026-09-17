@@ -1,23 +1,25 @@
 import unittest
 from unittest.mock import AsyncMock, patch
-from datetime import datetime
 from fastapi.testclient import TestClient
-from sqlalchemy.future import select
 
 from main import app
 from app.config import settings
 from app.database import init_db, get_session_context
 from app.models.user import User, CustomerType
-from app.models.order import Order, OrderStatus
-from app.models.wallet import WalletTransaction, WalletTransactionType
+from app.models.wallet import WalletTransaction
 
 from sqlalchemy import delete
+
 
 class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         await init_db()
         async with get_session_context() as session:
-            await session.execute(delete(User).where(User.telegram_id.in_([111222333, 444555666, 777888999])))
+            await session.execute(
+                delete(User).where(
+                    User.telegram_id.in_([111222333, 444555666, 777888999])
+                )
+            )
             await session.commit()
 
         async with get_session_context() as session:
@@ -30,7 +32,7 @@ class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
                 wallet_balance_irr=150000,
                 customer_type=CustomerType.RETAIL,
                 is_blocked=False,
-                referral_code="REF111"
+                referral_code="REF111",
             )
             u2 = User(
                 telegram_id=444555666,
@@ -40,7 +42,7 @@ class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
                 wallet_balance_irr=500000,
                 customer_type=CustomerType.WHOLESALE,
                 is_blocked=False,
-                referral_code="REF222"
+                referral_code="REF222",
             )
             u3 = User(
                 telegram_id=777888999,
@@ -50,7 +52,7 @@ class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
                 wallet_balance_irr=0,
                 customer_type=CustomerType.RETAIL,
                 is_blocked=True,
-                referral_code="REF333"
+                referral_code="REF333",
             )
             session.add_all([u1, u2, u3])
             await session.commit()
@@ -60,15 +62,28 @@ class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
 
     async def asyncTearDown(self):
         async with get_session_context() as session:
-            await session.execute(delete(WalletTransaction).where(WalletTransaction.user_id.in_([self.user1_id, self.user2_id, self.user3_id])))
-            await session.execute(delete(User).where(User.telegram_id.in_([111222333, 444555666, 777888999])))
+            await session.execute(
+                delete(WalletTransaction).where(
+                    WalletTransaction.user_id.in_(
+                        [self.user1_id, self.user2_id, self.user3_id]
+                    )
+                )
+            )
+            await session.execute(
+                delete(User).where(
+                    User.telegram_id.in_([111222333, 444555666, 777888999])
+                )
+            )
             await session.commit()
 
     def _get_admin_cookie(self, client):
         login_res = client.post(
             "/admin/login",
-            data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-            follow_redirects=False
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
         )
         return login_res.cookies["store_admin_session"]
 
@@ -97,19 +112,26 @@ class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
             cookie = self._get_admin_cookie(client)
 
             # Filter by Wholesale role
-            res_ws = client.get("/admin/users?role=WHOLESALE", cookies={"store_admin_session": cookie})
+            res_ws = client.get(
+                "/admin/users?role=WHOLESALE", cookies={"store_admin_session": cookie}
+            )
             self.assertEqual(res_ws.status_code, 200)
             self.assertIn("همکار عمده‌فروش", res_ws.text)
             self.assertNotIn("testbuyer", res_ws.text)
 
             # Filter by Blocked status
-            res_blk = client.get("/admin/users?status_filter=blocked", cookies={"store_admin_session": cookie})
+            res_blk = client.get(
+                "/admin/users?status_filter=blocked",
+                cookies={"store_admin_session": cookie},
+            )
             self.assertEqual(res_blk.status_code, 200)
             self.assertIn("کاربر مسدود", res_blk.text)
             self.assertNotIn("wholesaler1", res_blk.text)
 
             # Search by telegram_id
-            res_search = client.get("/admin/users?q=111222333", cookies={"store_admin_session": cookie})
+            res_search = client.get(
+                "/admin/users?q=111222333", cookies={"store_admin_session": cookie}
+            )
             self.assertEqual(res_search.status_code, 200)
             self.assertIn("خریدار اول", res_search.text)
             self.assertNotIn("کاربر مسدود", res_search.text)
@@ -118,7 +140,10 @@ class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
         """API /admin/api/users/{id} returns full user profile and sub-collections"""
         with TestClient(app) as client:
             cookie = self._get_admin_cookie(client)
-            res = client.get(f"/admin/api/users/{self.user1_id}", cookies={"store_admin_session": cookie})
+            res = client.get(
+                f"/admin/api/users/{self.user1_id}",
+                cookies={"store_admin_session": cookie},
+            )
             self.assertEqual(res.status_code, 200)
             data = res.json()
             self.assertTrue(data["success"])
@@ -137,26 +162,34 @@ class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
             # 1. Deposit 50,000 Tomans
             res_dep = client.post(
                 f"/admin/api/users/{self.user1_id}/wallet",
-                json={"action": "deposit", "amount": 50000, "description": "پاداش وفاداری"},
-                cookies={"store_admin_session": cookie}
+                json={
+                    "action": "deposit",
+                    "amount": 50000,
+                    "description": "پاداش وفاداری",
+                },
+                cookies={"store_admin_session": cookie},
             )
             self.assertEqual(res_dep.status_code, 200)
-            self.assertEqual(res_dep.json()["new_balance"], 200000) # 150,000 + 50,000
+            self.assertEqual(res_dep.json()["new_balance"], 200000)  # 150,000 + 50,000
 
             # 2. Withdraw 30,000 Tomans
             res_wd = client.post(
                 f"/admin/api/users/{self.user1_id}/wallet",
-                json={"action": "withdraw", "amount": 30000, "description": "کسر بابت استرداد"},
-                cookies={"store_admin_session": cookie}
+                json={
+                    "action": "withdraw",
+                    "amount": 30000,
+                    "description": "کسر بابت استرداد",
+                },
+                cookies={"store_admin_session": cookie},
             )
             self.assertEqual(res_wd.status_code, 200)
-            self.assertEqual(res_wd.json()["new_balance"], 170000) # 200,000 - 30,000
+            self.assertEqual(res_wd.json()["new_balance"], 170000)  # 200,000 - 30,000
 
             # 3. Withdraw exceeding balance fails with 400
             res_excess = client.post(
                 f"/admin/api/users/{self.user1_id}/wallet",
                 json={"action": "withdraw", "amount": 9999999},
-                cookies={"store_admin_session": cookie}
+                cookies={"store_admin_session": cookie},
             )
             self.assertEqual(res_excess.status_code, 400)
 
@@ -169,7 +202,7 @@ class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
             res = client.post(
                 f"/admin/api/users/{self.user1_id}/role",
                 json={"role": "WHOLESALE"},
-                cookies={"store_admin_session": cookie}
+                cookies={"store_admin_session": cookie},
             )
             self.assertEqual(res.status_code, 200)
             self.assertEqual(res.json()["role"], "WHOLESALE")
@@ -180,12 +213,18 @@ class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
             cookie = self._get_admin_cookie(client)
 
             # Block user 1
-            res1 = client.post(f"/admin/api/users/{self.user1_id}/toggle-block", cookies={"store_admin_session": cookie})
+            res1 = client.post(
+                f"/admin/api/users/{self.user1_id}/toggle-block",
+                cookies={"store_admin_session": cookie},
+            )
             self.assertEqual(res1.status_code, 200)
             self.assertTrue(res1.json()["is_blocked"])
 
             # Unblock user 3
-            res3 = client.post(f"/admin/api/users/{self.user3_id}/toggle-block", cookies={"store_admin_session": cookie})
+            res3 = client.post(
+                f"/admin/api/users/{self.user3_id}/toggle-block",
+                cookies={"store_admin_session": cookie},
+            )
             self.assertEqual(res3.status_code, 200)
             self.assertFalse(res3.json()["is_blocked"])
 
@@ -198,11 +237,12 @@ class TestUsersAdminManagement(unittest.IsolatedAsyncioTestCase):
             res = client.post(
                 f"/admin/api/users/{self.user1_id}/send-message",
                 json={"message": "سلام، سفارش شما بسته‌بندی شد."},
-                cookies={"store_admin_session": cookie}
+                cookies={"store_admin_session": cookie},
             )
             self.assertEqual(res.status_code, 200)
             self.assertTrue(res.json()["success"])
             mock_send_msg.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

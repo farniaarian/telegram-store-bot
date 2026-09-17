@@ -1,7 +1,18 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer, BigInteger, Float, String, Text, Boolean, DateTime, ForeignKey
+from sqlalchemy import (
+    Column,
+    Integer,
+    BigInteger,
+    Float,
+    String,
+    Text,
+    Boolean,
+    DateTime,
+    ForeignKey,
+)
 from sqlalchemy.orm import relationship
 from app.database import Base
+
 
 class Category(Base):
     __tablename__ = "categories"
@@ -10,12 +21,17 @@ class Category(Base):
     name = Column(String(128), unique=True, nullable=False)
     description = Column(String(255), nullable=True)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
 
-    products = relationship("Product", back_populates="category", cascade="all, delete-orphan")
+    products = relationship(
+        "Product", back_populates="category", cascade="all, delete-orphan"
+    )
 
     def __repr__(self):
         return f"<Category(id={self.id}, name={self.name})>"
+
 
 class Brand(Base):
     __tablename__ = "brands"
@@ -27,21 +43,28 @@ class Brand(Base):
     description = Column(String(255), nullable=True)
     is_active = Column(Boolean, default=True)
     is_featured = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
 
     def __repr__(self):
         return f"<Brand(id={self.id}, name={self.name})>"
+
 
 class ProductVariation(Base):
     __tablename__ = "product_variations"
 
     id = Column(Integer, primary_key=True, index=True)
-    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(
+        Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False
+    )
     wc_variation_id = Column(Integer, nullable=True, unique=True, index=True)
 
-    title = Column(String(128), nullable=False) # e.g. "۲ کیلوگرم" or "طعم مرغ - ۵ کیلو"
+    title = Column(
+        String(128), nullable=False
+    )  # e.g. "۲ کیلوگرم" or "طعم مرغ - ۵ کیلو"
     sku = Column(String(64), nullable=True, index=True)
-    attributes_json = Column(Text, nullable=True) # JSON dict e.g. {"وزن": "۲ کیلوگرم"}
+    attributes_json = Column(Text, nullable=True)  # JSON dict e.g. {"وزن": "۲ کیلوگرم"}
 
     base_price_usd = Column(Float, nullable=True)
     fixed_price_irr = Column(BigInteger, nullable=True)
@@ -63,8 +86,14 @@ class ProductVariation(Base):
     stock_quantity = Column(Integer, default=0, nullable=False)
     is_active = Column(Boolean, default=True)
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+    updated_at = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+    )
 
     product = relationship("Product", back_populates="variations")
     order_items = relationship("OrderItem", back_populates="variation")
@@ -73,7 +102,9 @@ class ProductVariation(Base):
     def is_in_stock(self) -> bool:
         return (self.stock_quantity or 0) > 0
 
-    def get_effective_price(self, is_wholesale: bool = False, is_visitor: bool = False, quantity: int = 1) -> int:
+    def get_effective_price(
+        self, is_wholesale: bool = False, is_visitor: bool = False, quantity: int = 1
+    ) -> int:
         if is_visitor and self.visitor_price_irr and self.visitor_price_irr > 0:
             return self.visitor_price_irr
         if is_wholesale and self.wholesale_price_irr and self.wholesale_price_irr > 0:
@@ -87,24 +118,35 @@ class ProductVariation(Base):
     def __repr__(self):
         return f"<ProductVariation(id={self.id}, title={self.title}, price={self.current_price_irr}, stock={self.stock_quantity})>"
 
+
 class Product(Base):
     __tablename__ = "products"
 
     id = Column(Integer, primary_key=True, index=True)
-    category_id = Column(Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
+    category_id = Column(
+        Integer, ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
+    )
     title = Column(String(255), nullable=False)
-    brand = Column(String(128), nullable=True, index=True) # e.g. رویال کنین، رفلکس، جوزرا، جیم‌کت
-    tags = Column(String(255), nullable=True, index=True)   # e.g. غذای_خشک, عقیم_شده, پرفروش, کیتن
+    brand = Column(
+        String(128), nullable=True, index=True
+    )  # e.g. رویال کنین، رفلکس، جوزرا، جیم‌کت
+    tags = Column(
+        String(255), nullable=True, index=True
+    )  # e.g. غذای_خشک, عقیم_شده, پرفروش, کیتن
     description = Column(Text, nullable=True)
 
     # Product Type: "simple" or "variable"
     product_type = Column(String(32), default="simple", nullable=False)
-    attributes_definition = Column(Text, nullable=True) # JSON e.g. [{"name": "وزن", "options": ["۲ کیلو", "۱۰ کیلو"]}]
+    attributes_definition = Column(
+        Text, nullable=True
+    )  # JSON e.g. [{"name": "وزن", "options": ["۲ کیلو", "۱۰ کیلو"]}]
 
     # Pricing fields
-    base_price_usd = Column(Float, nullable=True)     # E.g. 19.99 USD
-    fixed_price_irr = Column(BigInteger, nullable=True) # Manual Toman price override
-    current_price_irr = Column(BigInteger, nullable=False, default=0) # Final price in Tomans
+    base_price_usd = Column(Float, nullable=True)  # E.g. 19.99 USD
+    fixed_price_irr = Column(BigInteger, nullable=True)  # Manual Toman price override
+    current_price_irr = Column(
+        BigInteger, nullable=False, default=0
+    )  # Final price in Tomans
 
     # Custom margin & fee (overrides global if set)
     custom_margin_percent = Column(Float, nullable=True)
@@ -137,13 +179,26 @@ class Product(Base):
     channel_posted_at = Column(DateTime, nullable=True)
     channel_message_id = Column(BigInteger, nullable=True)
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+    updated_at = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+    )
 
     category = relationship("Category", back_populates="products")
     order_items = relationship("OrderItem", back_populates="product")
-    variations = relationship("ProductVariation", back_populates="product", cascade="all, delete-orphan", lazy="selectin")
-    reviews = relationship("Review", back_populates="product", cascade="all, delete-orphan")
+    variations = relationship(
+        "ProductVariation",
+        back_populates="product",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+    reviews = relationship(
+        "Review", back_populates="product", cascade="all, delete-orphan"
+    )
 
     @property
     def is_variable(self) -> bool:
@@ -152,7 +207,11 @@ class Product(Base):
     @property
     def min_price_irr(self) -> int:
         if self.is_variable and self.variations:
-            active_vars = [v for v in self.variations if v.is_active and (v.current_price_irr or 0) > 0]
+            active_vars = [
+                v
+                for v in self.variations
+                if v.is_active and (v.current_price_irr or 0) > 0
+            ]
             if active_vars:
                 return min(v.current_price_irr or 0 for v in active_vars)
         return self.current_price_irr or 0
@@ -160,7 +219,11 @@ class Product(Base):
     @property
     def max_price_irr(self) -> int:
         if self.is_variable and self.variations:
-            active_vars = [v for v in self.variations if v.is_active and (v.current_price_irr or 0) > 0]
+            active_vars = [
+                v
+                for v in self.variations
+                if v.is_active and (v.current_price_irr or 0) > 0
+            ]
             if active_vars:
                 return max(v.current_price_irr or 0 for v in active_vars)
         return self.current_price_irr or 0
@@ -190,12 +253,14 @@ class Product(Base):
                 "visitor_price_irr": getattr(v, "visitor_price_irr", None),
                 "min_wholesale_quantity": v.min_wholesale_quantity,
                 "stock_quantity": v.stock_quantity,
-                "is_active": v.is_active
+                "is_active": v.is_active,
             }
             for v in self.variations
         ]
 
-    def get_effective_price(self, is_wholesale: bool = False, is_visitor: bool = False, quantity: int = 1) -> int:
+    def get_effective_price(
+        self, is_wholesale: bool = False, is_visitor: bool = False, quantity: int = 1
+    ) -> int:
         if is_visitor and self.visitor_price_irr and self.visitor_price_irr > 0:
             return self.visitor_price_irr
         if is_wholesale and self.wholesale_price_irr and self.wholesale_price_irr > 0:

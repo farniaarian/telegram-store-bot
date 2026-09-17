@@ -1,7 +1,7 @@
 from typing import AsyncGenerator
 from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
-from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import DeclarativeBase
 
 from app.config import settings
 
@@ -12,10 +12,7 @@ if "sqlite" in settings.DATABASE_URL:
     connect_args["check_same_thread"] = False
 
 engine = create_async_engine(
-    settings.DATABASE_URL,
-    echo=False,
-    connect_args=connect_args,
-    future=True
+    settings.DATABASE_URL, echo=False, connect_args=connect_args, future=True
 )
 
 AsyncSessionLocal = async_sessionmaker(
@@ -26,9 +23,13 @@ AsyncSessionLocal = async_sessionmaker(
     autoflush=False,
 )
 
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    pass
+
 
 _db_initialized = False
+
 
 async def ensure_db_ready():
     global _db_initialized
@@ -38,7 +39,11 @@ async def ensure_db_ready():
             _db_initialized = True
         except Exception as e:
             import logging
-            logging.getLogger("store_bot.database").warning(f"ensure_db_ready encountered error: {e}")
+
+            logging.getLogger("store_bot.database").warning(
+                f"ensure_db_ready encountered error: {e}"
+            )
+
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Dependency for FastAPI routes"""
@@ -55,6 +60,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
         finally:
             await session.close()
 
+
 @asynccontextmanager
 async def get_session_context() -> AsyncGenerator[AsyncSession, None]:
     """Context manager for standalone jobs, bot handlers, and services"""
@@ -68,28 +74,18 @@ async def get_session_context() -> AsyncGenerator[AsyncSession, None]:
         finally:
             await session.close()
 
+
 async def init_db():
     """Create tables on startup and seed initial defaults"""
     global _db_initialized
     _db_initialized = True
     # Import all models to register with Base
-    import app.models.user
-    import app.models.product
-    import app.models.order
-    import app.models.card
-    import app.models.setting
-    import app.models.shipping
-    import app.models.wallet
-    import app.models.coupon
-    import app.models.broadcast
-    import app.models.ticket
-    import app.models.review
-    import app.models.wishlist
     from app.models.shipping import ShippingMethod
     from sqlalchemy.future import select
 
     def _run_migrations(connection):
         from sqlalchemy import inspect, text
+
         inspector = inspect(connection)
         existing_tables = inspector.get_table_names()
 
@@ -235,26 +231,46 @@ async def init_db():
                 ("is_catalog", "BOOLEAN DEFAULT 0"),
                 ("visitor_price_usd", "FLOAT"),
                 ("visitor_price_irr", "BIGINT"),
-            ]
+            ],
         }
 
         for table_name, columns in migrations.items():
             if table_name in existing_tables:
-                existing_cols = {col["name"] for col in inspector.get_columns(table_name)}
+                existing_cols = {
+                    col["name"] for col in inspector.get_columns(table_name)
+                }
                 for col_name, col_type in columns:
                     if col_name not in existing_cols:
                         try:
-                            connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type}"))
+                            connection.execute(
+                                text(
+                                    f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_type}"
+                                )
+                            )
                         except Exception:
                             pass
 
         # Sanitize any NULLs in users table to prevent NoneType comparisons and template crashes
         if "users" in existing_tables:
             try:
-                connection.execute(text("UPDATE users SET wallet_balance_irr = 0 WHERE wallet_balance_irr IS NULL"))
-                connection.execute(text("UPDATE users SET customer_type = 'RETAIL' WHERE customer_type IS NULL"))
-                connection.execute(text("UPDATE users SET preferred_currency = 'IRT' WHERE preferred_currency IS NULL"))
-                connection.execute(text("UPDATE users SET is_blocked = 0 WHERE is_blocked IS NULL"))
+                connection.execute(
+                    text(
+                        "UPDATE users SET wallet_balance_irr = 0 WHERE wallet_balance_irr IS NULL"
+                    )
+                )
+                connection.execute(
+                    text(
+                        "UPDATE users SET customer_type = 'RETAIL' WHERE customer_type IS NULL"
+                    )
+                )
+                connection.execute(
+                    text(
+                        "UPDATE users SET preferred_currency = 'IRT' WHERE preferred_currency IS NULL"
+                    )
+                )
+                connection.execute(
+                    text("UPDATE users SET is_blocked = 0 WHERE is_blocked IS NULL")
+                )
             except Exception:
                 pass
 
@@ -273,21 +289,21 @@ async def init_db():
                     cost_irr=60000,
                     description="تحویل در همان روز کاری برای شهر تهران",
                     is_active=True,
-                    sort_order=1
+                    sort_order=1,
                 ),
                 ShippingMethod(
                     title="پست پیشتاز (سراسر کشور)",
                     cost_irr=40000,
                     description="تحویل بین ۲ الی ۴ روز کاری در تمام نقاط ایران",
                     is_active=True,
-                    sort_order=2
+                    sort_order=2,
                 ),
                 ShippingMethod(
                     title="تحویل حضوری در فروشگاه",
                     cost_irr=0,
                     description="مراجعه حضوری به دفتر فروشگاه جهت تحویل سفارش",
                     is_active=True,
-                    sort_order=3
+                    sort_order=3,
                 ),
             ]
             session.add_all(default_methods)
@@ -295,6 +311,7 @@ async def init_db():
 
         # Seed default payment accounts if empty
         from app.models.card import BankCard
+
         card_res = await session.execute(select(BankCard))
         existing_card = card_res.scalars().first()
         if not existing_card:
@@ -306,7 +323,7 @@ async def init_db():
                     cardholder_name="علی محمدی",
                     bank_name="بانک ملی ایران",
                     iban="IR120170000000123456789012",
-                    is_active=True
+                    is_active=True,
                 ),
                 BankCard(
                     gateway_type="PAYPAL",
@@ -315,7 +332,7 @@ async def init_db():
                     cardholder_name="Store Bot Global LLC",
                     bank_name="PayPal",
                     instructions="لطفاً شناسه سفارش را در قسمت Note پرداخت پی‌پال درج فرمایید.",
-                    is_active=True
+                    is_active=True,
                 ),
                 BankCard(
                     gateway_type="VISA",
@@ -325,7 +342,7 @@ async def init_db():
                     bank_name="Chase Visa",
                     iban="US33CHAS12345678901234",
                     instructions="واریز مستقیم ارزی با ویزا کارت",
-                    is_active=True
+                    is_active=True,
                 ),
                 BankCard(
                     gateway_type="MASTERCARD",
@@ -335,7 +352,7 @@ async def init_db():
                     bank_name="Citibank Europe MasterCard",
                     iban="DE89370400440532013000",
                     instructions="واریز دلاری / یورویی با مسترکارت بین‌المللی",
-                    is_active=True
+                    is_active=True,
                 ),
             ]
             session.add_all(default_accounts)
@@ -343,14 +360,35 @@ async def init_db():
 
         # Seed default generic e-commerce categories and products if empty
         from app.models.product import Category, Product
+
         cat_res = await session.execute(select(Category))
         existing_cat = cat_res.scalars().first()
         if not existing_cat:
-            c_cat1 = Category(name="📁 کالای دیجیتال و لوازم جانبی", description="انواع لوازم جانبی، گجت‌ها و تجهیزات الکترونیکی", is_active=True)
-            c_cat2 = Category(name="📁 مد، پوشاک و اکسسوری", description="انواع پوشاک، کیف، کفش و اکسسوری‌های کاربردی", is_active=True)
-            c_cat3 = Category(name="📁 خانه، آشپزخانه و دکوراسیون", description="ملزومات کاربردی، دکوراتیو و لوازم خانگی مدرن", is_active=True)
-            c_cat4 = Category(name="📁 زیبایی، سلامت و بهداشت", description="محصولات مراقبتی، بهداشتی و سلامت شخصی", is_active=True)
-            c_cat5 = Category(name="📁 کالای نمونه و تستی", description="دسته‌بندی نمونه جهت تست و بررسی اولیه سیستم", is_active=True)
+            c_cat1 = Category(
+                name="📁 کالای دیجیتال و لوازم جانبی",
+                description="انواع لوازم جانبی، گجت‌ها و تجهیزات الکترونیکی",
+                is_active=True,
+            )
+            c_cat2 = Category(
+                name="📁 مد، پوشاک و اکسسوری",
+                description="انواع پوشاک، کیف، کفش و اکسسوری‌های کاربردی",
+                is_active=True,
+            )
+            c_cat3 = Category(
+                name="📁 خانه، آشپزخانه و دکوراسیون",
+                description="ملزومات کاربردی، دکوراتیو و لوازم خانگی مدرن",
+                is_active=True,
+            )
+            c_cat4 = Category(
+                name="📁 زیبایی، سلامت و بهداشت",
+                description="محصولات مراقبتی، بهداشتی و سلامت شخصی",
+                is_active=True,
+            )
+            c_cat5 = Category(
+                name="📁 کالای نمونه و تستی",
+                description="دسته‌بندی نمونه جهت تست و بررسی اولیه سیستم",
+                is_active=True,
+            )
 
             session.add_all([c_cat1, c_cat2, c_cat3, c_cat4, c_cat5])
             await session.commit()
@@ -366,7 +404,7 @@ async def init_db():
                     base_price_usd=45.0,
                     current_price_irr=4950000,
                     stock_quantity=25,
-                    is_active=True
+                    is_active=True,
                 ),
                 Product(
                     category_id=c_cat1.id,
@@ -377,7 +415,7 @@ async def init_db():
                     base_price_usd=35.0,
                     current_price_irr=3850000,
                     stock_quantity=20,
-                    is_active=True
+                    is_active=True,
                 ),
                 Product(
                     category_id=c_cat2.id,
@@ -388,7 +426,7 @@ async def init_db():
                     base_price_usd=22.0,
                     current_price_irr=2420000,
                     stock_quantity=30,
-                    is_active=True
+                    is_active=True,
                 ),
                 Product(
                     category_id=c_cat3.id,
@@ -399,7 +437,7 @@ async def init_db():
                     base_price_usd=12.0,
                     current_price_irr=1320000,
                     stock_quantity=40,
-                    is_active=True
+                    is_active=True,
                 ),
                 Product(
                     category_id=c_cat4.id,
@@ -410,7 +448,7 @@ async def init_db():
                     base_price_usd=28.0,
                     current_price_irr=3080000,
                     stock_quantity=15,
-                    is_active=True
+                    is_active=True,
                 ),
                 Product(
                     category_id=c_cat5.id,
@@ -421,7 +459,7 @@ async def init_db():
                     base_price_usd=10.0,
                     current_price_irr=1100000,
                     stock_quantity=50,
-                    is_active=True
+                    is_active=True,
                 ),
                 Product(
                     category_id=c_cat5.id,
@@ -432,7 +470,7 @@ async def init_db():
                     base_price_usd=18.0,
                     current_price_irr=1980000,
                     stock_quantity=35,
-                    is_active=True
+                    is_active=True,
                 ),
                 Product(
                     category_id=c_cat5.id,
@@ -443,7 +481,7 @@ async def init_db():
                     base_price_usd=25.0,
                     current_price_irr=2750000,
                     stock_quantity=20,
-                    is_active=True
+                    is_active=True,
                 ),
             ]
             session.add_all(sample_generic_products)
@@ -453,6 +491,7 @@ async def init_db():
         try:
             from app.models.product import Brand
             from app.services.seo import persian_slugify
+
             b_res = await session.execute(select(Brand))
             if not b_res.scalars().first():
                 seed_brands = [
@@ -463,16 +502,21 @@ async def init_db():
                     ("برند نمونه ه", "محصولات بهداشت، ماساژ و سلامت شخصی"),
                     ("برند نمونه و", "تولیدکننده تجهیزات مدرن خانگی و دکوراسیون"),
                     ("برند نمونه ز", "برند نوآور در عرضه کالاهای کاربردی و اکسسوری"),
-                    ("برند نمونه ح", "تولید و عرضه ملزومات سبک زندگی با استانداردهای کیفی"),
+                    (
+                        "برند نمونه ح",
+                        "تولید و عرضه ملزومات سبک زندگی با استانداردهای کیفی",
+                    ),
                 ]
                 for b_name, b_desc in seed_brands:
-                    session.add(Brand(
-                        name=b_name,
-                        slug=persian_slugify(b_name),
-                        description=b_desc,
-                        is_active=True,
-                        is_featured=True
-                    ))
+                    session.add(
+                        Brand(
+                            name=b_name,
+                            slug=persian_slugify(b_name),
+                            description=b_desc,
+                            is_active=True,
+                            is_featured=True,
+                        )
+                    )
                 await session.commit()
         except Exception:
             pass

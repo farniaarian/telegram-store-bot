@@ -1,20 +1,28 @@
 import logging
 import urllib.parse
 from aiogram import Router, F
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import (
+    Message,
+    CallbackQuery,
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+)
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy import func
 
 from app.database import get_session_context
-from app.models.user import User, CustomerType
+from app.models.user import User
 from app.models.order import Order, OrderStatus
-from app.models.wallet import WalletTransaction, WalletTransactionType
-from app.services.gamification import get_loyalty_config, convert_loyalty_points_to_wallet
-from app.config import settings
+from app.models.wallet import WalletTransaction
+from app.services.gamification import (
+    get_loyalty_config,
+    convert_loyalty_points_to_wallet,
+)
 
 logger = logging.getLogger("store_bot.wallet_referral")
 router = Router(name="wallet_referral_router")
+
 
 @router.message(F.text == "💰 کیف پول من")
 async def show_my_wallet(message: Message):
@@ -70,15 +78,34 @@ async def show_my_wallet(message: Message):
 
         buttons = []
         if points >= loyalty_cfg["min_redeem_points"]:
-            buttons.append([InlineKeyboardButton(text="⚡ تبدیل امتیازات به موجودی نقد", callback_data="convert_points_cb")])
+            buttons.append(
+                [
+                    InlineKeyboardButton(
+                        text="⚡ تبدیل امتیازات به موجودی نقد",
+                        callback_data="convert_points_cb",
+                    )
+                ]
+            )
 
-        buttons.extend([
-            [InlineKeyboardButton(text="👥 سامانه زیرمجموعه‌گیری و درآمد", callback_data="show_referral_info")],
-            [InlineKeyboardButton(text="🛍 مشاهده محصولات و خرید", callback_data="open_catalog")]
-        ])
+        buttons.extend(
+            [
+                [
+                    InlineKeyboardButton(
+                        text="👥 سامانه زیرمجموعه‌گیری و درآمد",
+                        callback_data="show_referral_info",
+                    )
+                ],
+                [
+                    InlineKeyboardButton(
+                        text="🛍 مشاهده محصولات و خرید", callback_data="open_catalog"
+                    )
+                ],
+            ]
+        )
 
         kb = InlineKeyboardMarkup(inline_keyboard=buttons)
         await message.answer(text, reply_markup=kb, parse_mode="HTML")
+
 
 @router.message(F.text == "👥 زیرمجموعه‌گیری و درآمد")
 async def show_my_referrals(message: Message):
@@ -103,11 +130,19 @@ async def show_my_referrals(message: Message):
 
         # Total approved orders from sub-users
         sub_orders_res = await session.execute(
-            select(func.count(Order.id), func.coalesce(func.sum(Order.total_amount_irr), 0))
+            select(
+                func.count(Order.id), func.coalesce(func.sum(Order.total_amount_irr), 0)
+            )
             .join(User, Order.user_id == User.id)
             .where(
                 User.referrer_id == user.id,
-                Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value, OrderStatus.COMPLETED.value])
+                Order.status.in_(
+                    [
+                        OrderStatus.APPROVED.value,
+                        OrderStatus.SHIPPED.value,
+                        OrderStatus.COMPLETED.value,
+                    ]
+                ),
             )
         )
         sub_orders_count, sub_orders_total_spend = sub_orders_res.first() or (0, 0)
@@ -145,15 +180,34 @@ async def show_my_referrals(message: Message):
         share_url = f"https://t.me/share/url?url={ref_link}&text={encode_share_text()}"
         buttons = [
             [InlineKeyboardButton(text="🚀 اشتراک‌گذاری لینک با دوستان", url=share_url)],
-            [InlineKeyboardButton(text="📋 مشاهده زیرمجموعه‌ها و خریدها", callback_data="view_subusers_cb")]
+            [
+                InlineKeyboardButton(
+                    text="📋 مشاهده زیرمجموعه‌ها و خریدها",
+                    callback_data="view_subusers_cb",
+                )
+            ],
         ]
         if points >= loyalty_cfg["min_redeem_points"]:
-            buttons.append([InlineKeyboardButton(text="⚡ تبدیل امتیازات به کیف پول", callback_data="convert_points_cb")])
+            buttons.append(
+                [
+                    InlineKeyboardButton(
+                        text="⚡ تبدیل امتیازات به کیف پول",
+                        callback_data="convert_points_cb",
+                    )
+                ]
+            )
 
-        buttons.append([InlineKeyboardButton(text="💰 مشاهده کیف پول من", callback_data="view_wallet_cb")])
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="💰 مشاهده کیف پول من", callback_data="view_wallet_cb"
+                )
+            ]
+        )
 
         kb = InlineKeyboardMarkup(inline_keyboard=buttons)
         await message.answer(text, reply_markup=kb, parse_mode="HTML")
+
 
 @router.callback_query(F.data == "view_subusers_cb")
 async def cb_view_subusers(query: CallbackQuery):
@@ -177,39 +231,70 @@ async def cb_view_subusers(query: CallbackQuery):
         sub_users = ref_res.scalars().all()
 
         if not sub_users:
-            await query.answer("شما هنوز زیرمجموعه‌ای ندارید. لینک دعوت خود را به اشتراک بگذارید!", show_alert=True)
+            await query.answer(
+                "شما هنوز زیرمجموعه‌ای ندارید. لینک دعوت خود را به اشتراک بگذارید!",
+                show_alert=True,
+            )
             return
 
         lines = [
             f"📋 <b>لیست زیرمجموعه‌ها و جزئیات خریدها ({len(sub_users)} نفر اخیر):</b>\n",
-            "━━━━━━━━━━━━━━━━━━━\n"
+            "━━━━━━━━━━━━━━━━━━━\n",
         ]
 
         for su in sub_users:
             su_name = su.full_name or f"User_{su.telegram_id}"
             user_handle = f" (@{su.username})" if su.username else ""
-            approved_orders = [o for o in (su.orders or []) if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value, OrderStatus.COMPLETED.value]]
+            approved_orders = [
+                o
+                for o in (su.orders or [])
+                if o.status
+                in [
+                    OrderStatus.APPROVED.value,
+                    OrderStatus.SHIPPED.value,
+                    OrderStatus.COMPLETED.value,
+                ]
+            ]
             total_spend = sum(o.total_amount_irr or 0 for o in approved_orders)
 
             lines.append(f"👤 <b>{su_name}</b>{user_handle}\n")
-            lines.append(f"   • شناسه: <code>{su.telegram_id}</code> | تعداد خرید: {len(approved_orders)}\n")
+            lines.append(
+                f"   • شناسه: <code>{su.telegram_id}</code> | تعداد خرید: {len(approved_orders)}\n"
+            )
             lines.append(f"   • مجموع خرید: <b>{total_spend:,.0f} تومان</b>\n")
 
             if approved_orders:
                 lines.append("   📦 <i>ریز خریدها:</i>\n")
                 for ord_item in approved_orders[:3]:  # show up to 3 recent orders
-                    lines.append(f"      ▫️ #{ord_item.order_number}: {ord_item.total_amount_irr:,.0f} تومان ({ord_item.created_at_fa})\n")
+                    lines.append(
+                        f"      ▫️ #{ord_item.order_number}: {ord_item.total_amount_irr:,.0f} تومان ({ord_item.created_at_fa})\n"
+                    )
             else:
                 lines.append("   <i>هنوز سفارشی ثبت نکرده است.</i>\n")
             lines.append("───────────────────\n")
 
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="⚡ تبدیل امتیازات به کیف پول", callback_data="convert_points_cb")],
-            [InlineKeyboardButton(text="🔙 بازگشت به زیرمجموعه‌گیری", callback_data="show_referral_info")]
-        ])
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text="⚡ تبدیل امتیازات به کیف پول",
+                        callback_data="convert_points_cb",
+                    )
+                ],
+                [
+                    InlineKeyboardButton(
+                        text="🔙 بازگشت به زیرمجموعه‌گیری",
+                        callback_data="show_referral_info",
+                    )
+                ],
+            ]
+        )
 
-        await query.message.edit_text("".join(lines), reply_markup=kb, parse_mode="HTML")
+        await query.message.edit_text(
+            "".join(lines), reply_markup=kb, parse_mode="HTML"
+        )
         await query.answer()
+
 
 @router.callback_query(F.data == "convert_points_cb")
 async def cb_convert_points(query: CallbackQuery):
@@ -223,15 +308,17 @@ async def cb_convert_points(query: CallbackQuery):
             return
 
         success, msg, converted, credited_irr = await convert_loyalty_points_to_wallet(
-            db=session,
-            user_id=user.id
+            db=session, user_id=user.id
         )
 
         if not success:
             await query.answer(f"⚠️ {msg}", show_alert=True)
             return
 
-        await query.answer(f"✅ {converted:,} امتیاز شما با موفقیت به {credited_irr:,.0f} تومان موجودی کیف پول تبدیل شد!", show_alert=True)
+        await query.answer(
+            f"✅ {converted:,} امتیاز شما با موفقیت به {credited_irr:,.0f} تومان موجودی کیف پول تبدیل شد!",
+            show_alert=True,
+        )
 
         # Refresh and show wallet
         await session.refresh(user)
@@ -240,6 +327,7 @@ async def cb_convert_points(query: CallbackQuery):
         except Exception:
             pass
         await show_my_wallet(query.message)
+
 
 @router.callback_query(F.data == "show_referral_info")
 async def cb_show_referral_info(query: CallbackQuery):
@@ -250,6 +338,7 @@ async def cb_show_referral_info(query: CallbackQuery):
     await show_my_referrals(query.message)
     await query.answer()
 
+
 @router.callback_query(F.data == "view_wallet_cb")
 async def cb_view_wallet(query: CallbackQuery):
     try:
@@ -258,6 +347,7 @@ async def cb_view_wallet(query: CallbackQuery):
         pass
     await show_my_wallet(query.message)
     await query.answer()
+
 
 def encode_share_text() -> str:
     msg = "سلام! برای خرید مستقیم و با قیمت روز، وارد این فروشگاه شو:"

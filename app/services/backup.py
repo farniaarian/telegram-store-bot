@@ -10,14 +10,13 @@ from typing import Optional, Literal
 import jdatetime
 from aiogram import Bot
 from aiogram.types import FSInputFile
-from sqlalchemy.future import select
 
 from app.config import settings, BASE_DIR
 from app.database import get_session_context
-from app.models.setting import AppSetting
 from app.services.reporting import get_supergroup_config
 
 logger = logging.getLogger("store_bot.backup")
+
 
 def get_database_file_path() -> Optional[Path]:
     """Resolves and returns the local SQLite database file path, if using SQLite."""
@@ -32,10 +31,15 @@ def get_database_file_path() -> Optional[Path]:
         db_file = BASE_DIR / clean_rel
     return db_file
 
+
 def cleanup_old_backups(backup_dir: Path, max_keep: int = 15):
     """Retains the most recent backup files per category to prevent disk exhaustion."""
     try:
-        for pattern in ("store_backup_*", "full_store_backup_*", "pre_restore_safety_backup_*"):
+        for pattern in (
+            "store_backup_*",
+            "full_store_backup_*",
+            "pre_restore_safety_backup_*",
+        ):
             matched = sorted(backup_dir.glob(pattern), key=lambda f: f.stat().st_mtime)
             if len(matched) > max_keep:
                 for old_file in matched[:-max_keep]:
@@ -46,6 +50,7 @@ def cleanup_old_backups(backup_dir: Path, max_keep: int = 15):
     except Exception as e:
         logger.warning(f"Failed to cleanup old backups: {e}")
 
+
 async def create_database_backup(prefix: str = "store_backup") -> Optional[Path]:
     """
     Creates a compressed (.gz) backup copy of the current SQLite database file.
@@ -53,29 +58,38 @@ async def create_database_backup(prefix: str = "store_backup") -> Optional[Path]
     """
     db_file = get_database_file_path()
     if not db_file or not db_file.exists():
-        logger.warning(f"Database file not found for backup (URL: {settings.DATABASE_URL})")
+        logger.warning(
+            f"Database file not found for backup (URL: {settings.DATABASE_URL})"
+        )
         return None
 
     backup_dir = settings.DATA_DIR / "backups"
     backup_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%d_%H%M%S_%f")
+    timestamp = (
+        datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%d_%H%M%S_%f")
+    )
     backup_filename = f"{prefix}_{timestamp}.sqlite.gz"
     backup_path = backup_dir / backup_filename
 
     try:
-        with open(db_file, 'rb') as f_in:
-            with gzip.open(backup_path, 'wb') as f_out:
+        with open(db_file, "rb") as f_in:
+            with gzip.open(backup_path, "wb") as f_out:
                 shutil.copyfileobj(f_in, f_out)
 
         cleanup_old_backups(backup_dir)
-        logger.info(f"Database backup created: {backup_path} ({backup_path.stat().st_size / 1024:.1f} KB)")
+        logger.info(
+            f"Database backup created: {backup_path} ({backup_path.stat().st_size / 1024:.1f} KB)"
+        )
         return backup_path
     except Exception as e:
         logger.error(f"Failed to create database backup: {e}")
         return None
 
-async def create_full_system_backup(prefix: str = "full_store_backup") -> Optional[Path]:
+
+async def create_full_system_backup(
+    prefix: str = "full_store_backup",
+) -> Optional[Path]:
     """
     Creates a comprehensive ZIP archive containing:
     1. The SQLite database (store.db)
@@ -86,7 +100,9 @@ async def create_full_system_backup(prefix: str = "full_store_backup") -> Option
     backup_dir = settings.DATA_DIR / "backups"
     backup_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%d_%H%M%S_%f")
+    timestamp = (
+        datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y%m%d_%H%M%S_%f")
+    )
     backup_filename = f"{prefix}_{timestamp}.zip"
     backup_path = backup_dir / backup_filename
 
@@ -94,7 +110,7 @@ async def create_full_system_backup(prefix: str = "full_store_backup") -> Option
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M:%S")
 
     try:
-        with zipfile.ZipFile(backup_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+        with zipfile.ZipFile(backup_path, "w", zipfile.ZIP_DEFLATED) as zipf:
             # 1. Archive database
             if db_file and db_file.exists():
                 zipf.write(db_file, arcname="database/store.db")
@@ -132,20 +148,27 @@ async def create_full_system_backup(prefix: str = "full_store_backup") -> Option
                 "contents": [
                     "database/store.db: کل اطلاعات دیتابیس (محصولات، سفارش‌ها، کاربران، تنظیمات برند)",
                     ".env / config/.env: کلیه متغیرهای محیطی، توکن ربات و کلیدهای امنیتی سرور",
-                    "uploads/: تصاویر لوگو و برند، عکس محصولات، فیش‌های واریزی و برودکست‌ها"
-                ]
+                    "uploads/: تصاویر لوگو و برند، عکس محصولات، فیش‌های واریزی و برودکست‌ها",
+                ],
             }
-            zipf.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
+            zipf.writestr(
+                "manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2)
+            )
 
         cleanup_old_backups(backup_dir)
         size_kb = backup_path.stat().st_size / 1024.0
-        logger.info(f"Full system backup created: {backup_path} ({size_kb:.1f} KB, {media_count} media files, env: {has_env})")
+        logger.info(
+            f"Full system backup created: {backup_path} ({size_kb:.1f} KB, {media_count} media files, env: {has_env})"
+        )
         return backup_path
     except Exception as e:
         logger.error(f"Failed to create full system backup: {e}")
         return None
 
-async def send_daily_backup_to_telegram(bot: Bot, backup_type: Literal["db", "full"] = "db"):
+
+async def send_daily_backup_to_telegram(
+    bot: Bot, backup_type: Literal["db", "full"] = "db"
+):
     """
     Creates backup and sends the file to the Supergroup.
     Sends to topic_backups_id or fallback to topic_orders_id.
@@ -156,7 +179,9 @@ async def send_daily_backup_to_telegram(bot: Bot, backup_type: Literal["db", "fu
         topic_id = sg_conf.get("topic_backups_id") or sg_conf.get("topic_orders_id")
 
     if not supergroup_id:
-        logger.info("SUPERGROUP_ID is not configured. Skipping backup telegram transmission.")
+        logger.info(
+            "SUPERGROUP_ID is not configured. Skipping backup telegram transmission."
+        )
         return
 
     if backup_type == "full":
@@ -174,15 +199,23 @@ async def send_daily_backup_to_telegram(bot: Bot, backup_type: Literal["db", "fu
 
     # Telegram bot 50MB limit
     if file_size_bytes > 49 * 1024 * 1024:
-        logger.warning(f"Backup file exceeds 49MB ({file_size_mb:.2f} MB). Cannot send via Telegram bot.")
+        logger.warning(
+            f"Backup file exceeds 49MB ({file_size_mb:.2f} MB). Cannot send via Telegram bot."
+        )
         if is_full:
             # Fallback to database backup
             return await send_daily_backup_to_telegram(bot, backup_type="db")
         return
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    type_title = "کامل سیستم (دیتابیس + .env + مدیا و برند)" if is_full else "دیتابیس فروشگاه"
-    contents_desc = "دیتابیس کامل + فایل تنظیمات .env + کلیه تصاویر کالاها، لوگوی برند و فیش‌های واریزی" if is_full else "اطلاعات کاربران، سفارشات، محصولات، تراکنش‌ها و تنظیمات برند"
+    type_title = (
+        "کامل سیستم (دیتابیس + .env + مدیا و برند)" if is_full else "دیتابیس فروشگاه"
+    )
+    contents_desc = (
+        "دیتابیس کامل + فایل تنظیمات .env + کلیه تصاویر کالاها، لوگوی برند و فیش‌های واریزی"
+        if is_full
+        else "اطلاعات کاربران، سفارشات، محصولات، تراکنش‌ها و تنظیمات برند"
+    )
 
     caption = (
         f"💾 <b>پشتیبان‌گیری {type_title}</b>\n"
@@ -200,17 +233,22 @@ async def send_daily_backup_to_telegram(bot: Bot, backup_type: Literal["db", "fu
             "chat_id": supergroup_id,
             "document": doc,
             "caption": caption,
-            "parse_mode": "HTML"
+            "parse_mode": "HTML",
         }
         if topic_id:
             kwargs["message_thread_id"] = topic_id
 
         await bot.send_document(**kwargs)
-        logger.info(f"Backup document sent to Supergroup {supergroup_id} (topic: {topic_id})")
+        logger.info(
+            f"Backup document sent to Supergroup {supergroup_id} (topic: {topic_id})"
+        )
     except Exception as e:
         logger.error(f"Failed to send backup document to Telegram: {e}")
 
-async def send_backup_to_chat(bot: Bot, chat_id: int, backup_type: Literal["db", "full"] = "db") -> bool:
+
+async def send_backup_to_chat(
+    bot: Bot, chat_id: int, backup_type: Literal["db", "full"] = "db"
+) -> bool:
     """
     Creates an on-demand database or full backup and sends it directly to the specified chat_id.
     """
@@ -228,18 +266,26 @@ async def send_backup_to_chat(bot: Bot, chat_id: int, backup_type: Literal["db",
     file_size_mb = file_size_bytes / (1024.0 * 1024.0)
 
     if file_size_bytes > 49 * 1024 * 1024:
-        logger.warning(f"Backup file exceeds 49MB ({file_size_mb:.2f} MB). Cannot send via Telegram.")
+        logger.warning(
+            f"Backup file exceeds 49MB ({file_size_mb:.2f} MB). Cannot send via Telegram."
+        )
         await bot.send_message(
             chat_id,
             f"⚠️ <b>حجم فایل پشتیبان ({file_size_mb:.1f} MB) از سقف ۵۰ مگابایت تلگرام بیشتر است.</b>\n\n"
             f"لطفاً فایل بکاپ کامل را مستقیماً از بخش تنظیمات وب‌پنل مدیریت دانلود فرمایید.",
-            parse_mode="HTML"
+            parse_mode="HTML",
         )
         return False
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    type_title = "کامل سیستم (دیتابیس + .env + مدیا و برند)" if is_full else "دیتابیس فروشگاه"
-    format_desc = "آرشیو فشرده ZIP حاوی دیتابیس، فایل .env و پوشه uploads" if is_full else "SQLite فشرده شده با Gzip (.sqlite.gz)"
+    type_title = (
+        "کامل سیستم (دیتابیس + .env + مدیا و برند)" if is_full else "دیتابیس فروشگاه"
+    )
+    format_desc = (
+        "آرشیو فشرده ZIP حاوی دیتابیس، فایل .env و پوشه uploads"
+        if is_full
+        else "SQLite فشرده شده با Gzip (.sqlite.gz)"
+    )
 
     caption = (
         f"💾 <b>فایل پشتیبان {type_title} (درخواست مدیریت)</b>\n"
@@ -254,10 +300,7 @@ async def send_backup_to_chat(bot: Bot, chat_id: int, backup_type: Literal["db",
     try:
         doc = FSInputFile(str(backup_file), filename=backup_file.name)
         await bot.send_document(
-            chat_id=chat_id,
-            document=doc,
-            caption=caption,
-            parse_mode="HTML"
+            chat_id=chat_id, document=doc, caption=caption, parse_mode="HTML"
         )
         return True
     except Exception as e:
@@ -266,6 +309,7 @@ async def send_backup_to_chat(bot: Bot, chat_id: int, backup_type: Literal["db",
 
 
 SQLITE_MAGIC_HEADER = b"SQLite format 3\x00"
+
 
 def is_valid_sqlite_file(file_path: Path) -> bool:
     """Checks if the file begins with standard SQLite format magic bytes."""
@@ -278,6 +322,7 @@ def is_valid_sqlite_file(file_path: Path) -> bool:
     except Exception:
         return False
 
+
 def is_safe_zip_path(base_dir: Path, rel_path: str) -> bool:
     """Protects against Zip Slip / path traversal attacks."""
     try:
@@ -287,9 +332,9 @@ def is_safe_zip_path(base_dir: Path, rel_path: str) -> bool:
     except Exception:
         return False
 
+
 async def restore_system_backup(
-    backup_file_path: Path,
-    restore_env: bool = False
+    backup_file_path: Path, restore_env: bool = False
 ) -> dict:
     """
     Restores the system from a backup archive (.zip, .sqlite.gz, or .sqlite/.db):
@@ -312,7 +357,11 @@ async def restore_system_backup(
     safety_backup = await create_full_system_backup(prefix="pre_restore_safety_backup")
     safety_name = safety_backup.name if safety_backup else "نامشخص"
 
-    temp_extract_dir = settings.DATA_DIR / "backups" / f"restore_temp_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
+    temp_extract_dir = (
+        settings.DATA_DIR
+        / "backups"
+        / f"restore_temp_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
+    )
     temp_extract_dir.mkdir(parents=True, exist_ok=True)
 
     db_restored = False
@@ -324,7 +373,7 @@ async def restore_system_backup(
 
         # A) ZIP Archive
         if zipfile.is_zipfile(backup_file_path):
-            with zipfile.ZipFile(backup_file_path, 'r') as zipf:
+            with zipfile.ZipFile(backup_file_path, "r") as zipf:
                 namelist = zipf.namelist()
 
                 # 1. Find and validate SQLite database in zip
@@ -333,7 +382,7 @@ async def restore_system_backup(
                     if candidate in namelist:
                         db_entry_name = candidate
                         break
-                
+
                 if not db_entry_name:
                     # Look for any .db or .sqlite in zip
                     for name in namelist:
@@ -343,11 +392,15 @@ async def restore_system_backup(
 
                 if db_entry_name:
                     extracted_db = temp_extract_dir / "extracted_store.db"
-                    with zipf.open(db_entry_name) as src, open(extracted_db, "wb") as dst:
+                    with zipf.open(db_entry_name) as src, open(
+                        extracted_db, "wb"
+                    ) as dst:
                         shutil.copyfileobj(src, dst)
 
                     if not is_valid_sqlite_file(extracted_db):
-                        raise ValueError("فایل دیتابیس موجود در آرشیو ZIP فاقد ساختار استاندارد SQLite است.")
+                        raise ValueError(
+                            "فایل دیتابیس موجود در آرشیو ZIP فاقد ساختار استاندارد SQLite است."
+                        )
 
                     # Safely replace database
                     await engine.dispose()
@@ -358,21 +411,29 @@ async def restore_system_backup(
                     wal_file = db_file.with_name(db_file.name + "-wal")
                     shm_file = db_file.with_name(db_file.name + "-shm")
                     if wal_file.exists():
-                        try: wal_file.unlink()
-                        except Exception: pass
+                        try:
+                            wal_file.unlink()
+                        except Exception:
+                            pass
                     if shm_file.exists():
-                        try: shm_file.unlink()
-                        except Exception: pass
+                        try:
+                            shm_file.unlink()
+                        except Exception:
+                            pass
 
                     db_restored = True
                 else:
-                    raise ValueError("هیچ فایل پایگاه داده‌ای (.db یا .sqlite) داخل فایل ZIP یافت نشد.")
+                    raise ValueError(
+                        "هیچ فایل پایگاه داده‌ای (.db یا .sqlite) داخل فایل ZIP یافت نشد."
+                    )
 
                 # 2. Extract media uploads if present
                 for name in namelist:
                     if name.startswith("uploads/") and not name.endswith("/"):
-                        rel_path = name[len("uploads/"):]
-                        if not rel_path or not is_safe_zip_path(settings.UPLOAD_DIR, rel_path):
+                        rel_path = name[len("uploads/") :]
+                        if not rel_path or not is_safe_zip_path(
+                            settings.UPLOAD_DIR, rel_path
+                        ):
                             continue
                         target_file = settings.UPLOAD_DIR / rel_path
                         target_file.parent.mkdir(parents=True, exist_ok=True)
@@ -390,12 +451,16 @@ async def restore_system_backup(
                 if env_candidate:
                     if restore_env:
                         target_env = BASE_DIR / ".env"
-                        with zipf.open(env_candidate) as src, open(target_env, "wb") as dst:
+                        with zipf.open(env_candidate) as src, open(
+                            target_env, "wb"
+                        ) as dst:
                             shutil.copyfileobj(src, dst)
                         env_restored = True
                     else:
                         preview_env = BASE_DIR / ".env.restored_preview"
-                        with zipf.open(env_candidate) as src, open(preview_env, "wb") as dst:
+                        with zipf.open(env_candidate) as src, open(
+                            preview_env, "wb"
+                        ) as dst:
                             shutil.copyfileobj(src, dst)
 
         # B) Gzip archive (.sqlite.gz or .gz)
@@ -403,8 +468,8 @@ async def restore_system_backup(
             is_gz = False
             extracted_db = temp_extract_dir / "extracted_db.sqlite"
             try:
-                with gzip.open(backup_file_path, 'rb') as f_in:
-                    with open(extracted_db, 'wb') as f_out:
+                with gzip.open(backup_file_path, "rb") as f_in:
+                    with open(extracted_db, "wb") as f_out:
                         shutil.copyfileobj(f_in, f_out)
                 is_gz = is_valid_sqlite_file(extracted_db)
             except Exception:
@@ -418,11 +483,15 @@ async def restore_system_backup(
                 wal_file = db_file.with_name(db_file.name + "-wal")
                 shm_file = db_file.with_name(db_file.name + "-shm")
                 if wal_file.exists():
-                    try: wal_file.unlink()
-                    except Exception: pass
+                    try:
+                        wal_file.unlink()
+                    except Exception:
+                        pass
                 if shm_file.exists():
-                    try: shm_file.unlink()
-                    except Exception: pass
+                    try:
+                        shm_file.unlink()
+                    except Exception:
+                        pass
 
                 db_restored = True
 
@@ -435,20 +504,27 @@ async def restore_system_backup(
                 wal_file = db_file.with_name(db_file.name + "-wal")
                 shm_file = db_file.with_name(db_file.name + "-shm")
                 if wal_file.exists():
-                    try: wal_file.unlink()
-                    except Exception: pass
+                    try:
+                        wal_file.unlink()
+                    except Exception:
+                        pass
                 if shm_file.exists():
-                    try: shm_file.unlink()
-                    except Exception: pass
+                    try:
+                        shm_file.unlink()
+                    except Exception:
+                        pass
 
                 db_restored = True
             else:
-                raise ValueError("فرمت فایل بکاپ نامعتبر است. تنها فایل‌های .zip یا .sqlite.gz یا .sqlite استاندارد مجاز می‌باشند.")
+                raise ValueError(
+                    "فرمت فایل بکاپ نامعتبر است. تنها فایل‌های .zip یا .sqlite.gz یا .sqlite استاندارد مجاز می‌باشند."
+                )
 
         # Invalidate dynamic storefront cache
         try:
             from app.services.cache import cache_delete
             import app.services.storefront_settings as sf_mod
+
             sf_mod._memory_sf_cache = None
             await cache_delete("storefront_dynamic_settings")
         except Exception as ce:
@@ -460,7 +536,7 @@ async def restore_system_backup(
             "media_files_restored": media_restored_count,
             "env_restored": env_restored,
             "safety_backup": safety_name,
-            "message": "بازیابی نسخه پشتیبان با موفقیت انجام شد."
+            "message": "بازیابی نسخه پشتیبان با موفقیت انجام شد.",
         }
 
     finally:
@@ -469,4 +545,3 @@ async def restore_system_backup(
             shutil.rmtree(temp_extract_dir, ignore_errors=True)
         except Exception:
             pass
-

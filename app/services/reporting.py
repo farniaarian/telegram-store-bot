@@ -1,21 +1,21 @@
 import logging
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
-from typing import Optional, Dict, Tuple
+from typing import Dict, Tuple
 import jdatetime
 from aiogram import Bot
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
 from sqlalchemy.future import select
-from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.models.setting import AppSetting
-from app.models.order import Order, OrderItem, OrderStatus
+from app.models.order import Order, OrderStatus
 from app.models.product import Product
 
 logger = logging.getLogger("store_bot.reporting")
+
 
 async def check_supergroup_readiness(bot: Bot, supergroup_id: int) -> Tuple[bool, str]:
     """
@@ -57,7 +57,9 @@ async def check_supergroup_readiness(bot: Bot, supergroup_id: int) -> Tuple[bool
             "  ▫️ <b>راه حل:</b> ربات را در گروه به مدیر (Admin) ارتقا دهید."
         )
 
-    if bot_member.status == "administrator" and not getattr(bot_member, "can_manage_topics", False):
+    if bot_member.status == "administrator" and not getattr(
+        bot_member, "can_manage_topics", False
+    ):
         return False, (
             "❌ ربات مدیر گروه است، اما دسترسی «مدیریت موضوعات» به آن داده نشده است!\n"
             "  ▫️ <b>راه حل:</b> در تنظیمات گروه ⬅️ مدیران (Administrators) ⬅️ روی نام ربات بزنید ⬅️ دسترسی <b>Manage Topics (مدیریت موضوعات)</b> را فعال کنید."
@@ -65,8 +67,10 @@ async def check_supergroup_readiness(bot: Bot, supergroup_id: int) -> Tuple[bool
 
     return True, "✅ سوپرگروه و تمام دسترسی‌های ربات کاملاً آماده است."
 
+
 async def get_supergroup_config(session: AsyncSession) -> Dict[str, int]:
     """Retrieve supergroup and topic IDs from DB or settings"""
+
     async def _get(key: str, default: int) -> int:
         res = await session.execute(select(AppSetting).where(AppSetting.key == key))
         obj = res.scalar_one_or_none()
@@ -78,12 +82,19 @@ async def get_supergroup_config(session: AsyncSession) -> Dict[str, int]:
     return {
         "supergroup_id": await _get("supergroup_id", settings.SUPERGROUP_ID),
         "topic_orders_id": await _get("topic_orders_id", settings.TOPIC_ORDERS_ID),
-        "topic_receipts_id": await _get("topic_receipts_id", settings.TOPIC_RECEIPTS_ID),
-        "topic_inventory_id": await _get("topic_inventory_id", settings.TOPIC_INVENTORY_ID),
-        "topic_active_orders_id": await _get("topic_active_orders_id", settings.TOPIC_ACTIVE_ORDERS_ID),
+        "topic_receipts_id": await _get(
+            "topic_receipts_id", settings.TOPIC_RECEIPTS_ID
+        ),
+        "topic_inventory_id": await _get(
+            "topic_inventory_id", settings.TOPIC_INVENTORY_ID
+        ),
+        "topic_active_orders_id": await _get(
+            "topic_active_orders_id", settings.TOPIC_ACTIVE_ORDERS_ID
+        ),
         "topic_backups_id": await _get("topic_backups_id", settings.TOPIC_BACKUPS_ID),
         "topic_users_id": await _get("topic_users_id", settings.TOPIC_USERS_ID),
     }
+
 
 async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str, int]:
     """
@@ -100,49 +111,77 @@ async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str,
     # Validate supergroup and bot readiness before attempting creation
     is_ready, readiness_err = await check_supergroup_readiness(bot, supergroup_id)
     if not is_ready:
-        logger.error(f"Cannot auto-create topics in supergroup {supergroup_id}: {readiness_err}")
+        logger.error(
+            f"Cannot auto-create topics in supergroup {supergroup_id}: {readiness_err}"
+        )
         conf["_errors"] = [readiness_err]
         return conf
 
     errors = []
     topics_to_create = [
         ("topic_orders_id", "🛒 سفارشات و گزارش‌های فروش", conf.get("topic_orders_id")),
-        ("topic_receipts_id", "💳 فیش‌های واریزی و حسابداری", conf.get("topic_receipts_id")),
-        ("topic_inventory_id", "⚠️ هشدار موجودی و انبار", conf.get("topic_inventory_id")),
-        ("topic_active_orders_id", "🚚 سفارش‌های فعال و ارسال", conf.get("topic_active_orders_id")),
+        (
+            "topic_receipts_id",
+            "💳 فیش‌های واریزی و حسابداری",
+            conf.get("topic_receipts_id"),
+        ),
+        (
+            "topic_inventory_id",
+            "⚠️ هشدار موجودی و انبار",
+            conf.get("topic_inventory_id"),
+        ),
+        (
+            "topic_active_orders_id",
+            "🚚 سفارش‌های فعال و ارسال",
+            conf.get("topic_active_orders_id"),
+        ),
         ("topic_backups_id", "💾 بکاپ‌های پایگاه داده", conf.get("topic_backups_id")),
-        ("topic_users_id", "👤 اعضای جدید و مدیریت کاربران", conf.get("topic_users_id")),
+        (
+            "topic_users_id",
+            "👤 اعضای جدید و مدیریت کاربران",
+            conf.get("topic_users_id"),
+        ),
     ]
 
     for key, topic_name, current_val in topics_to_create:
         if not current_val or current_val == 0:
             try:
                 forum_topic = await bot.create_forum_topic(
-                    chat_id=supergroup_id,
-                    name=topic_name
+                    chat_id=supergroup_id, name=topic_name
                 )
                 thread_id = forum_topic.message_thread_id
                 conf[key] = thread_id
-                
+
                 # Save in DB
-                res = await session.execute(select(AppSetting).where(AppSetting.key == key))
+                res = await session.execute(
+                    select(AppSetting).where(AppSetting.key == key)
+                )
                 setting = res.scalar_one_or_none()
                 if setting:
                     setting.value = str(thread_id)
                 else:
-                    session.add(AppSetting(key=key, value=str(thread_id), description=f"Topic ID for {topic_name}"))
+                    session.add(
+                        AppSetting(
+                            key=key,
+                            value=str(thread_id),
+                            description=f"Topic ID for {topic_name}",
+                        )
+                    )
                 await session.commit()
 
                 logger.info(f"Created topic '{topic_name}' with thread ID: {thread_id}")
             except Exception as e:
                 err_msg = str(e)
-                logger.error(f"Failed to auto-create topic '{topic_name}' in supergroup {supergroup_id}: {err_msg}")
+                logger.error(
+                    f"Failed to auto-create topic '{topic_name}' in supergroup {supergroup_id}: {err_msg}"
+                )
                 errors.append(f"{topic_name}: {err_msg}")
 
     if errors:
         conf["_errors"] = errors
 
     return conf
+
 
 async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
     """Notify the Orders topic about a new placed order"""
@@ -155,7 +194,11 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
 
     result = await session.execute(
         select(Order)
-        .options(selectinload(Order.items), selectinload(Order.user), selectinload(Order.bank_card))
+        .options(
+            selectinload(Order.items),
+            selectinload(Order.user),
+            selectinload(Order.bank_card),
+        )
         .where(Order.id == order_id)
     )
     order = result.scalar_one_or_none()
@@ -164,7 +207,12 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
     if order.status == OrderStatus.INQUIRY.value:
-        items_text = "\n".join([f"  ▫️ {it.display_name} × {it.quantity} (📞 استعلام قیمت)" for it in order.items])
+        items_text = "\n".join(
+            [
+                f"  ▫️ {it.display_name} × {it.quantity} (📞 استعلام قیمت)"
+                for it in order.items
+            ]
+        )
         msg = (
             f"📩 <b>درخواست جدید استعلام قیمت کالا (حالت کاتالوگ)</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
@@ -181,7 +229,12 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
             f"💬 <i>جهت پاسخ و اعلام قیمت می‌توانید از بخش تیکت‌ها یا سفارشات وب‌پنل اقدام فرمایید.</i>"
         )
     else:
-        items_text = "\n".join([f"  ▫️ {it.product_title} × {it.quantity} = {it.total_price_irr:,.0f} تومان" for it in order.items])
+        items_text = "\n".join(
+            [
+                f"  ▫️ {it.product_title} × {it.quantity} = {it.total_price_irr:,.0f} تومان"
+                for it in order.items
+            ]
+        )
         msg = (
             f"📦 <b>ثبت سفارش جدید</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
@@ -195,7 +248,12 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
             f"━━━━━━━━━━━━━━━━━━━\n"
             f"💰 <b>مبلغ کل:</b> <b>{order.total_amount_irr:,.0f} تومان</b>\n"
             f"💳 <b>کارت اختصاصی:</b> {order.bank_card.bank_name if order.bank_card else 'نامشخص'} ({order.bank_card.cardholder_name if order.bank_card else ''})"
-            + (f" [مسئول: {order.bank_card.telegram_mention_tag}]" if (order.bank_card and order.bank_card.telegram_mention_tag) else "") + "\n"
+            + (
+                f" [مسئول: {order.bank_card.telegram_mention_tag}]"
+                if (order.bank_card and order.bank_card.telegram_mention_tag)
+                else ""
+            )
+            + "\n"
             f"🗓 <b>زمان ثبت:</b> {j_now}\n"
             f"🚦 <b>وضعیت:</b> {OrderStatus(order.status).fa_title}"
         )
@@ -207,6 +265,7 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
         await bot.send_message(**kwargs)
     except Exception as e:
         logger.error(f"Error sending order alert to supergroup: {e}")
+
 
 async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: int):
     """
@@ -230,8 +289,16 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
         return
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    customer_tag = f"@{order.user.username}" if order.user and order.user.username else f"ID: {order.user.telegram_id if order.user else 'نامشخص'}"
-    ship_info = f"\n🚚 <b>روش ارسال:</b> {order.shipping_method_title} ({order.shipping_cost_irr:,.0f} ت)" if order.shipping_method_title else ""
+    customer_tag = (
+        f"@{order.user.username}"
+        if order.user and order.user.username
+        else f"ID: {order.user.telegram_id if order.user else 'نامشخص'}"
+    )
+    ship_info = (
+        f"\n🚚 <b>روش ارسال:</b> {order.shipping_method_title} ({order.shipping_cost_irr:,.0f} ت)"
+        if order.shipping_method_title
+        else ""
+    )
 
     # Currency format
     curr = order.currency or "IRT"
@@ -243,7 +310,9 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
 
     crypto_info = ""
     if order.crypto_amount and order.crypto_amount > 0:
-        crypto_info += f"\n💎 <b>مبلغ رمزارز:</b> <b>{order.crypto_amount:,.2f} USDT</b>"
+        crypto_info += (
+            f"\n💎 <b>مبلغ رمزارز:</b> <b>{order.crypto_amount:,.2f} USDT</b>"
+        )
     if order.crypto_txid:
         crypto_info += f"\n🔗 <b>هش تراکنش (TXID):</b> <code>{order.crypto_txid}</code>"
 
@@ -257,13 +326,17 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
         card_num = order.bank_card.formatted_card_number
         mention_tag = order.bank_card.telegram_mention_tag
         is_crypto = getattr(order.bank_card, "gateway_type", "") == "CRYPTO_WALLET"
-        
+
         if is_crypto:
-            mention_row = f"\n🔹 <b>مسئول ولت:</b> {mention_tag} 🔔" if mention_tag else ""
+            mention_row = (
+                f"\n🔹 <b>مسئول ولت:</b> {mention_tag} 🔔" if mention_tag else ""
+            )
             if mention_tag:
                 assigned_alert_line = f"\n━━━━━━━━━━━━━━━━━━━\n🔔 {mention_tag} لطفاً هش و واریزی به این ولت را هرچه سریع‌تر بررسی فرمایید."
         else:
-            mention_row = f"\n🔹 <b>مسئول کارت:</b> {mention_tag} 🔔" if mention_tag else ""
+            mention_row = (
+                f"\n🔹 <b>مسئول کارت:</b> {mention_tag} 🔔" if mention_tag else ""
+            )
             if mention_tag:
                 assigned_alert_line = f"\n━━━━━━━━━━━━━━━━━━━\n🔔 {mention_tag} لطفاً فیش و واریزی به این کارت را هرچه سریع‌تر بررسی فرمایید."
 
@@ -293,12 +366,19 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
         f"⏳ <b>وضعیت:</b> در انتظار بررسی ادمین{assigned_alert_line}"
     )
 
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text="✅ تایید فیش و ثبت نهایی", callback_data=f"approve_rcpt:{order.id}"),
-            InlineKeyboardButton(text="❌ رد فیش", callback_data=f"reject_rcpt:{order.id}")
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="✅ تایید فیش و ثبت نهایی",
+                    callback_data=f"approve_rcpt:{order.id}",
+                ),
+                InlineKeyboardButton(
+                    text="❌ رد فیش", callback_data=f"reject_rcpt:{order.id}"
+                ),
+            ]
         ]
-    ])
+    )
 
     try:
         if order.receipt_image_url or order.receipt_telegram_file_id:
@@ -306,7 +386,7 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
                 "chat_id": supergroup_id,
                 "caption": caption,
                 "parse_mode": "HTML",
-                "reply_markup": keyboard
+                "reply_markup": keyboard,
             }
             if topic_id:
                 kwargs["message_thread_id"] = topic_id
@@ -331,7 +411,7 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
                 "chat_id": supergroup_id,
                 "text": caption,
                 "parse_mode": "HTML",
-                "reply_markup": keyboard
+                "reply_markup": keyboard,
             }
             if topic_id:
                 kwargs["message_thread_id"] = topic_id
@@ -342,13 +422,14 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
     except Exception as e:
         logger.error(f"Error sending receipt alert to supergroup: {e}")
 
+
 async def update_receipt_status_in_group(
     bot: Bot,
     session: AsyncSession,
     order: Order,
     new_status: OrderStatus,
     admin_name: str,
-    reason: str = ""
+    reason: str = "",
 ):
     """
     Updates the receipt message in the Supergroup topic:
@@ -361,7 +442,7 @@ async def update_receipt_status_in_group(
         return
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    
+
     if new_status == OrderStatus.APPROVED:
         status_stamp = f"✅ <b>تایید شده توسط {admin_name}</b>\n⏱ ساعت: {j_now}"
     elif new_status == OrderStatus.REJECTED:
@@ -369,7 +450,11 @@ async def update_receipt_status_in_group(
     else:
         status_stamp = f"ℹ️ وضعیت: {new_status.fa_title} ({admin_name})"
 
-    card_info = f"{order.bank_card.bank_name} - {order.bank_card.cardholder_name}" if order.bank_card else "نامشخص"
+    card_info = (
+        f"{order.bank_card.bank_name} - {order.bank_card.cardholder_name}"
+        if order.bank_card
+        else "نامشخص"
+    )
 
     new_caption = (
         f"💳 <b>فیش پرداختی سفارش</b>\n"
@@ -388,10 +473,11 @@ async def update_receipt_status_in_group(
             message_id=order.supergroup_message_id,
             caption=new_caption,
             parse_mode="HTML",
-            reply_markup=None # Remove buttons
+            reply_markup=None,  # Remove buttons
         )
     except Exception as e:
         logger.warning(f"Failed to edit receipt message in supergroup: {e}")
+
 
 async def send_low_stock_alert(bot: Bot, session: AsyncSession, product: Product):
     """Send low stock or out-of-stock alert to Inventory topic"""
@@ -431,6 +517,7 @@ async def send_low_stock_alert(bot: Bot, session: AsyncSession, product: Product
     except Exception as e:
         logger.error(f"Error sending stock alert to supergroup: {e}")
 
+
 async def send_daily_sales_report(bot: Bot, session: AsyncSession):
     """Generate daily sales recap and send to Orders topic"""
     conf = await get_supergroup_config(session)
@@ -441,8 +528,12 @@ async def send_daily_sales_report(bot: Bot, session: AsyncSession):
         return
 
     # Filter orders from start of today UTC
-    today_start = datetime.now(timezone.utc).replace(tzinfo=None).replace(hour=0, minute=0, second=0, microsecond=0)
-    
+    today_start = (
+        datetime.now(timezone.utc)
+        .replace(tzinfo=None)
+        .replace(hour=0, minute=0, second=0, microsecond=0)
+    )
+
     result = await session.execute(
         select(Order)
         .options(selectinload(Order.items))
@@ -451,8 +542,17 @@ async def send_daily_sales_report(bot: Bot, session: AsyncSession):
     orders = result.scalars().all()
 
     total_orders = len(orders)
-    approved_orders = [o for o in orders if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]]
-    pending_orders = [o for o in orders if o.status in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]]
+    approved_orders = [
+        o
+        for o in orders
+        if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]
+    ]
+    pending_orders = [
+        o
+        for o in orders
+        if o.status
+        in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]
+    ]
     rejected_orders = [o for o in orders if o.status == OrderStatus.REJECTED.value]
 
     total_revenue = sum(o.total_amount_irr for o in approved_orders)
@@ -481,6 +581,7 @@ async def send_daily_sales_report(bot: Bot, session: AsyncSession):
     except Exception as e:
         logger.error(f"Error sending daily report: {e}")
 
+
 async def send_monthly_sales_report(bot: Bot, session: AsyncSession):
     """Generate monthly sales recap and send to Orders topic"""
     conf = await get_supergroup_config(session)
@@ -492,15 +593,16 @@ async def send_monthly_sales_report(bot: Bot, session: AsyncSession):
 
     # Last 30 days
     month_start = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=30)
-    
-    result = await session.execute(
-        select(Order)
-        .where(Order.created_at >= month_start)
-    )
+
+    result = await session.execute(select(Order).where(Order.created_at >= month_start))
     orders = result.scalars().all()
 
     total_orders = len(orders)
-    approved_orders = [o for o in orders if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]]
+    approved_orders = [
+        o
+        for o in orders
+        if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]
+    ]
     total_revenue = sum(o.total_amount_irr for o in approved_orders)
 
     j_month = jdatetime.date.today().strftime("%B %Y")
@@ -524,6 +626,7 @@ async def send_monthly_sales_report(bot: Bot, session: AsyncSession):
     except Exception as e:
         logger.error(f"Error sending monthly report: {e}")
 
+
 async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int):
     """
     Sends an active order card to the Active Orders Topic with a button
@@ -546,8 +649,17 @@ async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int)
         return
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    items_text = "\n".join([f"  ▫️ <b>{it.product_title}</b> (تعداد: {it.quantity} عدد)" for it in order.items])
-    ship_info = f"\n🚚 <b>روش ارسال:</b> {order.shipping_method_title} (کرایه: {order.shipping_cost_irr:,.0f} تومان)" if order.shipping_method_title else ""
+    items_text = "\n".join(
+        [
+            f"  ▫️ <b>{it.product_title}</b> (تعداد: {it.quantity} عدد)"
+            for it in order.items
+        ]
+    )
+    ship_info = (
+        f"\n🚚 <b>روش ارسال:</b> {order.shipping_method_title} (کرایه: {order.shipping_cost_irr:,.0f} تومان)"
+        if order.shipping_method_title
+        else ""
+    )
 
     if order.bank_card:
         gw_text = f"{order.bank_card.gateway_title_fa} ({order.bank_card.bank_name} - <code>{order.bank_card.formatted_card_number}</code>)"
@@ -574,18 +686,23 @@ async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int)
         f"⏳ <b>وضعیت:</b> در انتظار تحویل به پست / پیک"
     )
 
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text="📦 اعلام ارسال شد (تیک تحویل به پست)", callback_data=f"mark_shipped:{order.id}")
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="📦 اعلام ارسال شد (تیک تحویل به پست)",
+                    callback_data=f"mark_shipped:{order.id}",
+                )
+            ]
         ]
-    ])
+    )
 
     try:
         kwargs = {
             "chat_id": supergroup_id,
             "text": msg,
             "parse_mode": "HTML",
-            "reply_markup": kb
+            "reply_markup": kb,
         }
         if topic_id:
             kwargs["message_thread_id"] = topic_id
@@ -593,11 +710,16 @@ async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int)
         sent = await bot.send_message(**kwargs)
         order.active_orders_message_id = sent.message_id
         await session.commit()
-        logger.info(f"Active order card #{order.id} posted to topic {topic_id} (msg_id: {sent.message_id})")
+        logger.info(
+            f"Active order card #{order.id} posted to topic {topic_id} (msg_id: {sent.message_id})"
+        )
     except Exception as e:
         logger.error(f"Failed to send active order card to supergroup: {e}")
 
-async def update_active_order_shipped(bot: Bot, session: AsyncSession, order: Order, shipped_by_name: str):
+
+async def update_active_order_shipped(
+    bot: Bot, session: AsyncSession, order: Order, shipped_by_name: str
+):
     """
     Updates the active order message in the topic when marked as shipped by a group member.
     """
@@ -607,7 +729,12 @@ async def update_active_order_shipped(bot: Bot, session: AsyncSession, order: Or
         return
 
     j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    items_text = "\n".join([f"  ▫️ <b>{it.product_title}</b> (تعداد: {it.quantity} عدد)" for it in order.items])
+    items_text = "\n".join(
+        [
+            f"  ▫️ <b>{it.product_title}</b> (تعداد: {it.quantity} عدد)"
+            for it in order.items
+        ]
+    )
 
     new_text = (
         f"🚚 <b>سفارش ارسال شد</b>\n"
@@ -630,11 +757,14 @@ async def update_active_order_shipped(bot: Bot, session: AsyncSession, order: Or
             message_id=order.active_orders_message_id,
             text=new_text,
             parse_mode="HTML",
-            reply_markup=None # Remove the button
+            reply_markup=None,  # Remove the button
         )
-        logger.info(f"Active order card #{order.id} marked as shipped by {shipped_by_name}")
+        logger.info(
+            f"Active order card #{order.id} marked as shipped by {shipped_by_name}"
+        )
     except Exception as e:
         logger.warning(f"Failed to update active order message in topic: {e}")
+
 
 async def send_new_user_alert(bot: Bot, user, session: AsyncSession, referrer=None):
     """
@@ -650,9 +780,21 @@ async def send_new_user_alert(bot: Bot, user, session: AsyncSession, referrer=No
 
     from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
-    cust_type_fa = "🛒 خریدار عادی" if getattr(user, "customer_type", "RETAIL") == "RETAIL" else "🏢 عمده‌فروش / همکار"
-    ref_info = f"@{referrer.username} (ID: {referrer.telegram_id})" if (referrer and getattr(referrer, 'username', None)) else ("دارد" if referrer else "ندارد (مستقیم)")
-    wallet_str = getattr(user, "formatted_wallet_balance", f"{getattr(user, 'wallet_balance_irr', 0):,.0f} تومان")
+    cust_type_fa = (
+        "🛒 خریدار عادی"
+        if getattr(user, "customer_type", "RETAIL") == "RETAIL"
+        else "🏢 عمده‌فروش / همکار"
+    )
+    ref_info = (
+        f"@{referrer.username} (ID: {referrer.telegram_id})"
+        if (referrer and getattr(referrer, "username", None))
+        else ("دارد" if referrer else "ندارد (مستقیم)")
+    )
+    wallet_str = getattr(
+        user,
+        "formatted_wallet_balance",
+        f"{getattr(user, 'wallet_balance_irr', 0):,.0f} تومان",
+    )
 
     text = (
         f"👤 <b>#عضو_جدید در ربات ثبت شد:</b>\n"
@@ -668,16 +810,27 @@ async def send_new_user_alert(bot: Bot, user, session: AsyncSession, referrer=No
         f"⚙️ <i>از دکمه‌های زیر می‌توانید حساب این کاربر را مدیریت فرمایید:</i>"
     )
 
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [
-            InlineKeyboardButton(text="💰 شارژ کیف پول", callback_data=f"adm_user_wallet:{user.id}"),
-            InlineKeyboardButton(text="👥 تغییر نوع (عادی/عمده)", callback_data=f"adm_user_role:{user.id}")
-        ],
-        [
-            InlineKeyboardButton(text="🚫 مسدود / فعال", callback_data=f"adm_user_toggle:{user.id}"),
-            InlineKeyboardButton(text="📋 جزئیات و سفارشات", callback_data=f"adm_user_info:{user.id}")
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="💰 شارژ کیف پول", callback_data=f"adm_user_wallet:{user.id}"
+                ),
+                InlineKeyboardButton(
+                    text="👥 تغییر نوع (عادی/عمده)",
+                    callback_data=f"adm_user_role:{user.id}",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text="🚫 مسدود / فعال", callback_data=f"adm_user_toggle:{user.id}"
+                ),
+                InlineKeyboardButton(
+                    text="📋 جزئیات و سفارشات", callback_data=f"adm_user_info:{user.id}"
+                ),
+            ],
         ]
-    ])
+    )
 
     try:
         await bot.send_message(
@@ -685,7 +838,7 @@ async def send_new_user_alert(bot: Bot, user, session: AsyncSession, referrer=No
             message_thread_id=topic_id,
             text=text,
             reply_markup=kb,
-            parse_mode="HTML"
+            parse_mode="HTML",
         )
     except Exception as e:
         logger.warning(f"Failed to send new user alert to topic {topic_id}: {e}")

@@ -1,6 +1,6 @@
 import json
 from datetime import datetime, timezone
-from typing import List, Set
+from typing import Set
 from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text
 from app.database import Base
 
@@ -22,22 +22,45 @@ class AdminRole:
 
     ROLE_PERMISSIONS = {
         DEVELOPER: {
-            "dashboard", "products", "products_view", "orders", "orders_edit_shipping",
-            "receipts", "users", "cards", "shipping", "coupons", "broadcast",
-            "settings", "woocommerce", "admins", "channel", "reviews", "tickets", "storefront"
+            "dashboard",
+            "products",
+            "products_view",
+            "orders",
+            "orders_edit_shipping",
+            "receipts",
+            "users",
+            "cards",
+            "shipping",
+            "coupons",
+            "broadcast",
+            "settings",
+            "woocommerce",
+            "admins",
+            "channel",
+            "reviews",
+            "tickets",
+            "storefront",
         },
         STORE_MANAGER: {
-            "dashboard", "products", "products_view", "orders", "orders_edit_shipping",
-            "receipts", "users", "cards", "shipping", "coupons", "broadcast", "channel",
-            "reviews", "tickets", "storefront"
+            "dashboard",
+            "products",
+            "products_view",
+            "orders",
+            "orders_edit_shipping",
+            "receipts",
+            "users",
+            "cards",
+            "shipping",
+            "coupons",
+            "broadcast",
+            "channel",
+            "reviews",
+            "tickets",
+            "storefront",
         },
-        ACCOUNTANT: {
-            "dashboard", "orders", "receipts", "cards", "coupons"
-        },
-        FULFILLMENT: {
-            "orders", "orders_edit_shipping", "products_view"
-        },
-        CUSTOM: set()
+        ACCOUNTANT: {"dashboard", "orders", "receipts", "cards", "coupons"},
+        FULFILLMENT: {"orders", "orders_edit_shipping", "products_view"},
+        CUSTOM: set(),
     }
 
 
@@ -53,8 +76,14 @@ class AdminUser(Base):
     is_active = Column(Boolean, default=True, nullable=False)
 
     last_login_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
+    updated_at = Column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+    )
 
     @property
     def is_developer(self) -> bool:
@@ -65,7 +94,7 @@ class AdminUser(Base):
         """Returns set of all permissions granted to this admin (role default + custom)."""
         if self.is_developer:
             return AdminRole.ROLE_PERMISSIONS[AdminRole.DEVELOPER]
-        
+
         base_perms = set(AdminRole.ROLE_PERMISSIONS.get(self.role, set()))
         try:
             custom_perms = set(json.loads(self.permissions_json or "[]"))

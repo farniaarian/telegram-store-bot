@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, Asyn
 from fastapi.testclient import TestClient
 
 from app.database import Base, get_db
-from app.config import settings
 from app.models.user import User, CustomerType
 from app.models.product import Product, ProductVariation
 from app.models.order import Order, OrderStatus
@@ -15,13 +14,13 @@ from app.models.wallet import WalletTransaction, WalletTransactionType
 from app.services.gamification import (
     convert_loyalty_points_to_wallet,
     award_loyalty_points,
-    get_loyalty_config
+    get_loyalty_config,
 )
 from app.web.routes.customer_auth import (
     generate_customer_session_token,
     verify_customer_session_token,
     verify_telegram_authorization,
-    CUSTOMER_COOKIE_NAME
+    CUSTOMER_COOKIE_NAME,
 )
 from main import app
 
@@ -29,7 +28,9 @@ from main import app
 class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
-        self.session_factory = async_sessionmaker(self.engine, expire_on_commit=False, class_=AsyncSession)
+        self.session_factory = async_sessionmaker(
+            self.engine, expire_on_commit=False, class_=AsyncSession
+        )
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
 
@@ -54,19 +55,19 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 telegram_id=111111,
                 username="test_visitor",
                 full_name="ویزیتور تستی",
-                customer_type=CustomerType.VISITOR.value
+                customer_type=CustomerType.VISITOR.value,
             )
             wholesale = User(
                 telegram_id=222222,
                 username="test_wholesale",
                 full_name="عمده فروش تستی",
-                customer_type=CustomerType.WHOLESALE.value
+                customer_type=CustomerType.WHOLESALE.value,
             )
             retail = User(
                 telegram_id=333333,
                 username="test_retail",
                 full_name="مشتری عادی",
-                customer_type=CustomerType.RETAIL.value
+                customer_type=CustomerType.RETAIL.value,
             )
             session.add_all([visitor, wholesale, retail])
             await session.commit()
@@ -92,19 +93,27 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 wholesale_price_irr=850000,
                 visitor_price_irr=800000,
                 stock_quantity=50,
-                is_active=True
+                is_active=True,
             )
             session.add(prod)
             await session.commit()
             await session.refresh(prod)
 
             # Retail price
-            self.assertEqual(prod.get_effective_price(is_wholesale=False, is_visitor=False), 1000000)
+            self.assertEqual(
+                prod.get_effective_price(is_wholesale=False, is_visitor=False), 1000000
+            )
             # Wholesale price
-            self.assertEqual(prod.get_effective_price(is_wholesale=True, is_visitor=False), 850000)
+            self.assertEqual(
+                prod.get_effective_price(is_wholesale=True, is_visitor=False), 850000
+            )
             # Visitor price takes precedence for visitor
-            self.assertEqual(prod.get_effective_price(is_wholesale=False, is_visitor=True), 800000)
-            self.assertEqual(prod.get_effective_price(is_wholesale=True, is_visitor=True), 800000)
+            self.assertEqual(
+                prod.get_effective_price(is_wholesale=False, is_visitor=True), 800000
+            )
+            self.assertEqual(
+                prod.get_effective_price(is_wholesale=True, is_visitor=True), 800000
+            )
 
             # Product Variation test
             var = ProductVariation(
@@ -114,15 +123,21 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 wholesale_price_irr=420000,
                 visitor_price_irr=390000,
                 stock_quantity=20,
-                is_active=True
+                is_active=True,
             )
             session.add(var)
             await session.commit()
             await session.refresh(var)
 
-            self.assertEqual(var.get_effective_price(is_wholesale=False, is_visitor=False), 500000)
-            self.assertEqual(var.get_effective_price(is_wholesale=True, is_visitor=False), 420000)
-            self.assertEqual(var.get_effective_price(is_wholesale=False, is_visitor=True), 390000)
+            self.assertEqual(
+                var.get_effective_price(is_wholesale=False, is_visitor=False), 500000
+            )
+            self.assertEqual(
+                var.get_effective_price(is_wholesale=True, is_visitor=False), 420000
+            )
+            self.assertEqual(
+                var.get_effective_price(is_wholesale=False, is_visitor=True), 390000
+            )
 
     async def test_telegram_widget_hmac_verification(self):
         """Test official Telegram Login Widget cryptographic HMAC verification"""
@@ -134,13 +149,17 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
             "id": 987654321,
             "first_name": "Arian",
             "username": "arian_test",
-            "auth_date": current_time
+            "auth_date": current_time,
         }
 
         # Telegram HMAC spec
-        data_check_string = "\n".join(f"{k}={auth_data[k]}" for k in sorted(auth_data.keys()))
+        data_check_string = "\n".join(
+            f"{k}={auth_data[k]}" for k in sorted(auth_data.keys())
+        )
         secret_key = hashlib.sha256(bot_token.encode()).digest()
-        calc_hash = hmac.new(secret_key, data_check_string.encode(), hashlib.sha256).hexdigest()
+        calc_hash = hmac.new(
+            secret_key, data_check_string.encode(), hashlib.sha256
+        ).hexdigest()
 
         auth_data_with_hash = dict(auth_data)
         auth_data_with_hash["hash"] = calc_hash
@@ -157,7 +176,9 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
         stale = dict(auth_data)
         stale["auth_date"] = current_time - 90000
         stale_check = "\n".join(f"{k}={stale[k]}" for k in sorted(stale.keys()))
-        stale_hash = hmac.new(secret_key, stale_check.encode(), hashlib.sha256).hexdigest()
+        stale_hash = hmac.new(
+            secret_key, stale_check.encode(), hashlib.sha256
+        ).hexdigest()
         stale["hash"] = stale_hash
         self.assertFalse(verify_telegram_authorization(stale, bot_token))
 
@@ -182,7 +203,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 username="points_user",
                 full_name="کاربر امتیاز",
                 wallet_balance_irr=50000,
-                loyalty_points=25
+                loyalty_points=25,
             )
             session.add(user)
             await session.commit()
@@ -192,10 +213,12 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
             point_value = cfg["point_value_irr"]  # default 1,000 Tomans
 
             # Convert all points
-            success, msg, converted, credited_irr = await convert_loyalty_points_to_wallet(
-                db=session,
-                user_id=user.id
-            )
+            (
+                success,
+                msg,
+                converted,
+                credited_irr,
+            ) = await convert_loyalty_points_to_wallet(db=session, user_id=user.id)
 
             self.assertTrue(success)
             self.assertEqual(converted, 25)
@@ -209,7 +232,8 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
             tx_res = await session.execute(
                 select(WalletTransaction).where(
                     WalletTransaction.user_id == user.id,
-                    WalletTransaction.transaction_type == WalletTransactionType.REDEEM_POINTS.value
+                    WalletTransaction.transaction_type
+                    == WalletTransactionType.REDEEM_POINTS.value,
                 )
             )
             tx = tx_res.scalar_one_or_none()
@@ -224,7 +248,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 username="lead_visitor",
                 full_name="سرپرست ویزیتور",
                 customer_type=CustomerType.VISITOR.value,
-                loyalty_points=0
+                loyalty_points=0,
             )
             session.add(visitor)
             await session.commit()
@@ -236,7 +260,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 username="customer_sub",
                 full_name="مشتری زیرمجموعه",
                 referrer_id=visitor.id,
-                loyalty_points=0
+                loyalty_points=0,
             )
             session.add(sub_user)
             await session.commit()
@@ -247,7 +271,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 order_number="ORD-VISIT-001",
                 user_id=sub_user.id,
                 total_amount_irr=500000,
-                status=OrderStatus.APPROVED.value
+                status=OrderStatus.APPROVED.value,
             )
             session.add(order)
             await session.commit()
@@ -255,6 +279,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
 
             # Award points for this order with bot.send_message mocked
             from unittest.mock import patch, AsyncMock
+
             with patch("app.bot.bot_instance.bot.send_message", new_callable=AsyncMock):
                 pts = await award_loyalty_points(session, order.id)
 
@@ -269,6 +294,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
         """Test customized visitor spend per point and points per unit"""
         async with self.session_factory() as session:
             from app.services.gamification import set_loyalty_config
+
             # Set: for every 50,000 Tomans, visitor gets 2 points
             await set_loyalty_config(
                 db=session,
@@ -278,7 +304,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 referral_bonus_points=0,
                 min_redeem_points=1,
                 visitor_spend_per_point_irr=50000,
-                visitor_points_per_unit=2
+                visitor_points_per_unit=2,
             )
 
             visitor = User(
@@ -286,7 +312,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 username="custom_rate_visitor",
                 full_name="ویزیتور با نرخ سفارشی",
                 customer_type=CustomerType.VISITOR.value,
-                loyalty_points=0
+                loyalty_points=0,
             )
             session.add(visitor)
             await session.commit()
@@ -297,7 +323,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 username="sub_custom",
                 full_name="زیرمجموعه تست",
                 referrer_id=visitor.id,
-                loyalty_points=0
+                loyalty_points=0,
             )
             session.add(sub_user)
             await session.commit()
@@ -309,12 +335,13 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 order_number="ORD-CUSTOM-RATE-001",
                 user_id=sub_user.id,
                 total_amount_irr=300000,
-                status=OrderStatus.APPROVED.value
+                status=OrderStatus.APPROVED.value,
             )
             session.add(order)
             await session.commit()
 
             from unittest.mock import patch, AsyncMock
+
             with patch("app.bot.bot_instance.bot.send_message", new_callable=AsyncMock):
                 await award_loyalty_points(session, order.id)
 
@@ -330,7 +357,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 full_name="تستر حساب کاربری",
                 customer_type=CustomerType.VISITOR.value,
                 wallet_balance_irr=10000,
-                loyalty_points=10
+                loyalty_points=10,
             )
             session.add(customer)
             await session.commit()
@@ -341,7 +368,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 telegram_id=999222,
                 username="sub_buyer",
                 full_name="زیرمجموعه خریدار",
-                referrer_id=customer.id
+                referrer_id=customer.id,
             )
             session.add(su)
             await session.commit()
@@ -352,7 +379,7 @@ class TestTelegramAuthAndVisitor(unittest.IsolatedAsyncioTestCase):
                 order_number="ORD-SUB-99",
                 user_id=su.id,
                 total_amount_irr=300000,
-                status=OrderStatus.APPROVED.value
+                status=OrderStatus.APPROVED.value,
             )
             session.add(su_order)
             await session.commit()

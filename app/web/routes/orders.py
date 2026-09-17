@@ -16,15 +16,23 @@ from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
 from app.services.inventory import deduct_order_inventory, restore_order_inventory
-from app.services.reporting import update_receipt_status_in_group, send_low_stock_alert, send_active_order_card
+from app.services.reporting import (
+    update_receipt_status_in_group,
+    send_low_stock_alert,
+    send_active_order_card,
+)
 from app.services.order_followup import send_order_followup_to_customer
 from app.services.excel_exporter import export_orders_to_excel
-from app.services.gamification import award_loyalty_points, refund_order_wallet_if_needed
+from app.services.gamification import (
+    award_loyalty_points,
+    refund_order_wallet_if_needed,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 router = APIRouter()
+
 
 class OrderEditRequest(BaseModel):
     status: str
@@ -32,6 +40,7 @@ class OrderEditRequest(BaseModel):
     admin_note: Optional[str] = None
     notify_customer: bool = True
     total_amount_irr: Optional[int] = None
+
 
 class DispatchTrackingRequest(BaseModel):
     delivery_type: str = "POST"
@@ -44,18 +53,23 @@ class DispatchTrackingRequest(BaseModel):
     new_status: str = "SHIPPED"
     notify_customer: bool = True
 
+
 @router.get("/orders", response_class=HTMLResponse)
 async def orders_list(
     request: Request,
     status: Optional[str] = None,
     admin: AdminUser = Depends(require_permission("orders")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
-    query = select(Order).options(
-        selectinload(Order.items),
-        selectinload(Order.user),
-        selectinload(Order.bank_card)
-    ).order_by(desc(Order.created_at))
+    query = (
+        select(Order)
+        .options(
+            selectinload(Order.items),
+            selectinload(Order.user),
+            selectinload(Order.bank_card),
+        )
+        .order_by(desc(Order.created_at))
+    )
 
     if status and status in OrderStatus.__members__:
         query = query.where(Order.status == status)
@@ -76,7 +90,9 @@ async def orders_list(
         "all": total_count,
         "INQUIRY": status_counts_raw.get(OrderStatus.INQUIRY.value, 0),
         "PENDING_PAYMENT": status_counts_raw.get(OrderStatus.PENDING_PAYMENT.value, 0),
-        "PENDING_APPROVAL": status_counts_raw.get(OrderStatus.PENDING_APPROVAL.value, 0),
+        "PENDING_APPROVAL": status_counts_raw.get(
+            OrderStatus.PENDING_APPROVAL.value, 0
+        ),
         "APPROVED": status_counts_raw.get(OrderStatus.APPROVED.value, 0),
         "PROCESSING": status_counts_raw.get(OrderStatus.PROCESSING.value, 0),
         "SHIPPED": status_counts_raw.get(OrderStatus.SHIPPED.value, 0),
@@ -93,21 +109,26 @@ async def orders_list(
             "orders": orders,
             "current_filter": status or "",
             "counts": counts,
-        }
+        },
     )
+
 
 @router.get("/orders/export")
 async def export_orders_excel(
     status: Optional[str] = None,
     admin: AdminUser = Depends(require_permission("orders")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Generate and download comprehensive orders list in Excel format"""
-    query = select(Order).options(
-        selectinload(Order.items),
-        selectinload(Order.user),
-        selectinload(Order.bank_card)
-    ).order_by(desc(Order.created_at))
+    query = (
+        select(Order)
+        .options(
+            selectinload(Order.items),
+            selectinload(Order.user),
+            selectinload(Order.bank_card),
+        )
+        .order_by(desc(Order.created_at))
+    )
 
     if status and status in OrderStatus.__members__:
         query = query.where(Order.status == status)
@@ -115,37 +136,42 @@ async def export_orders_excel(
     # Prevent Memory Leak/OOM on large exports using yield_per and chunking
     query = query.execution_options(yield_per=1000)
     res = await db.stream_scalars(query)
-    
+
     orders = []
     async for partition in res.partitions(100):
         orders.extend(partition)
 
     excel_bytes = export_orders_to_excel(orders)
     status_suffix = f"_{status.lower()}" if status else ""
-    filename = f"orders_report{status_suffix}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    filename = (
+        f"orders_report{status_suffix}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    )
     return Response(
         content=excel_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename={filename}"}
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
+
 
 @router.post("/api/orders/{order_id}/edit")
 async def api_edit_order(
     order_id: int,
     payload: OrderEditRequest,
     admin: AdminUser = Depends(require_permission("orders_edit_shipping")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Admin manual update of order status, tracking code, and customer notification"""
     if payload.status not in OrderStatus.__members__:
-        raise HTTPException(status_code=400, detail=f"وضعیت نامعتبر است: {payload.status}")
+        raise HTTPException(
+            status_code=400, detail=f"وضعیت نامعتبر است: {payload.status}"
+        )
 
     res = await db.execute(
         select(Order)
         .options(
             selectinload(Order.items),
             selectinload(Order.user),
-            selectinload(Order.bank_card)
+            selectinload(Order.bank_card),
         )
         .where(Order.id == order_id)
     )
@@ -167,7 +193,9 @@ async def api_edit_order(
         order.total_amount_irr = payload.total_amount_irr
         order.items_total_irr = payload.total_amount_irr
         if order.items:
-            order.items[0].unit_price_irr = payload.total_amount_irr // max(1, order.items[0].quantity)
+            order.items[0].unit_price_irr = payload.total_amount_irr // max(
+                1, order.items[0].quantity
+            )
             order.items[0].total_price_irr = payload.total_amount_irr
 
     # Status specific actions
@@ -177,7 +205,10 @@ async def api_edit_order(
         order.approved_by = f"وب‌پنل ({admin})"
 
         # Deduct inventory if not previously approved
-        if old_status in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]:
+        if old_status in [
+            OrderStatus.PENDING_PAYMENT.value,
+            OrderStatus.PENDING_APPROVAL.value,
+        ]:
             try:
                 low_stock_prods = await deduct_order_inventory(db, order.id)
                 for p in low_stock_prods:
@@ -210,6 +241,7 @@ async def api_edit_order(
     # Sync order status to WooCommerce
     try:
         from app.services.woocommerce import update_wc_order_status
+
         await update_wc_order_status(db, order.id, new_status)
     except Exception:
         pass
@@ -222,7 +254,7 @@ async def api_edit_order(
             order=order,
             new_status=OrderStatus(new_status),
             admin_name=f"وب‌پنل ({admin})",
-            reason=payload.admin_note
+            reason=payload.admin_note,
         )
     except Exception:
         pass
@@ -235,27 +267,34 @@ async def api_edit_order(
                 session=db,
                 order_id=order.id,
                 new_status=new_status,
-                extra_data={"reason": payload.admin_note}
+                extra_data={"reason": payload.admin_note},
             )
         except Exception:
             pass
 
-    return JSONResponse({
-        "success": True,
-        "message": f"وضعیت سفارش {order.order_number} با موفقیت به روزرسانی شد.",
-        "status": order.status,
-        "tracking_code": order.tracking_code
-    })
+    return JSONResponse(
+        {
+            "success": True,
+            "message": f"وضعیت سفارش {order.order_number} با موفقیت به روزرسانی شد.",
+            "status": order.status,
+            "tracking_code": order.tracking_code,
+        }
+    )
+
 
 @router.post("/api/orders/{order_id}/approve")
 async def api_approve_order(
     order_id: int,
     admin: AdminUser = Depends(require_permission("receipts")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     res = await db.execute(
         select(Order)
-        .options(selectinload(Order.user), selectinload(Order.bank_card), selectinload(Order.items))
+        .options(
+            selectinload(Order.user),
+            selectinload(Order.bank_card),
+            selectinload(Order.items),
+        )
         .where(Order.id == order_id)
     )
     order = res.scalar_one_or_none()
@@ -267,13 +306,14 @@ async def api_approve_order(
     order.approved_by = f"وب‌پنل ({admin_display})"
     order.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
     await db.commit()
-    
+
     # Award loyalty points
     await award_loyalty_points(db, order.id)
 
     # Sync order status to WooCommerce
     try:
         from app.services.woocommerce import update_wc_order_status
+
         await update_wc_order_status(db, order.id, "APPROVED")
     except Exception:
         pass
@@ -288,7 +328,7 @@ async def api_approve_order(
             session=db,
             order=order,
             new_status=OrderStatus.APPROVED,
-            admin_name=f"وب‌پنل ({admin_display})"
+            admin_name=f"وب‌پنل ({admin_display})",
         )
     except Exception:
         pass
@@ -308,23 +348,30 @@ async def api_approve_order(
 
     # Notify Customer in Telegram
     try:
-        await send_order_followup_to_customer(bot, db, order.id, OrderStatus.APPROVED.value)
+        await send_order_followup_to_customer(
+            bot, db, order.id, OrderStatus.APPROVED.value
+        )
     except Exception:
         pass
 
     return JSONResponse({"success": True})
+
 
 @router.post("/api/orders/{order_id}/reject")
 async def api_reject_order(
     order_id: int,
     payload: dict = Body(...),
     admin: AdminUser = Depends(require_permission("receipts")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     reason = payload.get("reason", "فیش نامعتبر")
     res = await db.execute(
         select(Order)
-        .options(selectinload(Order.user), selectinload(Order.bank_card), selectinload(Order.items))
+        .options(
+            selectinload(Order.user),
+            selectinload(Order.bank_card),
+            selectinload(Order.items),
+        )
         .where(Order.id == order_id)
     )
     order = res.scalar_one_or_none()
@@ -341,6 +388,7 @@ async def api_reject_order(
     # Sync order status to WooCommerce
     try:
         from app.services.woocommerce import update_wc_order_status
+
         await update_wc_order_status(db, order.id, "REJECTED")
     except Exception:
         pass
@@ -352,24 +400,27 @@ async def api_reject_order(
             order=order,
             new_status=OrderStatus.REJECTED,
             admin_name=f"وب‌پنل ({admin_display})",
-            reason=reason
+            reason=reason,
         )
     except Exception:
         pass
 
     # Notify Customer
     try:
-        await send_order_followup_to_customer(bot, db, order.id, OrderStatus.REJECTED.value, {"reason": reason})
+        await send_order_followup_to_customer(
+            bot, db, order.id, OrderStatus.REJECTED.value, {"reason": reason}
+        )
     except Exception:
         pass
 
     return JSONResponse({"success": True})
 
+
 @router.post("/orders/{order_id}/ship")
 async def mark_order_shipped(
     order_id: int,
     admin: AdminUser = Depends(require_permission("orders_edit_shipping")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     res = await db.execute(
         select(Order)
@@ -388,24 +439,28 @@ async def mark_order_shipped(
         # Sync order status to WooCommerce
         try:
             from app.services.woocommerce import update_wc_order_status
+
             await update_wc_order_status(db, order.id, "SHIPPED")
         except Exception:
             pass
 
         # Notify customer
         try:
-            await send_order_followup_to_customer(bot, db, order.id, OrderStatus.SHIPPED.value)
+            await send_order_followup_to_customer(
+                bot, db, order.id, OrderStatus.SHIPPED.value
+            )
         except Exception:
             pass
 
     return RedirectResponse("/admin/orders", status_code=status.HTTP_302_FOUND)
+
 
 @router.post("/api/orders/{order_id}/dispatch-tracking")
 async def api_dispatch_tracking(
     order_id: int,
     payload: DispatchTrackingRequest,
     admin: AdminUser = Depends(require_permission("orders_edit_shipping")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Update tracking/courier/in-person pickup details, optionally transition status
@@ -455,6 +510,7 @@ async def api_dispatch_tracking(
     if status_changed:
         try:
             from app.services.woocommerce import update_wc_order_status
+
             await update_wc_order_status(db, order.id, order.status)
         except Exception:
             pass
@@ -466,7 +522,7 @@ async def api_dispatch_tracking(
                 session=db,
                 order=order,
                 new_status=OrderStatus(order.status),
-                admin_name=f"وب‌پنل ({admin_display})"
+                admin_name=f"وب‌پنل ({admin_display})",
             )
         except Exception:
             pass
@@ -475,19 +531,18 @@ async def api_dispatch_tracking(
     sent_notification = False
     if payload.notify_customer:
         sent_notification = await send_order_followup_to_customer(
-            bot=bot,
-            session=db,
-            order_id=order.id,
-            new_status=order.status
+            bot=bot, session=db, order_id=order.id, new_status=order.status
         )
 
-    return JSONResponse({
-        "success": True,
-        "message": f"اطلاعات تحویل برای سفارش {order.order_number} ثبت گردید.",
-        "order_number": order.order_number,
-        "status": order.status,
-        "delivery_type": order.delivery_type,
-        "tracking_code": order.tracking_code,
-        "courier_phone": order.courier_phone,
-        "notification_sent": sent_notification
-    })
+    return JSONResponse(
+        {
+            "success": True,
+            "message": f"اطلاعات تحویل برای سفارش {order.order_number} ثبت گردید.",
+            "order_number": order.order_number,
+            "status": order.status,
+            "delivery_type": order.delivery_type,
+            "tracking_code": order.tracking_code,
+            "courier_phone": order.courier_phone,
+            "notification_sent": sent_notification,
+        }
+    )

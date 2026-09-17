@@ -3,8 +3,8 @@ from fastapi.testclient import TestClient
 from main import app
 from app.config import settings
 
-class TestWebAdminAPI(unittest.TestCase):
 
+class TestWebAdminAPI(unittest.TestCase):
     def test_routes_with_lifespan(self):
         with TestClient(app) as client:
             # 1. Test root renders storefront homepage
@@ -17,17 +17,28 @@ class TestWebAdminAPI(unittest.TestCase):
             self.assertIn("ورود به پنل مدیریت", login_res.text)
 
             # 3. Test wrong login
-            wrong_res = client.post("/admin/login", data={"username": "wrong", "password": "wrong"})
+            wrong_res = client.post(
+                "/admin/login", data={"username": "wrong", "password": "wrong"}
+            )
             self.assertEqual(wrong_res.status_code, 400)
             self.assertIn("اشتباه است", wrong_res.text)
 
             # 4. Test valid login and dashboard access
-            auth_res = client.post("/admin/login", data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD}, follow_redirects=False)
+            auth_res = client.post(
+                "/admin/login",
+                data={
+                    "username": settings.WEB_ADMIN_USERNAME,
+                    "password": settings.WEB_ADMIN_PASSWORD,
+                },
+                follow_redirects=False,
+            )
             self.assertEqual(auth_res.status_code, 302)
             self.assertIn("store_admin_session", auth_res.cookies)
 
             cookie_val = auth_res.cookies["store_admin_session"]
-            dash_res = client.get("/admin/dashboard", cookies={"store_admin_session": cookie_val})
+            dash_res = client.get(
+                "/admin/dashboard", cookies={"store_admin_session": cookie_val}
+            )
             self.assertEqual(dash_res.status_code, 200)
             self.assertIn("داشبورد تحلیلی فروشگاه", dash_res.text)
             self.assertIn("نرخ جاری دلار / تتر", dash_res.text)
@@ -49,7 +60,9 @@ class TestWebAdminAPI(unittest.TestCase):
             self.assertGreaterEqual(len(boot_data["shipping_methods"]), 1)
 
             # 7. Test Admin Shipping Management
-            ship_res = client.get("/admin/shipping", cookies={"store_admin_session": cookie_val})
+            ship_res = client.get(
+                "/admin/shipping", cookies={"store_admin_session": cookie_val}
+            )
             self.assertEqual(ship_res.status_code, 200)
             self.assertIn("روش‌های ارسال و کرایه حمل", ship_res.text)
 
@@ -62,18 +75,22 @@ class TestWebAdminAPI(unittest.TestCase):
                     "cost_irr": 75000,
                     "description": "پس‌کرایه به سراسر کشور",
                     "sort_order": 5,
-                    "is_active": "true"
+                    "is_active": "true",
                 },
-                follow_redirects=False
+                follow_redirects=False,
             )
             self.assertEqual(add_ship.status_code, 302)
 
             # 8. Test Admin Categorized Payment Accounts (PayPal, Visa, MasterCard)
-            cards_res = client.get("/admin/cards?category=PAYPAL", cookies={"store_admin_session": cookie_val})
+            cards_res = client.get(
+                "/admin/cards?category=PAYPAL",
+                cookies={"store_admin_session": cookie_val},
+            )
             self.assertEqual(cards_res.status_code, 200)
             self.assertIn("حساب‌های پی‌پال", cards_res.text)
 
             import uuid
+
             # Add PayPal Account
             unique_email = f"billing-{uuid.uuid4().hex[:6]}@store.com"
             add_pp = client.post(
@@ -85,11 +102,12 @@ class TestWebAdminAPI(unittest.TestCase):
                     "bank_name": "PayPal Inc.",
                     "cardholder_name": "Store Corp",
                     "card_number": unique_email,
-                    "instructions": "Use Goods & Services"
+                    "instructions": "Use Goods & Services",
                 },
-                follow_redirects=False
+                follow_redirects=False,
             )
             self.assertEqual(add_pp.status_code, 302)
+
 
 if __name__ == "__main__":
     unittest.main()

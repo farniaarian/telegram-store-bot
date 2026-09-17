@@ -1,189 +1,161 @@
 {% extends "store/base.html" %}
 
-{% block title %}{{ store_name }} | فروشگاه آنلاین و خرید اینترنتی{% endblock %}
+{% block title %}{{ store_name }} | فروشگاه آنلاین{% endblock %}
 {% block meta_desc %}{{ store_description }}{% endblock %}
 
 {% block content %}
 <!-- Hero Section -->
-<section style="background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.15) 0%, rgba(11, 15, 25, 0) 60%), linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-dark) 100%); border-radius: var(--radius-lg); border: 1px solid var(--border-glass); padding: 2.75rem 1.5rem; margin-bottom: 2.5rem; text-align: center; position: relative; overflow: hidden;">
-  <div style="max-width: 850px; margin: 0 auto; position: relative; z-index: 2;">
-    <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(245, 158, 11, 0.15); border: 1px solid var(--border-accent); color: var(--primary); padding: 0.35rem 1rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700; margin-bottom: 1.25rem;">
-      <span>{{ sf.hero_badge_icon or '🌟' }}</span>
-      <span>{{ hero_badge or sf.hero_badge or 'تخصصی‌ترین مرجع خرید آنلاین و تضمین کیفیت کالا' }}</span>
+<div class="bg-gray-50 border-b border-gray-200">
+    <div class="container mx-auto px-4 lg:px-8 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div>
+            <div class="inline-flex items-center gap-2 bg-blue-50 text-primary px-3 py-1.5 rounded-full text-sm font-bold mb-6 border border-blue-100">
+                <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+                {{ hero_badge or sf.hero_badge or 'خرید مطمئن و آنلاین' }}
+            </div>
+            <h1 class="text-4xl lg:text-5xl font-black text-gray-900 leading-tight mb-6">
+                {{ hero_title or sf.hero_title or ('تجربه خریدی لذت‌بخش در ' ~ store_name) }}
+            </h1>
+            <p class="text-lg text-gray-600 mb-8 leading-relaxed max-w-lg">
+                {{ hero_subtitle or sf.hero_subtitle or store_description }}
+            </p>
+            <div class="flex flex-wrap items-center gap-4">
+                <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}" class="btn-primary px-8 py-4 rounded-xl font-bold text-lg flex items-center gap-2 shadow-lg shadow-blue-500/30">
+                    {{ hero_cta_primary_text or sf.hero_cta_primary_text or 'مشاهده محصولات' }}
+                    <i class="ri-arrow-left-line"></i>
+                </a>
+                <a href="{{ hero_cta_secondary_link or sf.hero_cta_secondary_link or '/products?sort=popular' }}" class="px-8 py-4 rounded-xl font-bold text-lg text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 transition-colors">
+                    {{ hero_cta_secondary_text or sf.hero_cta_secondary_text or 'پرفروش‌ترین‌ها' }}
+                </a>
+            </div>
+
+            <div class="mt-10 flex items-center gap-6 text-sm text-gray-500 font-medium">
+                <div class="flex items-center gap-2"><i class="ri-checkbox-circle-fill text-green-500 text-xl"></i> ضمانت اصالت</div>
+                <div class="flex items-center gap-2"><i class="ri-checkbox-circle-fill text-green-500 text-xl"></i> ارسال سریع</div>
+            </div>
+        </div>
+        <div class="relative hidden lg:block">
+            <div class="absolute inset-0 bg-gradient-to-tr from-blue-100 to-indigo-50 rounded-3xl transform rotate-3 scale-105 -z-10"></div>
+            {% if sf.hero_image_url %}
+            <img src="{{ sf.hero_image_url }}" alt="محصولات ویژه" class="w-full h-auto rounded-3xl shadow-xl border border-white">
+            {% else %}
+            <div class="w-full h-96 bg-gray-200 rounded-3xl shadow-xl flex items-center justify-center text-gray-400">
+                <i class="ri-image-line text-6xl"></i>
+            </div>
+            {% endif %}
+
+            <!-- Floating Badge -->
+            <div class="absolute -bottom-6 -left-6 bg-white p-4 rounded-2xl shadow-xl border border-gray-100 flex items-center gap-4">
+                <div class="w-12 h-12 bg-green-50 text-green-500 rounded-full flex items-center justify-center text-2xl">
+                    <i class="ri-shield-check-line"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-gray-500 font-bold mb-1">پرداخت امن</p>
+                    <p class="text-sm font-black text-gray-900">۱۰۰٪ تضمینی</p>
+                </div>
+            </div>
+        </div>
     </div>
+</div>
 
-    <h1 style="font-size: clamp(1.6rem, 3.8vw, 2.7rem); font-weight: 900; color: #fff; line-height: 1.35; margin-bottom: 1.15rem;">
-      {{ hero_title or sf.hero_title or ('تجربه خریدی لذت‌بخش و مطمئن در ' ~ store_name) }}
-    </h1>
-
-    <p style="font-size: 0.98rem; color: var(--text-muted); line-height: 1.8; margin-bottom: 1.75rem;">
-      {{ hero_subtitle or sf.hero_subtitle or store_description }}
-    </p>
-
-    <div style="display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
-      <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}" style="background: var(--primary); color: #000; padding: 0.8rem 1.75rem; border-radius: var(--radius-sm); font-weight: 800; font-size: 0.92rem; display: inline-flex; align-items: center; gap: 0.5rem; transition: var(--transition);">
-        <span>🛍</span>
-        <span>{{ hero_cta_primary_text or sf.hero_cta_primary_text or 'مشاهده همه محصولات' }}</span>
-      </a>
-      <a href="{{ hero_cta_secondary_link or sf.hero_cta_secondary_link or '/products?sort=popular' }}" style="background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.8rem 1.5rem; border-radius: var(--radius-sm); font-weight: 700; font-size: 0.92rem; display: inline-flex; align-items: center; gap: 0.5rem; transition: var(--transition);">
-        <span>🔥</span>
-        <span>{{ hero_cta_secondary_text or sf.hero_cta_secondary_text or 'پرفروش‌ترین کالاها' }}</span>
-      </a>
-    </div>
-
-    {% if sf.hero_image_url %}
-    <div style="margin-top: 2rem; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-glass); box-shadow: var(--shadow-lg);">
-      <img src="{{ sf.hero_image_url }}" alt="{{ store_name }}" style="width: 100%; max-height: 360px; object-fit: cover; display: block;">
-    </div>
-    {% endif %}
-  </div>
-</section>
-
-<!-- Trust Features Grid -->
-<section class="trust-features-grid">
-  <div class="trust-feature-card">
-    <div class="trust-feature-icon" style="background: rgba(245, 158, 11, 0.1); color: var(--primary);">{{ sf.feature_1_icon or '🚚' }}</div>
-    <div>
-      <h4 class="trust-feature-title" style="font-size: 0.92rem; font-weight: 800; color: #fff;">{{ feature_1_title or sf.feature_1_title or 'ارسال سریع و مطمئن' }}</h4>
-      <p class="trust-feature-desc" style="font-size: 0.76rem; color: var(--text-dim);">{{ feature_1_desc or sf.feature_1_desc or 'تحویل اکسپرس و پیشتاز' }}</p>
-    </div>
-  </div>
-
-  <div class="trust-feature-card">
-    <div class="trust-feature-icon" style="background: rgba(56, 189, 248, 0.1); color: #38bdf8;">{{ sf.feature_2_icon or '🛡️' }}</div>
-    <div>
-      <h4 class="trust-feature-title" style="font-size: 0.92rem; font-weight: 800; color: #fff;">{{ feature_2_title or sf.feature_2_title or 'تضمین ۱۰۰٪ اصالت' }}</h4>
-      <p class="trust-feature-desc" style="font-size: 0.76rem; color: var(--text-dim);">{{ feature_2_desc or sf.feature_2_desc or 'تاریخ انقضای معتبر و اصیل' }}</p>
-    </div>
-  </div>
-
-  <div class="trust-feature-card">
-    <div class="trust-feature-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">{{ sf.feature_3_icon or '💳' }}</div>
-    <div>
-      <h4 class="trust-feature-title" style="font-size: 0.92rem; font-weight: 800; color: #fff;">{{ feature_3_title or sf.feature_3_title or 'پرداخت کارت به کارت' }}</h4>
-      <p class="trust-feature-desc" style="font-size: 0.76rem; color: var(--text-dim);">{{ feature_3_desc or sf.feature_3_desc or 'تایید سریع فیش واریزی' }}</p>
-    </div>
-  </div>
-
-  <div class="trust-feature-card">
-    <div class="trust-feature-icon" style="background: rgba(168, 85, 247, 0.1); color: #c084fc;">{{ sf.feature_4_icon or '⭐' }}</div>
-    <div>
-      <h4 class="trust-feature-title" style="font-size: 0.92rem; font-weight: 800; color: #fff;">{{ feature_4_title or sf.feature_4_title or 'باشگاه مشتریان' }}</h4>
-      <p class="trust-feature-desc" style="font-size: 0.76rem; color: var(--text-dim);">{{ feature_4_desc or sf.feature_4_desc or 'کسب امتیاز و تخفیف وفاداری' }}</p>
-    </div>
-  </div>
-</section>
-
-<!-- Categories Section (Horizontal Scrollable) -->
+<!-- Categories Grid -->
 {% if categories %}
-<section style="margin-bottom: 3.5rem;">
-  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem;">
-    <div>
-      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">🛍️ دسته‌بندی‌های محبوب</h2>
-      <p style="font-size: 0.82rem; color: var(--text-dim);">بر اساس دسته‌بندی مورد نظر خود انتخاب کنید</p>
+<div class="container mx-auto px-4 lg:px-8 py-16">
+    <div class="flex items-end justify-between mb-8">
+        <div>
+            <h2 class="text-2xl font-black text-gray-900 mb-2">دسته‌بندی‌های کالا</h2>
+            <p class="text-gray-500 text-sm">محصولات بر اساس دسته‌بندی</p>
+        </div>
     </div>
-    <a href="/products" style="color: var(--primary); font-size: 0.84rem; font-weight: 700; white-space: nowrap;">مشاهده همه ←</a>
-  </div>
 
-  <div class="category-slider-track">
-    {% for cat in categories %}
-    <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="category-slider-card">
-      <div class="category-card-icon">📁</div>
-      <h3 class="category-card-name">{{ cat.name }}</h3>
-      <span class="category-card-count">{{ cat.products_count or 0 }} کالا</span>
-    </a>
-    {% endfor %}
-  </div>
-</section>
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        {% for cat in categories %}
+        <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="bg-white border border-gray-100 rounded-2xl p-6 flex flex-col items-center gap-3 hover:border-primary hover:shadow-lg transition-all group">
+            <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center text-2xl text-gray-600 group-hover:bg-blue-50 group-hover:text-primary transition-colors">
+                <i class="ri-price-tag-3-line"></i>
+            </div>
+            <span class="font-bold text-gray-800 text-sm text-center">{{ cat.name }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</div>
 {% endif %}
 
-<!-- Best Sellers Products Slider -->
-<section style="margin-bottom: 3.5rem; position: relative;">
-  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem;">
-    <div>
-      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.5rem;">
-        <span>🔥</span>
-        <span>پرفروش‌ترین محصولات و کالاها</span>
-      </h2>
-      <p style="font-size: 0.82rem; color: var(--text-dim);">محبوب‌ترین انتخاب‌های خریداران با تضمین اصالت و کیفیت</p>
+<!-- Best Sellers -->
+{% if featured_products %}
+<div class="container mx-auto px-4 lg:px-8 py-8 mb-16">
+    <div class="flex items-end justify-between mb-8">
+        <div>
+            <h2 class="text-2xl font-black text-gray-900 mb-2">محصولات ویژه و پرفروش</h2>
+            <p class="text-gray-500 text-sm">پیشنهادهای شگفت‌انگیز با تخفیف ویژه</p>
+        </div>
+        <a href="/products?sort=popular" class="text-primary font-bold text-sm hover:underline flex items-center gap-1">
+            مشاهده همه <i class="ri-arrow-left-s-line"></i>
+        </a>
     </div>
-    <a href="/products" style="color: var(--primary); font-size: 0.84rem; font-weight: 700; white-space: nowrap;">همه محصولات ←</a>
-  </div>
 
-  <div class="product-slider-wrapper">
-    <button type="button" class="slider-arrow slider-arrow-prev" onclick="scrollSlider('slider-featured', -1)" aria-label="قبلی" title="قبلی">›</button>
-    <div class="product-slider-track" id="slider-featured">
-      {% for product in featured_products %}
-      <div class="product-slider-item">
-        {% include "store/components/product_card.html" %}
-      </div>
-      {% endfor %}
+    <!-- Wrap products in grid -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 lg:gap-6">
+        {% for product in featured_products[:10] %}
+        <div class="product-card p-4 flex flex-col gap-3 hover:shadow-xl hover:border-blue-100 transition-all relative group bg-white border border-gray-200 rounded-xl">
+            {% if product.discount_percent %}
+            <span class="absolute top-4 right-4 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-md z-10">{{ product.discount_percent }}٪</span>
+            {% endif %}
+
+            <a href="/product/{{ product.id }}" class="block relative aspect-square bg-gray-50 rounded-xl overflow-hidden mb-2">
+                {% if product.image_url %}
+                <img src="{{ product.image_url }}" alt="{{ product.title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                {% else %}
+                <div class="w-full h-full flex items-center justify-center text-gray-400"><i class="ri-image-line text-4xl"></i></div>
+                {% endif %}
+            </a>
+
+            <a href="/product/{{ product.id }}" class="font-bold text-gray-800 text-sm line-clamp-2 hover:text-primary leading-tight flex-1" style="height: 2.8em;">
+                {{ product.title }}
+            </a>
+
+            <div class="flex items-center justify-between mt-auto pt-2">
+                <div class="flex flex-col">
+                    {% if product.is_catalog %}
+                    <span class="font-bold text-blue-600 text-sm">استعلام قیمت</span>
+                    {% else %}
+                        {% if product.discount_percent %}
+                        <span class="text-xs text-gray-400 line-through mb-0.5">{{ "{:,.0f}".format(product.original_price_irr or product.current_price_irr) }}</span>
+                        {% endif %}
+                        <span class="font-black text-gray-900">{{ "{:,.0f}".format(product.current_price_irr) }} <span class="text-xs font-normal text-gray-500">تومان</span></span>
+                    {% endif %}
+                </div>
+                <button onclick="addToCart({{ product.id }})" class="w-10 h-10 rounded-full bg-gray-50 text-gray-600 flex items-center justify-center hover:bg-primary hover:text-white transition-colors border border-gray-100">
+                    <i class="ri-shopping-cart-2-line"></i>
+                </button>
+            </div>
+        </div>
+        {% endfor %}
     </div>
-    <button type="button" class="slider-arrow slider-arrow-next" onclick="scrollSlider('slider-featured', 1)" aria-label="بعدی" title="بعدی">‹</button>
-  </div>
-</section>
-
-<!-- Popular Brands Section -->
-{% if brands %}
-<section style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 3.5rem;">
-  <div style="text-align: center; margin-bottom: 1.25rem;">
-    <h2 style="font-size: 1.25rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">برندهای معتبر و برگزیده</h2>
-    <p style="font-size: 0.8rem; color: var(--text-dim);">برترین محصولات از شناخته‌شده‌ترین برندهای معتبر</p>
-  </div>
-
-  <div class="brands-scroll-track">
-    {% for b in brands %}
-    <a href="/brand/{{ b.slug }}" class="brand-pill-item">
-      <span style="color: var(--primary);">✦</span>
-      <span>{{ b.name }}</span>
-    </a>
-    {% endfor %}
-  </div>
-</section>
+</div>
 {% endif %}
 
-<!-- Latest Products Section (Slider) -->
-{% if latest_products %}
-<section style="margin-bottom: 3.5rem; position: relative;">
-  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem;">
-    <div>
-      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.5rem;">
-        <span>✨</span>
-        <span>جدیدترین محصولات اضافه شده</span>
-      </h2>
-      <p style="font-size: 0.82rem; color: var(--text-dim);">تازه‌ترین محصولات با فرمولاسیون ویژه و تاریخ تولید روز</p>
-    </div>
-    <a href="/products?sort=newest" style="color: var(--primary); font-size: 0.84rem; font-weight: 700; white-space: nowrap;">مشاهده همه جدیدها ←</a>
-  </div>
-
-  <div class="product-slider-wrapper">
-    <button type="button" class="slider-arrow slider-arrow-prev" onclick="scrollSlider('slider-latest', -1)" aria-label="قبلی" title="قبلی">›</button>
-    <div class="product-slider-track" id="slider-latest">
-      {% for product in latest_products %}
-      <div class="product-slider-item">
-        {% include "store/components/product_card.html" %}
-      </div>
-      {% endfor %}
-    </div>
-    <button type="button" class="slider-arrow slider-arrow-next" onclick="scrollSlider('slider-latest', 1)" aria-label="بعدی" title="بعدی">‹</button>
-  </div>
-</section>
-{% endif %}
-
-<!-- Telegram Integration Banner -->
+<!-- Telegram Integration -->
 {% if telegram_bot_username %}
-<section style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(30, 41, 59, 0.8) 100%); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: var(--radius-lg); padding: 2.25rem 1.25rem; text-align: center; margin-bottom: 1rem;">
-  <div style="max-width: 600px; margin: 0 auto;">
-    <span style="font-size: 2.5rem; display: block; margin-bottom: 0.65rem;">✈️</span>
-    <h3 style="font-size: 1.25rem; font-weight: 900; color: #fff; margin-bottom: 0.4rem;">خرید آسان و مستقیم در تلگرام</h3>
-    <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.7; margin-bottom: 1.25rem;">
-      می‌توانید تمامی کالاها را در مینی‌اپ و ربات اختصاصی تلگرام ما به آدرس <strong>@{{ telegram_bot_username }}</strong> سفارش داده و وضعیت ارسال را آنی در تلگرام پیگیری کنید.
-    </p>
-    <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" style="background: #38bdf8; color: #000; padding: 0.75rem 1.6rem; border-radius: var(--radius-sm); font-weight: 800; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 0.5rem; text-decoration: none;">
-      <span>ورود به ربات تلگرام</span>
-      <span>←</span>
-    </a>
-  </div>
-</section>
+<div class="container mx-auto px-4 lg:px-8 py-8 mb-16">
+    <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-3xl p-8 lg:p-12 flex flex-col md:flex-row items-center justify-between gap-8 text-white relative overflow-hidden shadow-2xl">
+        <div class="absolute -right-20 -top-20 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
+        <div class="absolute -left-10 -bottom-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
+
+        <div class="relative z-10 flex-1 text-center md:text-right">
+            <h3 class="text-2xl lg:text-3xl font-black mb-4">خرید آسان از طریق مینی‌اپ تلگرام</h3>
+            <p class="text-blue-100 mb-6 max-w-xl mx-auto md:mx-0">
+                با عضویت در ربات تلگرامی ما، به راحتی به تمام محصولات دسترسی داشته باشید، لیست علاقه‌مندی‌های خود را بسازید و سفارشات را سریع‌تر ثبت کنید.
+            </p>
+            <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" class="inline-flex items-center gap-2 bg-white text-blue-600 px-6 py-3 rounded-xl font-bold hover:bg-blue-50 transition-colors shadow-lg">
+                <i class="ri-telegram-fill text-xl"></i>
+                ورود به ربات
+            </a>
+        </div>
+        <div class="relative z-10 w-48 h-48 bg-white/10 backdrop-blur-sm rounded-2xl border border-white/20 hidden md:flex items-center justify-center shadow-2xl rotate-3 shrink-0">
+            <i class="ri-smartphone-line text-8xl text-white opacity-90"></i>
+        </div>
+    </div>
+</div>
 {% endif %}
+
 {% endblock %}

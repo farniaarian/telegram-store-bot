@@ -1,16 +1,19 @@
-import pytest
 from fastapi.testclient import TestClient
 from main import app
 from app.config import settings
 from app.models.admin_user import AdminRole
+
 
 def test_product_edit_flow():
     with TestClient(app) as client:
         # 1. Login as developer
         login_res = client.post(
             "/admin/login",
-            data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-            follow_redirects=False
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
         )
         assert login_res.status_code == 302
         dev_cookie = login_res.cookies["store_admin_session"]
@@ -26,25 +29,31 @@ def test_product_edit_flow():
                 "base_price_usd": 10.0,
                 "stock_quantity": 15,
                 "low_stock_threshold": 3,
-                "description": "توضیحات اولیه محصول برای تست"
+                "description": "توضیحات اولیه محصول برای تست",
             },
             cookies={"store_admin_session": dev_cookie},
-            follow_redirects=False
+            follow_redirects=False,
         )
         assert add_res.status_code == 302
 
         # 3. Find created product from products list
-        list_res = client.get("/admin/products", cookies={"store_admin_session": dev_cookie})
+        list_res = client.get(
+            "/admin/products", cookies={"store_admin_session": dev_cookie}
+        )
         assert list_res.status_code == 200
         assert "غذای خشک تست اولیه" in list_res.text
 
         import re
-        match = re.search(r'openEditProductModal\((\d+)\)', list_res.text)
+
+        match = re.search(r"openEditProductModal\((\d+)\)", list_res.text)
         assert match is not None
         prod_id = int(match.group(1))
 
         # 4. Test GET /admin/products/{id}/data
-        data_res = client.get(f"/admin/products/{prod_id}/data", cookies={"store_admin_session": dev_cookie})
+        data_res = client.get(
+            f"/admin/products/{prod_id}/data",
+            cookies={"store_admin_session": dev_cookie},
+        )
         assert data_res.status_code == 200
         prod_data = data_res.json()
         assert prod_data["id"] == prod_id
@@ -69,15 +78,18 @@ def test_product_edit_flow():
                 "stock_quantity": 45,
                 "low_stock_threshold": 5,
                 "description": "توضیحات محصول با موفقیت ویرایش شد",
-                "is_active": "true"
+                "is_active": "true",
             },
             cookies={"store_admin_session": dev_cookie},
-            follow_redirects=False
+            follow_redirects=False,
         )
         assert edit_res.status_code == 302
 
         # 6. Verify changes via GET data endpoint
-        data_res2 = client.get(f"/admin/products/{prod_id}/data", cookies={"store_admin_session": dev_cookie})
+        data_res2 = client.get(
+            f"/admin/products/{prod_id}/data",
+            cookies={"store_admin_session": dev_cookie},
+        )
         assert data_res2.status_code == 200
         updated = data_res2.json()
         assert updated["title"] == "غذای سگ رفلکس پلاس - ویرایش شده"
@@ -103,16 +115,16 @@ def test_product_edit_flow():
                 "username": acc_user,
                 "password": acc_pass,
                 "full_name": "تست حسابدار",
-                "role": AdminRole.ACCOUNTANT
+                "role": AdminRole.ACCOUNTANT,
             },
             cookies={"store_admin_session": dev_cookie},
-            follow_redirects=False
+            follow_redirects=False,
         )
 
         acc_login = client.post(
             "/admin/login",
             data={"username": acc_user, "password": acc_pass},
-            follow_redirects=False
+            follow_redirects=False,
         )
         acc_cookie = acc_login.cookies["store_admin_session"]
 
@@ -121,6 +133,6 @@ def test_product_edit_flow():
             f"/admin/products/{prod_id}/edit",
             data={"title": "تلاش غیرمجاز برای تغییر نام"},
             cookies={"store_admin_session": acc_cookie},
-            follow_redirects=False
+            follow_redirects=False,
         )
         assert bad_edit.status_code == 403

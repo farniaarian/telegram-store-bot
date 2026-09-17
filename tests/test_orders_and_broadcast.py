@@ -13,17 +13,19 @@ from app.models.user import User, CustomerType
 from app.models.order import Order, OrderStatus, OrderItem
 from app.models.product import Product
 from sqlalchemy import delete
-from app.models.broadcast import BroadcastLog
+
 
 class TestOrdersAndBroadcastSystem(unittest.TestCase):
-
     def test_orders_filtering_editing_and_broadcast(self):
         with TestClient(app) as client:
             # 1. Login to admin panel
             login_res = client.post(
                 "/admin/login",
-                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-                follow_redirects=False
+                data={
+                    "username": settings.WEB_ADMIN_USERNAME,
+                    "password": settings.WEB_ADMIN_PASSWORD,
+                },
+                follow_redirects=False,
             )
             self.assertEqual(login_res.status_code, 302)
             cookie_val = login_res.cookies["store_admin_session"]
@@ -31,13 +33,24 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
 
             # 2. Setup test data in DB: Users & Orders
             import asyncio
+
             async def seed_data():
                 async with get_session_context() as session:
                     # Clean up existing test data if left over
-                    await session.execute(delete(OrderItem).where(OrderItem.product_title == "غذای تست انبار"))
-                    await session.execute(delete(Order).where(Order.order_number.like("ORD-TEST-%")))
-                    await session.execute(delete(Product).where(Product.title == "غذای تست انبار"))
-                    await session.execute(delete(User).where(User.telegram_id.in_([99887766, 88776655])))
+                    await session.execute(
+                        delete(OrderItem).where(
+                            OrderItem.product_title == "غذای تست انبار"
+                        )
+                    )
+                    await session.execute(
+                        delete(Order).where(Order.order_number.like("ORD-TEST-%"))
+                    )
+                    await session.execute(
+                        delete(Product).where(Product.title == "غذای تست انبار")
+                    )
+                    await session.execute(
+                        delete(User).where(User.telegram_id.in_([99887766, 88776655]))
+                    )
                     await session.commit()
 
                     # Create test users
@@ -46,14 +59,14 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
                         full_name="مشتری تست ۱",
                         username="test_user_1",
                         customer_type=CustomerType.RETAIL,
-                        wallet_balance_irr=500000
+                        wallet_balance_irr=500000,
                     )
                     u2 = User(
                         telegram_id=88776655,
                         full_name="همکار تست ۲",
                         username="test_user_2",
                         customer_type=CustomerType.WHOLESALE,
-                        wallet_balance_irr=0
+                        wallet_balance_irr=0,
                     )
                     session.add_all([u1, u2])
                     await session.flush()
@@ -63,7 +76,7 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
                         title="غذای تست انبار",
                         product_type="simple",
                         stock_quantity=15,
-                        current_price_irr=200000
+                        current_price_irr=200000,
                     )
                     session.add(prod)
                     await session.flush()
@@ -74,7 +87,7 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
                         user_id=u1.id,
                         status=OrderStatus.PENDING_PAYMENT.value,
                         total_amount_irr=400000,
-                        shipping_full_name="مشتری تست ۱"
+                        shipping_full_name="مشتری تست ۱",
                     )
                     session.add(ord_pending)
                     await session.flush()
@@ -85,7 +98,7 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
                         product_title=prod.title,
                         quantity=2,
                         unit_price_irr=200000,
-                        total_price_irr=400000
+                        total_price_irr=400000,
                     )
                     session.add(it)
                     await session.commit()
@@ -99,21 +112,25 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
             self.assertIn("ORD-TEST-FILTER-01", res_all.text)
             self.assertIn("⏳ در انتظار پرداخت", res_all.text)
 
-            res_filter_pending = client.get("/admin/orders?status=PENDING_PAYMENT", cookies=cookies)
+            res_filter_pending = client.get(
+                "/admin/orders?status=PENDING_PAYMENT", cookies=cookies
+            )
             self.assertEqual(res_filter_pending.status_code, 200)
             self.assertIn("ORD-TEST-FILTER-01", res_filter_pending.text)
 
             # 4. Test Manual Edit Order Status -> SHIPPED with Tracking Code
-            with patch("app.bot.bot_instance.bot.send_message", new_callable=AsyncMock) as mock_send_msg:
+            with patch(
+                "app.bot.bot_instance.bot.send_message", new_callable=AsyncMock
+            ) as mock_send_msg:
                 edit_res = client.post(
                     f"/admin/api/orders/{order_id}/edit",
                     json={
                         "status": "SHIPPED",
                         "tracking_code": "POST-TRACK-998877",
                         "admin_note": "ارسال با پست ویژه",
-                        "notify_customer": True
+                        "notify_customer": True,
                     },
-                    cookies=cookies
+                    cookies=cookies,
                 )
                 self.assertEqual(edit_res.status_code, 200)
                 edit_data = edit_res.json()
@@ -133,7 +150,9 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
             self.assertEqual(track_val, "POST-TRACK-998877")
 
             # 6. Test Broadcast Audience Counts API
-            bc_counts_res = client.get("/admin/api/broadcast/audience-counts", cookies=cookies)
+            bc_counts_res = client.get(
+                "/admin/api/broadcast/audience-counts", cookies=cookies
+            )
             self.assertEqual(bc_counts_res.status_code, 200)
             counts_data = bc_counts_res.json()
             self.assertTrue(counts_data.get("success"))
@@ -142,7 +161,9 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
             self.assertGreaterEqual(counts_data["counts"]["HAS_WALLET"], 1)
 
             # 7. Test Users Search for Direct Message
-            search_res = client.get("/admin/api/broadcast/users-search?q=مشتری", cookies=cookies)
+            search_res = client.get(
+                "/admin/api/broadcast/users-search?q=مشتری", cookies=cookies
+            )
             self.assertEqual(search_res.status_code, 200)
             search_data = search_res.json()
             self.assertTrue(search_data.get("success"))
@@ -150,16 +171,18 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
             self.assertEqual(search_data["users"][0]["id"], u1_id)
 
             # 8. Test Broadcast Send API (to ALL)
-            with patch("app.bot.bot_instance.bot.send_message", new_callable=AsyncMock) as mock_send_bc:
+            with patch(
+                "app.bot.bot_instance.bot.send_message", new_callable=AsyncMock
+            ) as mock_send_bc:
                 send_res = client.post(
                     "/admin/api/broadcast/send",
                     data={
                         "target_type": "ALL",
                         "message_text": "<b>تخفیف ویژه آخر هفته!</b>\nکلیه محصولات با ۱۰٪ تخفیف ارائه می‌گردد.",
                         "button_text": "🛍️ ورود به فروشگاه",
-                        "button_url": "https://t.me/your_bot"
+                        "button_url": "https://t.me/your_bot",
                     },
-                    cookies=cookies
+                    cookies=cookies,
                 )
                 self.assertEqual(send_res.status_code, 200)
                 send_data = send_res.json()
@@ -172,6 +195,7 @@ class TestOrdersAndBroadcastSystem(unittest.TestCase):
             self.assertEqual(bc_page_res.status_code, 200)
             self.assertIn("مرکز ارسال پیام و اطلاع‌رسانی", bc_page_res.text)
             self.assertIn("تخفیف ویژه آخر هفته", bc_page_res.text)
+
 
 if __name__ == "__main__":
     unittest.main()

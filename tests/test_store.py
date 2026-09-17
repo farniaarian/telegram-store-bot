@@ -1,4 +1,3 @@
-import asyncio
 import os
 import unittest
 from datetime import datetime
@@ -12,7 +11,7 @@ from app.models.product import Category, Product
 from app.models.card import BankCard
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.user import User
-from app.services.currency import compute_toman_price, fetch_live_usd_rate, update_all_product_prices, convert_product_price, format_currency_amount
+from app.services.currency import compute_toman_price, convert_product_price
 from app.services.round_robin import get_next_bank_card, get_next_payment_account
 from app.services.inventory import deduct_order_inventory, check_cart_stock
 
@@ -23,8 +22,8 @@ from app.bot.handlers.catalog import execute_product_search
 
 from sqlalchemy import delete
 
-class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
 
+class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         # Initialize DB
         await init_db()
@@ -48,7 +47,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
             dollar_rate=90000.0,
             margin_percent=10.0,
             fixed_fee=10000.0,
-            rounding_unit=1000
+            rounding_unit=1000,
         )
         self.assertEqual(price, 1000000)
 
@@ -58,7 +57,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
             dollar_rate=93250.0,
             margin_percent=15.0,
             fixed_fee=20000.0,
-            rounding_unit=1000
+            rounding_unit=1000,
         )
         self.assertTrue(calc % 1000 == 0)
         self.assertGreater(calc, 1600000)
@@ -66,9 +65,27 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
     async def test_round_robin_card_rotation(self):
         """Test that Round-Robin cycles evenly among active cards"""
         async with get_session_context() as session:
-            c1 = BankCard(bank_name="ملی", cardholder_name="علی", card_number="6037991111111111", is_active=True, usage_count=0)
-            c2 = BankCard(bank_name="ملت", cardholder_name="رضا", card_number="6104332222222222", is_active=True, usage_count=0)
-            c3 = BankCard(bank_name="سامان", cardholder_name="سارا", card_number="6219863333333333", is_active=False, usage_count=0) # Inactive
+            c1 = BankCard(
+                bank_name="ملی",
+                cardholder_name="علی",
+                card_number="6037991111111111",
+                is_active=True,
+                usage_count=0,
+            )
+            c2 = BankCard(
+                bank_name="ملت",
+                cardholder_name="رضا",
+                card_number="6104332222222222",
+                is_active=True,
+                usage_count=0,
+            )
+            c3 = BankCard(
+                bank_name="سامان",
+                cardholder_name="سارا",
+                card_number="6219863333333333",
+                is_active=False,
+                usage_count=0,
+            )  # Inactive
             session.add_all([c1, c2, c3])
             await session.commit()
 
@@ -93,7 +110,13 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
         """Test stock validation and deduction on order approval"""
         async with get_session_context() as session:
             user = User(telegram_id=123456789, full_name="تستر")
-            p1 = Product(title="کالای تست", base_price_usd=10.0, current_price_irr=1000000, stock_quantity=5, low_stock_threshold=2)
+            p1 = Product(
+                title="کالای تست",
+                base_price_usd=10.0,
+                current_price_irr=1000000,
+                stock_quantity=5,
+                low_stock_threshold=2,
+            )
             session.add_all([user, p1])
             await session.commit()
             await session.refresh(p1)
@@ -115,7 +138,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
                 order_number="ORD-TEST-1",
                 user_id=u_id,
                 total_amount_irr=3000000,
-                status=OrderStatus.PENDING_APPROVAL.value
+                status=OrderStatus.PENDING_APPROVAL.value,
             )
             session.add(order)
             await session.flush()
@@ -126,7 +149,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
                 product_title="کالای تست",
                 quantity=4,
                 unit_price_irr=1000000,
-                total_price_irr=4000000
+                total_price_irr=4000000,
             )
             session.add(item)
             await session.commit()
@@ -135,34 +158,59 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
         # Deduct inventory
         async with get_session_context() as session:
             low_stock_prods = await deduct_order_inventory(session, order_id)
-            self.assertEqual(len(low_stock_prods), 1) # stock drops from 5 to 1, which is <= 2
+            self.assertEqual(
+                len(low_stock_prods), 1
+            )  # stock drops from 5 to 1, which is <= 2
             self.assertEqual(low_stock_prods[0].stock_quantity, 1)
 
     async def test_brand_and_tag_filtering(self):
         """Test products filtering by brand and tag"""
         async with get_session_context() as session:
-            p1 = Product(title="غذای گربه بریت کر", brand="بریت", tags="سوپر_پریمیوم, ضد_حساسیت", current_price_irr=2100000)
-            p2 = Product(title="کنسرو سگ بریت مونو پروتئین", brand="بریت", tags="سوپر_پریمیوم, هایپوآلرژنیک", current_price_irr=180000)
-            p3 = Product(title="قطره مولتی ویتامین بیافار", brand="بیافار", tags="مکمل_دارویی, تقویت_سیستم_ایمنی", current_price_irr=650000)
+            p1 = Product(
+                title="غذای گربه بریت کر",
+                brand="بریت",
+                tags="سوپر_پریمیوم, ضد_حساسیت",
+                current_price_irr=2100000,
+            )
+            p2 = Product(
+                title="کنسرو سگ بریت مونو پروتئین",
+                brand="بریت",
+                tags="سوپر_پریمیوم, هایپوآلرژنیک",
+                current_price_irr=180000,
+            )
+            p3 = Product(
+                title="قطره مولتی ویتامین بیافار",
+                brand="بیافار",
+                tags="مکمل_دارویی, تقویت_سیستم_ایمنی",
+                current_price_irr=650000,
+            )
             session.add_all([p1, p2, p3])
             await session.commit()
 
         # Query by brand
         async with get_session_context() as session:
-            brit_res = await session.execute(select(Product).where(Product.brand == "بریت"))
+            brit_res = await session.execute(
+                select(Product).where(Product.brand == "بریت")
+            )
             brit_prods = brit_res.scalars().all()
             self.assertEqual(len(brit_prods), 2)
 
-            beaphar_res = await session.execute(select(Product).where(Product.brand == "بیافار"))
+            beaphar_res = await session.execute(
+                select(Product).where(Product.brand == "بیافار")
+            )
             beaphar_prods = beaphar_res.scalars().all()
             self.assertEqual(len(beaphar_prods), 1)
 
             # Query by tag
-            super_premium_res = await session.execute(select(Product).where(Product.tags.like("%سوپر_پریمیوم%")))
+            super_premium_res = await session.execute(
+                select(Product).where(Product.tags.like("%سوپر_پریمیوم%"))
+            )
             super_premiums = super_premium_res.scalars().all()
             self.assertEqual(len(super_premiums), 2)
 
-            hypo_res = await session.execute(select(Product).where(Product.tags.like("%ضد_حساسیت%")))
+            hypo_res = await session.execute(
+                select(Product).where(Product.tags.like("%ضد_حساسیت%"))
+            )
             hypo_prods = hypo_res.scalars().all()
             self.assertEqual(len(hypo_prods), 1)
 
@@ -180,7 +228,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
                 status=OrderStatus.APPROVED.value,
                 shipping_full_name="خریدار تست",
                 shipping_phone="09123456789",
-                shipping_address="تهران، خیابان آزادی"
+                shipping_address="تهران، خیابان آزادی",
             )
             session.add(order)
             await session.commit()
@@ -206,7 +254,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
                 title="پیک موتوری تهران",
                 cost_irr=60000,
                 description="تحویل فوری",
-                is_active=True
+                is_active=True,
             )
             user = User(telegram_id=11223344, full_name="خریدار محترم")
             session.add_all([ship, user])
@@ -224,7 +272,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
                 shipping_method_id=ship_id,
                 shipping_method_title="پیک موتوری تهران",
                 total_amount_irr=560000,
-                status=OrderStatus.PENDING_PAYMENT.value
+                status=OrderStatus.PENDING_PAYMENT.value,
             )
             session.add(order)
             await session.commit()
@@ -240,9 +288,24 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
     async def test_product_search(self):
         """Test customer search across title, brand, tags, and description"""
         async with get_session_context() as session:
-            p1 = Product(title="غذای خشک سگ مونژ مینی", brand="مونژ", tags="غذای_خشک_سگ, نژاد_خیلی_کوچک", current_price_irr=2800000)
-            p2 = Product(title="کنسرو گربه گورمه گلد", brand="گورمه", description="پته گوشت لذیذ ماهی سالمون ویژه گربه‌ها", current_price_irr=160000)
-            p3 = Product(title="غذای سگ بالغ مونژ بیف", brand="مونژ", tags="پرفروش_ایتالیایی, پروانرژی", current_price_irr=3200000)
+            p1 = Product(
+                title="غذای خشک سگ مونژ مینی",
+                brand="مونژ",
+                tags="غذای_خشک_سگ, نژاد_خیلی_کوچک",
+                current_price_irr=2800000,
+            )
+            p2 = Product(
+                title="کنسرو گربه گورمه گلد",
+                brand="گورمه",
+                description="پته گوشت لذیذ ماهی سالمون ویژه گربه‌ها",
+                current_price_irr=160000,
+            )
+            p3 = Product(
+                title="غذای سگ بالغ مونژ بیف",
+                brand="مونژ",
+                tags="پرفروش_ایتالیایی, پروانرژی",
+                current_price_irr=3200000,
+            )
             session.add_all([p1, p2, p3])
             await session.commit()
 
@@ -278,7 +341,9 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
     async def test_currency_conversion_and_formatting(self):
         """Test price conversion across IRT (تومان), USD, and EUR with global profit margin included"""
         # E.g. $100 base * 95,000 * 1.20 margin = 11,400,000 Toman
-        p = Product(title="گوشی هوشمند", base_price_usd=100.0, current_price_irr=11400000)
+        p = Product(
+            title="گوشی هوشمند", base_price_usd=100.0, current_price_irr=11400000
+        )
         usd_rate = 95000.0
         eur_rate = 102600.0
 
@@ -286,7 +351,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
         val_irt, str_irt = convert_product_price(p, "IRT", usd_rate, eur_rate)
         self.assertEqual(val_irt, 11400000.0)
         self.assertIn("تومان", str_irt)
-        self.assertNotIn("ریال", str_irt) # Strictly Toman, never Rial!
+        self.assertNotIn("ریال", str_irt)  # Strictly Toman, never Rial!
 
         # USD (includes 20% profit margin: 11,400,000 / 95,000 = $120.00)
         val_usd, str_usd = convert_product_price(p, "USD", usd_rate, eur_rate)
@@ -301,19 +366,51 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
     async def test_categorized_payment_accounts_round_robin(self):
         """Test round-robin distribution within distinct payment categories"""
         async with get_session_context() as session:
-            pp1 = BankCard(gateway_type="PAYPAL", currency="USD", card_number="paypal1@store.com", cardholder_name="P1", bank_name="PayPal", is_active=True)
-            pp2 = BankCard(gateway_type="PAYPAL", currency="USD", card_number="paypal2@store.com", cardholder_name="P2", bank_name="PayPal", is_active=True)
-            visa1 = BankCard(gateway_type="VISA", currency="USD", card_number="4111111111111111", cardholder_name="V1", bank_name="Chase", is_active=True)
-            visa2 = BankCard(gateway_type="VISA", currency="USD", card_number="4222222222222222", cardholder_name="V2", bank_name="Chase", is_active=True)
+            pp1 = BankCard(
+                gateway_type="PAYPAL",
+                currency="USD",
+                card_number="paypal1@store.com",
+                cardholder_name="P1",
+                bank_name="PayPal",
+                is_active=True,
+            )
+            pp2 = BankCard(
+                gateway_type="PAYPAL",
+                currency="USD",
+                card_number="paypal2@store.com",
+                cardholder_name="P2",
+                bank_name="PayPal",
+                is_active=True,
+            )
+            visa1 = BankCard(
+                gateway_type="VISA",
+                currency="USD",
+                card_number="4111111111111111",
+                cardholder_name="V1",
+                bank_name="Chase",
+                is_active=True,
+            )
+            visa2 = BankCard(
+                gateway_type="VISA",
+                currency="USD",
+                card_number="4222222222222222",
+                cardholder_name="V2",
+                bank_name="Chase",
+                is_active=True,
+            )
             session.add_all([pp1, pp2, visa1, visa2])
             await session.commit()
 
         # PayPal Round-Robin
         async with get_session_context() as session:
-            p_assigned_1 = await get_next_payment_account(session, gateway_type="PAYPAL")
+            p_assigned_1 = await get_next_payment_account(
+                session, gateway_type="PAYPAL"
+            )
             self.assertEqual(p_assigned_1.card_number, "paypal1@store.com")
 
-            p_assigned_2 = await get_next_payment_account(session, gateway_type="PAYPAL")
+            p_assigned_2 = await get_next_payment_account(
+                session, gateway_type="PAYPAL"
+            )
             self.assertEqual(p_assigned_2.card_number, "paypal2@store.com")
 
         # Visa Round-Robin
@@ -327,8 +424,17 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
     async def test_multi_currency_order_creation(self):
         """Test order creation storing currency and payment gateway"""
         async with get_session_context() as session:
-            user = User(telegram_id=998877, full_name="John Doe", preferred_currency="USD")
-            pp = BankCard(gateway_type="PAYPAL", currency="USD", card_number="pay@global.com", cardholder_name="Global Trade", bank_name="PayPal", is_active=True)
+            user = User(
+                telegram_id=998877, full_name="John Doe", preferred_currency="USD"
+            )
+            pp = BankCard(
+                gateway_type="PAYPAL",
+                currency="USD",
+                card_number="pay@global.com",
+                cardholder_name="Global Trade",
+                bank_name="PayPal",
+                is_active=True,
+            )
             session.add_all([user, pp])
             await session.commit()
             u_id = user.id
@@ -344,7 +450,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
                 payment_account_identifier="pay@global.com",
                 total_amount_currency=85.50,
                 total_amount_irr=7951500,
-                status=OrderStatus.PENDING_APPROVAL.value
+                status=OrderStatus.PENDING_APPROVAL.value,
             )
             session.add(order)
             await session.commit()
@@ -356,6 +462,7 @@ class TestStoreBotSystem(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(saved.payment_gateway_type, "PAYPAL")
             self.assertEqual(saved.total_amount_currency, 85.50)
             self.assertEqual(saved.payment_account_identifier, "pay@global.com")
+
 
 if __name__ == "__main__":
     unittest.main()

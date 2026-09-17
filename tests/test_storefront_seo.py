@@ -1,5 +1,4 @@
 import unittest
-import xml.etree.ElementTree as ET
 from fastapi.testclient import TestClient
 from sqlalchemy.future import select
 from sqlalchemy import delete
@@ -11,14 +10,11 @@ from app.models.product import Product, Category
 from app.models.shipping import ShippingMethod
 from app.models.order import Order, OrderItem
 from app.models.card import BankCard
-from app.models.user import User
 from app.services.seo import (
     persian_slugify,
     clean_description_meta,
     generate_product_schema,
-    generate_website_schema,
     generate_breadcrumb_schema,
-    generate_sitemap_xml
 )
 
 
@@ -31,7 +27,9 @@ class TestStorefrontSEO(unittest.IsolatedAsyncioTestCase):
             await session.execute(delete(Order))
 
             # Ensure Category
-            cat_res = await session.execute(select(Category).where(Category.name == "غذای سگ"))
+            cat_res = await session.execute(
+                select(Category).where(Category.name == "غذای سگ")
+            )
             cat = cat_res.scalars().first()
             if not cat:
                 cat = Category(name="غذای سگ")
@@ -40,7 +38,9 @@ class TestStorefrontSEO(unittest.IsolatedAsyncioTestCase):
             self.category_id = cat.id
 
             # Ensure BankCard
-            card_res = await session.execute(select(BankCard).where(BankCard.is_active == True))
+            card_res = await session.execute(
+                select(BankCard).where(BankCard.is_active == True)
+            )
             card = card_res.scalars().first()
             if not card:
                 card = BankCard(
@@ -48,27 +48,31 @@ class TestStorefrontSEO(unittest.IsolatedAsyncioTestCase):
                     card_number="6037991812345678",
                     cardholder_name="فروشگاه تست",
                     bank_name="بانک ملی",
-                    is_active=True
+                    is_active=True,
                 )
                 session.add(card)
                 await session.flush()
             self.card_id = card.id
 
             # Ensure Shipping Method
-            s_res = await session.execute(select(ShippingMethod).where(ShippingMethod.is_active == True))
+            s_res = await session.execute(
+                select(ShippingMethod).where(ShippingMethod.is_active == True)
+            )
             ship = s_res.scalars().first()
             if not ship:
                 ship = ShippingMethod(
-                    title="پست پیشتاز سراسری",
-                    cost_irr=40000,
-                    is_active=True
+                    title="پست پیشتاز سراسری", cost_irr=40000, is_active=True
                 )
                 session.add(ship)
                 await session.flush()
             self.shipping_id = ship.id
 
             # Ensure Test Product
-            p_res = await session.execute(select(Product).where(Product.title == "غذای خشک سگ رویال کنین مدل مکسی ادالت"))
+            p_res = await session.execute(
+                select(Product).where(
+                    Product.title == "غذای خشک سگ رویال کنین مدل مکسی ادالت"
+                )
+            )
             prod = p_res.scalars().first()
             if not prod:
                 prod = Product(
@@ -79,7 +83,7 @@ class TestStorefrontSEO(unittest.IsolatedAsyncioTestCase):
                     stock_quantity=50,
                     is_active=True,
                     category_id=self.category_id,
-                    brand="Royal Canin"
+                    brand="Royal Canin",
                 )
                 session.add(prod)
                 await session.flush()
@@ -101,7 +105,9 @@ class TestStorefrontSEO(unittest.IsolatedAsyncioTestCase):
         self.assertIn("maxi-adult-2026", slug)
 
         # 2. Clean Meta Description
-        clean = clean_description_meta("<p>سلام این <strong>توضیحات</strong> تستی است.</p>", max_length=30)
+        clean = clean_description_meta(
+            "<p>سلام این <strong>توضیحات</strong> تستی است.</p>", max_length=30
+        )
         self.assertNotIn("<p>", clean)
         self.assertNotIn("<strong>", clean)
         self.assertTrue(len(clean) <= 33)  # with ellipsis
@@ -124,7 +130,12 @@ class TestStorefrontSEO(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(schema["offers"]["availability"], "https://schema.org/InStock")
 
         # 4. Breadcrumb Schema
-        bc = generate_breadcrumb_schema([("خانه", "https://shop.example.com"), ("محصولات", "https://shop.example.com/products")])
+        bc = generate_breadcrumb_schema(
+            [
+                ("خانه", "https://shop.example.com"),
+                ("محصولات", "https://shop.example.com/products"),
+            ]
+        )
         self.assertEqual(bc["@type"], "BreadcrumbList")
         self.assertEqual(len(bc["itemListElement"]), 2)
 
@@ -136,7 +147,7 @@ class TestStorefrontSEO(unittest.IsolatedAsyncioTestCase):
         # Check SEO meta tags
         self.assertIn('property="og:title"', content)
         self.assertIn('name="description"', content)
-        self.assertIn('application/ld+json', content)
+        self.assertIn("application/ld+json", content)
         # Check Storefront Elements
         self.assertIn("سبد خرید", content)
         self.assertIn("پیگیری سفارش", content)
@@ -192,13 +203,8 @@ class TestStorefrontSEO(unittest.IsolatedAsyncioTestCase):
             "address": "تهران، خیابان ولیعصر، کوچه بهار، پلاک ۱۰",
             "postal_code": "1999912345",
             "shipping_method_id": self.shipping_id,
-            "items": [
-                {
-                    "product_id": self.product_id,
-                    "quantity": 2
-                }
-            ],
-            "customer_notes": "لطفا قبل از ارسال هماهنگ شود"
+            "items": [{"product_id": self.product_id, "quantity": 2}],
+            "customer_notes": "لطفا قبل از ارسال هماهنگ شود",
         }
 
         # Submit order via storefront API
@@ -232,12 +238,16 @@ class TestStorefrontSEO(unittest.IsolatedAsyncioTestCase):
         orig_admin_domain = settings.ADMIN_DOMAIN
         try:
             settings.ADMIN_DOMAIN = "bot.testdomain.com"
-            res_admin_host = self.client.get("/", headers={"host": "bot.testdomain.com"}, follow_redirects=False)
+            res_admin_host = self.client.get(
+                "/", headers={"host": "bot.testdomain.com"}, follow_redirects=False
+            )
             self.assertEqual(res_admin_host.status_code, 302)
             self.assertEqual(res_admin_host.headers.get("location"), "/admin/dashboard")
 
             # When request comes on another host (storefront), root "/" serves storefront home
-            res_store_host = self.client.get("/", headers={"host": "shop.testdomain.com"})
+            res_store_host = self.client.get(
+                "/", headers={"host": "shop.testdomain.com"}
+            )
             self.assertEqual(res_store_host.status_code, 200)
             self.assertIn("سبد خرید", res_store_host.text)
         finally:

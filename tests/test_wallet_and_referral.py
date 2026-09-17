@@ -8,18 +8,20 @@ from fastapi.testclient import TestClient
 
 from app.config import settings
 from app.database import Base
-from app.models.user import User, CustomerType
+from app.models.user import User
 from app.models.wallet import WalletTransaction, WalletTransactionType
 from app.models.coupon import Coupon
-from app.models.product import Product, ProductVariation
-from app.models.order import Order, OrderItem, OrderStatus
+from app.models.product import Product
 from app.services.currency import compute_toman_price, get_pricing_breakdown
 from main import app
+
 
 class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.engine = create_async_engine("sqlite+aiosqlite:///:memory:", echo=False)
-        self.session_factory = async_sessionmaker(self.engine, expire_on_commit=False, class_=AsyncSession)
+        self.session_factory = async_sessionmaker(
+            self.engine, expire_on_commit=False, class_=AsyncSession
+        )
         async with self.engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
 
@@ -36,15 +38,21 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
         fixed_fee = 50000.0
 
         # MARKUP: Cost = 10,000,000. + 20% margin = 12,000,000 + 50,000 = 12,050,000
-        markup_price = compute_toman_price(cost_usd, rate, margin_pct, fixed_fee, margin_mode="MARKUP")
+        markup_price = compute_toman_price(
+            cost_usd, rate, margin_pct, fixed_fee, margin_mode="MARKUP"
+        )
         self.assertEqual(markup_price, 12050000)
 
         # MARGIN (Gross margin): Cost / (1 - 0.20) = 10,000,000 / 0.8 = 12,500,000 + 50,000 = 12,550,000
-        margin_price = compute_toman_price(cost_usd, rate, margin_pct, fixed_fee, margin_mode="MARGIN")
+        margin_price = compute_toman_price(
+            cost_usd, rate, margin_pct, fixed_fee, margin_mode="MARGIN"
+        )
         self.assertEqual(margin_price, 12550000)
 
         # Breakdown transparency
-        bd = get_pricing_breakdown(cost_usd, rate, margin_pct, fixed_fee, margin_mode="MARKUP")
+        bd = get_pricing_breakdown(
+            cost_usd, rate, margin_pct, fixed_fee, margin_mode="MARKUP"
+        )
         self.assertEqual(bd["base_toman"], 10000000)
         self.assertEqual(bd["profit_toman"], 2000000)
         self.assertEqual(bd["fixed_fee"], 50000)
@@ -57,7 +65,7 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
                 telegram_id=123456789,
                 username="wallet_user",
                 full_name="علی تست",
-                wallet_balance_irr=0
+                wallet_balance_irr=0,
             )
             session.add(user)
             await session.commit()
@@ -69,7 +77,7 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
                 amount_irr=500000,
                 balance_after_irr=user.wallet_balance_irr,
                 tx_type=WalletTransactionType.DEPOSIT.value,
-                description="شارژ دستی توسط ادمین"
+                description="شارژ دستی توسط ادمین",
             )
             session.add(tx_deposit)
             await session.commit()
@@ -83,7 +91,7 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
                 amount_irr=-300000,
                 balance_after_irr=user.wallet_balance_irr,
                 tx_type=WalletTransactionType.ORDER_PAYMENT.value,
-                description="پرداخت سفارش ORD-111"
+                description="پرداخت سفارش ORD-111",
             )
             session.add(tx_order)
             await session.commit()
@@ -91,7 +99,17 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(user.wallet_balance_irr, 200000)
 
             # Check transaction records
-            txs = (await session.execute(select(WalletTransaction).where(WalletTransaction.user_id == user.id))).scalars().all()
+            txs = (
+                (
+                    await session.execute(
+                        select(WalletTransaction).where(
+                            WalletTransaction.user_id == user.id
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
             self.assertEqual(len(txs), 2)
             self.assertEqual(txs[0].amount_irr, 500000)
             self.assertEqual(txs[1].amount_irr, -300000)
@@ -106,7 +124,7 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
                 discount_value=20.0,
                 max_discount_amount_irr=1000000,
                 min_order_amount_irr=500000,
-                is_active=True
+                is_active=True,
             )
             # 2. Expired fixed discount coupon
             c_expired = Coupon(
@@ -114,7 +132,7 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
                 discount_type="FIXED_TOMAN",
                 discount_value=50000,
                 expires_at=datetime.utcnow() - timedelta(days=1),
-                is_active=True
+                is_active=True,
             )
             session.add_all([c_pct, c_expired])
             await session.commit()
@@ -146,7 +164,7 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
                 wholesale_price_irr=800000,
                 min_wholesale_quantity=5,
                 stock_quantity=50,
-                is_active=True
+                is_active=True,
             )
             session.add(prod)
             await session.commit()
@@ -182,24 +200,26 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
             "حداقل خرید عمده",
             "درصد سود اختصاصی",
             "موجودی انبار",
-            "توضیحات"
+            "توضیحات",
         ]
         ws.append(headers)
-        ws.append([
-            "کالای نمونه ۱",
-            "تغذیه",
-            "Reflex",
-            "پرفروش, پریمیوم",
-            "simple",
-            20.5,
-            "",
-            17.0,
-            "",
-            5,
-            15.0,
-            25,
-            "توضیحات تست"
-        ])
+        ws.append(
+            [
+                "کالای نمونه ۱",
+                "تغذیه",
+                "Reflex",
+                "پرفروش, پریمیوم",
+                "simple",
+                20.5,
+                "",
+                17.0,
+                "",
+                5,
+                15.0,
+                25,
+                "توضیحات تست",
+            ]
+        )
 
         stream = io.BytesIO()
         wb.save(stream)
@@ -218,15 +238,21 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
             # Login as admin
             login_res = client.post(
                 "/admin/login",
-                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-                follow_redirects=False
+                data={
+                    "username": settings.WEB_ADMIN_USERNAME,
+                    "password": settings.WEB_ADMIN_PASSWORD,
+                },
+                follow_redirects=False,
             )
             self.assertEqual(login_res.status_code, 302)
             cookie_val = login_res.cookies["store_admin_session"]
 
             # Access settings page
-            settings_res = client.get("/admin/settings", cookies={"store_admin_session": cookie_val})
+            settings_res = client.get(
+                "/admin/settings", cookies={"store_admin_session": cookie_val}
+            )
             self.assertEqual(settings_res.status_code, 200)
+
     def test_webapp_bootstrap_endpoints_and_headers(self):
         """Verify TMA bootstrap handles empty or string telegram_id and serves no-cache headers"""
         with TestClient(app) as client:
@@ -248,6 +274,6 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
             self.assertIn("brand-filter-container", res_html.text)
             self.assertIn("no-cache", res_html.headers.get("cache-control", ""))
 
+
 if __name__ == "__main__":
     unittest.main()
-

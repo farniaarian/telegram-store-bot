@@ -5,14 +5,15 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.ext.hybrid import hybrid_property
 from app.database import Base
 
+
 class WalletTransactionType(str, enum.Enum):
-    DEPOSIT = "DEPOSIT"                   # شارژ دستی کیف پول توسط ادمین
-    WITHDRAW = "WITHDRAW"                 # کسر دستی کیف پول توسط ادمین
-    ORDER_PAYMENT = "ORDER_PAYMENT"       # پرداخت تمام یا بخشی از سفارش
-    ORDER_REFUND = "ORDER_REFUND"         # برگشت وجه سفارش لغوشده
-    AFFILIATE_REWARD = "AFFILIATE_REWARD" # پاداش دعوت زیرمجموعه
-    REDEEM_POINTS = "REDEEM_POINTS"       # تبدیل امتیازات به موجودی کیف پول
-    REFERRAL_POINTS = "REFERRAL_POINTS"   # امتیاز خرید زیرمجموعه
+    DEPOSIT = "DEPOSIT"  # شارژ دستی کیف پول توسط ادمین
+    WITHDRAW = "WITHDRAW"  # کسر دستی کیف پول توسط ادمین
+    ORDER_PAYMENT = "ORDER_PAYMENT"  # پرداخت تمام یا بخشی از سفارش
+    ORDER_REFUND = "ORDER_REFUND"  # برگشت وجه سفارش لغوشده
+    AFFILIATE_REWARD = "AFFILIATE_REWARD"  # پاداش دعوت زیرمجموعه
+    REDEEM_POINTS = "REDEEM_POINTS"  # تبدیل امتیازات به موجودی کیف پول
+    REFERRAL_POINTS = "REFERRAL_POINTS"  # امتیاز خرید زیرمجموعه
 
     @property
     def fa_title(self) -> str:
@@ -27,17 +28,26 @@ class WalletTransactionType(str, enum.Enum):
         }
         return titles.get(self.value, self.value)
 
+
 class WalletTransaction(Base):
     __tablename__ = "wallet_transactions"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    amount_irr = Column(BigInteger, nullable=False) # Positive for credit, negative for debit
+    user_id = Column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    amount_irr = Column(
+        BigInteger, nullable=False
+    )  # Positive for credit, negative for debit
     balance_after_irr = Column(BigInteger, nullable=False)
-    transaction_type = Column(String(32), default=WalletTransactionType.DEPOSIT.value, nullable=False)
+    transaction_type = Column(
+        String(32), default=WalletTransactionType.DEPOSIT.value, nullable=False
+    )
     description = Column(String(500), nullable=True)
-    order_id = Column(Integer, nullable=True) # Optional related order ID
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    order_id = Column(Integer, nullable=True)  # Optional related order ID
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
+    )
 
     user = relationship("User", back_populates="wallet_transactions")
 

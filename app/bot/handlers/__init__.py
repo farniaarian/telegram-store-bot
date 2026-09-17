@@ -10,6 +10,7 @@ from app.bot.handlers.wallet_referral import router as wallet_referral_router
 
 _handlers_registered = False
 
+
 def register_all_handlers(dp: Dispatcher):
     """Registers all bot routers in optimal order (idempotent)"""
     global _handlers_registered

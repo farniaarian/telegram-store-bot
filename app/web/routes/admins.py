@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 from typing import Optional, List
-from fastapi import APIRouter, Request, Depends, Form, status, HTTPException
+from fastapi import APIRouter, Request, Depends, Form, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
@@ -22,7 +22,7 @@ router = APIRouter()
 async def list_admins_view(
     request: Request,
     admin: AdminUser = Depends(require_developer),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Admin users and permission management page (Developer only)."""
     res = await db.execute(select(AdminUser).order_by(AdminUser.id.asc()))
@@ -36,8 +36,8 @@ async def list_admins_view(
             "current_admin": admin,
             "admins": admins,
             "roles": AdminRole.TITLES,
-            "role_perms": {k: list(v) for k, v in AdminRole.ROLE_PERMISSIONS.items()}
-        }
+            "role_perms": {k: list(v) for k, v in AdminRole.ROLE_PERMISSIONS.items()},
+        },
     )
 
 
@@ -49,18 +49,24 @@ async def add_admin_account(
     role: str = Form(AdminRole.STORE_MANAGER),
     permissions: Optional[List[str]] = Form(None),
     admin: AdminUser = Depends(require_developer),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     clean_user = username.strip().lower()
     clean_pass = password.strip()
 
     if not clean_user or not clean_pass:
-        return RedirectResponse("/admin/admins?error=empty_fields", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(
+            "/admin/admins?error=empty_fields", status_code=status.HTTP_302_FOUND
+        )
 
     # Check unique
-    existing_res = await db.execute(select(AdminUser).where(AdminUser.username == clean_user))
+    existing_res = await db.execute(
+        select(AdminUser).where(AdminUser.username == clean_user)
+    )
     if existing_res.scalar_one_or_none():
-        return RedirectResponse("/admin/admins?error=username_exists", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(
+            "/admin/admins?error=username_exists", status_code=status.HTTP_302_FOUND
+        )
 
     perms_list = permissions or []
     new_admin = AdminUser(
@@ -69,12 +75,14 @@ async def add_admin_account(
         full_name=full_name.strip(),
         role=role,
         permissions_json=json.dumps(perms_list),
-        is_active=True
+        is_active=True,
     )
     db.add(new_admin)
     await db.commit()
 
-    return RedirectResponse("/admin/admins?success=created", status_code=status.HTTP_302_FOUND)
+    return RedirectResponse(
+        "/admin/admins?success=created", status_code=status.HTTP_302_FOUND
+    )
 
 
 @router.post("/admins/{admin_id}/edit")
@@ -86,11 +94,13 @@ async def edit_admin_account(
     permissions: Optional[List[str]] = Form(None),
     is_active: Optional[bool] = Form(True),
     admin: AdminUser = Depends(require_developer),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     target = await db.get(AdminUser, admin_id)
     if not target:
-        return RedirectResponse("/admin/admins?error=not_found", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(
+            "/admin/admins?error=not_found", status_code=status.HTTP_302_FOUND
+        )
 
     # Protect against developer demoting themselves or deactivating themselves
     if target.id == admin.id:
@@ -106,38 +116,48 @@ async def edit_admin_account(
         target.password_hash = hash_password(new_password.strip())
 
     await db.commit()
-    return RedirectResponse("/admin/admins?success=updated", status_code=status.HTTP_302_FOUND)
+    return RedirectResponse(
+        "/admin/admins?success=updated", status_code=status.HTTP_302_FOUND
+    )
 
 
 @router.post("/admins/{admin_id}/toggle")
 async def toggle_admin_account(
     admin_id: int,
     admin: AdminUser = Depends(require_developer),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     if admin_id == admin.id:
-        return RedirectResponse("/admin/admins?error=cannot_toggle_self", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(
+            "/admin/admins?error=cannot_toggle_self", status_code=status.HTTP_302_FOUND
+        )
 
     target = await db.get(AdminUser, admin_id)
     if target and target.username != settings.WEB_ADMIN_USERNAME:
         target.is_active = not target.is_active
         await db.commit()
 
-    return RedirectResponse("/admin/admins?success=toggled", status_code=status.HTTP_302_FOUND)
+    return RedirectResponse(
+        "/admin/admins?success=toggled", status_code=status.HTTP_302_FOUND
+    )
 
 
 @router.post("/admins/{admin_id}/delete")
 async def delete_admin_account(
     admin_id: int,
     admin: AdminUser = Depends(require_developer),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     if admin_id == admin.id:
-        return RedirectResponse("/admin/admins?error=cannot_delete_self", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(
+            "/admin/admins?error=cannot_delete_self", status_code=status.HTTP_302_FOUND
+        )
 
     target = await db.get(AdminUser, admin_id)
     if target and target.username != settings.WEB_ADMIN_USERNAME:
         await db.delete(target)
         await db.commit()
 
-    return RedirectResponse("/admin/admins?success=deleted", status_code=status.HTTP_302_FOUND)
+    return RedirectResponse(
+        "/admin/admins?success=deleted", status_code=status.HTTP_302_FOUND
+    )

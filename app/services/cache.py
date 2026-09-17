@@ -9,9 +9,12 @@ from app.config import settings
 logger = logging.getLogger("store_bot.cache")
 
 # Read from settings, fallback to env or localhost
-REDIS_URL = getattr(settings, "REDIS_URL", None) or os.getenv("REDIS_URL", "redis://localhost:6379/0")
+REDIS_URL = getattr(settings, "REDIS_URL", None) or os.getenv(
+    "REDIS_URL", "redis://localhost:6379/0"
+)
 
 _redis_client: Optional[redis.Redis] = None
+
 
 async def init_redis():
     global _redis_client
@@ -24,14 +27,17 @@ async def init_redis():
         logger.warning(f"Could not connect to Redis: {e}")
         _redis_client = None
 
+
 async def close_redis():
     global _redis_client
     if _redis_client:
         await _redis_client.close()
         _redis_client = None
 
+
 def get_redis() -> Optional[redis.Redis]:
     return _redis_client
+
 
 async def cache_get(key: str) -> Optional[Any]:
     if not _redis_client:
@@ -44,6 +50,7 @@ async def cache_get(key: str) -> Optional[Any]:
         logger.debug(f"Redis get error for {key}: {e}")
     return None
 
+
 async def cache_set(key: str, value: Any, expire: int = 3600):
     if not _redis_client:
         return
@@ -52,6 +59,7 @@ async def cache_set(key: str, value: Any, expire: int = 3600):
     except Exception as e:
         logger.debug(f"Redis set error for {key}: {e}")
 
+
 async def cache_delete(key: str):
     if not _redis_client:
         return
@@ -59,6 +67,7 @@ async def cache_delete(key: str):
         await _redis_client.delete(key)
     except Exception as e:
         logger.debug(f"Redis delete error for {key}: {e}")
+
 
 async def cache_clear_pattern(pattern: str):
     if not _redis_client:

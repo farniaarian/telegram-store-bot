@@ -15,18 +15,19 @@ from app.models.product import Product, Category
 from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
 from app.models.user import User
-from app.services.currency import get_pricing_config, get_extended_pricing_config
+from app.services.currency import get_extended_pricing_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 router = APIRouter()
 
+
 @router.get("/dashboard", response_class=HTMLResponse)
 async def dashboard_view(
     request: Request,
     admin: AdminUser = Depends(require_permission("dashboard")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     # Rates and Extended Currency Settings
     pricing_conf = await get_extended_pricing_config(db)
@@ -39,11 +40,17 @@ async def dashboard_view(
     fixed_fee = pricing_conf["fixed_fee"]
 
     # Today UTC start
-    today_start = datetime.now(timezone.utc).replace(tzinfo=None).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = (
+        datetime.now(timezone.utc)
+        .replace(tzinfo=None)
+        .replace(hour=0, minute=0, second=0, microsecond=0)
+    )
 
     # Sales metrics
     tot_rev_res = await db.execute(
-        select(func.sum(Order.total_amount_irr)).where(Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]))
+        select(func.sum(Order.total_amount_irr)).where(
+            Order.status.in_([OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value])
+        )
     )
     total_revenue = tot_rev_res.scalar() or 0
 
@@ -51,17 +58,26 @@ async def dashboard_view(
         select(Order).where(Order.created_at >= today_start)
     )
     today_orders = today_orders_res.scalars().all()
-    today_revenue = sum(o.total_amount_irr for o in today_orders if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value])
+    today_revenue = sum(
+        o.total_amount_irr
+        for o in today_orders
+        if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]
+    )
 
     # Pending count
     pending_res = await db.execute(
-        select(func.count(Order.id)).where(Order.status == OrderStatus.PENDING_APPROVAL.value)
+        select(func.count(Order.id)).where(
+            Order.status == OrderStatus.PENDING_APPROVAL.value
+        )
     )
     pending_count = pending_res.scalar() or 0
 
     # Low stock count
     low_stock_res = await db.execute(
-        select(func.count(Product.id)).where(Product.stock_quantity <= Product.low_stock_threshold, Product.is_active.is_(True))
+        select(func.count(Product.id)).where(
+            Product.stock_quantity <= Product.low_stock_threshold,
+            Product.is_active.is_(True),
+        )
     )
     low_stock_count = low_stock_res.scalar() or 0
 
@@ -99,27 +115,28 @@ async def dashboard_view(
             "low_stock_count": low_stock_count,
             "recent_orders": recent_orders,
             "categories": categories,
-        }
+        },
     )
+
 
 @router.get("/api/admin/reports/chart-data")
 async def api_chart_data(
     admin: AdminUser = Depends(require_permission("dashboard")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     # Calculate last 30 days
-    thirty_days_ago = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=30)
-    
+    thirty_days_ago = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(
+        days=30
+    )
+
     # Fetch orders from last 30 days
     orders_res = await db.execute(
         select(Order).where(Order.created_at >= thirty_days_ago)
     )
     orders = orders_res.scalars().all()
-    
+
     # Fetch users from last 30 days
-    users_res = await db.execute(
-        select(User).where(User.created_at >= thirty_days_ago)
-    )
+    users_res = await db.execute(select(User).where(User.created_at >= thirty_days_ago))
     users = users_res.scalars().all()
 
     # Aggregate Data
@@ -131,14 +148,16 @@ async def api_chart_data(
     # Initialize last 30 days with 0
     labels = []
     for i in range(29, -1, -1):
-        day = (datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=i)).strftime('%Y-%m-%d')
+        day = (
+            datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=i)
+        ).strftime("%Y-%m-%d")
         labels.append(day)
         sales_by_day[day] = 0
         orders_by_day[day] = 0
         users_by_day[day] = 0
 
     for o in orders:
-        day_str = o.created_at.strftime('%Y-%m-%d')
+        day_str = o.created_at.strftime("%Y-%m-%d")
         if day_str in sales_by_day:
             orders_by_day[day_str] += 1
             if o.status in [OrderStatus.APPROVED.value, OrderStatus.SHIPPED.value]:
@@ -146,7 +165,7 @@ async def api_chart_data(
         status_counts[o.status] += 1
 
     for u in users:
-        day_str = u.created_at.strftime('%Y-%m-%d')
+        day_str = u.created_at.strftime("%Y-%m-%d")
         if day_str in users_by_day:
             users_by_day[day_str] += 1
 
@@ -156,5 +175,5 @@ async def api_chart_data(
         "orders_data": [orders_by_day[d] for d in labels],
         "users_data": [users_by_day[d] for d in labels],
         "status_labels": list(status_counts.keys()),
-        "status_data": list(status_counts.values())
+        "status_data": list(status_counts.values()),
     }

@@ -1,19 +1,17 @@
 import pytest
-import zipfile
 import gzip
-import json
 import io
-from pathlib import Path
 from fastapi.testclient import TestClient
 
 from main import app
-from app.config import settings, BASE_DIR
+from app.config import settings
 from app.services.backup import (
     create_database_backup,
     create_full_system_backup,
     restore_system_backup,
-    get_database_file_path
+    get_database_file_path,
 )
+
 
 @pytest.mark.anyio
 async def test_restore_database_from_gz():
@@ -27,6 +25,7 @@ async def test_restore_database_from_gz():
     assert result["success"] is True
     assert result["database_restored"] is True
     assert result["safety_backup"] is not None
+
 
 @pytest.mark.anyio
 async def test_restore_from_zip_archive():
@@ -56,6 +55,7 @@ async def test_restore_from_zip_archive():
     assert test_media.exists()
     assert test_media.read_bytes() == b"JPEG_TEST_CONTENT_12345"
 
+
 @pytest.mark.anyio
 async def test_restore_invalid_corrupt_file(tmp_path):
     corrupt_file = tmp_path / "corrupt.zip"
@@ -64,21 +64,25 @@ async def test_restore_invalid_corrupt_file(tmp_path):
     with pytest.raises(ValueError):
         await restore_system_backup(corrupt_file)
 
+
 def test_backup_restore_endpoint_flow():
     with TestClient(app) as client:
         # 1. Unauthorized request
         unauth_res = client.post(
             "/admin/backup/restore",
             files={"backup_file": ("test.zip", b"fake", "application/zip")},
-            follow_redirects=False
+            follow_redirects=False,
         )
         assert unauth_res.status_code in (302, 307, 401, 403)
 
         # 2. Login as admin
         login_res = client.post(
             "/admin/login",
-            data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-            follow_redirects=False
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
         )
         assert login_res.status_code == 302
         dev_cookie = login_res.cookies["store_admin_session"]
@@ -86,7 +90,7 @@ def test_backup_restore_endpoint_flow():
         # 3. Create a valid in-memory sqlite gzip file
         db_file = get_database_file_path()
         assert db_file is not None and db_file.exists()
-        
+
         gz_buffer = io.BytesIO()
         with open(db_file, "rb") as f_in:
             with gzip.open(gz_buffer, "wb") as f_out:
@@ -96,9 +100,15 @@ def test_backup_restore_endpoint_flow():
         # 4. Upload and restore via endpoint
         restore_res = client.post(
             "/admin/backup/restore",
-            files={"backup_file": ("store_backup_test.sqlite.gz", gz_buffer.getvalue(), "application/gzip")},
+            files={
+                "backup_file": (
+                    "store_backup_test.sqlite.gz",
+                    gz_buffer.getvalue(),
+                    "application/gzip",
+                )
+            },
             data={"restore_env": "false"},
-            cookies={"store_admin_session": dev_cookie}
+            cookies={"store_admin_session": dev_cookie},
         )
         assert restore_res.status_code == 200
         data = restore_res.json()

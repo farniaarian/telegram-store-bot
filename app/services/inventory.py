@@ -6,13 +6,13 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.product import Product, ProductVariation
-from app.models.order import Order, OrderItem
+from app.models.order import Order
 
 logger = logging.getLogger("store_bot.inventory")
 
+
 async def check_cart_stock(
-    session: AsyncSession,
-    cart_items: List[Tuple[int, int, Optional[int]]]
+    session: AsyncSession, cart_items: List[Tuple[int, int, Optional[int]]]
 ) -> Tuple[bool, str]:
     """
     Validates if all products/variations in the cart have enough stock.
@@ -31,14 +31,24 @@ async def check_cart_stock(
         if variation_id:
             variation = await session.get(ProductVariation, variation_id)
             if not variation or not variation.is_active:
-                return False, f"ویژگی انتخابی برای محصول «{product.title}» دیگر در دسترس نیست."
+                return (
+                    False,
+                    f"ویژگی انتخابی برای محصول «{product.title}» دیگر در دسترس نیست.",
+                )
             if variation.stock_quantity < qty:
-                return False, f"موجودی «{product.title} ({variation.title})» کافی نیست (موجودی فعلی: {variation.stock_quantity} عدد)."
+                return (
+                    False,
+                    f"موجودی «{product.title} ({variation.title})» کافی نیست (موجودی فعلی: {variation.stock_quantity} عدد).",
+                )
         else:
             if product.stock_quantity < qty:
-                return False, f"موجودی کالای «{product.title}» کافی نیست (موجودی فعلی: {product.stock_quantity} عدد)."
+                return (
+                    False,
+                    f"موجودی کالای «{product.title}» کافی نیست (موجودی فعلی: {product.stock_quantity} عدد).",
+                )
 
     return True, ""
+
 
 async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[Product]:
     """
@@ -54,13 +64,13 @@ async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[P
     )
     claim_res = await session.execute(claim_stmt)
     if claim_res.rowcount == 0:
-        logger.info(f"Inventory already deducted for order #{order_id}. Skipping double deduction.")
+        logger.info(
+            f"Inventory already deducted for order #{order_id}. Skipping double deduction."
+        )
         return []
 
     result = await session.execute(
-        select(Order)
-        .options(selectinload(Order.items))
-        .where(Order.id == order_id)
+        select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
     )
     order = result.scalar_one_or_none()
     if not order:
@@ -77,7 +87,7 @@ async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[P
                 update(ProductVariation)
                 .where(
                     ProductVariation.id == item.variation_id,
-                    ProductVariation.stock_quantity >= item.quantity
+                    ProductVariation.stock_quantity >= item.quantity,
                 )
                 .values(stock_quantity=ProductVariation.stock_quantity - item.quantity)
             )
@@ -103,8 +113,7 @@ async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[P
         prod_stmt = (
             update(Product)
             .where(
-                Product.id == item.product_id,
-                Product.stock_quantity >= item.quantity
+                Product.id == item.product_id, Product.stock_quantity >= item.quantity
             )
             .values(stock_quantity=Product.stock_quantity - item.quantity)
         )
@@ -121,7 +130,11 @@ async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[P
             )
 
         product = await session.get(Product, item.product_id)
-        if product and product.stock_quantity <= product.low_stock_threshold and product not in low_stock_products:
+        if (
+            product
+            and product.stock_quantity <= product.low_stock_threshold
+            and product not in low_stock_products
+        ):
             low_stock_products.append(product)
 
     await session.commit()
@@ -129,6 +142,7 @@ async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[P
     # Sync with WooCommerce if enabled
     try:
         from app.services.woocommerce import get_wc_config, push_order_to_wc
+
         wc_conf = await get_wc_config(session)
         if wc_conf.get("enabled"):
             await push_order_to_wc(session, order_id)
@@ -137,14 +151,13 @@ async def deduct_order_inventory(session: AsyncSession, order_id: int) -> List[P
 
     return low_stock_products
 
+
 async def restore_order_inventory(session: AsyncSession, order_id: int):
     """
     Restores product and variation stock if an approved order is cancelled.
     """
     result = await session.execute(
-        select(Order)
-        .options(selectinload(Order.items))
-        .where(Order.id == order_id)
+        select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
     )
     order = result.scalar_one_or_none()
     if not order:
@@ -152,7 +165,9 @@ async def restore_order_inventory(session: AsyncSession, order_id: int):
 
     # Only restore if inventory was previously deducted
     if not getattr(order, "is_inventory_deducted", False):
-        logger.info(f"Order #{order.id} inventory was not deducted. Skipping restoration.")
+        logger.info(
+            f"Order #{order.id} inventory was not deducted. Skipping restoration."
+        )
         return
 
     for item in order.items:
@@ -160,13 +175,17 @@ async def restore_order_inventory(session: AsyncSession, order_id: int):
             variation = await session.get(ProductVariation, item.variation_id)
             if variation:
                 variation.stock_quantity += item.quantity
-                logger.info(f"Restored {item.quantity} of variation '{variation.title}'. New stock: {variation.stock_quantity}")
+                logger.info(
+                    f"Restored {item.quantity} of variation '{variation.title}'. New stock: {variation.stock_quantity}"
+                )
 
         if item.product_id:
             product = await session.get(Product, item.product_id)
             if product:
                 product.stock_quantity += item.quantity
-                logger.info(f"Restored {item.quantity} of '{product.title}'. New stock: {product.stock_quantity}")
+                logger.info(
+                    f"Restored {item.quantity} of '{product.title}'. New stock: {product.stock_quantity}"
+                )
 
     order.is_inventory_deducted = False
     await session.commit()

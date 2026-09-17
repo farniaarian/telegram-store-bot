@@ -5,7 +5,16 @@ import uuid
 import csv
 import aiofiles
 import openpyxl
-from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, HTTPException, status
+from fastapi import (
+    APIRouter,
+    Request,
+    Depends,
+    Form,
+    UploadFile,
+    File,
+    HTTPException,
+    status,
+)
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, JSONResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
@@ -14,7 +23,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
 from typing import Optional, List, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.config import settings
 from app.database import get_db
@@ -22,7 +31,12 @@ from app.models.product import Product, Category, ProductVariation
 from app.web.auth import require_admin, require_permission
 from app.models.admin_user import AdminUser
 from datetime import datetime
-from app.services.currency import get_pricing_config, compute_toman_price, get_setting_value, get_extended_pricing_config
+from app.services.currency import (
+    get_pricing_config,
+    compute_toman_price,
+    get_setting_value,
+    get_extended_pricing_config,
+)
 from app.services.excel_exporter import export_products_to_excel
 from app.utils.security import is_valid_image
 
@@ -30,6 +44,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 router = APIRouter()
+
 
 @router.get("/products", response_class=HTMLResponse)
 async def products_list(
@@ -40,12 +55,12 @@ async def products_list(
     stock_status: Optional[str] = None,
     product_type: Optional[str] = None,
     admin: AdminUser = Depends(require_admin),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     if not (admin.has_permission("products") or admin.has_permission("products_view")):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="شما دسترسی لازم برای مشاهده محصولات و انبار را ندارید."
+            detail="شما دسترسی لازم برای مشاهده محصولات و انبار را ندارید.",
         )
 
     clean_category_id: Optional[int] = None
@@ -69,14 +84,17 @@ async def products_list(
     if search and search.strip():
         term = f"%{search.strip()}%"
         query = query.where(
-            (Product.title.ilike(term)) |
-            (Product.description.ilike(term)) |
-            (Product.tags.ilike(term)) |
-            (Product.brand.ilike(term))
+            (Product.title.ilike(term))
+            | (Product.description.ilike(term))
+            | (Product.tags.ilike(term))
+            | (Product.brand.ilike(term))
         )
 
     if stock_status == "low":
-        query = query.where(Product.stock_quantity <= Product.low_stock_threshold, Product.stock_quantity > 0)
+        query = query.where(
+            Product.stock_quantity <= Product.low_stock_threshold,
+            Product.stock_quantity > 0,
+        )
     elif stock_status == "out":
         query = query.where(Product.stock_quantity <= 0)
     elif stock_status == "in":
@@ -124,8 +142,9 @@ async def products_list(
             "currency_label_fa": currency_label_fa,
             "currency_symbol": currency_symbol,
             "pricing_conf": pricing_conf,
-        }
+        },
     )
+
 
 @router.post("/products/add")
 async def add_product(
@@ -150,14 +169,19 @@ async def add_product(
     variations_json: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
     admin: AdminUser = Depends(require_permission("products")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
-    is_catalog_bool = bool(is_catalog and str(is_catalog).lower() in ["true", "1", "on"])
+    is_catalog_bool = bool(
+        is_catalog and str(is_catalog).lower() in ["true", "1", "on"]
+    )
     image_url = None
     if image and image.filename:
         content = await image.read()
         if not is_valid_image(content):
-            raise HTTPException(status_code=400, detail="فرمت تصویر نامعتبر است. تنها تصاویر JPEG، PNG و WEBP مجاز هستند.")
+            raise HTTPException(
+                status_code=400,
+                detail="فرمت تصویر نامعتبر است. تنها تصاویر JPEG، PNG و WEBP مجاز هستند.",
+            )
         ext = os.path.splitext(image.filename)[1].lower()
         if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
             ext = ".jpg"
@@ -170,7 +194,9 @@ async def add_product(
     usd_rate, global_margin, global_fee = await get_pricing_config(db)
     margin_mode = await get_setting_value(db, "margin_mode", "MARKUP")
 
-    p_margin = custom_margin_percent if custom_margin_percent is not None else global_margin
+    p_margin = (
+        custom_margin_percent if custom_margin_percent is not None else global_margin
+    )
     p_fee = float(custom_fixed_fee) if custom_fixed_fee is not None else global_fee
 
     # Calculate initial retail price
@@ -182,7 +208,7 @@ async def add_product(
             dollar_rate=usd_rate,
             margin_percent=p_margin,
             fixed_fee=p_fee,
-            margin_mode=margin_mode
+            margin_mode=margin_mode,
         )
     else:
         current_price = 0
@@ -195,7 +221,7 @@ async def add_product(
             dollar_rate=usd_rate,
             margin_percent=min(p_margin, 5.0),
             fixed_fee=0,
-            margin_mode=margin_mode
+            margin_mode=margin_mode,
         )
 
     # Calculate visitor price
@@ -206,7 +232,7 @@ async def add_product(
             dollar_rate=usd_rate,
             margin_percent=min(p_margin, 5.0),
             fixed_fee=0,
-            margin_mode=margin_mode
+            margin_mode=margin_mode,
         )
 
     new_prod = Product(
@@ -215,8 +241,12 @@ async def add_product(
         tags=tags.strip() if tags and tags.strip() else None,
         category_id=category_id if category_id and category_id > 0 else None,
         product_type=product_type,
-        base_price_usd=base_price_usd if base_price_usd and base_price_usd > 0 else None,
-        fixed_price_irr=fixed_price_irr if fixed_price_irr and fixed_price_irr > 0 else None,
+        base_price_usd=base_price_usd
+        if base_price_usd and base_price_usd > 0
+        else None,
+        fixed_price_irr=fixed_price_irr
+        if fixed_price_irr and fixed_price_irr > 0
+        else None,
         current_price_irr=current_price,
         custom_margin_percent=custom_margin_percent,
         custom_fixed_fee=custom_fixed_fee,
@@ -230,7 +260,7 @@ async def add_product(
         description=description,
         image_url=image_url,
         is_active=True,
-        is_catalog=is_catalog_bool
+        is_catalog=is_catalog_bool,
     )
     db.add(new_prod)
     await db.flush()
@@ -243,28 +273,66 @@ async def add_product(
                 v_title = str(v_item.get("title", "")).strip()
                 if not v_title:
                     continue
-                v_usd = float(v_item["base_price_usd"]) if v_item.get("base_price_usd") else None
-                v_fixed = int(v_item["fixed_price_irr"]) if v_item.get("fixed_price_irr") else None
+                v_usd = (
+                    float(v_item["base_price_usd"])
+                    if v_item.get("base_price_usd")
+                    else None
+                )
+                v_fixed = (
+                    int(v_item["fixed_price_irr"])
+                    if v_item.get("fixed_price_irr")
+                    else None
+                )
                 v_stock = int(v_item.get("stock_quantity", 10))
-                v_ws_usd = float(v_item["wholesale_price_usd"]) if v_item.get("wholesale_price_usd") else None
-                v_ws_irr = int(v_item["wholesale_price_irr"]) if v_item.get("wholesale_price_irr") else None
-                v_vis_usd = float(v_item["visitor_price_usd"]) if v_item.get("visitor_price_usd") else None
-                v_vis_irr = int(v_item["visitor_price_irr"]) if v_item.get("visitor_price_irr") else None
-                v_mrg = float(v_item["custom_margin_percent"]) if v_item.get("custom_margin_percent") else p_margin
-                v_fee = float(v_item["custom_fixed_fee"]) if v_item.get("custom_fixed_fee") else p_fee
+                v_ws_usd = (
+                    float(v_item["wholesale_price_usd"])
+                    if v_item.get("wholesale_price_usd")
+                    else None
+                )
+                v_ws_irr = (
+                    int(v_item["wholesale_price_irr"])
+                    if v_item.get("wholesale_price_irr")
+                    else None
+                )
+                v_vis_usd = (
+                    float(v_item["visitor_price_usd"])
+                    if v_item.get("visitor_price_usd")
+                    else None
+                )
+                v_vis_irr = (
+                    int(v_item["visitor_price_irr"])
+                    if v_item.get("visitor_price_irr")
+                    else None
+                )
+                v_mrg = (
+                    float(v_item["custom_margin_percent"])
+                    if v_item.get("custom_margin_percent")
+                    else p_margin
+                )
+                v_fee = (
+                    float(v_item["custom_fixed_fee"])
+                    if v_item.get("custom_fixed_fee")
+                    else p_fee
+                )
 
                 if v_fixed and v_fixed > 0:
                     v_calc_price = v_fixed
                 elif v_usd and v_usd > 0:
-                    v_calc_price = compute_toman_price(v_usd, usd_rate, v_mrg, v_fee, margin_mode=margin_mode)
+                    v_calc_price = compute_toman_price(
+                        v_usd, usd_rate, v_mrg, v_fee, margin_mode=margin_mode
+                    )
                 else:
                     v_calc_price = current_price
 
                 if not v_ws_irr and v_ws_usd and v_ws_usd > 0:
-                    v_ws_irr = compute_toman_price(v_ws_usd, usd_rate, min(v_mrg, 5.0), 0, margin_mode=margin_mode)
+                    v_ws_irr = compute_toman_price(
+                        v_ws_usd, usd_rate, min(v_mrg, 5.0), 0, margin_mode=margin_mode
+                    )
 
                 if not v_vis_irr and v_vis_usd and v_vis_usd > 0:
-                    v_vis_irr = compute_toman_price(v_vis_usd, usd_rate, min(v_mrg, 5.0), 0, margin_mode=margin_mode)
+                    v_vis_irr = compute_toman_price(
+                        v_vis_usd, usd_rate, min(v_mrg, 5.0), 0, margin_mode=margin_mode
+                    )
 
                 var_obj = ProductVariation(
                     product_id=new_prod.id,
@@ -280,7 +348,7 @@ async def add_product(
                     visitor_price_irr=v_vis_irr,
                     min_wholesale_quantity=max(1, min_wholesale_quantity),
                     stock_quantity=max(0, v_stock),
-                    is_active=True
+                    is_active=True,
                 )
                 db.add(var_obj)
         except Exception:
@@ -291,6 +359,7 @@ async def add_product(
     # Bi-directional sync: push newly added product to WooCommerce
     try:
         from app.services.woocommerce import get_wc_config, push_product_to_wc
+
         wc_conf = await get_wc_config(db)
         if wc_conf.get("enabled"):
             await push_product_to_wc(db, new_prod)
@@ -301,23 +370,27 @@ async def add_product(
     try:
         from app.services.channel import auto_post_product_if_enabled
         from app.bot.bot_instance import bot
+
         await auto_post_product_if_enabled(bot, db, new_prod.id)
     except Exception:
         pass
 
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
+
 @router.post("/products/{product_id}/post-channel")
 async def api_post_product_channel(
     product_id: int,
     admin: AdminUser = Depends(require_permission("channel")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Post product to Telegram channel from products table"""
     from app.services.channel import send_product_to_channel
     from app.bot.bot_instance import bot
+
     res = await send_product_to_channel(bot, db, product_id)
     return JSONResponse(res)
+
 
 @router.post("/products/{product_id}/variations/add")
 async def add_product_variation(
@@ -334,7 +407,7 @@ async def add_product_variation(
     min_wholesale_quantity: int = Form(1),
     stock_quantity: int = Form(10),
     admin: AdminUser = Depends(require_permission("products")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     prod = await db.get(Product, product_id)
     if not prod:
@@ -345,23 +418,41 @@ async def add_product_variation(
     usd_rate, global_margin, global_fee = await get_pricing_config(db)
     margin_mode = await get_setting_value(db, "margin_mode", "MARKUP")
 
-    p_margin = custom_margin_percent if custom_margin_percent is not None else (prod.custom_margin_percent or global_margin)
-    p_fee = float(custom_fixed_fee) if custom_fixed_fee is not None else (float(prod.custom_fixed_fee) if prod.custom_fixed_fee else global_fee)
+    p_margin = (
+        custom_margin_percent
+        if custom_margin_percent is not None
+        else (prod.custom_margin_percent or global_margin)
+    )
+    p_fee = (
+        float(custom_fixed_fee)
+        if custom_fixed_fee is not None
+        else (float(prod.custom_fixed_fee) if prod.custom_fixed_fee else global_fee)
+    )
 
     if fixed_price_irr and fixed_price_irr > 0:
         price = fixed_price_irr
     elif base_price_usd and base_price_usd > 0:
-        price = compute_toman_price(base_price_usd, usd_rate, p_margin, p_fee, margin_mode=margin_mode)
+        price = compute_toman_price(
+            base_price_usd, usd_rate, p_margin, p_fee, margin_mode=margin_mode
+        )
     else:
         price = prod.current_price_irr
 
     final_ws_irr = wholesale_price_irr
     if not final_ws_irr and wholesale_price_usd and wholesale_price_usd > 0:
-        final_ws_irr = compute_toman_price(wholesale_price_usd, usd_rate, min(p_margin, 5.0), 0, margin_mode=margin_mode)
+        final_ws_irr = compute_toman_price(
+            wholesale_price_usd,
+            usd_rate,
+            min(p_margin, 5.0),
+            0,
+            margin_mode=margin_mode,
+        )
 
     final_vis_irr = visitor_price_irr
     if not final_vis_irr and visitor_price_usd and visitor_price_usd > 0:
-        final_vis_irr = compute_toman_price(visitor_price_usd, usd_rate, min(p_margin, 5.0), 0, margin_mode=margin_mode)
+        final_vis_irr = compute_toman_price(
+            visitor_price_usd, usd_rate, min(p_margin, 5.0), 0, margin_mode=margin_mode
+        )
 
     var = ProductVariation(
         product_id=prod.id,
@@ -377,7 +468,7 @@ async def add_product_variation(
         visitor_price_irr=final_vis_irr,
         min_wholesale_quantity=max(1, min_wholesale_quantity),
         stock_quantity=max(0, stock_quantity),
-        is_active=True
+        is_active=True,
     )
     db.add(var)
     await db.commit()
@@ -385,6 +476,7 @@ async def add_product_variation(
     # Bi-directional sync to WooCommerce
     try:
         from app.services.woocommerce import get_wc_config, push_product_to_wc
+
         wc_conf = await get_wc_config(db)
         if wc_conf.get("enabled"):
             await push_product_to_wc(db, prod)
@@ -393,8 +485,11 @@ async def add_product_variation(
 
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
+
 @router.get("/products/export-template")
-async def export_products_template(admin: AdminUser = Depends(require_permission("products"))):
+async def export_products_template(
+    admin: AdminUser = Depends(require_permission("products")),
+):
     """Generate and download a clean Excel template with Persian headers and sample rows"""
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -416,27 +511,91 @@ async def export_products_template(admin: AdminUser = Depends(require_permission
         "حداقل تعداد عمده",
         "موجودی انبار",
         "آستانه هشدار انبار",
-        "توضیحات"
+        "توضیحات",
     ]
     ws.append(headers)
 
     # Sample rows
-    ws.append([
-        "simple", "", "پاوربانک 20000 فست شارژ", "Xiaomi", "لوازم جانبی", "پرفروش,شارژ_سریع",
-        18.5, "", 15.0, 20000, 16.0, "", 5, 25, 3, "پاوربانک با دو خروجی USB"
-    ])
-    ws.append([
-        "variable", "", "غذای سگ رفلکس پلاس", "Reflex", "غذای سگ", "پریمیوم,سگ_بالغ",
-        "", "", 15.0, 25000, "", "", 1, 0, 3, "غذای خشک بالانس شده سگ"
-    ])
-    ws.append([
-        "variation", "", "طعم بره و برنج - ۳ کیلوگرم", "", "", "",
-        14.0, "", 15.0, 25000, 12.5, "", 5, 12, 2, ""
-    ])
-    ws.append([
-        "variation", "", "طعم سالمون - ۱۵ کیلوگرم", "", "", "",
-        72.0, "", 15.0, 25000, 65.0, "", 3, 6, 2, ""
-    ])
+    ws.append(
+        [
+            "simple",
+            "",
+            "پاوربانک 20000 فست شارژ",
+            "Xiaomi",
+            "لوازم جانبی",
+            "پرفروش,شارژ_سریع",
+            18.5,
+            "",
+            15.0,
+            20000,
+            16.0,
+            "",
+            5,
+            25,
+            3,
+            "پاوربانک با دو خروجی USB",
+        ]
+    )
+    ws.append(
+        [
+            "variable",
+            "",
+            "غذای سگ رفلکس پلاس",
+            "Reflex",
+            "غذای سگ",
+            "پریمیوم,سگ_بالغ",
+            "",
+            "",
+            15.0,
+            25000,
+            "",
+            "",
+            1,
+            0,
+            3,
+            "غذای خشک بالانس شده سگ",
+        ]
+    )
+    ws.append(
+        [
+            "variation",
+            "",
+            "طعم بره و برنج - ۳ کیلوگرم",
+            "",
+            "",
+            "",
+            14.0,
+            "",
+            15.0,
+            25000,
+            12.5,
+            "",
+            5,
+            12,
+            2,
+            "",
+        ]
+    )
+    ws.append(
+        [
+            "variation",
+            "",
+            "طعم سالمون - ۱۵ کیلوگرم",
+            "",
+            "",
+            "",
+            72.0,
+            "",
+            15.0,
+            25000,
+            65.0,
+            "",
+            3,
+            6,
+            2,
+            "",
+        ]
+    )
 
     stream = io.BytesIO()
     wb.save(stream)
@@ -445,21 +604,22 @@ async def export_products_template(admin: AdminUser = Depends(require_permission
     return Response(
         content=stream.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": "attachment; filename=products_template.xlsx"}
+        headers={"Content-Disposition": "attachment; filename=products_template.xlsx"},
     )
+
 
 @router.get("/products/export")
 async def export_products_excel(
     category_id: Optional[str] = None,
     brand: Optional[str] = None,
     admin: AdminUser = Depends(require_admin),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Generate and download complete product catalog in Excel format"""
     if not (admin.has_permission("products") or admin.has_permission("products_view")):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="شما دسترسی لازم برای دریافت خروجی اکسل محصولات را ندارید."
+            detail="شما دسترسی لازم برای دریافت خروجی اکسل محصولات را ندارید.",
         )
 
     clean_category_id: Optional[int] = None
@@ -468,7 +628,11 @@ async def export_products_excel(
         if cat_str.isdigit():
             clean_category_id = int(cat_str)
 
-    query = select(Product).options(selectinload(Product.category), selectinload(Product.variations)).order_by(desc(Product.id))
+    query = (
+        select(Product)
+        .options(selectinload(Product.category), selectinload(Product.variations))
+        .order_by(desc(Product.id))
+    )
     if clean_category_id:
         query = query.where(Product.category_id == clean_category_id)
     if brand and brand.strip():
@@ -476,7 +640,7 @@ async def export_products_excel(
 
     query = query.execution_options(yield_per=1000)
     result = await db.stream_scalars(query)
-    
+
     products = []
     async for partition in result.partitions(100):
         products.extend(partition)
@@ -486,7 +650,7 @@ async def export_products_excel(
     return Response(
         content=excel_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename={filename}"}
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
 
 
@@ -494,7 +658,7 @@ async def export_products_excel(
 async def import_products_excel(
     file: UploadFile = File(...),
     admin: AdminUser = Depends(require_permission("products")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """Import products and variations from Excel (.xlsx) or CSV file"""
     if not file.filename:
@@ -514,7 +678,9 @@ async def import_products_excel(
         for r in ws.iter_rows(values_only=True):
             rows.append(list(r))
     else:
-        raise HTTPException(status_code=400, detail="فرمت فایل باید .xlsx یا .csv باشد.")
+        raise HTTPException(
+            status_code=400, detail="فرمت فایل باید .xlsx یا .csv باشد."
+        )
 
     if len(rows) < 2:
         raise HTTPException(status_code=400, detail="فایل فاقد ردیف اطلاعاتی است.")
@@ -541,13 +707,21 @@ async def import_products_excel(
 
         def _to_float(v):
             try:
-                return float(str(v).replace(",", "").strip()) if v is not None and str(v).strip() else None
+                return (
+                    float(str(v).replace(",", "").strip())
+                    if v is not None and str(v).strip()
+                    else None
+                )
             except ValueError:
                 return None
 
         def _to_int(v):
             try:
-                return int(float(str(v).replace(",", "").strip())) if v is not None and str(v).strip() else None
+                return (
+                    int(float(str(v).replace(",", "").strip()))
+                    if v is not None and str(v).strip()
+                    else None
+                )
             except ValueError:
                 return None
 
@@ -568,7 +742,9 @@ async def import_products_excel(
         # Resolve Category
         cat_id = None
         if cat_name:
-            cat_res = await db.execute(select(Category).where(Category.name == cat_name))
+            cat_res = await db.execute(
+                select(Category).where(Category.name == cat_name)
+            )
             cat = cat_res.scalar_one_or_none()
             if not cat:
                 cat = Category(name=cat_name)
@@ -588,12 +764,16 @@ async def import_products_excel(
                 if fixed_irr and fixed_irr > 0:
                     v_price = fixed_irr
                 elif base_usd and base_usd > 0:
-                    v_price = compute_toman_price(base_usd, usd_rate, eff_mrg, eff_fee, margin_mode=margin_mode)
+                    v_price = compute_toman_price(
+                        base_usd, usd_rate, eff_mrg, eff_fee, margin_mode=margin_mode
+                    )
                 else:
                     v_price = target_prod.current_price_irr
 
                 if not ws_irr and ws_usd and ws_usd > 0:
-                    ws_irr = compute_toman_price(ws_usd, usd_rate, min(eff_mrg, 5.0), 0, margin_mode=margin_mode)
+                    ws_irr = compute_toman_price(
+                        ws_usd, usd_rate, min(eff_mrg, 5.0), 0, margin_mode=margin_mode
+                    )
 
                 var = ProductVariation(
                     product_id=target_prod.id,
@@ -607,7 +787,7 @@ async def import_products_excel(
                     wholesale_price_irr=ws_irr,
                     min_wholesale_quantity=max(1, min_ws_qty or 1),
                     stock_quantity=max(0, stock_qty or 0),
-                    is_active=True
+                    is_active=True,
                 )
                 db.add(var)
                 created_count += 1
@@ -616,12 +796,16 @@ async def import_products_excel(
             if fixed_irr and fixed_irr > 0:
                 p_price = fixed_irr
             elif base_usd and base_usd > 0:
-                p_price = compute_toman_price(base_usd, usd_rate, eff_mrg, eff_fee, margin_mode=margin_mode)
+                p_price = compute_toman_price(
+                    base_usd, usd_rate, eff_mrg, eff_fee, margin_mode=margin_mode
+                )
             else:
                 p_price = 0
 
             if not ws_irr and ws_usd and ws_usd > 0:
-                ws_irr = compute_toman_price(ws_usd, usd_rate, min(eff_mrg, 5.0), 0, margin_mode=margin_mode)
+                ws_irr = compute_toman_price(
+                    ws_usd, usd_rate, min(eff_mrg, 5.0), 0, margin_mode=margin_mode
+                )
 
             prod = Product(
                 title=title,
@@ -640,7 +824,7 @@ async def import_products_excel(
                 stock_quantity=max(0, stock_qty or 0),
                 low_stock_threshold=max(1, low_stock or 3),
                 description=description,
-                is_active=True
+                is_active=True,
             )
             db.add(prod)
             await db.flush()
@@ -651,11 +835,12 @@ async def import_products_excel(
     await db.commit()
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
+
 @router.post("/variations/{variation_id}/delete")
 async def delete_variation(
     variation_id: int,
     admin: AdminUser = Depends(require_permission("products")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     var = await db.get(ProductVariation, variation_id)
     if var:
@@ -666,6 +851,7 @@ async def delete_variation(
         if prod:
             try:
                 from app.services.woocommerce import get_wc_config, push_product_to_wc
+
                 wc_conf = await get_wc_config(db)
                 if wc_conf.get("enabled"):
                     await push_product_to_wc(db, prod)
@@ -674,23 +860,25 @@ async def delete_variation(
 
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
+
 @router.post("/categories/add")
 async def add_category(
     name: str = Form(...),
     description: Optional[str] = Form(None),
     admin: AdminUser = Depends(require_permission("products")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     cat = Category(name=name.strip(), description=description)
     db.add(cat)
     await db.commit()
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
+
 @router.post("/products/{product_id}/toggle")
 async def toggle_product(
     product_id: int,
     admin: AdminUser = Depends(require_permission("products")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     prod = await db.get(Product, product_id)
     if prod:
@@ -698,6 +886,7 @@ async def toggle_product(
         await db.commit()
         try:
             from app.services.woocommerce import get_wc_config, push_product_to_wc
+
             wc_conf = await get_wc_config(db)
             if wc_conf.get("enabled"):
                 await push_product_to_wc(db, prod)
@@ -706,17 +895,19 @@ async def toggle_product(
 
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
+
 @router.post("/products/{product_id}/delete")
 async def delete_product(
     product_id: int,
     admin: AdminUser = Depends(require_permission("products")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     prod = await db.get(Product, product_id)
     if prod:
         if prod.wc_product_id:
             try:
                 from app.services.woocommerce import get_wc_config, delete_wc_product
+
                 wc_conf = await get_wc_config(db)
                 if wc_conf.get("enabled"):
                     await delete_wc_product(prod.wc_product_id, db)
@@ -727,11 +918,12 @@ async def delete_product(
         await db.commit()
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
+
 @router.get("/products/{product_id}/data")
 async def get_product_data(
     product_id: int,
     admin: AdminUser = Depends(require_admin),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     if not (admin.has_permission("products") or admin.has_permission("products_view")):
         raise HTTPException(status_code=403, detail="دسترسی غیرمجاز")
@@ -745,31 +937,34 @@ async def get_product_data(
     if not prod:
         raise HTTPException(status_code=404, detail="محصول یافت نشد")
 
-    return JSONResponse({
-        "id": prod.id,
-        "title": prod.title,
-        "brand": prod.brand or "",
-        "tags": prod.tags or "",
-        "category_id": prod.category_id,
-        "product_type": prod.product_type,
-        "base_price_usd": prod.base_price_usd,
-        "fixed_price_irr": prod.fixed_price_irr,
-        "current_price_irr": prod.current_price_irr,
-        "custom_margin_percent": prod.custom_margin_percent,
-        "custom_fixed_fee": prod.custom_fixed_fee,
-        "wholesale_price_usd": prod.wholesale_price_usd,
-        "wholesale_price_irr": prod.wholesale_price_irr,
-        "visitor_price_usd": prod.visitor_price_usd,
-        "visitor_price_irr": prod.visitor_price_irr,
-        "min_wholesale_quantity": prod.min_wholesale_quantity,
-        "stock_quantity": prod.stock_quantity,
-        "low_stock_threshold": prod.low_stock_threshold,
-        "description": prod.description or "",
-        "image_url": prod.image_url or "",
-        "is_active": prod.is_active,
-        "is_catalog": bool(getattr(prod, "is_catalog", False)),
-        "variations": prod.variations_dict
-    })
+    return JSONResponse(
+        {
+            "id": prod.id,
+            "title": prod.title,
+            "brand": prod.brand or "",
+            "tags": prod.tags or "",
+            "category_id": prod.category_id,
+            "product_type": prod.product_type,
+            "base_price_usd": prod.base_price_usd,
+            "fixed_price_irr": prod.fixed_price_irr,
+            "current_price_irr": prod.current_price_irr,
+            "custom_margin_percent": prod.custom_margin_percent,
+            "custom_fixed_fee": prod.custom_fixed_fee,
+            "wholesale_price_usd": prod.wholesale_price_usd,
+            "wholesale_price_irr": prod.wholesale_price_irr,
+            "visitor_price_usd": prod.visitor_price_usd,
+            "visitor_price_irr": prod.visitor_price_irr,
+            "min_wholesale_quantity": prod.min_wholesale_quantity,
+            "stock_quantity": prod.stock_quantity,
+            "low_stock_threshold": prod.low_stock_threshold,
+            "description": prod.description or "",
+            "image_url": prod.image_url or "",
+            "is_active": prod.is_active,
+            "is_catalog": bool(getattr(prod, "is_catalog", False)),
+            "variations": prod.variations_dict,
+        }
+    )
+
 
 @router.post("/products/{product_id}/edit")
 async def edit_product(
@@ -795,7 +990,7 @@ async def edit_product(
     is_catalog: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
     admin: AdminUser = Depends(require_permission("products")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     prod = await db.get(Product, product_id)
     if not prod:
@@ -805,7 +1000,10 @@ async def edit_product(
     if image and image.filename:
         content = await image.read()
         if not is_valid_image(content):
-            raise HTTPException(status_code=400, detail="فرمت تصویر نامعتبر است. تنها تصاویر JPEG، PNG و WEBP مجاز هستند.")
+            raise HTTPException(
+                status_code=400,
+                detail="فرمت تصویر نامعتبر است. تنها تصاویر JPEG، PNG و WEBP مجاز هستند.",
+            )
         ext = os.path.splitext(image.filename)[1].lower()
         if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
             ext = ".jpg"
@@ -818,7 +1016,9 @@ async def edit_product(
     usd_rate, global_margin, global_fee = await get_pricing_config(db)
     margin_mode = await get_setting_value(db, "margin_mode", "MARKUP")
 
-    p_margin = custom_margin_percent if custom_margin_percent is not None else global_margin
+    p_margin = (
+        custom_margin_percent if custom_margin_percent is not None else global_margin
+    )
     p_fee = float(custom_fixed_fee) if custom_fixed_fee is not None else global_fee
 
     # Calculate retail price
@@ -830,7 +1030,7 @@ async def edit_product(
             dollar_rate=usd_rate,
             margin_percent=p_margin,
             fixed_fee=p_fee,
-            margin_mode=margin_mode
+            margin_mode=margin_mode,
         )
     else:
         current_price = 0
@@ -843,7 +1043,7 @@ async def edit_product(
             dollar_rate=usd_rate,
             margin_percent=min(p_margin, 5.0),
             fixed_fee=0,
-            margin_mode=margin_mode
+            margin_mode=margin_mode,
         )
 
     # Calculate visitor price
@@ -854,7 +1054,7 @@ async def edit_product(
             dollar_rate=usd_rate,
             margin_percent=min(p_margin, 5.0),
             fixed_fee=0,
-            margin_mode=margin_mode
+            margin_mode=margin_mode,
         )
 
     prod.title = title.strip()
@@ -862,8 +1062,12 @@ async def edit_product(
     prod.tags = tags.strip() if tags and tags.strip() else None
     prod.category_id = category_id if category_id and category_id > 0 else None
     prod.product_type = product_type
-    prod.base_price_usd = base_price_usd if base_price_usd and base_price_usd > 0 else None
-    prod.fixed_price_irr = fixed_price_irr if fixed_price_irr and fixed_price_irr > 0 else None
+    prod.base_price_usd = (
+        base_price_usd if base_price_usd and base_price_usd > 0 else None
+    )
+    prod.fixed_price_irr = (
+        fixed_price_irr if fixed_price_irr and fixed_price_irr > 0 else None
+    )
     prod.current_price_irr = current_price
     prod.custom_margin_percent = custom_margin_percent
     prod.custom_fixed_fee = custom_fixed_fee
@@ -875,14 +1079,15 @@ async def edit_product(
     prod.stock_quantity = max(0, stock_quantity)
     prod.low_stock_threshold = max(1, low_stock_threshold)
     prod.description = description
-    prod.is_active = (str(is_active).lower() in ["true", "1", "on"])
-    prod.is_catalog = (str(is_catalog).lower() in ["true", "1", "on"])
+    prod.is_active = str(is_active).lower() in ["true", "1", "on"]
+    prod.is_catalog = str(is_catalog).lower() in ["true", "1", "on"]
 
     await db.commit()
 
     # Bi-directional sync: push updated product to WooCommerce
     try:
         from app.services.woocommerce import get_wc_config, push_product_to_wc
+
         wc_conf = await get_wc_config(db)
         if wc_conf.get("enabled"):
             await push_product_to_wc(db, prod)
@@ -893,7 +1098,9 @@ async def edit_product(
 
 
 class BulkProductActionRequest(BaseModel):
-    action: Literal["delete", "adjust_price", "toggle_status", "change_category", "set_catalog"]
+    action: Literal[
+        "delete", "adjust_price", "toggle_status", "change_category", "set_catalog"
+    ]
     product_ids: List[int]
     percent: Optional[float] = None
     price_target: Optional[str] = "base_currency"  # 'base_currency', 'toman', 'both'
@@ -907,7 +1114,7 @@ class BulkProductActionRequest(BaseModel):
 async def bulk_product_action(
     payload: BulkProductActionRequest,
     admin: AdminUser = Depends(require_permission("products")),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Executes bulk operations on selected products:
@@ -942,12 +1149,14 @@ async def bulk_product_action(
         return {
             "success": True,
             "message": f"تعداد {count} کالا با موفقیت حذف گردیدند.",
-            "affected_count": count
+            "affected_count": count,
         }
 
     elif payload.action == "adjust_price":
         if payload.percent is None:
-            raise HTTPException(status_code=400, detail="درصد تغییر قیمت مشخص نشده است.")
+            raise HTTPException(
+                status_code=400, detail="درصد تغییر قیمت مشخص نشده است."
+            )
 
         factor = 1.0 + (payload.percent / 100.0)
         pricing_conf = await get_extended_pricing_config(db)
@@ -958,8 +1167,19 @@ async def bulk_product_action(
         margin_scope = pricing_conf["margin_scope"]
 
         for prod in products:
-            p_margin = prod.custom_margin_percent if (margin_scope == "PER_PRODUCT" and prod.custom_margin_percent is not None) else global_margin
-            p_fee = float(prod.custom_fixed_fee) if (margin_scope == "PER_PRODUCT" and prod.custom_fixed_fee is not None) else global_fee
+            p_margin = (
+                prod.custom_margin_percent
+                if (
+                    margin_scope == "PER_PRODUCT"
+                    and prod.custom_margin_percent is not None
+                )
+                else global_margin
+            )
+            p_fee = (
+                float(prod.custom_fixed_fee)
+                if (margin_scope == "PER_PRODUCT" and prod.custom_fixed_fee is not None)
+                else global_fee
+            )
 
             # 1. Adjust Base Currency Price
             if payload.price_target in ("base_currency", "both"):
@@ -970,16 +1190,18 @@ async def bulk_product_action(
                         dollar_rate=effective_rate,
                         margin_percent=p_margin,
                         fixed_fee=p_fee,
-                        margin_mode=margin_mode
+                        margin_mode=margin_mode,
                     )
                 if prod.wholesale_price_usd and prod.wholesale_price_usd > 0:
-                    prod.wholesale_price_usd = round(prod.wholesale_price_usd * factor, 2)
+                    prod.wholesale_price_usd = round(
+                        prod.wholesale_price_usd * factor, 2
+                    )
                     prod.wholesale_price_irr = compute_toman_price(
                         usd_price=prod.wholesale_price_usd,
                         dollar_rate=effective_rate,
                         margin_percent=min(p_margin, 5.0),
                         fixed_fee=0,
-                        margin_mode=margin_mode
+                        margin_mode=margin_mode,
                     )
 
             # 2. Adjust Toman Price directly
@@ -995,8 +1217,22 @@ async def bulk_product_action(
             # 3. Variations
             if payload.include_variations and prod.variations:
                 for v in prod.variations:
-                    v_margin = v.custom_margin_percent if (margin_scope == "PER_PRODUCT" and v.custom_margin_percent is not None) else global_margin
-                    v_fee = float(v.custom_fixed_fee) if (margin_scope == "PER_PRODUCT" and v.custom_fixed_fee is not None) else global_fee
+                    v_margin = (
+                        v.custom_margin_percent
+                        if (
+                            margin_scope == "PER_PRODUCT"
+                            and v.custom_margin_percent is not None
+                        )
+                        else global_margin
+                    )
+                    v_fee = (
+                        float(v.custom_fixed_fee)
+                        if (
+                            margin_scope == "PER_PRODUCT"
+                            and v.custom_fixed_fee is not None
+                        )
+                        else global_fee
+                    )
 
                     if payload.price_target in ("base_currency", "both"):
                         if v.base_price_usd and v.base_price_usd > 0:
@@ -1006,33 +1242,39 @@ async def bulk_product_action(
                                 dollar_rate=effective_rate,
                                 margin_percent=v_margin,
                                 fixed_fee=v_fee,
-                                margin_mode=margin_mode
+                                margin_mode=margin_mode,
                             )
                         if v.wholesale_price_usd and v.wholesale_price_usd > 0:
-                            v.wholesale_price_usd = round(v.wholesale_price_usd * factor, 2)
+                            v.wholesale_price_usd = round(
+                                v.wholesale_price_usd * factor, 2
+                            )
                             v.wholesale_price_irr = compute_toman_price(
                                 usd_price=v.wholesale_price_usd,
                                 dollar_rate=effective_rate,
                                 margin_percent=min(v_margin, 5.0),
                                 fixed_fee=0,
-                                margin_mode=margin_mode
+                                margin_mode=margin_mode,
                             )
                     elif payload.price_target == "toman":
                         if v.current_price_irr and v.current_price_irr > 0:
-                            v.current_price_irr = int(round(v.current_price_irr * factor / 1000.0) * 1000)
+                            v.current_price_irr = int(
+                                round(v.current_price_irr * factor / 1000.0) * 1000
+                            )
                         if v.wholesale_price_irr and v.wholesale_price_irr > 0:
-                            v.wholesale_price_irr = int(round(v.wholesale_price_irr * factor / 1000.0) * 1000)
+                            v.wholesale_price_irr = int(
+                                round(v.wholesale_price_irr * factor / 1000.0) * 1000
+                            )
 
         await db.commit()
         direction = "افزایش" if payload.percent >= 0 else "کاهش"
         return {
             "success": True,
             "message": f"قیمت {count} کالا با موفقیت {abs(payload.percent)}٪ {direction} یافت.",
-            "affected_count": count
+            "affected_count": count,
         }
 
     elif payload.action == "toggle_status":
-        new_status = (payload.status == "active")
+        new_status = payload.status == "active"
         for prod in products:
             prod.is_active = new_status
         await db.commit()
@@ -1040,7 +1282,7 @@ async def bulk_product_action(
         return {
             "success": True,
             "message": f"وضعیت {count} کالا به «{status_fa}» تغییر یافت.",
-            "affected_count": count
+            "affected_count": count,
         }
 
     elif payload.action == "change_category":
@@ -1052,7 +1294,7 @@ async def bulk_product_action(
         return {
             "success": True,
             "message": f"دسته‌بندی {count} کالا با موفقیت به‌روزرسانی گردید.",
-            "affected_count": count
+            "affected_count": count,
         }
 
     elif payload.action == "set_catalog":
@@ -1062,16 +1304,16 @@ async def bulk_product_action(
             else:
                 prod.is_catalog = not prod.is_catalog
         await db.commit()
-        status_txt = "کاتالوگ (استعلام قیمت)" if payload.is_catalog else "فروش آنلاین عادی"
+        status_txt = (
+            "کاتالوگ (استعلام قیمت)" if payload.is_catalog else "فروش آنلاین عادی"
+        )
         if payload.is_catalog is None:
             status_txt = "معکوس شد"
         return {
             "success": True,
             "message": f"وضعیت کاتالوگ {count} کالا با موفقیت به «{status_txt}» تغییر یافت.",
-            "affected_count": count
+            "affected_count": count,
         }
 
     else:
         raise HTTPException(status_code=400, detail="عملیات درخواستی پشتیبانی نمی‌شود.")
-
-

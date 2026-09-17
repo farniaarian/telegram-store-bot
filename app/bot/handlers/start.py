@@ -8,15 +8,16 @@ from app.config import settings
 from app.database import get_session_context
 from app.models.user import User, CustomerType
 from app.services.reporting import send_new_user_alert
-from app.bot.keyboards.reply import get_main_reply_keyboard, get_admin_reply_keyboard
-from app.bot.keyboards.inline import get_categories_keyboard
-from app.models.product import Category
+from app.bot.keyboards.reply import get_main_reply_keyboard
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
 logger = logging.getLogger("store_bot.start")
 router = Router(name="start_router")
 
-async def register_or_update_user(msg: Message, ref_code: str = None) -> tuple[User, bool]:
+
+async def register_or_update_user(
+    msg: Message, ref_code: str = None
+) -> tuple[User, bool]:
     """Ensure user is registered in the database, handle referral attribution, and send topic alert"""
     tg_user = msg.from_user
     if not tg_user:
@@ -36,7 +37,10 @@ async def register_or_update_user(msg: Message, ref_code: str = None) -> tuple[U
                 ref_id_str = ref_code[4:]
                 if ref_id_str.isdigit():
                     ref_q = await session.execute(
-                        select(User).where((User.telegram_id == int(ref_id_str)) | (User.id == int(ref_id_str)))
+                        select(User).where(
+                            (User.telegram_id == int(ref_id_str))
+                            | (User.id == int(ref_id_str))
+                        )
                     )
                     referrer = ref_q.scalar_one_or_none()
                     if referrer and referrer.telegram_id != tg_user.id:
@@ -50,11 +54,13 @@ async def register_or_update_user(msg: Message, ref_code: str = None) -> tuple[U
                 customer_type=CustomerType.RETAIL.value,
                 preferred_currency="IRT",
                 is_blocked=False,
-                wallet_balance_irr=0
+                wallet_balance_irr=0,
             )
             session.add(user)
             await session.commit()
-            logger.info(f"Registered new customer #{tg_user.id} (@{tg_user.username}), referrer: {referrer_id}")
+            logger.info(
+                f"Registered new customer #{tg_user.id} (@{tg_user.username}), referrer: {referrer_id}"
+            )
 
             # Send immediate alert to dedicated supergroup topic (Item 8)
             try:
@@ -69,12 +75,14 @@ async def register_or_update_user(msg: Message, ref_code: str = None) -> tuple[U
                 await session.commit()
         return user, is_new
 
+
 @router.message(CommandStart())
 async def cmd_start(message: Message, command: CommandObject = None):
     """Handle /start command with referral attribution and distinct Admin vs Customer experiences"""
     ref_code = command.args if command else None
     user, is_new = await register_or_update_user(message, ref_code)
     from app.bot.handlers.admin import check_is_admin, show_admin_panel
+
     is_admin = await check_is_admin(message.from_user.id)
 
     if is_admin:
@@ -88,14 +96,27 @@ async def cmd_start(message: Message, command: CommandObject = None):
             prod_id = int(ref_code.replace("prod_", ""))
             async with get_session_context() as session:
                 from app.models.product import Product
-                p_res = await session.execute(select(Product).where(Product.id == prod_id))
+
+                p_res = await session.execute(
+                    select(Product).where(Product.id == prod_id)
+                )
                 prod = p_res.scalar_one_or_none()
                 if prod:
                     web_url = f"{settings.clean_webapp_url}?prod={prod.id}"
                     is_https = settings.WEBAPP_URL.strip().startswith("https://")
                     user_tg_id = message.from_user.id if message.from_user else ""
                     tg_suffix = f"&telegram_id={user_tg_id}" if user_tg_id else ""
-                    btn = InlineKeyboardButton(text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ", web_app=WebAppInfo(url=web_url)) if is_https else InlineKeyboardButton(text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ", url=f"{web_url}{tg_suffix}")
+                    btn = (
+                        InlineKeyboardButton(
+                            text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ",
+                            web_app=WebAppInfo(url=web_url),
+                        )
+                        if is_https
+                        else InlineKeyboardButton(
+                            text="🛍️ مشاهده و ثبت سفارش در مینی‌اپ",
+                            url=f"{web_url}{tg_suffix}",
+                        )
+                    )
                     prod_kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
 
                     caption = (
@@ -104,13 +125,16 @@ async def cmd_start(message: Message, command: CommandObject = None):
                         f"{prod.description[:250] if prod.description else ''}\n\n"
                         f"👇 برای مشاهده جزییات، انتخاب تنوع و خرید دکمه زیر را لمس کنید:"
                     )
-                    await message.answer(caption, reply_markup=prod_kb, parse_mode="HTML")
+                    await message.answer(
+                        caption, reply_markup=prod_kb, parse_mode="HTML"
+                    )
                     return
         except Exception as e:
             logger.warning(f"Error handling product deep link: {e}")
 
     # Fetch dynamic storefront branding
     from app.services.storefront_settings import get_storefront_settings
+
     store_name = settings.STORE_NAME
     custom_welcome = ""
     store_slogan = settings.STORE_SLOGAN
@@ -130,7 +154,9 @@ async def cmd_start(message: Message, command: CommandObject = None):
     first_name = message.from_user.first_name if message.from_user else "کاربر گرامی"
 
     if custom_welcome and custom_welcome.strip():
-        welcome_text = custom_welcome.replace("{first_name}", first_name).replace("{store_name}", store_name)
+        welcome_text = custom_welcome.replace("{first_name}", first_name).replace(
+            "{store_name}", store_name
+        )
     else:
         welcome_text = (
             f"سلام <b>{first_name}</b> عزیز! 👋\n"
@@ -145,6 +171,7 @@ async def cmd_start(message: Message, command: CommandObject = None):
     reply_kb = get_main_reply_keyboard(is_admin=False)
     await message.answer(welcome_text, reply_markup=reply_kb, parse_mode="HTML")
 
+
 @router.message(F.text == "📱 فروشگاه آنلاین (Mini App)")
 async def tma_clicked_handler(message: Message):
     """Fallback handler when WEBAPP_URL is HTTP/localhost or clicked as regular text button"""
@@ -152,6 +179,7 @@ async def tma_clicked_handler(message: Message):
     is_https = settings.WEBAPP_URL.strip().startswith("https://")
 
     from app.services.storefront_settings import get_storefront_settings
+
     store_name = settings.STORE_NAME
     try:
         async with get_session_context() as sf_session:
@@ -161,10 +189,19 @@ async def tma_clicked_handler(message: Message):
         pass
 
     if is_https:
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text=f"📱 ورود به مینی‌اپ {store_name}", web_app=WebAppInfo(url=url))]
-        ])
-        await message.answer(f"برای ورود به مینی‌اپ {store_name} دکمه زیر را لمس کنید:", reply_markup=kb)
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text=f"📱 ورود به مینی‌اپ {store_name}",
+                        web_app=WebAppInfo(url=url),
+                    )
+                ]
+            ]
+        )
+        await message.answer(
+            f"برای ورود به مینی‌اپ {store_name} دکمه زیر را لمس کنید:", reply_markup=kb
+        )
     else:
         user_tg_id = message.from_user.id if message.from_user else ""
         browser_url = f"{url}?telegram_id={user_tg_id}" if user_tg_id else url
@@ -176,20 +213,26 @@ async def tma_clicked_handler(message: Message):
             f"🔗 <b>آدرس تنظیم‌شده فعلی:</b>\n"
             f"<code>{url}</code>\n\n"
             "🌐 <b>مشاهده مستقیم در مرورگر:</b>\n"
-            f"👉 <a href=\"{browser_url}\">کلیک کنید: ورود به فروشگاه در مرورگر وب</a>\n\n"
+            f'👉 <a href="{browser_url}">کلیک کنید: ورود به فروشگاه در مرورگر وب</a>\n\n'
             "💡 <b>چگونه مینی‌اپ را داخل خود تلگرام باز کنیم؟</b>\n"
             "کافیست دامنه اختصاصی خود را طبق راهنمای <code>MULTI_INSTANCE_GUIDE.md</code> یا <code>UBUNTU_DEPLOYMENT_GUIDE.md</code> متصل نموده و در فایل <code>.env</code> قرار دهید:\n"
             "<code>WEBAPP_URL=https://shop.yourdomain.com</code>"
         )
-        kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="🌐 باز کردن در مرورگر وب", url=browser_url)]
-        ])
-        await message.answer(text, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="🌐 باز کردن در مرورگر وب", url=browser_url)]
+            ]
+        )
+        await message.answer(
+            text, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True
+        )
+
 
 @router.message(F.text == "📞 پشتیبانی و درباره ما")
 async def support_info(message: Message):
     """About & Contact text"""
     from app.services.storefront_settings import get_storefront_settings
+
     store_name = settings.STORE_NAME
     store_phone = settings.STORE_PHONE
     store_hours = settings.STORE_HOURS
@@ -222,21 +265,29 @@ async def support_info(message: Message):
     )
     await message.answer(text, parse_mode="HTML")
 
-from app.bot.keyboards.inline import get_categories_keyboard, get_currency_keyboard
+
+from app.bot.keyboards.inline import get_currency_keyboard
 from app.services.currency import get_pricing_config, get_eur_rate
+
 
 @router.message(Command("currency"))
 @router.message(F.text == "💱 تغییر واحد پول (ارز)")
 async def select_currency_menu(message: Message):
     """Prompt user to choose their preferred display & payment currency"""
     async with get_session_context() as session:
-        u_res = await session.execute(select(User).where(User.telegram_id == message.from_user.id))
+        u_res = await session.execute(
+            select(User).where(User.telegram_id == message.from_user.id)
+        )
         user = u_res.scalar_one_or_none()
         current_curr = user.preferred_currency if user else "IRT"
         usd_rate, _, _ = await get_pricing_config(session)
         eur_rate = await get_eur_rate(session)
 
-    names = {"IRT": "🇮🇷 تومان ایران", "USD": "🇺🇸 دلار آمریکا ($)", "EUR": "🇪🇺 یورو اروپا (€)"}
+    names = {
+        "IRT": "🇮🇷 تومان ایران",
+        "USD": "🇺🇸 دلار آمریکا ($)",
+        "EUR": "🇪🇺 یورو اروپا (€)",
+    }
     curr_name = names.get(current_curr, current_curr)
 
     text = (
@@ -250,26 +301,33 @@ async def select_currency_menu(message: Message):
     kb = get_currency_keyboard(current_curr)
     await message.answer(text, reply_markup=kb)
 
+
 @router.callback_query(F.data.startswith("set_curr:"))
 async def process_set_currency(query: CallbackQuery):
     """Handle currency choice callback"""
     new_curr = query.data.split(":")[1]
     async with get_session_context() as session:
-        u_res = await session.execute(select(User).where(User.telegram_id == query.from_user.id))
+        u_res = await session.execute(
+            select(User).where(User.telegram_id == query.from_user.id)
+        )
         user = u_res.scalar_one_or_none()
         if not user:
             user = User(
                 telegram_id=query.from_user.id,
                 username=query.from_user.username,
                 full_name=query.from_user.full_name,
-                preferred_currency=new_curr
+                preferred_currency=new_curr,
             )
             session.add(user)
         else:
             user.preferred_currency = new_curr
         await session.commit()
 
-    names = {"IRT": "🇮🇷 تومان ایران", "USD": "🇺🇸 دلار آمریکا ($)", "EUR": "🇪🇺 یورو اروپا (€)"}
+    names = {
+        "IRT": "🇮🇷 تومان ایران",
+        "USD": "🇺🇸 دلار آمریکا ($)",
+        "EUR": "🇪🇺 یورو اروپا (€)",
+    }
     curr_name = names.get(new_curr, new_curr)
 
     await query.answer(f"واحد پول به {curr_name} تغییر یافت! ✨", show_alert=True)
@@ -278,6 +336,7 @@ async def process_set_currency(query: CallbackQuery):
         await query.message.edit_reply_markup(reply_markup=kb)
     except Exception:
         pass
+
 
 @router.callback_query(F.data == "noop")
 async def callback_noop(query: CallbackQuery):

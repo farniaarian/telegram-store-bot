@@ -3,7 +3,6 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import RedirectResponse
 from pathlib import Path
 
 from app.config import settings
@@ -25,13 +24,13 @@ from app.web.middlewares.security_headers import SecurityHeadersMiddleware
 
 # Configure logging
 logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 )
 logger = logging.getLogger("store_bot.main")
 
 bot_task = None
 scheduler_instance = None
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -41,17 +40,23 @@ async def lifespan(app: FastAPI):
     # 1. Initialize Database
     await init_db()
     logger.info("Database initialized successfully.")
-    
+
     await init_redis()
-    
+
     if settings.SECRET_KEY == "supersecretkey-change-me-in-production-123456789":
-        logger.warning("!!! SECURITY WARNING: Using default SECRET_KEY. Change this in .env for production to prevent session forgery !!!")
+        logger.warning(
+            "!!! SECURITY WARNING: Using default SECRET_KEY. Change this in .env for production to prevent session forgery !!!"
+        )
 
     if settings.WEB_ADMIN_PASSWORD == "adminpassword123":
-        logger.warning("!!! SECURITY WARNING: Using default WEB_ADMIN_PASSWORD. Change this in .env for production to protect admin panel !!!")
+        logger.warning(
+            "!!! SECURITY WARNING: Using default WEB_ADMIN_PASSWORD. Change this in .env for production to protect admin panel !!!"
+        )
 
     if settings.REDIS_PASSWORD in ["changeme_redis_strong_password", ""]:
-        logger.warning("!!! SECURITY WARNING: Using default or empty REDIS_PASSWORD. Set a strong password in .env !!!")
+        logger.warning(
+            "!!! SECURITY WARNING: Using default or empty REDIS_PASSWORD. Set a strong password in .env !!!"
+        )
 
     # 2. Register Bot Handlers
     register_all_handlers(dp)
@@ -61,7 +66,9 @@ async def lifespan(app: FastAPI):
     if settings.BOT_TOKEN and not settings.BOT_TOKEN.startswith("1234567890:ABCdef"):
         try:
             bot_info = await bot.get_me()
-            logger.info(f"Connected to Telegram Bot: @{bot_info.username} ({bot_info.first_name})")
+            logger.info(
+                f"Connected to Telegram Bot: @{bot_info.username} ({bot_info.first_name})"
+            )
             can_start_bot = True
 
             # Attempt auto-creation of forum topics if supergroup configured
@@ -72,22 +79,31 @@ async def lifespan(app: FastAPI):
             if settings.WEBAPP_URL.strip().startswith("https://"):
                 try:
                     from aiogram.types import MenuButtonWebApp, WebAppInfo
+
                     await bot.set_chat_menu_button(
                         menu_button=MenuButtonWebApp(
                             text="فروشگاه 🛍",
-                            web_app=WebAppInfo(url=settings.clean_webapp_url)
+                            web_app=WebAppInfo(url=settings.clean_webapp_url),
                         )
                     )
-                    logger.info("Telegram Chat Menu Button configured with Mini App URL.")
+                    logger.info(
+                        "Telegram Chat Menu Button configured with Mini App URL."
+                    )
                 except Exception as e:
                     logger.warning(f"Could not set Telegram chat menu button: {e}")
             else:
-                logger.info(f"WEBAPP_URL ({settings.WEBAPP_URL}) is HTTP. Telegram MenuButtonWebApp requires HTTPS. Skipping menu button until SSL domain is configured.")
+                logger.info(
+                    f"WEBAPP_URL ({settings.WEBAPP_URL}) is HTTP. Telegram MenuButtonWebApp requires HTTPS. Skipping menu button until SSL domain is configured."
+                )
 
         except Exception as e:
-            logger.warning(f"Could not connect to Telegram with BOT_TOKEN: {e}. Bot polling will be paused until a valid token is set in .env")
+            logger.warning(
+                f"Could not connect to Telegram with BOT_TOKEN: {e}. Bot polling will be paused until a valid token is set in .env"
+            )
     else:
-        logger.info("Default placeholder BOT_TOKEN detected. Please set your real BOT_TOKEN in .env to enable Telegram interactions.")
+        logger.info(
+            "Default placeholder BOT_TOKEN detected. Please set your real BOT_TOKEN in .env to enable Telegram interactions."
+        )
 
     # 4. Start Scheduler
     try:
@@ -123,11 +139,12 @@ async def lifespan(app: FastAPI):
     await close_redis()
     logger.info("Shutdown complete.")
 
+
 app = FastAPI(
     title="Telegram Store Bot & Web Management Panel",
     description="Containerized Telegram E-Commerce Bot with live USD pricing, Round-Robin card payments, and Supergroup reporting.",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 # Security & Domain Routing Middlewares
@@ -162,9 +179,7 @@ app.include_router(bank_sms_router)
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(
-        "main:app",
-        host=settings.WEB_HOST,
-        port=settings.WEB_PORT,
-        reload=False
+        "main:app", host=settings.WEB_HOST, port=settings.WEB_PORT, reload=False
     )

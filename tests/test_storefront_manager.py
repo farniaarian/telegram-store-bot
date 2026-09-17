@@ -9,7 +9,6 @@ from app.models.product import Category, Product
 from app.services.storefront_settings import (
     get_storefront_settings,
     update_storefront_settings,
-    DEFAULT_STOREFRONT_CONFIG
 )
 
 
@@ -18,7 +17,9 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
         await init_db()
         async with get_session_context() as session:
             # Ensure at least one category exists
-            cat_res = await session.execute(select(Category).where(Category.is_active == True))
+            cat_res = await session.execute(
+                select(Category).where(Category.is_active == True)
+            )
             cat = cat_res.scalars().first()
             if not cat:
                 cat = Category(name="غذای گربه تستی", is_active=True)
@@ -28,7 +29,9 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             self.test_category_name = cat.name
 
             # Ensure at least one product exists
-            prod_res = await session.execute(select(Product).where(Product.is_active == True))
+            prod_res = await session.execute(
+                select(Product).where(Product.is_active == True)
+            )
             prod = prod_res.scalars().first()
             if not prod:
                 prod = Product(
@@ -37,7 +40,7 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
                     category_id=self.test_category_id,
                     price=450000,
                     stock_quantity=10,
-                    is_active=True
+                    is_active=True,
                 )
                 session.add(prod)
                 await session.flush()
@@ -54,18 +57,24 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             self.assertIn("announcement_text", cfg)
 
             # 2. Update settings
-            await update_storefront_settings(session, {
-                "store_name": "پت شاپ رویایی تست",
-                "hero_title": "تخصصی‌ترین مرکز تغذیه تست",
-                "announcement_enabled": "true",
-                "announcement_text": "جشنواره ویژه تابستانه با تخفیف‌های استثنایی"
-            })
+            await update_storefront_settings(
+                session,
+                {
+                    "store_name": "پت شاپ رویایی تست",
+                    "hero_title": "تخصصی‌ترین مرکز تغذیه تست",
+                    "announcement_enabled": "true",
+                    "announcement_text": "جشنواره ویژه تابستانه با تخفیف‌های استثنایی",
+                },
+            )
 
             # 3. Re-fetch and assert updated
             updated_cfg = await get_storefront_settings(session)
             self.assertEqual(updated_cfg["store_name"], "پت شاپ رویایی تست")
             self.assertEqual(updated_cfg["hero_title"], "تخصصی‌ترین مرکز تغذیه تست")
-            self.assertEqual(updated_cfg["announcement_text"], "جشنواره ویژه تابستانه با تخفیف‌های استثنایی")
+            self.assertEqual(
+                updated_cfg["announcement_text"],
+                "جشنواره ویژه تابستانه با تخفیف‌های استثنایی",
+            )
 
     def test_admin_storefront_routes(self):
         """Test storefront admin UI access, auth guard, and POST updates"""
@@ -78,14 +87,19 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
             # 2. Login as admin
             auth_res = client.post(
                 "/admin/login",
-                data={"username": settings.WEB_ADMIN_USERNAME, "password": settings.WEB_ADMIN_PASSWORD},
-                follow_redirects=False
+                data={
+                    "username": settings.WEB_ADMIN_USERNAME,
+                    "password": settings.WEB_ADMIN_PASSWORD,
+                },
+                follow_redirects=False,
             )
             self.assertIn(auth_res.status_code, (302, 307))
             cookie_val = auth_res.cookies["store_admin_session"]
 
             # 3. Authenticated GET /admin/storefront
-            mgr_page = client.get("/admin/storefront", cookies={"store_admin_session": cookie_val})
+            mgr_page = client.get(
+                "/admin/storefront", cookies={"store_admin_session": cookie_val}
+            )
             self.assertEqual(mgr_page.status_code, 200)
             self.assertIn("مدیریت سایت فروشگاهی", mgr_page.text)
             self.assertIn("بنر هیرو و صفحه اصلی", mgr_page.text)
@@ -112,10 +126,10 @@ class TestStorefrontManager(unittest.IsolatedAsyncioTestCase):
                     "store_phone": "02188889999",
                     "store_address": "تهران، میدان ولیعصر",
                     "footer_about_text": "بزرگترین فروشگاه تخصصی غذای حیوانات خانگی",
-                    "footer_copyright": "کلیه حقوق برای مانلی پت شاپ آنلاین محفوظ است"
+                    "footer_copyright": "کلیه حقوق برای مانلی پت شاپ آنلاین محفوظ است",
                 },
                 cookies={"store_admin_session": cookie_val},
-                follow_redirects=False
+                follow_redirects=False,
             )
             self.assertIn(post_res.status_code, (302, 303, 307))
             self.assertIn("saved=1", post_res.headers.get("location", ""))

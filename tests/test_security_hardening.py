@@ -22,7 +22,7 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
                 full_name="کاربر تستی امنیت",
                 phone_number="09121112233",
                 wallet_balance_irr=500000,
-                customer_type=str(CustomerType.RETAIL)
+                customer_type=str(CustomerType.RETAIL),
             )
             session.add(u)
 
@@ -35,7 +35,7 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
                 title="غذای خشک تستی امنیت",
                 current_price_irr=150000,
                 stock_quantity=10,
-                is_active=True
+                is_active=True,
             )
             session.add(prod)
             await session.commit()
@@ -71,12 +71,7 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
                 "shipping_method_id": self.shipping_id,
                 "currency": "IRT",
                 "use_wallet": True,
-                "items": [
-                    {
-                        "product_id": self.product_id,
-                        "quantity": 1
-                    }
-                ]
+                "items": [{"product_id": self.product_id, "quantity": 1}],
             }
             # No Authorization: tma header provided
             res = client.post("/api/webapp/order", json=payload)
@@ -87,19 +82,22 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
         """SEC-02: User cannot spoof another telegram_id if authenticated under a different identity or unauthenticated."""
         with TestClient(app) as client:
             # 1. Unauthenticated -> 401
-            res = client.post("/api/webapp/profile", json={
-                "telegram_id": 12345,
-                "full_name": "نامعتبر"
-            })
+            res = client.post(
+                "/api/webapp/profile",
+                json={"telegram_id": 12345, "full_name": "نامعتبر"},
+            )
             self.assertEqual(res.status_code, 401)
 
             # 2. Authenticated with mismatch -> 403
-            app.dependency_overrides[get_current_webapp_user] = lambda: {"id": 99999, "first_name": "Test"}
+            app.dependency_overrides[get_current_webapp_user] = lambda: {
+                "id": 99999,
+                "first_name": "Test",
+            }
             try:
-                res2 = client.post("/api/webapp/profile", json={
-                    "telegram_id": 12345,
-                    "full_name": "نامعتبر"
-                })
+                res2 = client.post(
+                    "/api/webapp/profile",
+                    json={"telegram_id": 12345, "full_name": "نامعتبر"},
+                )
                 self.assertEqual(res2.status_code, 403)
             finally:
                 app.dependency_overrides.clear()
@@ -134,7 +132,7 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
                 user_id=self.user_id,
                 total_amount_irr=200000,
                 wallet_paid_amount_irr=100000,
-                status=OrderStatus.PENDING_APPROVAL.value
+                status=OrderStatus.PENDING_APPROVAL.value,
             )
             session.add(order)
             await session.commit()
@@ -145,7 +143,9 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
             init_wallet = user.wallet_balance_irr
 
             # Trigger refund helper
-            refunded = await refund_order_wallet_if_needed(session, order, reason="فیش واریزی ناخوانا")
+            refunded = await refund_order_wallet_if_needed(
+                session, order, reason="فیش واریزی ناخوانا"
+            )
             self.assertTrue(refunded)
             await session.commit()
 
@@ -163,4 +163,6 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
             tx_row = tx_res.first()
             self.assertIsNotNone(tx_row)
             self.assertEqual(tx_row.amount_irr, 100000)
-            self.assertEqual(tx_row.transaction_type, WalletTransactionType.ORDER_REFUND.value)
+            self.assertEqual(
+                tx_row.transaction_type, WalletTransactionType.ORDER_REFUND.value
+            )

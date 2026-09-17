@@ -10,7 +10,7 @@
 
 {% block content %}
 <div style="display: grid; grid-template-columns: 1fr 300px; gap: 1.5rem; align-items: start;">
-  
+
   <!-- Chat View -->
   <div class="glass-card" style="display: flex; flex-direction: column; height: 600px;">
     <div style="flex: 1; overflow-y: auto; padding-right: 0.5rem; display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;" id="chat-container">
@@ -56,7 +56,7 @@
   <!-- Ticket Meta Info -->
   <div class="glass-card">
     <h3 style="font-size: 1.1rem; margin-bottom: 1rem;">اطلاعات تیکت</h3>
-    
+
     <div style="display: flex; flex-direction: column; gap: 1rem;">
       <div>
         <span style="color: var(--text-dim); font-size: 0.8rem; display: block; margin-bottom: 0.25rem;">وضعیت:</span>
@@ -83,7 +83,7 @@
         <div style="font-weight: 600;">{{ ticket.user.full_name or ticket.user.username }}</div>
         <div style="font-size: 0.8rem; color: #a5b4fc;">{{ ticket.user.telegram_id }}</div>
       </div>
-      
+
       <div>
         <span style="color: var(--text-dim); font-size: 0.8rem; display: block; margin-bottom: 0.25rem;">تاریخ ایجاد:</span>
         <div style="font-size: 0.9rem;">{{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
