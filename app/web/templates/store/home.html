@@ -26,69 +26,34 @@
           {{ hero_subtitle or sf.hero_subtitle or store_description }}
         </p>
 
-        <div class="flex flex-wrap items-center gap-3.5 sm:gap-4">
+        <div class="flex items-center gap-3.5 sm:gap-4">
           <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}"
              class="bg-black hover:bg-zinc-800 text-white px-7 sm:px-8 py-3.5 sm:py-4 rounded-2xl font-bold text-sm sm:text-base tracking-wide transition-all shadow-md hover:shadow-xl hover:-translate-y-0.5 flex items-center gap-3">
             <span>{{ hero_cta_primary_text or sf.hero_cta_primary_text or 'Shop Collection' }}</span>
             <i class="ri-arrow-right-line text-lg"></i>
           </a>
-          <a href="{{ hero_cta_secondary_link or sf.hero_cta_secondary_link or '/order-tracking' }}"
-             class="text-gray-900 bg-white hover:bg-gray-100 border border-gray-300 px-6 sm:px-7 py-3.5 sm:py-4 rounded-2xl font-bold text-sm sm:text-base tracking-wide transition-all shadow-xs flex items-center gap-2">
-            <i class="ri-truck-line text-lg text-gray-500"></i>
-            <span>{{ hero_cta_secondary_text or sf.hero_cta_secondary_text or 'Track Order' }}</span>
-          </a>
         </div>
       </div>
 
-      <!-- Hero Visual Showcase (Right 5 cols) -->
+      <!-- Hero Image Area (Right 5 cols in LTR - Uploadable from Web Admin Panel) -->
       <div class="lg:col-span-5 flex justify-center lg:justify-end w-full">
-        {% if sf.hero_image_url %}
-          <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden shadow-xl border border-gray-200">
-            <img src="{{ sf.hero_image_url }}" alt="Hero Highlight" class="w-full h-full object-cover">
-          </div>
-        {% else %}
-          <div class="relative w-full rounded-3xl bg-white border border-gray-200/90 shadow-xl p-6 sm:p-8 flex flex-col justify-between min-h-[340px] sm:min-h-[380px]">
-            <!-- Showcase Header -->
-            <div class="flex items-center justify-between pb-3.5 border-b border-gray-100">
-              <div class="flex items-center gap-2 text-xs font-bold text-gray-900">
-                <i class="ri-shield-check-fill text-emerald-600 text-base"></i>
-                <span>100% Genuine & Verified Quality</span>
+        <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden shadow-xl border border-gray-200 bg-linear-to-br from-gray-50 via-gray-100 to-gray-200 flex items-center justify-center group">
+          {% if sf.hero_image_url %}
+            <img src="{{ sf.hero_image_url }}" alt="{{ store_name }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+          {% else %}
+            <!-- Minimalist Showcase Image Frame / Placeholder -->
+            <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
+              <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white shadow-md border border-gray-200 flex items-center justify-center text-4xl mb-3 group-hover:scale-105 transition-transform text-gray-800">
+                ✨
               </div>
-              <span class="bg-gray-100 text-gray-900 text-[11px] font-bold px-3 py-1 rounded-full">Global Standard</span>
+              <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-gray-200 text-gray-900 text-xs font-bold shadow-2xs">
+                <i class="ri-image-line text-emerald-600"></i>
+                <span>Hero Banner Frame</span>
+              </div>
+              <p class="text-[11px] text-gray-500 mt-1.5 font-medium">Uploadable directly from Storefront Admin</p>
             </div>
-
-            <!-- Value Props List -->
-            <div class="space-y-3 my-4">
-              <div class="bg-gray-50 rounded-2xl p-3.5 border border-gray-100 flex items-center gap-3.5 shadow-2xs">
-                <span class="w-10 h-10 rounded-xl bg-white text-gray-900 flex items-center justify-center text-lg font-bold shadow-2xs shrink-0">✨</span>
-                <div>
-                  <p class="text-xs sm:text-sm font-bold text-gray-900">Curated Premium Selection</p>
-                  <p class="text-[11px] text-gray-500">Carefully chosen items matching high quality bars</p>
-                </div>
-              </div>
-              <div class="bg-gray-50 rounded-2xl p-3.5 border border-gray-100 flex items-center gap-3.5 shadow-2xs">
-                <span class="w-10 h-10 rounded-xl bg-white text-gray-900 flex items-center justify-center text-lg font-bold shadow-2xs shrink-0">⚡</span>
-                <div>
-                  <p class="text-xs sm:text-sm font-bold text-gray-900">Express Insured Dispatch</p>
-                  <p class="text-[11px] text-gray-500">Speedy delivery with real-time end-to-end tracking</p>
-                </div>
-              </div>
-              <div class="bg-gray-50 rounded-2xl p-3.5 border border-gray-100 flex items-center gap-3.5 shadow-2xs">
-                <span class="w-10 h-10 rounded-xl bg-white text-gray-900 flex items-center justify-center text-lg font-bold shadow-2xs shrink-0">🛡️</span>
-                <div>
-                  <p class="text-xs sm:text-sm font-bold text-gray-900">Buyer Protection & Support</p>
-                  <p class="text-[11px] text-gray-500">Seamless returns and dedicated customer care</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Showcase Footer -->
-            <div class="flex items-center justify-between text-xs font-semibold text-gray-500 pt-3.5 border-t border-gray-100">
-              <span class="text-emerald-700 font-bold">● Live Inventory Available</span>
-              <span>Fast Track Delivery</span>
-            </div>
-          </div>
-        {% endif %}
+          {% endif %}
+        </div>
       </div>
 
     </div>
