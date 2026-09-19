@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
@@ -7,276 +7,707 @@
 
   <!-- SEO & Meta Tags -->
   <meta name="description" content="{% block meta_desc %}{{ store_description }}{% endblock %}">
+  <meta name="keywords" content="{% block meta_keywords %}فروشگاه آنلاین, خرید اینترنتی, سفارش آنلاین, بهترین کیفیت کالا{% endblock %}">
+  <meta name="robots" content="{% block meta_robots %}index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1{% endblock %}">
   <link rel="canonical" href="{% block canonical %}{{ canonical_url }}{% endblock %}">
 
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:url" content="{% block og_url %}{{ canonical_url }}{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{{ store_name }} | {{ store_description }}{% endblock %}">
+  <meta property="og:description" content="{% block og_desc %}{{ store_description }}{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{{ base_url }}/static/images/og-store.jpg{% endblock %}">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:site_name" content="{{ store_name }}">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block tw_title %}{{ store_name }}{% endblock %}">
+  <meta name="twitter:description" content="{% block tw_desc %}{{ store_description }}{% endblock %}">
+  <meta name="twitter:image" content="{% block tw_image %}{{ base_url }}/static/images/og-store.jpg{% endblock %}">
+
+  <!-- Favicon -->
   <link rel="icon" href="{{ sf.store_favicon_url or '/static/images/default-favicon.png' }}">
 
-  <!-- Typography: Geist -->
+  <!-- Persian Typography (Vazirmatn) & Preconnect -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  
-  <!-- Icons: RemixIcon (clean line icons) -->
-  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Remix Icon CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
 
-  <!-- Tailwind CSS -->
+  <!-- Tailwind CSS & Organic Theme -->
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.0.0/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
       tailwind.config = {
           theme: {
               extend: {
-                  fontFamily: { sans: ['Geist', 'sans-serif'] },
+                  fontFamily: {
+                      sans: ['Vazirmatn', 'sans-serif'],
+                      serif: ['Playfair Display', 'serif']
+                  },
                   colors: {
-                      black: '#000000',
-                      white: '#ffffff',
-                      gray: {
-                          50: '#fafafa',
-                          100: '#f4f4f5',
-                          200: '#e4e4e7',
-                          300: '#d4d4d8',
-                          400: '#a1a1aa',
-                          500: '#71717a',
-                          600: '#52525b',
-                          800: '#27272a',
-                          900: '#18181b',
-                      },
-                      accent: '{{ sf.store_theme_color or "#000000" }}'
+                      orgBeige: '#F7F5F0',
+                      orgGreen: '#A3B18A',
+                      orgDarkGreen: '#344E41',
+                      orgBrown: '#582F0E',
+                      primary: '#A3B18A'
                   }
               }
           }
       }
   </script>
-
   <style>
-    :root {
-      --transition-smooth: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    
-    body {
-      background-color: #fafafa;
-      color: #18181b;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-    }
-
-    /* Minimal Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #e4e4e7;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #a1a1aa;
-    }
-
-    /* Glass Header */
-    .glass-nav {
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(0,0,0,0.05);
-    }
-
-    /* Utilities */
-    .link-hover {
-      position: relative;
-    }
-    .link-hover::after {
-      content: '';
-      position: absolute;
-      width: 0;
-      height: 1px;
-      bottom: -2px;
-      left: 0;
-      background-color: currentColor;
-      transition: width 0.3s ease;
-    }
-    .link-hover:hover::after {
-      width: 100%;
-    }
+      :root {
+          --primary: {{ sf.store_theme_color or '#A3B18A' }};
+      }
+      body {
+          font-family: 'Vazirmatn', sans-serif;
+          background-color: #F7F5F0;
+          color: #344E41;
+      }
+      h1, h2, h3, h4, .serif-text {
+          font-family: 'Playfair Display', serif;
+      }
+      .organic-card {
+          background-color: #ffffff;
+          border-radius: 12px;
+          border: 1px solid rgba(163, 177, 138, 0.3);
+          transition: all 0.3s ease;
+      }
+      .organic-card:hover {
+          box-shadow: 0 10px 25px rgba(52, 78, 65, 0.08);
+          transform: translateY(-2px);
+      }
+      .btn-organic {
+          background-color: #A3B18A;
+          color: #ffffff;
+          border-radius: 8px;
+          padding: 10px 24px;
+          font-weight: 600;
+          transition: background-color 0.2s ease;
+      }
+      .btn-organic:hover {
+          background-color: #8A9A6F;
+      }
   </style>
 
-  {% block extra_css %}{% endblock %}
+  {% block extra_head %}{% endblock %}
+
+  <!-- Organization & WebSite JSON-LD Schemas -->
+  <script type="application/ld+json">
+    {{ website_schema | tojson if website_schema else "{}" }}
+  </script>
+  <script type="application/ld+json">
+    {{ org_schema | tojson if org_schema else "{}" }}
+  </script>
+  {% block schema_json %}{% endblock %}
 </head>
-<body class="selection:bg-black selection:text-white relative">
+<body>
+
+  <!-- Single Top Announcement Notice -->
+  {% if announcement_enabled and announcement_text %}
+  <div class="bg-orgDarkGreen text-orgBeige text-center py-2 px-4 text-xs sm:text-sm font-medium flex items-center justify-center gap-2">
+      <span>✨</span>
+      {% if announcement_link %}
+      <a href="{{ announcement_link }}" class="hover:underline transition-all">{{ announcement_text }}</a>
+      {% else %}
+      <span>{{ announcement_text }}</span>
+      {% endif %}
+  </div>
+  {% elif announcement_text %}
+  <div class="bg-orgDarkGreen text-orgBeige text-center py-2 px-4 text-xs sm:text-sm font-medium flex items-center justify-center gap-2">
+      <span>✨</span>
+      {% if announcement_link %}
+      <a href="{{ announcement_link }}" class="hover:underline transition-all">{{ announcement_text }}</a>
+      {% else %}
+      <span>{{ announcement_text }}</span>
+      {% endif %}
+  </div>
+  {% endif %}
 
   <!-- Header -->
-  <header class="glass-nav fixed top-0 w-full z-50 transition-transform duration-300" id="site-header">
-    <div class="max-w-[1400px] mx-auto px-6 h-20 flex items-center justify-between">
-      
-      <!-- Brand -->
-      <a href="/" class="flex items-center gap-3 z-10">
-        {% if sf.store_logo_url %}
-          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-8 object-contain">
-        {% else %}
-          <div class="w-8 h-8 bg-black rounded-sm flex items-center justify-center text-white font-bold text-sm">
-            {{ store_name[:1].upper() if store_name else 'S' }}
+  <header class="bg-orgBeige border-b border-orgGreen/20 py-3.5 px-4 sm:px-6 md:px-10 sticky top-0 z-50 shadow-2xs">
+      <div class="w-full max-w-[1440px] mx-auto flex items-center justify-between gap-3 md:gap-6">
+          <!-- Right: Store Logo & Brand Name -->
+          <a href="/" class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-orgDarkGreen flex items-center gap-2.5 font-serif shrink-0">
+              {% if sf.store_logo_url %}
+              <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover border border-orgGreen/30 shadow-2xs">
+              {% else %}
+              <span class="w-9 h-9 sm:h-10 sm:w-10 rounded-full bg-orgGreen/20 flex items-center justify-center text-orgDarkGreen text-base sm:text-lg">🐾</span>
+              {% endif %}
+              <span class="tracking-tight">{{ store_name }}</span>
+          </a>
+
+          <!-- Center: Search Input Bar (Desktop & Tablet) -->
+          <div class="hidden md:flex flex-1 max-w-sm lg:max-w-md mx-2 lg:mx-4">
+            <form action="/products" method="GET" class="relative w-full">
+              <input type="text" name="q" id="store-main-search-input" value="{{ search_query or '' }}"
+                     placeholder="جستجوی غذا، تشویقی، ملزومات حیوانات..."
+                     class="w-full bg-white border border-orgGreen/30 focus:border-orgDarkGreen text-xs sm:text-sm text-orgDarkGreen placeholder-orgDarkGreen/50 rounded-full py-2 pr-9 pl-8 outline-none transition-all shadow-2xs">
+              <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-orgDarkGreen/60 hover:text-orgDarkGreen text-sm flex items-center" aria-label="جستجو">
+                <i class="ri-search-line"></i>
+              </button>
+              <button type="button" id="search-clear-btn" onclick="clearSearchInput()" class="absolute left-3 top-1/2 -translate-y-1/2 text-orgDarkGreen/40 hover:text-orgDarkGreen text-xs hidden items-center" aria-label="پاک کردن">
+                <i class="ri-close-line"></i>
+              </button>
+            </form>
           </div>
-        {% endif %}
-        <span class="font-bold text-lg tracking-tight hidden md:block">{{ store_name }}</span>
-      </a>
 
-      <!-- Desktop Nav -->
-      <nav class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
-        <a href="/" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Home</a>
-        <a href="/products" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Catalog</a>
-        <a href="/order-tracking" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Track Orders</a>
-      </nav>
+          <!-- Center-Left: Desktop Navigation Links -->
+          <nav class="hidden xl:flex items-center gap-5 text-orgDarkGreen font-bold text-xs sm:text-sm tracking-normal">
+              <a href="/products" class="hover:text-orgGreen transition-colors flex items-center gap-1">
+                <span>فروشگاه و محصولات</span>
+              </a>
+              <a href="/products?q=سگ" class="hover:text-orgGreen transition-colors flex items-center gap-1">
+                <span>سگ 🐶</span>
+              </a>
+              <a href="/products?q=گربه" class="hover:text-orgGreen transition-colors flex items-center gap-1">
+                <span>گربه 🐱</span>
+              </a>
+              <a href="/order-track" class="hover:text-orgGreen transition-colors flex items-center gap-1">
+                <span>پیگیری سفارش</span>
+              </a>
+          </nav>
 
-      <!-- Right Actions -->
-      <div class="flex items-center gap-5 z-10">
-        <a href="/cart" class="relative text-gray-900 hover:text-black transition-colors flex items-center gap-2">
-          <i class="ri-shopping-bag-3-line text-xl"></i>
-          <span id="header-cart-count" class="absolute -top-1.5 -right-2 bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
-        </a>
-        
-        <div class="h-4 w-px bg-gray-200 hidden md:block"></div>
-        
-        {% if current_user %}
-          <a href="/my-account" class="hidden md:flex items-center gap-2 text-sm font-medium text-gray-900 hover:text-black transition-colors">
-            <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center border border-gray-200">
-              <i class="ri-user-3-line"></i>
-            </div>
-          </a>
-        {% else %}
-          <a href="/login" class="hidden md:block text-sm font-bold text-black border border-black px-4 py-1.5 rounded-full hover:bg-black hover:text-white transition-colors">
-            Login
-          </a>
-        {% endif %}
+          <!-- Left: Action Icons & Badges -->
+          <div class="flex items-center gap-1.5 sm:gap-2.5 text-orgDarkGreen shrink-0">
+              <!-- Wishlist Icon -->
+              <a href="/wishlist" class="relative hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 flex items-center justify-center text-xl" title="علاقه‌مندی‌ها">
+                  <i class="ri-heart-3-line"></i>
+                  <span id="header-wishlist-badge" class="absolute -top-1 -left-1 bg-[#E76F51] text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs">0</span>
+              </a>
 
-        <!-- Mobile Menu Toggle -->
-        <button id="mobile-menu-btn" class="md:hidden text-gray-900">
-          <i class="ri-menu-4-line text-2xl"></i>
-        </button>
+              <!-- Shopping Cart Icon -->
+              <button onclick="toggleCartDrawer()" class="relative hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 flex items-center justify-center text-xl" title="سبد خرید">
+                  <i class="ri-shopping-cart-2-line"></i>
+                  <span id="header-cart-badge" class="absolute -top-1 -left-1 bg-orgDarkGreen text-orgBeige w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs">0</span>
+              </button>
+
+              <!-- User Profile / Login -->
+              {% if current_customer %}
+              <a href="/my-account" class="hover:text-orgGreen transition-colors flex items-center gap-1.5 text-xs sm:text-sm font-bold text-orgDarkGreen p-2 rounded-xl hover:bg-orgGreen/10" title="حساب کاربری">
+                  <i class="ri-user-line text-xl"></i>
+                  <span class="hidden sm:inline">حساب من</span>
+              </a>
+              {% else %}
+              <a href="/auth/login" class="hover:text-orgGreen transition-colors flex items-center gap-1 text-xs sm:text-sm font-bold text-orgDarkGreen border border-orgGreen/30 hover:border-orgGreen px-3 py-1.5 rounded-full hover:bg-orgGreen/10" title="ورود به حساب">
+                  <i class="ri-user-line text-sm"></i>
+                  <span>ورود</span>
+              </a>
+              {% endif %}
+
+              <!-- Mobile Hamburger Toggle -->
+              <button onclick="toggleMobileMenu()" class="xl:hidden hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 text-2xl flex items-center justify-center" aria-label="منوی اصلی">
+                  <i class="ri-menu-line"></i>
+              </button>
+          </div>
       </div>
-    </div>
+
+      <!-- Mobile Search Row (phones) -->
+      <div class="md:hidden mt-2.5 pt-2 border-t border-orgGreen/15">
+        <form action="/products" method="GET" class="relative w-full">
+          <input type="text" name="q" value="{{ search_query or '' }}"
+                 placeholder="جستجوی غذا، تشویقی و ملزومات..."
+                 class="w-full bg-white border border-orgGreen/30 focus:border-orgDarkGreen text-xs text-orgDarkGreen placeholder-orgDarkGreen/50 rounded-full py-1.5 pr-8 pl-3 outline-none">
+          <button type="submit" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-orgDarkGreen/60 text-xs">
+            <i class="ri-search-line"></i>
+          </button>
+        </form>
+      </div>
   </header>
 
-  <!-- Mobile Nav Overlay -->
-  <div id="mobile-nav" class="fixed inset-0 bg-white z-40 transform translate-x-full transition-transform duration-500 ease-in-out flex flex-col pt-24 pb-8 px-6 md:hidden">
-    <nav class="flex flex-col gap-6 text-2xl font-bold tracking-tight">
-      <a href="/" class="text-gray-400 hover:text-black">Home</a>
-      <a href="/products" class="text-gray-400 hover:text-black">Catalog</a>
-      <a href="/order-tracking" class="text-gray-400 hover:text-black">Track Orders</a>
-    </nav>
-    <div class="mt-auto pt-8 border-t border-gray-100">
-      {% if current_user %}
-        <a href="/my-account" class="flex items-center gap-4 text-xl font-medium">
-          <i class="ri-user-3-line"></i> My Account
-        </a>
-      {% else %}
-        <a href="/login" class="flex items-center gap-4 text-xl font-medium">
-          <i class="ri-login-box-line"></i> Login
-        </a>
-      {% endif %}
+  <!-- Mobile Navigation Slide-Out Drawer -->
+  <div class="fixed inset-0 bg-orgDarkGreen/50 backdrop-blur-sm z-[100] hidden opacity-0 transition-opacity duration-300" id="mobile-menu-backdrop" onclick="toggleMobileMenu()">
+    <div class="fixed top-0 right-0 h-full w-4/5 max-w-sm bg-orgBeige shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col" id="mobile-menu" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center p-6 border-b border-orgGreen/20">
+        <div class="flex items-center gap-2 font-serif font-bold text-lg text-orgDarkGreen">
+          {% if sf.store_logo_url %}
+          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-8 rounded-sm">
+          {% else %}
+          <i class="ri-leaf-line text-orgGreen"></i>
+          {% endif %}
+          <span>{{ store_name }}</span>
+        </div>
+        <button onclick="toggleMobileMenu()" class="text-3xl text-orgDarkGreen/60 hover:text-orgDarkGreen">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
+        <form action="/products" method="GET" class="relative">
+          <input type="text" name="q" placeholder="جستجوی محصولات..." value="{{ search_query or '' }}" class="w-full bg-white border border-orgGreen/30 rounded-full py-2.5 px-9 text-xs text-orgDarkGreen focus:outline-none focus:border-orgGreen">
+          <button type="submit" class="absolute left-3 top-1/2 -translate-y-1/2 text-orgGreen"><i class="ri-search-line"></i></button>
+        </form>
+
+        <div class="flex flex-col gap-3">
+          <a href="/" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-home-4-line text-lg"></i> صفحه اصلی</a>
+          <a href="/products" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-store-2-line text-lg"></i> همه محصولات</a>
+          <a href="/products?q=سگ" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-guide-line text-lg"></i> محصولات سگ 🐶</a>
+          <a href="/products?q=گربه" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-guide-line text-lg"></i> محصولات گربه 🐱</a>
+          <a href="/wishlist" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-heart-3-line text-lg"></i> علاقه‌مندی‌ها</a>
+          <a href="/order-track" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-truck-line text-lg"></i> پیگیری سفارش</a>
+          <a href="/webapp" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-telegram-line text-lg text-[#229ED9]"></i> مینی‌اپ تلگرام</a>
+          {% if current_customer %}
+          <a href="/my-account" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-user-line text-lg"></i> حساب کاربری</a>
+          <a href="/api/auth/logout" class="flex items-center gap-3 text-red-700 font-bold text-sm py-1.5"><i class="ri-logout-box-r-line text-lg"></i> خروج از حساب</a>
+          {% else %}
+          <a href="/auth/login" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-login-box-line text-lg"></i> ورود به حساب</a>
+          {% endif %}
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- Main Content -->
-  <main class="flex-1 pt-20">
+  <main class="main-content">
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Minimal Footer -->
-  <footer class="border-t border-gray-200 bg-white mt-24">
-    <div class="max-w-[1400px] mx-auto px-6 py-16">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-12">
-        <div class="md:col-span-2">
-          <h3 class="font-bold text-lg mb-4">{{ store_name }}</h3>
-          <p class="text-gray-500 text-sm leading-relaxed max-w-sm">{{ store_description }}</p>
+  <!-- Cart Slide-Over Drawer -->
+  <div class="fixed inset-0 bg-orgDarkGreen/50 backdrop-blur-sm z-[100] hidden opacity-0 transition-opacity duration-300" id="cart-drawer-backdrop" onclick="toggleCartDrawer()">
+    <aside class="fixed top-0 left-0 h-full w-full sm:w-96 bg-white shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col" id="cart-drawer" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between p-6 border-b border-orgGreen/10 bg-orgBeige">
+        <div class="flex items-center gap-3 text-orgDarkGreen font-serif">
+          <i class="ri-shopping-cart-2-line text-2xl"></i>
+          <h3 class="text-xl font-bold">سبد خرید شما</h3>
+          <span id="drawer-cart-count" class="bg-orgGreen text-white text-xs px-2 py-0.5 rounded-full font-bold">0</span>
         </div>
-        <div>
-          <h4 class="font-medium text-sm mb-4 text-gray-900 uppercase tracking-widest">Shop</h4>
-          <ul class="space-y-3">
-            <li><a href="/products" class="text-sm text-gray-500 hover:text-black">All Products</a></li>
-            <li><a href="/category/new" class="text-sm text-gray-500 hover:text-black">New Arrivals</a></li>
-          </ul>
+        <button onclick="toggleCartDrawer()" class="text-3xl text-orgDarkGreen/60 hover:text-orgDarkGreen">&times;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 space-y-4" id="cart-drawer-items">
+        <!-- Dynamically rendered via JS -->
+      </div>
+
+      <div class="border-t border-orgGreen/20 p-6 bg-orgBeige">
+        <div class="flex justify-between items-center mb-6">
+          <span class="text-orgDarkGreen/70 font-bold text-sm">مبلغ کل:</span>
+          <strong id="drawer-cart-subtotal" class="text-xl text-orgDarkGreen font-bold font-serif">0 تومان</strong>
         </div>
-        <div>
-          <h4 class="font-medium text-sm mb-4 text-gray-900 uppercase tracking-widest">Support</h4>
-          <ul class="space-y-3">
-            <li><a href="/order-tracking" class="text-sm text-gray-500 hover:text-black">Track Order</a></li>
-            <li><a href="/webapp" class="text-sm text-gray-500 hover:text-black flex items-center gap-1">Telegram App <i class="ri-telegram-line"></i></a></li>
-          </ul>
+        <a href="/checkout" class="bg-orgDarkGreen hover:bg-[#2D4A3E] text-white w-full py-3.5 rounded-xl font-bold text-center flex items-center justify-center gap-2 transition-colors shadow-sm">
+          <i class="ri-secure-payment-line text-lg"></i> تکمیل خرید و تسویه
+        </a>
+        <div class="text-center mt-4">
+          <a href="/cart" class="text-xs text-orgDarkGreen/70 underline hover:text-orgGreen font-bold">مشاهده کامل سبد خرید</a>
         </div>
       </div>
-      <div class="mt-16 pt-8 border-t border-gray-100 flex flex-col md:flex-row items-center justify-between gap-4">
-        <p class="text-xs text-gray-400">© 2026 {{ store_name }}. All rights reserved.</p>
-        <div class="flex items-center gap-4 text-gray-400">
-          <i class="ri-twitter-x-line hover:text-black cursor-pointer"></i>
-          <i class="ri-instagram-line hover:text-black cursor-pointer"></i>
-        </div>
+    </aside>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="store-toast" id="store-toast">
+    <span id="toast-icon">✨</span>
+    <span id="toast-text">کالا به سبد خرید اضافه شد</span>
+  </div>
+
+  <!-- Mobile Bottom Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-orgGreen/20 flex justify-around items-center py-2 z-50 md:hidden" aria-label="دسترسی سریع موبایل">
+    <a href="/" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center {% if current_route == 'home' %}text-orgDarkGreen font-black{% endif %}">
+      <span class="text-lg">🏠</span>
+      <span>خانه</span>
+    </a>
+    <a href="/products" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center {% if current_route == 'products' %}text-orgDarkGreen font-black{% endif %}">
+      <span class="text-lg">🛍️</span>
+      <span>فروشگاه</span>
+    </a>
+    <div class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center" onclick="toggleCartDrawer()" style="cursor: pointer;">
+      <span class="text-lg">🛒</span>
+      <span>سبد خرید</span>
+      <span class="absolute -top-1 right-2 bg-[#E76F51] text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-bold" id="mobile-cart-badge">0</span>
+    </div>
+    <a href="/order-track" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center {% if current_route == 'track' %}text-orgDarkGreen font-black{% endif %}">
+      <span class="text-lg">📦</span>
+      <span>پیگیری</span>
+    </a>
+    {% if current_customer %}
+    <a href="/my-account" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center {% if current_route == 'my_account' %}text-orgDarkGreen font-black{% endif %}">
+      <span class="text-lg">👤</span>
+      <span>حساب من</span>
+    </a>
+    {% else %}
+    <a href="/auth/login" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center {% if current_route == 'login' %}text-orgDarkGreen font-black{% endif %}">
+      <span class="text-lg">🔑</span>
+      <span>ورود</span>
+    </a>
+    {% endif %}
+  </nav>
+
+  <!-- Minimal Organic Footer -->
+  <footer class="bg-[#EFECE6] border-t border-orgGreen/20 py-8 px-4 sm:px-6 md:px-10 mt-12 mb-14 md:mb-0">
+    <div class="w-full max-w-[1440px] mx-auto flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-orgGreen/20 text-center md:text-right">
+      <!-- Right: Brand & Slogan -->
+      <div class="flex flex-col sm:flex-row items-center gap-3">
+        <a href="/" class="flex items-center gap-2 text-orgDarkGreen font-bold text-lg font-serif">
+          {% if sf.store_logo_url %}
+          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-8 w-8 rounded-full object-cover">
+          {% else %}
+          <span class="text-xl">🐾</span>
+          {% endif %}
+          <span>{{ store_name }}</span>
+        </a>
+        <span class="hidden sm:inline text-orgGreen/40">|</span>
+        <p class="text-xs text-orgDarkGreen/70 max-w-sm">
+          {{ sf.footer_about_text or store_description or 'مرجع تخصصی تغذیه سالم و ملزومات باکیفیت حیوانات خانگی' }}
+        </p>
+      </div>
+
+      <!-- Center: Minimal Quick Links -->
+      <nav class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs font-bold text-orgDarkGreen/80">
+        <a href="/" class="hover:text-orgGreen transition-colors">خانه</a>
+        <a href="/products" class="hover:text-orgGreen transition-colors">فروشگاه</a>
+        <a href="/wishlist" class="hover:text-orgGreen transition-colors">علاقه‌مندی‌ها</a>
+        <a href="/order-track" class="hover:text-orgGreen transition-colors">پیگیری سفارش</a>
+        {% if sf.store_phone or store_phone %}
+        <a href="tel:{{ sf.store_phone or store_phone }}" class="hover:text-orgGreen transition-colors" dir="ltr">📞 {{ sf.store_phone or store_phone }}</a>
+        {% endif %}
+      </nav>
+
+      <!-- Left: Social Channels -->
+      <div class="flex items-center gap-3">
+        {% if sf.instagram_id %}
+        <a href="https://instagram.com/{{ sf.instagram_id|replace('@', '') }}" target="_blank" rel="noopener" class="w-8 h-8 rounded-full bg-white/80 border border-orgGreen/30 flex items-center justify-center text-orgDarkGreen hover:bg-orgGreen hover:text-white transition-colors text-sm shadow-2xs" title="اینستاگرام">
+          <i class="ri-instagram-line"></i>
+        </a>
+        {% endif %}
+        {% if telegram_bot_username %}
+        <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="w-8 h-8 rounded-full bg-white/80 border border-orgGreen/30 flex items-center justify-center text-orgDarkGreen hover:bg-orgGreen hover:text-white transition-colors text-sm shadow-2xs" title="کانال و بات تلگرام">
+          <i class="ri-telegram-fill"></i>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Bottom sub-bar -->
+    <div class="w-full max-w-[1440px] mx-auto pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-orgDarkGreen/60 text-center sm:text-right">
+      <div>
+        {{ sf.footer_copyright or ('© ' ~ (current_year or 2026) ~ ' ' ~ store_name ~ '. تمامی حقوق محفوظ است.') }}
+      </div>
+      <div class="flex items-center gap-2">
+        <span>تضمین سلامت و اصالت کالا</span>
+        <span>•</span>
+        <span>ارسال سریع و مطمئن 🌿</span>
       </div>
     </div>
   </footer>
 
-  <!-- Scripts -->
+
+
+  <!-- Store Cart & Client Interactions Script -->
   <script>
-    // Header Hide/Show on Scroll
-    let lastScroll = 0;
-    const header = document.getElementById('site-header');
-    window.addEventListener('scroll', () => {
-      const currentScroll = window.pageYOffset;
-      if (currentScroll <= 0) {
-        header.style.transform = 'translateY(0)';
-        return;
-      }
-      if (currentScroll > lastScroll && currentScroll > 80) {
-        header.style.transform = 'translateY(-100%)';
-      } else {
-        header.style.transform = 'translateY(0)';
-      }
-      lastScroll = currentScroll;
-    });
-
-    // Mobile Menu
-    const menuBtn = document.getElementById('mobile-menu-btn');
-    const mobileNav = document.getElementById('mobile-nav');
-    let isMenuOpen = false;
-
-    menuBtn.addEventListener('click', () => {
-      isMenuOpen = !isMenuOpen;
-      if (isMenuOpen) {
-        mobileNav.style.transform = 'translateX(0)';
-        menuBtn.innerHTML = '<i class="ri-close-line text-2xl"></i>';
-        document.body.style.overflow = 'hidden';
-      } else {
-        mobileNav.style.transform = 'translateX(100%)';
-        menuBtn.innerHTML = '<i class="ri-menu-4-line text-2xl"></i>';
-        document.body.style.overflow = '';
-      }
-    });
-
-    // Basic Cart Count (from localStorage or similar if needed)
-    function updateCartCount() {
-      const cartStr = localStorage.getItem('cart_items');
-      let count = 0;
-      if (cartStr) {
+    // LocalStorage Cart Manager
+    const CartManager = {
+      KEY: 'store_cart_v1',
+      get() {
         try {
-          const items = JSON.parse(cartStr);
-          count = items.reduce((acc, i) => acc + i.quantity, 0);
-        } catch (e) {}
+          return JSON.parse(localStorage.getItem(this.KEY)) || [];
+        } catch (e) {
+          return [];
+        }
+      },
+      save(items) {
+        localStorage.setItem(this.KEY, JSON.stringify(items));
+        this.updateUI();
+      },
+      add(item) {
+        // item: { id, variation_id, title, var_title, price, image, max_stock }
+        let items = this.get();
+        const existing = items.find(x => x.id === item.id && (x.variation_id || null) === (item.variation_id || null));
+        if (existing) {
+          if (existing.qty < (item.max_stock || 99)) {
+            existing.qty += (item.qty || 1);
+          } else {
+            showToast('حداکثر موجودی این محصول انتخاب شده است', '⚠️');
+            return;
+          }
+        } else {
+          items.push({
+            id: item.id,
+            variation_id: item.variation_id || null,
+            title: item.title,
+            var_title: item.var_title || '',
+            price: Number(item.price) || 0,
+            image: item.image || '',
+            max_stock: item.max_stock || 99,
+            qty: item.qty || 1
+          });
+        }
+        this.save(items);
+        showToast(`«${item.title}» به سبد خرید اضافه شد!`, '🛒');
+      },
+      remove(id, varId = null) {
+        let items = this.get().filter(x => !(x.id === id && (x.variation_id || null) === (varId || null)));
+        this.save(items);
+      },
+      updateQty(id, varId = null, delta = 1) {
+        let items = this.get();
+        const it = items.find(x => x.id === id && (x.variation_id || null) === (varId || null));
+        if (it) {
+          it.qty += delta;
+          if (it.qty <= 0) {
+            this.remove(id, varId);
+            return;
+          }
+          if (it.max_stock && it.qty > it.max_stock) {
+            it.qty = it.max_stock;
+            showToast('حداکثر موجودی محصول در انبار اعمال شد', '⚠️');
+          }
+        }
+        this.save(items);
+      },
+      clear() {
+        localStorage.removeItem(this.KEY);
+        this.updateUI();
+      },
+      count() {
+        return this.get().reduce((sum, it) => sum + it.qty, 0);
+      },
+      subtotal() {
+        return this.get().reduce((sum, it) => sum + (it.price * it.qty), 0);
+      },
+      updateUI() {
+        const cnt = this.count();
+        const sub = this.subtotal();
+
+        const b1 = document.getElementById('header-cart-badge');
+        const b2 = document.getElementById('drawer-cart-count');
+        const b3 = document.getElementById('mobile-cart-badge');
+        if (b1) b1.textContent = cnt;
+        if (b2) b2.textContent = cnt;
+        if (b3) b3.textContent = cnt;
+
+        const subEl = document.getElementById('drawer-cart-subtotal');
+        if (subEl) subEl.textContent = `${sub.toLocaleString()} تومان`;
+
+        // Render drawer items
+        const drawerBox = document.getElementById('cart-drawer-items');
+        if (!drawerBox) return;
+
+        const checkoutBtn = document.getElementById('drawer-checkout-btn');
+        const items = this.get();
+
+        if (items.length === 0) {
+          if (checkoutBtn) {
+            checkoutBtn.style.pointerEvents = 'none';
+            checkoutBtn.style.opacity = '0.4';
+            checkoutBtn.innerHTML = '<span>سبد خرید شما خالی است</span>';
+          }
+          drawerBox.innerHTML = `
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--text-dim);">
+              <span style="font-size: 2.8rem; display: block; margin-bottom: 0.5rem;">🛒</span>
+              <p style="font-weight: 700; color: var(--text-muted);">سبد خرید شما خالی است</p>
+              <a href="/products" onclick="toggleCartDrawer()" style="display: inline-block; margin-top: 1rem; color: var(--primary); font-size: 0.85rem; font-weight: 700;">مشاهده کاتالوگ و خرید کالا ←</a>
+            </div>
+          `;
+          return;
+        }
+
+        if (checkoutBtn) {
+          checkoutBtn.style.pointerEvents = 'auto';
+          checkoutBtn.style.opacity = '1';
+          checkoutBtn.innerHTML = '<span>🛍️ تکمیل و ثبت نهایی سفارش</span> <span>←</span>';
+        }
+
+        drawerBox.innerHTML = items.map(it => `
+          <div style="display: flex; gap: 0.75rem; background: var(--bg-card); padding: 0.65rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); align-items: center;">
+            <img src="${it.image || '/static/images/default-product.png'}" alt="${it.title}" style="width: 54px; height: 54px; object-fit: cover; border-radius: 6px; background: #0f1626;">
+            <div style="flex: 1; min-width: 0;">
+              <h4 style="font-size: 0.84rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${it.title}</h4>
+              ${it.var_title ? `<span style="font-size: 0.72rem; color: var(--secondary); display: block;">${it.var_title}</span>` : ''}
+              <div style="font-size: 0.88rem; font-weight: 800; color: var(--primary); margin-top: 0.2rem;">${(it.price * it.qty).toLocaleString()} تومان</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.35rem; background: var(--bg-surface); border-radius: 6px; padding: 2px;">
+              <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, 1)" style="background: none; border: none; color: #fff; width: 22px; height: 22px; cursor: pointer; font-weight: bold;">+</button>
+              <span style="font-size: 0.8rem; font-weight: bold; min-width: 16px; text-align: center;">${it.qty}</span>
+              <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, -1)" style="background: none; border: none; color: #fff; width: 22px; height: 22px; cursor: pointer; font-weight: bold;">-</button>
+            </div>
+            <button onclick="CartManager.remove(${it.id}, ${it.variation_id ? it.variation_id : 'null'})" style="background: none; border: none; color: #ef4444; font-size: 0.95rem; cursor: pointer; padding: 4px;" title="حذف">🗑</button>
+          </div>
+        `).join('');
       }
-      const badge = document.getElementById('header-cart-count');
-      if (badge) {
-        badge.textContent = count;
-        if (count > 0) badge.classList.remove('hidden');
-        else badge.classList.add('hidden');
+    };
+
+    function toggleCartDrawer() {
+      const el = document.getElementById('cart-drawer-backdrop');
+      if (el) {
+        const isOpen = el.classList.toggle('open');
+        if (isOpen) {
+          document.body.classList.add('cart-drawer-open');
+        } else {
+          document.body.classList.remove('cart-drawer-open');
+        }
       }
     }
-    updateCartCount();
-    window.addEventListener('storage', updateCartCount);
-  </script>
 
-  {% block extra_js %}{% endblock %}
+    function toggleMobileMenu() {
+      const el = document.getElementById('mobile-menu-backdrop');
+      if (el) {
+        const isOpen = el.classList.toggle('open');
+        if (isOpen) {
+          document.body.classList.add('mobile-menu-open');
+        } else {
+          document.body.classList.remove('mobile-menu-open');
+        }
+      }
+    }
+
+    function toggleNavDropdown(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      const dd = document.querySelector('.nav-dropdown');
+      if (dd) dd.classList.toggle('is-open');
+    }
+
+    document.addEventListener('click', (e) => {
+      const dd = document.querySelector('.nav-dropdown');
+      if (dd && !dd.contains(e.target)) {
+        dd.classList.remove('is-open');
+      }
+    });
+
+    function scrollSlider(id, direction) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const step = (el.clientWidth * 0.7) * direction;
+      el.scrollBy({ left: -step, behavior: 'smooth' });
+    }
+
+    function toggleCatalogFilters() {
+      const sb = document.querySelector('.catalog-sidebar');
+      const bd = document.getElementById('catalog-filter-backdrop');
+      if (sb) sb.classList.toggle('open');
+      if (bd) bd.classList.toggle('open');
+    }
+
+    function showToast(msg, icon = '✨') {
+      const t = document.getElementById('store-toast');
+      if (!t) return;
+      document.getElementById('toast-text').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    // Wishlist Manager
+    const WishlistManager = {
+      KEY: 'storefront_wishlist_v1',
+      get() {
+        try {
+          return JSON.parse(localStorage.getItem(this.KEY)) || [];
+        } catch (e) {
+          return [];
+        }
+      },
+      save(ids) {
+        localStorage.setItem(this.KEY, JSON.stringify(ids));
+        this.updateUI();
+      },
+      has(productId) {
+        const id = Number(productId);
+        return this.get().map(Number).includes(id);
+      },
+      async toggle(productId, btnEl) {
+        const id = Number(productId);
+        let ids = this.get().map(Number);
+        let inList = ids.includes(id);
+
+        if (inList) {
+          ids = ids.filter(x => x !== id);
+          showToast('از لیست علاقه‌مندی‌ها حذف شد 💔', '💔');
+        } else {
+          ids.push(id);
+          showToast('به لیست علاقه‌مندی‌ها اضافه شد ❤️', '❤️');
+        }
+        this.save(ids);
+
+        // Sync with backend if logged in
+        try {
+          fetch('/api/wishlist/toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product_id: id })
+          }).catch(() => {});
+        } catch (e) {}
+      },
+      updateUI() {
+        const ids = this.get().map(Number);
+        const count = ids.length;
+
+        // Update header badges
+        const badge = document.getElementById('header-wishlist-badge');
+        if (badge) badge.textContent = count;
+
+        // Update all heart buttons on page
+        document.querySelectorAll('.product-wishlist-btn, .product-wishlist-btn-detail').forEach(btn => {
+          const pid = Number(btn.getAttribute('data-product-id'));
+          const inList = ids.includes(pid);
+          const icon = btn.querySelector('.heart-icon');
+          const label = btn.querySelector('.wishlist-label');
+
+          if (inList) {
+            btn.classList.add('in-wishlist');
+            if (icon) icon.textContent = '❤️';
+            if (label) label.textContent = 'در علاقه‌مندی‌ها';
+          } else {
+            btn.classList.remove('in-wishlist');
+            if (icon) icon.textContent = '🤍';
+            if (label) label.textContent = 'علاقه‌مندی';
+          }
+        });
+      },
+      async initSync() {
+        this.updateUI();
+        try {
+          const res = await fetch('/api/wishlist');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.wishlist_ids && Array.isArray(data.wishlist_ids)) {
+              let local = this.get().map(Number);
+              let merged = Array.from(new Set([...local, ...data.wishlist_ids.map(Number)]));
+              this.save(merged);
+            }
+          }
+        } catch (e) {}
+      }
+    };
+
+    function getWishlist() {
+      return WishlistManager.get();
+    }
+
+    function toggleWishlist(productId, btnEl) {
+      WishlistManager.toggle(productId, btnEl);
+    }
+
+    // Search input clear button helper
+    function clearSearchInput() {
+      const inp = document.getElementById('store-main-search-input');
+      const btn = document.getElementById('search-clear-btn');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+      if (btn) btn.style.display = 'none';
+    }
+
+    const searchInp = document.getElementById('store-main-search-input');
+    if (searchInp) {
+      const clearBtn = document.getElementById('search-clear-btn');
+      searchInp.addEventListener('input', () => {
+        if (clearBtn) clearBtn.style.display = searchInp.value ? 'inline-flex' : 'none';
+      });
+      if (searchInp.value && clearBtn) {
+        clearBtn.style.display = 'inline-flex';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      CartManager.updateUI();
+      WishlistManager.initSync();
+    });
+  </script>
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>
