@@ -149,92 +149,114 @@
   {% endif %}
 
   <!-- Header -->
-  <header class="glass-nav sticky top-0 w-full z-40 transition-transform duration-300" id="site-header">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+  <header class="glass-nav sticky top-0 w-full z-40 transition-transform duration-300 border-b border-gray-200/80" id="site-header">
+    <!-- Main Row: Logo, Wide Search, Action Buttons -->
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4 md:gap-8">
 
       <!-- Left: Brand -->
-      <a href="/" class="flex items-center gap-3 shrink-0">
+      <a href="/" class="flex items-center gap-2.5 shrink-0">
         {% if sf.store_logo_url %}
-          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-8 object-contain">
+          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-9 w-9 rounded-full object-cover border border-gray-200 shadow-2xs">
         {% else %}
-          <div class="w-8 h-8 bg-black rounded-sm flex items-center justify-center text-white font-bold text-sm">
+          <div class="w-9 h-9 bg-black rounded-xl flex items-center justify-center text-white font-black text-sm shadow-xs">
             {{ store_name[:1].upper() if store_name else 'S' }}
           </div>
         {% endif %}
-        <span class="font-bold text-lg tracking-tight hidden sm:block">{{ store_name }}</span>
+        <span class="font-bold text-lg tracking-tight text-gray-950">{{ store_name }}</span>
       </a>
 
-      <!-- Center: Nav & Desktop Search -->
-      <div class="hidden md:flex items-center gap-8">
-        <nav class="flex items-center gap-6">
-          <a href="/" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Home</a>
-          <a href="#categories" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover flex items-center gap-1.5">
-            <i class="ri-apps-2-line text-xs"></i>
-            <span>Categories</span>
-          </a>
-          <a href="/products" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Catalog</a>
-        </nav>
-
-        <!-- Desktop Search Input -->
-        <div class="relative w-60 lg:w-72">
-          <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+      <!-- Center: Wide Search Input -->
+      <div class="hidden md:flex flex-1 max-w-xl mx-4">
+        <form action="/products" method="GET" class="relative w-full">
+          <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
           <input
             type="text"
+            name="q"
             id="store-main-search-input"
-            placeholder="Search products..."
-            class="w-full pl-9 pr-8 py-1.5 text-xs bg-gray-100 hover:bg-gray-200/70 focus:bg-white border border-transparent focus:border-black rounded-full transition-all outline-none"
+            value="{{ search_query or '' }}"
+            placeholder="Search essentials, premium goods, collections..."
+            class="w-full pl-10 pr-9 py-2.5 text-xs sm:text-sm bg-gray-100 hover:bg-gray-200/60 focus:bg-white border border-transparent focus:border-black rounded-xl transition-all outline-none"
             autocomplete="off"
           >
-          <button type="button" id="store-search-clear-btn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 hidden text-xs">
+          <button type="button" id="store-search-clear-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 hidden text-xs">
             <i class="ri-close-circle-fill"></i>
           </button>
-        </div>
+        </form>
       </div>
 
-      <!-- Right: Actions -->
+      <!-- Right: Action Buttons (Wishlist, Cart, Profile) -->
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <!-- Wishlist Icon with Badge & Label -->
-        <a href="/wishlist" class="relative text-gray-700 hover:text-black p-1.5 transition-colors flex items-center gap-1.5 text-xs font-semibold" title="Wishlist">
-          <i class="ri-heart-line text-lg text-black"></i>
+        <!-- Wishlist -->
+        <a href="/wishlist" class="relative bg-white hover:bg-gray-100 border border-gray-200 text-gray-800 px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 text-xs font-bold shadow-2xs" title="Wishlist">
+          <i class="ri-heart-3-line text-lg text-rose-500"></i>
           <span class="hidden lg:inline">Wishlist</span>
-          <span id="header-wishlist-badge" class="bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          <span id="header-wishlist-badge" class="bg-rose-500 text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center">0</span>
         </a>
 
-        <!-- Cart Icon with Badge -->
-        <a href="/cart" class="relative text-gray-700 hover:text-black p-1.5 transition-colors flex items-center gap-1 text-xs font-semibold" title="Shopping Cart">
-          <i class="ri-shopping-bag-3-line text-lg"></i>
-          <span id="header-cart-badge" class="bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+        <!-- Cart -->
+        <a href="/cart" class="relative bg-white hover:bg-gray-100 border border-gray-200 text-gray-800 px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 text-xs font-bold shadow-2xs" title="Shopping Cart">
+          <i class="ri-shopping-bag-3-line text-lg text-gray-950"></i>
+          <span class="hidden lg:inline">Cart</span>
+          <span id="header-cart-badge" class="bg-black text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center">0</span>
           <span id="header-cart-count" class="hidden">0</span>
         </a>
 
-        <!-- User / Profile -->
-        <a href="/my-account" class="flex items-center gap-1.5 text-xs font-semibold text-gray-900 border border-gray-300 hover:border-black px-3 py-1.5 rounded-full hover:bg-black hover:text-white transition-all" title="User Profile">
+        <!-- Profile -->
+        <a href="/my-account" class="flex items-center gap-1.5 text-xs font-bold text-white bg-black hover:bg-gray-800 px-4 py-2 rounded-xl transition-all shadow-xs" title="User Profile">
           <i class="ri-user-3-line text-sm"></i>
           <span>Profile</span>
         </a>
 
         <!-- Mobile Menu Toggle -->
-        <button id="mobile-menu-btn" class="md:hidden text-gray-900 p-1.5 focus:outline-none" aria-label="Toggle menu">
-          <i class="ri-menu-4-line text-2xl"></i>
+        <button id="mobile-menu-btn" class="md:hidden text-gray-900 p-2 rounded-xl hover:bg-gray-100 text-2xl focus:outline-none" aria-label="Toggle menu">
+          <i class="ri-menu-4-line"></i>
         </button>
       </div>
     </div>
 
+    <!-- Secondary Nav Bar (Desktop & Tablet) -->
+    <div class="hidden md:block border-t border-gray-100 bg-white/95 backdrop-blur-xs">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-8 flex items-center justify-between text-xs sm:text-sm font-semibold text-gray-600 py-2.5">
+        <nav class="flex items-center gap-7">
+          <a href="/" class="hover:text-black transition-colors flex items-center gap-1.5">
+            <i class="ri-home-4-line text-sm"></i>
+            <span>Home</span>
+          </a>
+          <a href="#categories" class="hover:text-black transition-colors flex items-center gap-1.5">
+            <i class="ri-apps-2-line text-sm"></i>
+            <span>Categories</span>
+          </a>
+          <a href="/products" class="hover:text-black transition-colors flex items-center gap-1.5">
+            <i class="ri-store-2-line text-sm"></i>
+            <span>Catalog</span>
+          </a>
+          <a href="/products?sort=popular" class="hover:text-black transition-colors flex items-center gap-1 text-orange-600 font-bold">
+            <span>Trending Now 🔥</span>
+          </a>
+        </nav>
+        <div class="flex items-center gap-4 text-xs font-medium text-gray-500">
+          <a href="/order-tracking" class="hover:text-black flex items-center gap-1.5">
+            <i class="ri-truck-line text-sm"></i>
+            <span>Track Order</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
     <!-- Mobile Search Bar (Directly below header) -->
-    <div class="md:hidden w-full px-4 py-2 bg-white/95 border-t border-gray-100">
-      <div class="relative w-full">
+    <div class="md:hidden w-full px-4 py-2 bg-white border-t border-gray-100">
+      <form action="/products" method="GET" class="relative w-full">
         <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
         <input
           type="text"
+          name="q"
           id="store-mobile-search-input"
+          value="{{ search_query or '' }}"
           placeholder="Search products..."
-          class="w-full pl-9 pr-8 py-2 text-xs bg-gray-100 focus:bg-white border border-transparent focus:border-black rounded-full outline-none transition-all"
+          class="w-full pl-9 pr-4 py-2 text-xs bg-gray-100 focus:bg-white border border-transparent focus:border-black rounded-xl outline-none transition-all"
           autocomplete="off"
         >
-        <button type="button" id="store-mobile-clear-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 hidden text-xs">
-          <i class="ri-close-circle-fill"></i>
-        </button>
-      </div>
+      </form>
     </div>
   </header>
 
