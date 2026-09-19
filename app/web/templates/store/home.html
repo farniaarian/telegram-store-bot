@@ -91,34 +91,25 @@
   </div>
 </section>
 
-<!-- Trust Pillars Bar -->
+<!-- Trust Pillars Bar (Dynamic from Admin CMS) -->
 <section class="w-full bg-white border-b border-[#A3B18A]/15 py-6">
   <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-    <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F5F0]/60 border border-[#A3B18A]/15">
-      <div class="w-11 h-11 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">
-        <i class="ri-truck-line"></i>
-      </div>
-      <div>
-        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">ارسال سریع و مطمئن</h4>
-        <p class="text-[11px] text-[#588157]">تحویل فوری با بسته‌بندی ایمن</p>
-      </div>
-    </div>
     <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F5F0]/60 border border-[#A3B18A]/15">
       <div class="w-11 h-11 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">
         <i class="ri-shield-check-line"></i>
       </div>
       <div>
-        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">ضمانت ۱۰۰٪ اصالت</h4>
-        <p class="text-[11px] text-[#588157]">تضمین اصالت و تاریخ معتبر</p>
+        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">{{ sf.feature_1_title or 'ضمانت ۱۰۰٪ اصالت کالا' }}</h4>
+        <p class="text-[11px] text-[#588157]">{{ sf.feature_1_desc or 'ارائه کالاها با تضمین اصالت و بسته‌بندی اورجینال' }}</p>
       </div>
     </div>
     <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F5F0]/60 border border-[#A3B18A]/15">
       <div class="w-11 h-11 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">
-        <i class="ri-secure-payment-line"></i>
+        <i class="ri-truck-line"></i>
       </div>
       <div>
-        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">پرداخت امن آنلاین</h4>
-        <p class="text-[11px] text-[#588157]">اتصال به کلیه کارت‌های شتاب</p>
+        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">{{ sf.feature_2_title or 'ارسال سریع و مطمئن' }}</h4>
+        <p class="text-[11px] text-[#588157]">{{ sf.feature_2_desc or 'تحویل روزانه و پست پیشتاز به سراسر کشور' }}</p>
       </div>
     </div>
     <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F5F0]/60 border border-[#A3B18A]/15">
@@ -126,8 +117,17 @@
         <i class="ri-customer-service-2-line"></i>
       </div>
       <div>
-        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">مشاوره و پشتیبانی</h4>
-        <p class="text-[11px] text-[#588157]">پاسخگویی تمام ایام هفته</p>
+        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">{{ sf.feature_3_title or 'پشتیبانی تخصصی و ۲۴ ساعته' }}</h4>
+        <p class="text-[11px] text-[#588157]">{{ sf.feature_3_desc or 'مشاوره خرید و پیگیری سفارش‌ها توسط کارشناسان' }}</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F5F0]/60 border border-[#A3B18A]/15">
+      <div class="w-11 h-11 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">
+        <i class="ri-price-tag-3-line"></i>
+      </div>
+      <div>
+        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">{{ sf.feature_4_title or 'تضمین بهترین قیمت' }}</h4>
+        <p class="text-[11px] text-[#588157]">{{ sf.feature_4_desc or 'قیمت‌گذاری منصفانه و تخفیف‌های ویژه همراهان' }}</p>
       </div>
     </div>
   </div>
@@ -213,4 +213,36 @@
   </div>
 </section>
 {% endif %}
+
+<!-- Telegram Mini-App Direct Integration Banner -->
+{% if telegram_bot_username %}
+<section class="w-full bg-gradient-to-r from-[#1B3026] via-[#283e34] to-[#344E41] text-[#F7F5F0] py-10 sm:py-14 my-10 relative overflow-hidden border-y border-[#A3B18A]/25 shadow-md">
+  <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
+    <div class="flex items-center gap-5 text-right">
+      <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-[#229ED9]/20 border border-[#229ED9]/40 flex items-center justify-center shrink-0 shadow-lg">
+        <i class="ri-telegram-fill text-3xl sm:text-4xl text-[#229ED9]"></i>
+      </div>
+      <div>
+        <h2 class="text-xl sm:text-2xl lg:text-3xl font-black font-serif text-white mb-2 leading-tight">
+          خرید آسان و سریع از مینی‌اپ تلگرام
+        </h2>
+        <p class="text-xs sm:text-sm text-[#F7F5F0]/80 max-w-xl leading-relaxed">
+          بدون نیاز به نصب اپلیکیشن و با دور زدن محدودیت‌ها، کاتالوگ محصولات را با سرعت برق‌آسا در محیط آشنای تلگرام بررسی و ثبت سفارش نمایید.
+        </p>
+      </div>
+    </div>
+    <div class="shrink-0 flex items-center gap-3">
+      <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener"
+         class="bg-[#229ED9] hover:bg-[#1c8ec4] text-white px-7 py-3.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-2.5 shadow-md hover:shadow-lg transition-all hover:scale-105">
+        <i class="ri-send-plane-fill text-base"></i>
+        <span>ورود به ربات و ثبت سفارش</span>
+      </a>
+    </div>
+  </div>
+  <div class="absolute -left-12 -bottom-12 opacity-10 pointer-events-none">
+    <i class="ri-telegram-fill text-[16rem] text-white"></i>
+  </div>
+</section>
+{% endif %}
+
 {% endblock %}
