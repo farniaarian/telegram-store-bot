@@ -772,7 +772,7 @@ async def storefront_order_tracking(
                     "id": o.id,
                     "order_number": o.order_number,
                     "customer_name": display_name,
-                    "total_amount_irr": o.total_amount_irr,
+                    "total_amount_irr": o.total_amount_irr if is_exact_order else None,
                     "status": o.status,
                     "status_title": OrderStatus(o.status).fa_title
                     if o.status in OrderStatus._value2member_map_
@@ -1157,6 +1157,7 @@ async def store_create_order(
 async def store_upload_receipt(
     request: Request,
     order_id: int = Form(...),
+    order_number: Optional[str] = Form(None),
     receipt_image: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ):
@@ -1175,6 +1176,10 @@ async def store_upload_receipt(
     order = await db.get(Order, order_id)
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+
+    # Verify order ownership if order_number is provided
+    if order_number and order_number.strip() != order.order_number:
+        raise HTTPException(status_code=403, detail="شماره سفارش نامعتبر است.")
 
     # SEC-06: Only allow uploading receipt if order is in valid pending state
     if order.status not in [
@@ -1231,6 +1236,7 @@ async def store_upload_receipt(
 class SubmitTxidRequest(BaseModel):
     order_id: int
     txid: str
+    order_number: Optional[str] = None
 
 
 @router.post("/api/store/submit-txid")
@@ -1241,6 +1247,10 @@ async def store_submit_txid(
     order = await db.get(Order, payload.order_id)
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+
+    # Verify order ownership if order_number is provided
+    if payload.order_number and payload.order_number.strip() != order.order_number:
+        raise HTTPException(status_code=403, detail="شماره سفارش نامعتبر است.")
 
     if order.status not in [
         OrderStatus.PENDING_PAYMENT.value,

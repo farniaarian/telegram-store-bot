@@ -209,6 +209,7 @@
 
     const formData = new FormData();
     formData.append('order_id', document.getElementById('rcpt-order-id').value);
+    formData.append('order_number', '{{ order.order_number }}');
     formData.append('receipt_image', fileInput.files[0]);
 
     try {
