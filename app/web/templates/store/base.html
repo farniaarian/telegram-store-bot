@@ -129,82 +129,99 @@
   {% endif %}
 
   <!-- Header -->
-  <header class="bg-orgBeige border-b border-orgGreen/20 py-3.5 px-4 sm:px-6 md:px-10 sticky top-0 z-50 shadow-2xs">
-      <div class="w-full max-w-[1440px] mx-auto flex items-center justify-between gap-3 md:gap-6">
+  <header class="bg-orgBeige border-b border-orgGreen/20 sticky top-0 z-50 shadow-2xs">
+      <!-- Main Row: Logo, Wide Search, and Action Buttons -->
+      <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 py-3.5 flex items-center justify-between gap-4 md:gap-8">
           <!-- Right: Store Logo & Brand Name -->
-          <a href="/" class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-orgDarkGreen flex items-center gap-2.5 font-serif shrink-0">
+          <a href="/" class="text-xl sm:text-2xl font-bold tracking-tight text-orgDarkGreen flex items-center gap-2.5 font-serif shrink-0">
               {% if sf.store_logo_url %}
-              <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover border border-orgGreen/30 shadow-2xs">
+              <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-10 w-10 rounded-full object-cover border border-orgGreen/30 shadow-2xs">
               {% else %}
-              <span class="w-9 h-9 sm:h-10 sm:w-10 rounded-full bg-orgGreen/20 flex items-center justify-center text-orgDarkGreen text-base sm:text-lg">🐾</span>
+              <span class="w-10 h-10 rounded-full bg-orgGreen/20 flex items-center justify-center text-orgDarkGreen text-xl">🐾</span>
               {% endif %}
               <span class="tracking-tight">{{ store_name }}</span>
           </a>
 
-          <!-- Center: Search Input Bar (Desktop & Tablet) -->
-          <div class="hidden md:flex flex-1 max-w-sm lg:max-w-md mx-2 lg:mx-4">
+          <!-- Center: Prominent Search Input -->
+          <div class="hidden md:flex flex-1 max-w-xl mx-4">
             <form action="/products" method="GET" class="relative w-full">
               <input type="text" name="q" id="store-main-search-input" value="{{ search_query or '' }}"
-                     placeholder="جستجوی غذا، تشویقی، ملزومات حیوانات..."
-                     class="w-full bg-white border border-orgGreen/30 focus:border-orgDarkGreen text-xs sm:text-sm text-orgDarkGreen placeholder-orgDarkGreen/50 rounded-full py-2 pr-9 pl-8 outline-none transition-all shadow-2xs">
-              <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-orgDarkGreen/60 hover:text-orgDarkGreen text-sm flex items-center" aria-label="جستجو">
+                     placeholder="جستجوی سریع محصولات، غذا، مکمل‌ها و برندها..."
+                     class="w-full bg-white border border-orgGreen/30 focus:border-orgDarkGreen text-sm text-orgDarkGreen placeholder-orgDarkGreen/50 rounded-xl py-2.5 pr-10 pl-9 outline-none transition-all shadow-xs">
+              <button type="submit" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-orgDarkGreen/60 hover:text-orgDarkGreen text-base flex items-center" aria-label="جستجو">
                 <i class="ri-search-line"></i>
               </button>
-              <button type="button" id="search-clear-btn" onclick="clearSearchInput()" class="absolute left-3 top-1/2 -translate-y-1/2 text-orgDarkGreen/40 hover:text-orgDarkGreen text-xs hidden items-center" aria-label="پاک کردن">
+              <button type="button" id="search-clear-btn" onclick="clearSearchInput()" class="absolute left-3 top-1/2 -translate-y-1/2 text-orgDarkGreen/40 hover:text-orgDarkGreen text-sm hidden items-center" aria-label="پاک کردن">
                 <i class="ri-close-line"></i>
               </button>
             </form>
           </div>
 
-          <!-- Center-Left: Desktop Navigation Links -->
-          <nav class="hidden xl:flex items-center gap-6 text-orgDarkGreen font-bold text-xs sm:text-sm tracking-normal">
-              <a href="/" class="hover:text-orgGreen transition-colors flex items-center gap-1">
-                <span>صفحه اصلی</span>
-              </a>
-              <a href="#categories" class="hover:text-orgGreen transition-colors flex items-center gap-1.5">
-                <i class="ri-apps-2-line text-sm"></i>
-                <span>دسته‌بندی‌ها</span>
-              </a>
-              <a href="/products" class="hover:text-orgGreen transition-colors flex items-center gap-1">
-                <span>فروشگاه و محصولات</span>
-              </a>
-          </nav>
-
-          <!-- Left: Action Icons & Badges -->
-          <div class="flex items-center gap-2 sm:gap-3 text-orgDarkGreen shrink-0">
-              <!-- Wishlist Icon -->
-              <a href="/wishlist" class="relative hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 flex items-center gap-1.5 text-xs font-bold" title="ویشلیست و علاقه‌مندی‌ها">
-                  <i class="ri-heart-3-line text-xl text-[#E76F51]"></i>
+          <!-- Left: Action Buttons (Wishlist, Cart, Profile) -->
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+              <!-- Wishlist -->
+              <a href="/wishlist" class="relative bg-white hover:bg-orgGreen/10 border border-orgGreen/20 text-orgDarkGreen px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all shadow-2xs" title="ویشلیست و علاقه‌مندی‌ها">
+                  <i class="ri-heart-3-line text-lg text-[#E76F51]"></i>
                   <span class="hidden lg:inline">ویشلیست</span>
-                  <span id="header-wishlist-badge" class="bg-[#E76F51] text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs">0</span>
+                  <span id="header-wishlist-badge" class="bg-[#E76F51] text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black">0</span>
               </a>
 
-              <!-- Shopping Cart Icon -->
-              <button onclick="toggleCartDrawer()" class="relative hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 flex items-center gap-1 text-xs font-bold" title="سبد خرید">
-                  <i class="ri-shopping-cart-2-line text-xl"></i>
-                  <span id="header-cart-badge" class="bg-orgDarkGreen text-orgBeige w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs">0</span>
+              <!-- Cart Drawer Button -->
+              <button onclick="toggleCartDrawer()" class="relative bg-white hover:bg-orgGreen/10 border border-orgGreen/20 text-orgDarkGreen px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all shadow-2xs" title="سبد خرید">
+                  <i class="ri-shopping-cart-2-line text-lg text-orgDarkGreen"></i>
+                  <span class="hidden lg:inline">سبد خرید</span>
+                  <span id="header-cart-badge" class="bg-orgDarkGreen text-orgBeige w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black">0</span>
               </button>
 
-              <!-- User Profile / Login -->
-              <a href="/my-account" class="hover:text-orgGreen transition-colors flex items-center gap-1.5 text-xs sm:text-sm font-bold text-orgDarkGreen border border-orgGreen/30 hover:border-orgGreen px-3 py-1.5 rounded-full hover:bg-orgGreen/10" title="پروفایل کاربری">
-                  <i class="ri-user-3-line text-base"></i>
+              <!-- User Profile -->
+              <a href="/my-account" class="bg-orgDarkGreen hover:bg-emerald-900 text-white px-4 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all shadow-xs" title="پروفایل کاربری">
+                  <i class="ri-user-3-line text-sm"></i>
                   <span>پروفایل</span>
               </a>
 
-              <!-- Mobile Hamburger Toggle -->
-              <button onclick="toggleMobileMenu()" class="xl:hidden hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 text-2xl flex items-center justify-center" aria-label="منوی اصلی">
+              <!-- Mobile Toggle -->
+              <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-xl text-orgDarkGreen hover:bg-orgGreen/10 text-2xl" aria-label="منو">
                   <i class="ri-menu-line"></i>
               </button>
           </div>
       </div>
 
+      <!-- Secondary Navigation Bar (Desktop & Tablet) -->
+      <div class="hidden md:block border-t border-orgGreen/15 bg-orgBeige/90 backdrop-blur-xs">
+        <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 flex items-center justify-between text-xs sm:text-sm font-bold text-orgDarkGreen py-2.5">
+          <nav class="flex items-center gap-6">
+            <a href="/" class="hover:text-orgGreen transition-colors flex items-center gap-1.5">
+              <i class="ri-home-4-line text-sm"></i>
+              <span>صفحه اصلی</span>
+            </a>
+            <a href="#categories" class="hover:text-orgGreen transition-colors flex items-center gap-1.5">
+              <i class="ri-apps-2-line text-sm"></i>
+              <span>دسته‌بندی‌ها</span>
+            </a>
+            <a href="/products" class="hover:text-orgGreen transition-colors flex items-center gap-1.5">
+              <i class="ri-store-2-line text-sm"></i>
+              <span>فروشگاه و محصولات</span>
+            </a>
+            <a href="/products?sort=popular" class="hover:text-orgGreen transition-colors flex items-center gap-1 text-[#E76F51]">
+              <span>پرفروش‌ترین‌ها 🔥</span>
+            </a>
+          </nav>
+          <div class="flex items-center gap-4 text-xs text-orgDarkGreen/70">
+            <a href="/order-tracking" class="hover:text-orgDarkGreen flex items-center gap-1">
+              <i class="ri-truck-line"></i>
+              <span>پیگیری سفارش</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
       <!-- Mobile Search Row (phones) -->
-      <div class="md:hidden mt-2.5 pt-2 border-t border-orgGreen/15">
+      <div class="md:hidden px-4 pb-3 pt-1 border-t border-orgGreen/15">
         <form action="/products" method="GET" class="relative w-full">
           <input type="text" name="q" value="{{ search_query or '' }}"
                  placeholder="جستجوی غذا، تشویقی و ملزومات..."
-                 class="w-full bg-white border border-orgGreen/30 focus:border-orgDarkGreen text-xs text-orgDarkGreen placeholder-orgDarkGreen/50 rounded-full py-1.5 pr-8 pl-3 outline-none">
-          <button type="submit" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-orgDarkGreen/60 text-xs">
+                 class="w-full bg-white border border-orgGreen/30 focus:border-orgDarkGreen text-xs text-orgDarkGreen placeholder-orgDarkGreen/50 rounded-xl py-2 pr-9 pl-3 outline-none">
+          <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-orgDarkGreen/60 text-sm">
             <i class="ri-search-line"></i>
           </button>
         </form>
