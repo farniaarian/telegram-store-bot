@@ -238,32 +238,32 @@
   </div>
 
   <!-- Mobile Bottom Bar -->
-  <nav class="mobile-bottom-bar" aria-label="دسترسی سریع موبایل">
-    <a href="/" class="mobile-nav-item {% if current_route == 'home' %}active{% endif %}">
-      <span class="icon">🏠</span>
+  <nav class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-gray-200 flex justify-around items-center py-2 z-50 md:hidden" aria-label="دسترسی سریع موبایل">
+    <a href="/" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center {% if current_route == 'home' %}active{% endif %}">
+      <span class="text-xl">🏠</span>
       <span>خانه</span>
     </a>
-    <a href="/products" class="mobile-nav-item {% if current_route == 'products' %}active{% endif %}">
-      <span class="icon">🛍</span>
+    <a href="/products" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center {% if current_route == 'products' %}active{% endif %}">
+      <span class="text-xl">🛍</span>
       <span>فروشگاه</span>
     </a>
-    <div class="mobile-nav-item" onclick="toggleCartDrawer()" style="cursor: pointer;">
-      <span class="icon">🛒</span>
+    <div class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center" onclick="toggleCartDrawer()" style="cursor: pointer;">
+      <span class="text-xl">🛒</span>
       <span>سبد خرید</span>
-      <span class="cart-counter-badge" id="mobile-cart-badge" style="position: absolute; top: -4px; right: 8px;">0</span>
+      <span class="absolute -top-1 right-2 bg-red-500 text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-bold" id="mobile-cart-badge" style="position: absolute; top: -4px; right: 8px;">0</span>
     </div>
-    <a href="/order-track" class="mobile-nav-item {% if current_route == 'track' %}active{% endif %}">
-      <span class="icon">📦</span>
+    <a href="/order-track" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center {% if current_route == 'track' %}active{% endif %}">
+      <span class="text-xl">📦</span>
       <span>پیگیری</span>
     </a>
     {% if current_customer %}
-    <a href="/my-account" class="mobile-nav-item {% if current_route == 'my_account' %}active{% endif %}">
-      <span class="icon">{% if is_visitor %}🤝{% else %}👤{% endif %}</span>
+    <a href="/my-account" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center {% if current_route == 'my_account' %}active{% endif %}">
+      <span class="text-xl">{% if is_visitor %}🤝{% else %}👤{% endif %}</span>
       <span>حساب من</span>
     </a>
     {% else %}
-    <a href="/auth/login" class="mobile-nav-item {% if current_route == 'login' %}active{% endif %}">
-      <span class="icon">✈️</span>
+    <a href="/auth/login" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center {% if current_route == 'login' %}active{% endif %}">
+      <span class="text-xl">✈️</span>
       <span>ورود</span>
     </a>
     {% endif %}

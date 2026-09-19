@@ -1,3 +1,4 @@
+from aiogram.fsm.context import FSMContext
 import logging
 from aiogram import Router, F
 from aiogram.filters import CommandStart, Command, CommandObject
@@ -76,8 +77,24 @@ async def register_or_update_user(
         return user, is_new
 
 
+
+@router.message(Command("cancel"))
+@router.message(F.text.casefold().in_(["cancel", "انصراف", "لغو", "خروج", "بازگشت", "/cancel"]))
+async def cmd_cancel(message: Message, state: FSMContext = None):
+    if state:
+        await state.set_state(None)
+    from app.bot.handlers.admin import check_is_admin
+    is_admin = await check_is_admin(message.from_user.id)
+    await message.answer(
+        "✅ عملیات قبلی با موفقیت لغو شد و به منوی اصلی بازگشتید.",
+        reply_markup=get_main_reply_keyboard(is_admin=is_admin),
+        parse_mode="HTML"
+    )
+
 @router.message(CommandStart())
-async def cmd_start(message: Message, command: CommandObject = None):
+async def cmd_start(message: Message, command: CommandObject = None, state: FSMContext = None):
+    if state:
+        await state.set_state(None)
     """Handle /start command with referral attribution and distinct Admin vs Customer experiences"""
     ref_code = command.args if command else None
     user, is_new = await register_or_update_user(message, ref_code)
