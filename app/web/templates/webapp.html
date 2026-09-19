@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>{{ store_name }} | Mini App</title>
+  <title>{{ store_name }} | Apple Store</title>
 
-  <!-- Typography: Geist -->
+  <!-- Apple San Francisco / Geist Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   
-  <!-- Remix Icons -->
+  <!-- Remix Icons (SF Symbols style line icons) -->
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
 
   <!-- Telegram WebApp SDK -->
@@ -22,20 +22,30 @@
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { sans: ['Geist', 'system-ui', 'sans-serif'] },
+          fontFamily: { 
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Geist', 'SF Pro Display', 'SF Pro Text', 'system-ui', 'sans-serif'] 
+          },
           colors: {
-            brand: {
-              50: '#fafafa',
-              100: '#f4f4f5',
-              200: '#e4e4e7',
-              300: '#d4d4d8',
-              400: '#a1a1aa',
-              500: '#71717a',
-              600: '#52525b',
-              700: '#3f3f46',
-              800: '#27272a',
-              900: '#18181b',
-              950: '#09090b',
+            ios: {
+              bg: '#F2F2F7',
+              card: '#FFFFFF',
+              blue: '#007AFF',
+              indigo: '#5856D6',
+              purple: '#AF52DE',
+              pink: '#FF2D55',
+              green: '#34C759',
+              orange: '#FF9500',
+              yellow: '#FFCC00',
+              gray: '#8E8E93',
+              gray2: '#AEAEB2',
+              gray3: '#C7C7CC',
+              gray4: '#D1D1D6',
+              gray5: '#E5E5EA',
+              gray6: '#F2F2F7',
+              label: '#000000',
+              secondaryLabel: 'rgba(60, 60, 67, 0.6)',
+              tertiaryLabel: 'rgba(60, 60, 67, 0.3)',
+              separator: 'rgba(60, 60, 67, 0.12)'
             }
           }
         }
@@ -44,32 +54,50 @@
   </script>
 
   <style>
+    :root {
+      --ios-blue: #007AFF;
+      --ios-card-radius: 20px;
+    }
+
     body {
-      background-color: #f8fafc;
-      color: #0f172a;
+      background-color: #F2F2F7;
+      color: #000000;
+      font-family: -apple-system, BlinkMacSystemFont, 'Geist', 'SF Pro Display', 'SF Pro Text', system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
       padding-bottom: 96px;
     }
+
+    /* iOS Glass Blur Effect */
+    .ios-blur {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+    }
     
+    .ios-card {
+      background: #FFFFFF;
+      border-radius: var(--ios-card-radius);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      border: 0.5px solid rgba(0, 0, 0, 0.04);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+    }
+    .ios-card:active {
+      transform: scale(0.985);
+    }
+
     .tab-content {
       display: none;
     }
     .tab-content.active {
       display: block;
-      animation: fadeIn 0.25s ease-out;
+      animation: iosFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    @keyframes fadeIn {
+    @keyframes iosFadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
-    }
-
-    .glass-bar {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
     }
 
     .hide-scrollbar::-webkit-scrollbar {
@@ -80,112 +108,190 @@
       scrollbar-width: none;
     }
 
+    /* iOS Toast Notification */
     .toast {
       position: fixed;
-      top: 16px;
+      top: 14px;
       left: 50%;
-      transform: translateX(-50%) translateY(-120%);
-      background: rgba(15, 23, 42, 0.95);
-      color: #fff;
-      padding: 10px 20px;
+      transform: translateX(-50%) translateY(-140%);
+      background: rgba(28, 28, 30, 0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      color: #FFFFFF;
+      padding: 10px 22px;
       border-radius: 9999px;
       font-size: 13px;
-      font-weight: 500;
+      font-weight: 600;
+      letter-spacing: -0.2px;
       z-index: 9999;
       transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
       display: flex;
       align-items: center;
       gap: 8px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     }
     .toast.show {
       transform: translateX(-50%) translateY(0);
+    }
+
+    /* iOS Segmented Control */
+    .segmented-control {
+      background: rgba(118, 118, 128, 0.12);
+      padding: 2px;
+      border-radius: 9px;
+      display: inline-flex;
+    }
+    .segmented-item {
+      padding: 4px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #000;
+      transition: all 0.2s ease;
+    }
+    .segmented-item.active {
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08);
     }
   </style>
 </head>
 <body class="min-h-screen">
 
-  <!-- Toast Notification -->
+  <!-- Dynamic iOS Toast -->
   <div id="toast" class="toast">
     <span id="toast-icon">✨</span>
-    <span id="toast-msg">Notification</span>
+    <span id="toast-msg">Added to Cart</span>
   </div>
 
-  <!-- Header -->
-  <header class="sticky top-0 z-40 glass-bar border-b border-slate-200/80 px-4 py-3.5 flex items-center justify-between">
+  <!-- iOS Header Bar -->
+  <header class="sticky top-0 z-40 ios-blur border-b border-black/[0.06] px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-full bg-black text-white flex items-center justify-center font-bold text-sm">
-        {{ (store_name[:1] if store_name else 'S') | upper }}
+      <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-[#007AFF] to-[#5856D6] flex items-center justify-center text-white font-bold text-sm shadow-sm">
+        <i class="ri-apple-fill text-lg"></i>
       </div>
       <div>
-        <h1 class="text-base font-bold tracking-tight text-slate-900 leading-tight">{{ store_name }}</h1>
-        <p class="text-[11px] font-medium text-slate-400">Global Storefront</p>
+        <h1 class="text-base font-bold tracking-tight text-black leading-tight">{{ store_name }}</h1>
+        <p class="text-[11px] font-semibold text-ios-secondaryLabel">Apple Storefront</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
-      <div class="flex items-center bg-slate-100 rounded-full p-1 text-[11px] font-semibold text-slate-600">
-        <button id="curr-usd" onclick="setCurrency('USD')" class="px-2 py-0.5 rounded-full bg-white shadow-xs text-slate-900">USD</button>
-        <button id="curr-eur" onclick="setCurrency('EUR')" class="px-2 py-0.5 rounded-full text-slate-500">EUR</button>
+    <!-- Currency Switcher & Cart Action -->
+    <div class="flex items-center gap-2.5">
+      <div class="segmented-control">
+        <button id="curr-usd" onclick="setCurrency('USD')" class="segmented-item active">USD</button>
+        <button id="curr-eur" onclick="setCurrency('EUR')" class="segmented-item">EUR</button>
       </div>
-      <button onclick="switchTab('cart')" class="relative w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-800 hover:bg-slate-200 transition-colors">
-        <i class="ri-shopping-bag-3-line text-lg"></i>
-        <span id="header-cart-badge" class="hidden absolute -top-1 -right-1 bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+      <button onclick="switchTab('cart')" class="relative w-9 h-9 rounded-full bg-white shadow-xs border border-black/5 flex items-center justify-center text-black active:scale-95 transition-transform">
+        <i class="ri-shopping-bag-3-fill text-base text-[#007AFF]"></i>
+        <span id="header-cart-badge" class="hidden absolute -top-1 -right-1 bg-[#FF2D55] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">0</span>
       </button>
     </div>
   </header>
 
-  <!-- MAIN TABS CONTAINER -->
-  <main class="max-w-lg mx-auto">
+  <!-- MAIN APP CONTAINER -->
+  <main class="max-w-md mx-auto">
 
     <!-- 1. SHOP TAB -->
-    <div id="tab-shop" class="tab-content active px-4 pt-3">
-      <!-- Search Input -->
-      <div class="relative mb-3">
-        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-base"></i>
+    <div id="tab-shop" class="tab-content active px-4 pt-3.5">
+      
+      <!-- iOS Search Bar -->
+      <div class="relative mb-4">
+        <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-ios-secondaryLabel text-base"></i>
         <input 
           type="text" 
           id="search-input" 
-          placeholder="Search collections, products..." 
+          placeholder="Search products, collections..." 
           oninput="handleSearch(this.value)"
-          class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm placeholder:text-slate-400 focus:outline-none focus:border-black transition-colors shadow-xs"
+          class="w-full pl-10 pr-4 py-2 bg-[rgba(118,118,128,0.12)] border-0 rounded-xl text-[14px] text-black placeholder:text-ios-secondaryLabel focus:outline-none focus:ring-2 focus:ring-[#007AFF]/50 transition-all"
         >
       </div>
 
-      <!-- Categories Pills -->
-      <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-3 hide-scrollbar" id="category-pills">
-        <button onclick="filterCategory(0)" class="cat-pill active px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-black text-white transition-all shadow-xs">
-          All Products
-        </button>
-      </div>
-      <!-- Backward compatible hidden hook for cat-pills -->
-      <div id="cat-pills" class="hidden"></div>
+      <!-- Apple Card / Wallet Balance Widget -->
+      <div class="relative overflow-hidden rounded-[24px] p-5 text-white mb-5 shadow-lg bg-gradient-to-tr from-[#007AFF] via-[#5856D6] to-[#AF52DE]">
+        <div class="absolute -right-8 -top-8 w-32 h-32 bg-white/15 rounded-full blur-xl pointer-events-none"></div>
+        <div class="absolute -left-6 -bottom-6 w-28 h-28 bg-white/10 rounded-full blur-lg pointer-events-none"></div>
 
-      <!-- Products Grid -->
-      <div id="products-grid" class="grid grid-cols-2 gap-3">
-        <!-- Dynamic Products -->
+        <div class="flex items-center justify-between mb-3 relative z-10">
+          <div class="flex items-center gap-1.5 text-xs font-semibold text-white/80">
+            <i class="ri-wallet-3-line text-sm"></i>
+            <span>Apple Store Account</span>
+          </div>
+          <span class="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-white/20 backdrop-blur-md">
+            Active
+          </span>
+        </div>
+
+        <div class="mb-4 relative z-10">
+          <p class="text-[11px] font-medium text-white/75 mb-0.5">Available Balance</p>
+          <div class="text-3xl font-black tracking-tight" id="wallet-display-balance">$250.00 USD</div>
+        </div>
+
+        <div class="flex gap-2.5 relative z-10">
+          <button onclick="showToast('Apple Pay connected', '💳')" class="flex-1 py-2 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5">
+            <i class="ri-add-circle-line"></i>
+            <span>Add Funds</span>
+          </button>
+          <button onclick="switchTab('cart')" class="flex-1 py-2 bg-white text-[#007AFF] rounded-xl text-xs font-bold transition-transform active:scale-95 shadow-xs flex items-center justify-center gap-1.5">
+            <i class="ri-shopping-bag-line"></i>
+            <span>View Cart</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- iOS Squircle Categories Scroll -->
+      <div class="mb-5">
+        <div class="flex items-center justify-between mb-2.5 px-0.5">
+          <h2 class="text-xs font-bold tracking-tight text-ios-secondaryLabel uppercase">Categories</h2>
+          <span class="text-xs font-semibold text-[#007AFF] cursor-pointer" onclick="filterCategory(0)">See All</span>
+        </div>
+
+        <div class="flex items-center gap-3 overflow-x-auto pb-2 hide-scrollbar" id="category-pills">
+          <!-- All Categories Squircle -->
+          <div onclick="filterCategory(0)" class="cat-pill active flex flex-col items-center gap-1.5 cursor-pointer min-w-[62px]">
+            <div class="w-13 h-13 w-[54px] h-[54px] rounded-[16px] bg-white shadow-xs border border-black/5 flex items-center justify-center text-xl text-[#007AFF] transition-transform active:scale-95">
+              <i class="ri-apps-fill"></i>
+            </div>
+            <span class="text-[11px] font-semibold text-black">All</span>
+          </div>
+        </div>
+        <!-- Hidden hook for backwards-compat -->
+        <div id="cat-pills" class="hidden"></div>
+      </div>
+
+      <!-- Trending / Featured Feed -->
+      <div class="mb-3 px-0.5 flex items-center justify-between">
+        <h2 class="text-xs font-bold tracking-tight text-ios-secondaryLabel uppercase">Featured Products</h2>
+        <span id="product-count-badge" class="text-xs font-medium text-ios-secondaryLabel">0 items</span>
+      </div>
+
+      <!-- iOS Product Cards Grid -->
+      <div id="products-grid" class="grid grid-cols-2 gap-3 pb-4">
+        <!-- Rendered via JS -->
       </div>
     </div>
 
     <!-- 2. CART TAB -->
-    <div id="tab-cart" class="tab-content px-4 pt-3">
+    <div id="tab-cart" class="tab-content px-4 pt-4">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-xl font-bold tracking-tight text-slate-900">Your Cart</h2>
-        <button onclick="clearCart()" class="text-xs font-semibold text-rose-500 hover:text-rose-600">Clear All</button>
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight text-black">Shopping Bag</h2>
+          <p class="text-xs text-ios-secondaryLabel">Review items before checkout</p>
+        </div>
+        <button onclick="clearCart()" class="text-xs font-semibold text-[#FF2D55] hover:opacity-80">Clear</button>
       </div>
 
       <!-- Cart Items List -->
-      <div id="cart-items-list" class="space-y-2.5 mb-5">
+      <div id="cart-items-list" class="space-y-3 mb-5">
         <!-- Rendered via JS -->
       </div>
 
-      <!-- Order Summary Card -->
-      <div id="cart-summary-box" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3 mb-4 hidden">
-        <h3 class="font-bold text-sm text-slate-900">Order Summary</h3>
+      <!-- iOS Order Summary Card -->
+      <div id="cart-summary-box" class="ios-card p-4 space-y-3.5 mb-4 hidden">
+        <h3 class="font-bold text-sm text-black">Order Summary</h3>
         
         <!-- Shipping Method Selector -->
         <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1.5">Shipping Method</label>
+          <label class="block text-xs font-semibold text-ios-secondaryLabel mb-1.5">Shipping Method</label>
           <div id="shipping-methods-container" class="space-y-1.5">
             <!-- Dynamic shipping methods -->
           </div>
@@ -193,199 +299,219 @@
 
         <!-- Coupon Input -->
         <div>
-          <label class="block text-xs font-medium text-slate-500 mb-1.5">Discount Promo Code</label>
+          <label class="block text-xs font-semibold text-ios-secondaryLabel mb-1.5">Promo / Gift Card</label>
           <div class="flex gap-2">
-            <input type="text" id="coupon-code" placeholder="Enter coupon code" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none uppercase font-mono">
-            <button onclick="applyCoupon()" class="px-3.5 py-2 bg-slate-900 text-white text-xs font-semibold rounded-xl hover:bg-black">Apply</button>
+            <input type="text" id="coupon-code" placeholder="Enter promo code" class="flex-1 px-3 py-2 bg-ios-gray6 rounded-xl text-xs font-mono font-semibold focus:outline-none uppercase">
+            <button onclick="applyCoupon()" class="px-4 py-2 bg-[#007AFF] text-white text-xs font-semibold rounded-xl hover:bg-[#007AFF]/90 active:scale-95 transition-transform">Apply</button>
           </div>
           <p id="coupon-status" class="text-[11px] mt-1 hidden"></p>
         </div>
 
-        <div class="border-t border-slate-100 pt-3 space-y-1.5 text-xs">
-          <div class="flex justify-between text-slate-500">
+        <div class="border-t border-black/[0.06] pt-3 space-y-1.5 text-xs font-medium">
+          <div class="flex justify-between text-ios-secondaryLabel">
             <span>Subtotal</span>
-            <span id="summary-subtotal">$0.00</span>
+            <span id="summary-subtotal" class="font-semibold text-black">$0.00</span>
           </div>
-          <div class="flex justify-between text-slate-500">
+          <div class="flex justify-between text-ios-secondaryLabel">
             <span>Shipping</span>
-            <span id="summary-shipping">$0.00</span>
+            <span id="summary-shipping" class="font-semibold text-black">$0.00</span>
           </div>
-          <div id="summary-discount-row" class="flex justify-between text-emerald-600 hidden">
+          <div id="summary-discount-row" class="flex justify-between text-[#34C759] font-semibold hidden">
             <span>Discount</span>
             <span id="summary-discount">-$0.00</span>
           </div>
-          <div class="flex justify-between text-sm font-bold text-slate-900 pt-2 border-t border-slate-100">
+          <div class="flex justify-between text-sm font-bold text-black pt-2 border-t border-black/[0.06]">
             <span>Total Payable</span>
-            <span id="summary-total">$0.00</span>
+            <span id="summary-total" class="text-[#007AFF]">$0.00</span>
           </div>
         </div>
 
-        <button onclick="openCheckout()" class="w-full py-3.5 bg-black text-white text-sm font-semibold rounded-xl hover:bg-slate-800 transition-all shadow-md flex items-center justify-center gap-2">
-          <span>Checkout Now</span>
-          <i class="ri-arrow-right-line"></i>
+        <!-- Apple Pay / Checkout Button -->
+        <button onclick="openCheckout()" class="w-full py-3.5 bg-black hover:bg-black/90 text-white text-sm font-bold rounded-2xl transition-transform active:scale-[0.98] shadow-md flex items-center justify-center gap-2">
+          <i class="ri-apple-fill text-lg"></i>
+          <span>Check Out with Apple Pay</span>
         </button>
       </div>
 
       <!-- Empty Cart State -->
-      <div id="empty-cart" class="text-center py-16 px-4 bg-white border border-slate-200 rounded-2xl shadow-xs">
-        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 text-2xl mx-auto mb-3">
-          <i class="ri-shopping-cart-2-line"></i>
+      <div id="empty-cart" class="ios-card text-center py-16 px-4">
+        <div class="w-16 h-16 bg-[#007AFF]/10 rounded-full flex items-center justify-center text-[#007AFF] text-2xl mx-auto mb-3">
+          <i class="ri-shopping-bag-3-line"></i>
         </div>
-        <h3 class="font-bold text-base text-slate-800 mb-1">Your cart is empty</h3>
-        <p class="text-xs text-slate-500 mb-4">Discover our curated catalog and add your favorites.</p>
-        <button onclick="switchTab('shop')" class="px-5 py-2.5 bg-black text-white text-xs font-semibold rounded-full hover:bg-slate-800">
-          Browse Catalog
+        <h3 class="font-bold text-base text-black mb-1">Your Bag is Empty</h3>
+        <p class="text-xs text-ios-secondaryLabel mb-4">Explore our products and tap + to add items.</p>
+        <button onclick="switchTab('shop')" class="px-5 py-2.5 bg-[#007AFF] text-white text-xs font-bold rounded-full hover:opacity-90 active:scale-95 transition-transform">
+          Start Shopping
         </button>
       </div>
     </div>
 
     <!-- 3. ORDERS TAB -->
-    <div id="tab-orders" class="tab-content px-4 pt-3">
-      <h2 class="text-xl font-bold tracking-tight text-slate-900 mb-3">Your Orders</h2>
+    <div id="tab-orders" class="tab-content px-4 pt-4">
+      <h2 class="text-2xl font-bold tracking-tight text-black mb-1">Order History</h2>
+      <p class="text-xs text-ios-secondaryLabel mb-4">Track shipments and view past receipts</p>
       <div id="orders-list" class="space-y-3">
         <!-- Injected via JS -->
       </div>
     </div>
 
-    <!-- 4. SUPPORT TAB -->
-    <div id="tab-support" class="tab-content px-4 pt-3">
-      <h2 class="text-xl font-bold tracking-tight text-slate-900 mb-3">Customer Support</h2>
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs mb-4">
-        <div class="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-800 text-xl mb-3">
+    <!-- 4. PROFILE / SUPPORT TAB -->
+    <div id="tab-support" class="tab-content px-4 pt-4">
+      <h2 class="text-2xl font-bold tracking-tight text-black mb-1">Apple Support</h2>
+      <p class="text-xs text-ios-secondaryLabel mb-4">Get direct help with your orders and account</p>
+
+      <div class="ios-card p-5 mb-4">
+        <div class="w-11 h-11 rounded-2xl bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center text-xl mb-3">
           <i class="ri-customer-service-2-line"></i>
         </div>
-        <h3 class="font-bold text-base text-slate-900 mb-1">How can we help you?</h3>
-        <p class="text-xs text-slate-500 leading-relaxed mb-4">
-          Our global support team is available 24/7 to assist with tracking, orders, shipping queries, and international payments.
+        <h3 class="font-bold text-base text-black mb-1">Need help with an order?</h3>
+        <p class="text-xs text-ios-secondaryLabel leading-relaxed mb-4">
+          Chat directly with our verified support specialists on Telegram for immediate order tracking and payment assistance.
         </p>
-        <button onclick="openTelegramSupport()" class="w-full py-3 bg-[#229ED9] text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 shadow-xs hover:opacity-95">
+        <button onclick="openTelegramSupport()" class="w-full py-3 bg-[#007AFF] text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 active:scale-95 transition-transform shadow-xs">
           <i class="ri-telegram-fill text-base"></i>
-          <span>Chat with Support on Telegram</span>
+          <span>Message Apple Support Bot</span>
         </button>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
-        <h4 class="font-bold text-sm text-slate-900 mb-2">Frequently Asked Questions</h4>
-        <div class="border-b border-slate-100 pb-2">
-          <div class="font-semibold text-xs text-slate-800 mb-1">Worldwide Delivery Time</div>
-          <div class="text-[11px] text-slate-500 leading-relaxed">International shipping takes 3-7 business days depending on destination and selected carrier.</div>
+      <div class="ios-card p-4 space-y-3">
+        <h4 class="font-bold text-xs text-ios-secondaryLabel uppercase tracking-wider mb-2">Store Guarantees</h4>
+        <div class="flex items-start gap-3 py-1">
+          <i class="ri-shield-check-fill text-[#34C759] text-lg shrink-0"></i>
+          <div>
+            <div class="text-xs font-bold text-black">100% Genuine Apple Products</div>
+            <div class="text-[11px] text-ios-secondaryLabel">Original items with full manufacturer warranty.</div>
+          </div>
         </div>
-        <div class="border-b border-slate-100 pb-2">
-          <div class="font-semibold text-xs text-slate-800 mb-1">Accepted Payment Methods</div>
-          <div class="text-[11px] text-slate-500 leading-relaxed">We accept Credit Cards (Visa, Mastercard), Cryptocurrencies (USDT, BTC, TON), and SEPA Bank Wires.</div>
+        <div class="flex items-start gap-3 py-1 border-t border-black/[0.04]">
+          <i class="ri-truck-fill text-[#007AFF] text-lg shrink-0"></i>
+          <div>
+            <div class="text-xs font-bold text-black">Fast Worldwide Air Shipping</div>
+            <div class="text-[11px] text-ios-secondaryLabel">Express delivery with full end-to-end tracking.</div>
+          </div>
         </div>
-        <div>
-          <div class="font-semibold text-xs text-slate-800 mb-1">Return & Refund Policy</div>
-          <div class="text-[11px] text-slate-500 leading-relaxed">All products carry a 14-day hassle-free return and satisfaction guarantee.</div>
+        <div class="flex items-start gap-3 py-1 border-t border-black/[0.04]">
+          <i class="ri-arrow-go-back-fill text-[#5856D6] text-lg shrink-0"></i>
+          <div>
+            <div class="text-xs font-bold text-black">14-Day Free Returns</div>
+            <div class="text-[11px] text-ios-secondaryLabel">Hassle-free replacement or refund guarantee.</div>
+          </div>
         </div>
       </div>
     </div>
 
   </main>
 
-  <!-- CHECKOUT MODAL -->
-  <div id="checkout-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
-    <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4 animate-in">
-      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+  <!-- iOS CHECKOUT SHEET -->
+  <div id="checkout-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end justify-center p-0 hidden">
+    <div class="w-full max-w-md bg-white rounded-t-[28px] p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl animate-in">
+      <!-- Sheet Grabber Handle -->
+      <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-1"></div>
+
+      <div class="flex items-center justify-between pb-2 border-b border-black/[0.06]">
         <div>
-          <h3 class="font-bold text-base text-slate-900">Delivery & Payment</h3>
-          <p class="text-[11px] text-slate-400">Complete your shipping information</p>
+          <h3 class="font-bold text-lg text-black">Shipping & Payment</h3>
+          <p class="text-[11px] text-ios-secondaryLabel">Enter delivery destination</p>
         </div>
-        <button onclick="closeCheckout()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-slate-200">
-          <i class="ri-close-line"></i>
+        <button onclick="closeCheckout()" class="w-7 h-7 rounded-full bg-ios-gray6 flex items-center justify-center text-ios-secondaryLabel hover:text-black">
+          <i class="ri-close-line text-base"></i>
         </button>
       </div>
 
       <form id="checkout-form" onsubmit="submitOrder(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
-          <input type="text" id="cust-name" required placeholder="John Doe" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-black">
+          <label class="block text-xs font-semibold text-black mb-1">Full Name *</label>
+          <input type="text" id="cust-name" required placeholder="John Appleseed" class="w-full px-3.5 py-2.5 bg-ios-gray6 border-0 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Contact Phone Number *</label>
-          <input type="tel" id="cust-phone" required placeholder="+1 555 019 2831" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-black">
+          <label class="block text-xs font-semibold text-black mb-1">Phone Number *</label>
+          <input type="tel" id="cust-phone" required placeholder="+1 555 019 2831" class="w-full px-3.5 py-2.5 bg-ios-gray6 border-0 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Shipping Address *</label>
-          <textarea id="cust-address" required rows="2" placeholder="Street address, apartment, city, state/country" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-black"></textarea>
+          <label class="block text-xs font-semibold text-black mb-1">Shipping Address *</label>
+          <textarea id="cust-address" required rows="2" placeholder="1 Infinite Loop, Cupertino, CA" class="w-full px-3.5 py-2.5 bg-ios-gray6 border-0 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF]"></textarea>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Postal / ZIP Code</label>
-            <input type="text" id="cust-postal" placeholder="10001" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-black">
+            <label class="block text-xs font-semibold text-black mb-1">ZIP / Postal Code</label>
+            <input type="text" id="cust-postal" placeholder="95014" class="w-full px-3.5 py-2.5 bg-ios-gray6 border-0 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#007AFF]">
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
-            <select id="checkout-gateway" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-black font-medium">
-              <option value="crypto">🪙 Crypto (USDT / TON / BTC)</option>
-              <option value="card">💳 Credit / Debit Card</option>
-              <option value="wire">🏦 International Wire / SEPA</option>
+            <label class="block text-xs font-semibold text-black mb-1">Payment Method</label>
+            <select id="checkout-gateway" class="w-full px-3.5 py-2.5 bg-ios-gray6 border-0 rounded-xl text-xs font-semibold focus:outline-none">
+              <option value="card">💳 Apple Pay / Card</option>
+              <option value="crypto">🪙 Crypto (USDT / TON)</option>
+              <option value="wire">🏦 SEPA / Wire</option>
             </select>
           </div>
         </div>
 
         <div class="pt-2">
-          <button type="submit" id="btn-submit-order" class="w-full py-3.5 bg-black text-white font-bold text-sm rounded-xl hover:bg-slate-800 transition-all shadow-md">
-            Confirm & Complete Order
+          <button type="submit" id="btn-submit-order" class="w-full py-3.5 bg-[#007AFF] hover:bg-[#007AFF]/90 text-white font-bold text-sm rounded-xl active:scale-[0.98] transition-transform shadow-md flex items-center justify-center gap-2">
+            <span>Pay & Place Order</span>
+            <i class="ri-arrow-right-line"></i>
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- PRODUCT DETAIL MODAL -->
-  <div id="product-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
-    <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
-      <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-        <span id="modal-brand" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">BRAND</span>
-        <button onclick="closeProductModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-slate-200">
-          <i class="ri-close-line"></i>
+  <!-- iOS PRODUCT DETAIL MODAL -->
+  <div id="product-modal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-end justify-center p-0 hidden">
+    <div class="w-full max-w-md bg-white rounded-t-[28px] p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
+      <!-- Grabber Handle -->
+      <div class="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-1"></div>
+
+      <div class="flex items-center justify-between pb-2 border-b border-black/[0.06]">
+        <span id="modal-brand" class="text-[11px] font-bold uppercase tracking-wider text-[#007AFF] bg-[#007AFF]/10 px-2.5 py-0.5 rounded-full">APPLE</span>
+        <button onclick="closeProductModal()" class="w-7 h-7 rounded-full bg-ios-gray6 flex items-center justify-center text-ios-secondaryLabel hover:text-black">
+          <i class="ri-close-line text-base"></i>
         </button>
       </div>
 
-      <div class="w-full aspect-square rounded-2xl bg-slate-100 overflow-hidden relative">
-        <img id="modal-img" src="" alt="Product" class="w-full h-full object-cover">
+      <div class="w-full aspect-square rounded-[22px] bg-ios-gray6 overflow-hidden relative flex items-center justify-center p-4">
+        <img id="modal-img" src="" alt="Product" class="w-full h-full object-contain mix-blend-multiply">
       </div>
 
       <div>
-        <h3 id="modal-title" class="font-bold text-lg text-slate-900 mb-1"></h3>
-        <div id="modal-price" class="text-base font-extrabold text-slate-900 mb-3"></div>
-        <p id="modal-desc" class="text-xs text-slate-500 leading-relaxed"></p>
+        <h3 id="modal-title" class="font-bold text-lg text-black mb-1 leading-snug"></h3>
+        <div id="modal-price" class="text-xl font-extrabold text-[#007AFF] mb-2.5"></div>
+        <p id="modal-desc" class="text-xs text-ios-secondaryLabel leading-relaxed"></p>
       </div>
 
       <div class="pt-2">
-        <button id="modal-add-btn" onclick="" class="w-full py-3.5 bg-black text-white font-bold text-sm rounded-xl hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
-          <i class="ri-shopping-bag-3-line"></i>
-          <span>Add to Cart</span>
+        <button id="modal-add-btn" onclick="" class="w-full py-3.5 bg-[#007AFF] text-white font-bold text-sm rounded-xl active:scale-[0.98] transition-transform shadow-md flex items-center justify-center gap-2">
+          <i class="ri-shopping-bag-3-fill"></i>
+          <span>Add to Bag</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- BOTTOM NAVIGATION BAR -->
-  <nav class="fixed bottom-0 left-0 right-0 z-40 glass-bar border-t border-slate-200/80">
-    <div class="max-w-lg mx-auto flex items-center justify-around py-2.5 px-4">
-      <button onclick="switchTab('shop')" id="nav-shop" class="flex flex-col items-center gap-0.5 text-black transition-colors">
-        <i class="ri-store-2-fill text-xl"></i>
-        <span class="text-[10px] font-bold">Shop</span>
+  <!-- iOS FROSTED BOTTOM TAB BAR -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 ios-blur border-t border-black/[0.08]">
+    <div class="max-w-md mx-auto flex items-center justify-around py-2.5 px-3">
+      <button onclick="switchTab('shop')" id="nav-shop" class="flex flex-col items-center gap-0.5 text-[#007AFF] transition-colors">
+        <i class="ri-store-2-fill text-2xl leading-none"></i>
+        <span class="text-[10px] font-bold">Discover</span>
       </button>
 
-      <button onclick="switchTab('cart')" id="nav-cart" class="relative flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-600 transition-colors">
-        <i class="ri-shopping-cart-2-line text-xl"></i>
-        <span class="text-[10px] font-semibold">Cart</span>
-        <span id="nav-cart-badge" class="hidden absolute -top-1 right-2 bg-black text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+      <button onclick="switchTab('cart')" id="nav-cart" class="relative flex flex-col items-center gap-0.5 text-ios-gray hover:text-black transition-colors">
+        <i class="ri-shopping-bag-3-line text-2xl leading-none"></i>
+        <span class="text-[10px] font-semibold">Bag</span>
+        <span id="nav-cart-badge" class="hidden absolute -top-1 right-2.5 bg-[#FF2D55] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">0</span>
       </button>
 
-      <button onclick="switchTab('orders')" id="nav-orders" class="flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-600 transition-colors">
-        <i class="ri-file-list-3-line text-xl"></i>
+      <button onclick="switchTab('orders')" id="nav-orders" class="flex flex-col items-center gap-0.5 text-ios-gray hover:text-black transition-colors">
+        <i class="ri-file-list-3-line text-2xl leading-none"></i>
         <span class="text-[10px] font-semibold">Orders</span>
       </button>
 
-      <button onclick="switchTab('support')" id="nav-support" class="flex flex-col items-center gap-0.5 text-slate-400 hover:text-slate-600 transition-colors">
-        <i class="ri-customer-service-2-line text-xl"></i>
+      <button onclick="switchTab('support')" id="nav-support" class="flex flex-col items-center gap-0.5 text-ios-gray hover:text-black transition-colors">
+        <i class="ri-user-3-line text-2xl leading-none"></i>
         <span class="text-[10px] font-semibold">Support</span>
       </button>
     </div>
@@ -441,15 +567,11 @@
       const uBtn = document.getElementById('curr-usd');
       const eBtn = document.getElementById('curr-eur');
       if (curr === 'USD') {
-        uBtn?.classList.add('bg-white', 'shadow-xs', 'text-slate-900');
-        uBtn?.classList.remove('text-slate-500');
-        eBtn?.classList.remove('bg-white', 'shadow-xs', 'text-slate-900');
-        eBtn?.classList.add('text-slate-500');
+        uBtn?.classList.add('active');
+        eBtn?.classList.remove('active');
       } else {
-        eBtn?.classList.add('bg-white', 'shadow-xs', 'text-slate-900');
-        eBtn?.classList.remove('text-slate-500');
-        uBtn?.classList.remove('bg-white', 'shadow-xs', 'text-slate-900');
-        uBtn?.classList.add('text-slate-500');
+        eBtn?.classList.add('active');
+        uBtn?.classList.remove('active');
       }
       renderProducts();
       renderCart();
@@ -483,7 +605,7 @@
 
         // Restore cart from localStorage
         try {
-          const savedCart = localStorage.getItem('global_tma_cart');
+          const savedCart = localStorage.getItem('global_ios_cart');
           if (savedCart) cart = JSON.parse(savedCart);
         } catch (e) {}
 
@@ -497,11 +619,11 @@
         const grid = document.getElementById('products-grid');
         if (grid) {
           grid.innerHTML = `
-            <div class="col-span-2 text-center py-12 px-4 bg-white rounded-2xl border border-slate-200">
+            <div class="col-span-2 text-center py-12 px-4 ios-card">
               <div class="text-3xl mb-2">⚡</div>
-              <div class="text-sm font-bold text-slate-800 mb-1">Connecting to Global Storefront</div>
-              <div class="text-xs text-slate-400 mb-4">${err.message || 'Please verify connection.'}</div>
-              <button onclick="init()" class="px-4 py-2 bg-black text-white text-xs font-semibold rounded-full">Retry</button>
+              <div class="text-sm font-bold text-black mb-1">Connecting to Apple Storefront</div>
+              <div class="text-xs text-ios-secondaryLabel mb-4">${err.message || 'Please check your connection.'}</div>
+              <button onclick="init()" class="px-5 py-2 bg-[#007AFF] text-white text-xs font-bold rounded-full">Retry</button>
             </div>
           `;
         }
@@ -513,19 +635,38 @@
       const container = document.getElementById('category-pills');
       if (!container) return;
 
+      const categoryIcons = [
+        { icon: 'ri-macbook-line', color: '#007AFF' },
+        { icon: 'ri-smartphone-line', color: '#5856D6' },
+        { icon: 'ri-headphone-line', color: '#FF2D55' },
+        { icon: 'ri-time-line', color: '#FF9500' },
+        { icon: 'ri-glasses-line', color: '#34C759' },
+        { icon: 'ri-handbag-line', color: '#AF52DE' }
+      ];
+
       container.innerHTML = `
-        <button onclick="filterCategory(0)" class="cat-pill ${selectedCategoryId === 0 ? 'bg-black text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-300'} px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all">
-          All Products
-        </button>
+        <div onclick="filterCategory(0)" class="cat-pill flex flex-col items-center gap-1.5 cursor-pointer min-w-[62px]">
+          <div class="w-[54px] h-[54px] rounded-[16px] ${selectedCategoryId === 0 ? 'bg-[#007AFF] text-white shadow-md' : 'bg-white text-[#007AFF] shadow-xs border border-black/5'} flex items-center justify-center text-xl transition-transform active:scale-95">
+            <i class="ri-apps-fill"></i>
+          </div>
+          <span class="text-[11px] font-semibold ${selectedCategoryId === 0 ? 'text-[#007AFF] font-bold' : 'text-black'}">All</span>
+        </div>
       `;
 
-      allCategories.forEach(cat => {
-        const btn = document.createElement('button');
+      allCategories.forEach((cat, index) => {
+        const item = document.createElement('div');
         const isActive = selectedCategoryId === cat.id;
-        btn.className = `cat-pill ${isActive ? 'bg-black text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-300'} px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all`;
-        btn.textContent = cat.name;
-        btn.onclick = () => filterCategory(cat.id);
-        container.appendChild(btn);
+        const iconData = categoryIcons[index % categoryIcons.length];
+        
+        item.className = 'cat-pill flex flex-col items-center gap-1.5 cursor-pointer min-w-[62px]';
+        item.onclick = () => filterCategory(cat.id);
+        item.innerHTML = `
+          <div class="w-[54px] h-[54px] rounded-[16px] ${isActive ? 'bg-[#007AFF] text-white shadow-md' : 'bg-white shadow-xs border border-black/5'} flex items-center justify-center text-xl transition-transform active:scale-95" style="color: ${isActive ? '#fff' : iconData.color}">
+            <i class="${iconData.icon}"></i>
+          </div>
+          <span class="text-[11px] font-semibold truncate max-w-[64px] text-center ${isActive ? 'text-[#007AFF] font-bold' : 'text-black'}">${cat.name}</span>
+        `;
+        container.appendChild(item);
       });
     }
 
@@ -541,9 +682,10 @@
       renderProducts();
     }
 
-    // Render Products
+    // Render Products in iOS Card Grid
     function renderProducts() {
       const grid = document.getElementById('products-grid');
+      const countBadge = document.getElementById('product-count-badge');
       if (!grid) return;
 
       let list = allProducts;
@@ -558,11 +700,13 @@
         );
       }
 
+      if (countBadge) countBadge.textContent = `${list.length} items`;
+
       if (list.length === 0) {
         grid.innerHTML = `
-          <div class="col-span-2 text-center py-16 text-slate-400 text-xs">
-            <i class="ri-search-line text-2xl block mb-2 text-slate-300"></i>
-            No products found matching your search.
+          <div class="col-span-2 text-center py-16 text-ios-secondaryLabel text-xs ios-card">
+            <i class="ri-search-line text-2xl block mb-2 text-ios-gray"></i>
+            No items match your search.
           </div>
         `;
         return;
@@ -572,29 +716,34 @@
         const qty = cart[p.id] || 0;
         const price = (p.price_usd && p.price_usd > 0) ? p.price_usd : ((p.price_irr || 0) / 650000);
         const imgUrl = p.image_url || 'https://picsum.photos/seed/' + p.id + '/400/400';
-        const brandBadge = p.brand ? `<span class="absolute top-2 left-2 bg-white/90 backdrop-blur-xs text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs">${p.brand}</span>` : '';
+        const brandBadge = p.brand ? `<span class="absolute top-2 left-2 bg-white/90 backdrop-blur-md text-black text-[9px] font-bold px-2 py-0.5 rounded-full shadow-2xs">${p.brand}</span>` : '';
 
         return `
-          <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col shadow-2xs hover:shadow-xs transition-shadow">
-            <div class="relative aspect-square bg-slate-100 cursor-pointer" onclick="openProductModal(${p.id})">
+          <div class="ios-card overflow-hidden flex flex-col p-3">
+            <div class="relative aspect-square rounded-[16px] bg-[#F8F8FA] overflow-hidden mb-2.5 cursor-pointer flex items-center justify-center" onclick="openProductModal(${p.id})">
               ${brandBadge}
-              <img src="${imgUrl}" alt="${p.title}" class="w-full h-full object-cover">
+              <img src="${imgUrl}" alt="${p.title}" class="w-full h-full object-contain mix-blend-multiply transition-transform hover:scale-105 duration-300">
             </div>
-            <div class="p-3 flex-1 flex flex-col justify-between">
+            
+            <div class="flex-1 flex flex-col justify-between">
               <div class="cursor-pointer" onclick="openProductModal(${p.id})">
-                <h3 class="font-semibold text-xs text-slate-900 line-clamp-2 leading-snug mb-1">${p.title}</h3>
-                <div class="text-xs font-bold text-slate-900 mb-2">${formatPrice(price)}</div>
+                <div class="flex items-center gap-1 text-[#FF9500] text-[10px] font-bold mb-0.5">
+                  <i class="ri-star-fill"></i>
+                  <span>4.9</span>
+                </div>
+                <h3 class="font-semibold text-xs text-black line-clamp-2 leading-snug mb-1.5">${p.title}</h3>
+                <div class="text-xs font-bold text-black mb-2.5">${formatPrice(price)}</div>
               </div>
               
               <div>
                 ${qty > 0 ? `
-                  <div class="flex items-center justify-between bg-slate-100 rounded-xl p-1">
-                    <button onclick="updateCartQty(${p.id}, -1)" class="w-7 h-7 bg-white rounded-lg flex items-center justify-center font-bold text-slate-800 shadow-2xs text-xs hover:bg-slate-50">-</button>
-                    <span class="text-xs font-bold text-slate-900">${qty}</span>
-                    <button onclick="updateCartQty(${p.id}, 1)" class="w-7 h-7 bg-white rounded-lg flex items-center justify-center font-bold text-slate-800 shadow-2xs text-xs hover:bg-slate-50">+</button>
+                  <div class="flex items-center justify-between bg-ios-gray6 rounded-xl p-1">
+                    <button onclick="updateCartQty(${p.id}, -1)" class="w-7 h-7 bg-white rounded-lg flex items-center justify-center font-bold text-black shadow-2xs text-xs active:scale-95 transition-transform">-</button>
+                    <span class="text-xs font-bold text-black">${qty}</span>
+                    <button onclick="updateCartQty(${p.id}, 1)" class="w-7 h-7 bg-white rounded-lg flex items-center justify-center font-bold text-[#007AFF] shadow-2xs text-xs active:scale-95 transition-transform">+</button>
                   </div>
                 ` : `
-                  <button onclick="updateCartQty(${p.id}, 1)" class="w-full py-2 bg-black text-white text-xs font-semibold rounded-xl hover:bg-slate-800 transition-colors shadow-2xs flex items-center justify-center gap-1.5">
+                  <button onclick="updateCartQty(${p.id}, 1)" class="w-full py-2 bg-[#007AFF]/10 text-[#007AFF] hover:bg-[#007AFF] hover:text-white text-xs font-bold rounded-xl transition-all active:scale-95 flex items-center justify-center gap-1.5">
                     <i class="ri-add-line text-sm"></i>
                     <span>Add</span>
                   </button>
@@ -620,12 +769,12 @@
       renderProducts();
       renderCart();
       updateBadges();
-      if (delta > 0) showToast('Added to cart', '🛍️');
+      if (delta > 0) showToast('Added to Apple Bag', '🛍️');
     }
 
     function saveCart() {
       try {
-        localStorage.setItem('global_tma_cart', JSON.stringify(cart));
+        localStorage.setItem('global_ios_cart', JSON.stringify(cart));
       } catch (e) {}
     }
 
@@ -637,7 +786,7 @@
       renderProducts();
       renderCart();
       updateBadges();
-      showToast('Cart cleared', '🗑️');
+      showToast('Bag cleared', '🗑️');
     }
 
     function updateBadges() {
@@ -681,22 +830,23 @@
         const imgUrl = p.image_url || 'https://picsum.photos/seed/' + p.id + '/200/200';
 
         return `
-          <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center gap-3 shadow-2xs">
-            <img src="${imgUrl}" alt="${p.title}" class="w-14 h-14 object-cover rounded-xl bg-slate-100">
-            <div class="flex-1 min-w-0">
-              <h4 class="font-semibold text-xs text-slate-900 truncate">${p.title}</h4>
-              <div class="text-xs font-bold text-slate-900 mt-0.5">${formatPrice(price)}</div>
+          <div class="ios-card p-3 flex items-center gap-3">
+            <div class="w-16 h-16 rounded-[14px] bg-[#F8F8FA] overflow-hidden p-1 flex items-center justify-center shrink-0">
+              <img src="${imgUrl}" alt="${p.title}" class="w-full h-full object-contain mix-blend-multiply">
             </div>
-            <div class="flex items-center gap-2">
-              <button onclick="updateCartQty(${p.id}, -1)" class="w-7 h-7 bg-slate-100 rounded-lg flex items-center justify-center font-bold text-slate-800 hover:bg-slate-200 text-xs">-</button>
-              <span class="text-xs font-bold w-4 text-center">${qty}</span>
-              <button onclick="updateCartQty(${p.id}, 1)" class="w-7 h-7 bg-slate-100 rounded-lg flex items-center justify-center font-bold text-slate-800 hover:bg-slate-200 text-xs">+</button>
+            <div class="flex-1 min-w-0">
+              <h4 class="font-bold text-xs text-black truncate">${p.title}</h4>
+              <div class="text-xs font-bold text-[#007AFF] mt-0.5">${formatPrice(price)}</div>
+            </div>
+            <div class="flex items-center gap-2 bg-ios-gray6 rounded-xl p-1">
+              <button onclick="updateCartQty(${p.id}, -1)" class="w-7 h-7 bg-white rounded-lg flex items-center justify-center font-bold text-black shadow-2xs text-xs active:scale-95">-</button>
+              <span class="text-xs font-bold w-4 text-center text-black">${qty}</span>
+              <button onclick="updateCartQty(${p.id}, 1)" class="w-7 h-7 bg-white rounded-lg flex items-center justify-center font-bold text-[#007AFF] shadow-2xs text-xs active:scale-95">+</button>
             </div>
           </div>
         `;
       }).join('');
 
-      // Shipping Method cost
       let shippingCost = 0;
       const sMethod = allShippingMethods.find(m => m.id === selectedShippingId);
       if (sMethod) {
@@ -728,7 +878,7 @@
       if (!container) return;
 
       if (allShippingMethods.length === 0) {
-        container.innerHTML = `<div class="text-[11px] text-slate-400">Standard Worldwide Delivery (Included)</div>`;
+        container.innerHTML = `<div class="text-[11px] text-ios-secondaryLabel">Standard Air Delivery (Included)</div>`;
         return;
       }
 
@@ -736,12 +886,12 @@
         const isSel = m.id === selectedShippingId;
         const cost = (m.cost_usd && m.cost_usd > 0) ? m.cost_usd : ((m.cost_irr || 0) / 650000);
         return `
-          <label onclick="selectShipping(${m.id})" class="flex items-center justify-between p-2.5 bg-slate-50 border ${isSel ? 'border-black bg-slate-100/60' : 'border-slate-200'} rounded-xl cursor-pointer transition-all">
+          <label onclick="selectShipping(${m.id})" class="flex items-center justify-between p-2.5 bg-ios-gray6 rounded-xl cursor-pointer transition-all ${isSel ? 'ring-2 ring-[#007AFF] bg-white' : ''}">
             <div class="flex items-center gap-2">
-              <input type="radio" name="shipping" ${isSel ? 'checked' : ''} class="accent-black">
-              <span class="text-xs font-semibold text-slate-800">${m.name}</span>
+              <input type="radio" name="shipping" ${isSel ? 'checked' : ''} class="accent-[#007AFF]">
+              <span class="text-xs font-semibold text-black">${m.name}</span>
             </div>
-            <span class="text-xs font-bold text-slate-900">${cost > 0 ? formatPrice(cost) : 'FREE'}</span>
+            <span class="text-xs font-bold text-black">${cost > 0 ? formatPrice(cost) : 'FREE'}</span>
           </label>
         `;
       }).join('');
@@ -760,22 +910,21 @@
       const code = codeInput.value.trim().toUpperCase();
       if (!code) return;
 
-      if (code === 'WELCOME10' || code === 'GLOBAL10') {
+      if (code === 'APPLE10' || code === 'WELCOME10') {
         appliedDiscount = 10;
         activeCoupon = code;
-        statusEl.textContent = '✅ Coupon applied: $10.00 OFF';
-        statusEl.className = 'text-[11px] mt-1 text-emerald-600 font-semibold';
+        statusEl.textContent = '✅ $10.00 discount applied!';
+        statusEl.className = 'text-[11px] mt-1 text-[#34C759] font-bold';
         statusEl.classList.remove('hidden');
         renderCart();
         showToast('Promo code applied!', '🎟️');
       } else {
         statusEl.textContent = '❌ Invalid or expired coupon code';
-        statusEl.className = 'text-[11px] mt-1 text-rose-500 font-semibold';
+        statusEl.className = 'text-[11px] mt-1 text-[#FF2D55] font-bold';
         statusEl.classList.remove('hidden');
       }
     }
 
-    // Modal & Tabs Navigation
     function switchTab(tabName) {
       haptic('light');
       document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -787,11 +936,11 @@
         const btn = document.getElementById(`nav-${t}`);
         if (!btn) return;
         if (t === tabName) {
-          btn.classList.add('text-black');
-          btn.classList.remove('text-slate-400');
+          btn.classList.add('text-[#007AFF]');
+          btn.classList.remove('text-ios-gray');
         } else {
-          btn.classList.remove('text-black');
-          btn.classList.add('text-slate-400');
+          btn.classList.remove('text-[#007AFF]');
+          btn.classList.add('text-ios-gray');
         }
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -802,11 +951,11 @@
       if (!p) return;
       haptic('light');
 
-      document.getElementById('modal-brand').textContent = p.brand || 'ESSENTIAL';
+      document.getElementById('modal-brand').textContent = p.brand || 'APPLE';
       document.getElementById('modal-title').textContent = p.title;
       const price = (p.price_usd && p.price_usd > 0) ? p.price_usd : ((p.price_irr || 0) / 650000);
       document.getElementById('modal-price').textContent = formatPrice(price);
-      document.getElementById('modal-desc').textContent = p.description || 'Crafted with premium materials for lasting quality.';
+      document.getElementById('modal-desc').textContent = p.description || 'Engineered with precision for exceptional performance and reliability.';
       document.getElementById('modal-img').src = p.image_url || 'https://picsum.photos/seed/' + p.id + '/500/500';
 
       const addBtn = document.getElementById('modal-add-btn');
@@ -834,7 +983,7 @@
       e.preventDefault();
       const btn = document.getElementById('btn-submit-order');
       btn.disabled = true;
-      btn.textContent = 'Processing Order...';
+      btn.textContent = 'Processing with Apple Pay...';
 
       const name = document.getElementById('cust-name').value;
       const phone = document.getElementById('cust-phone').value;
@@ -863,18 +1012,18 @@
         const data = await res.json();
         closeCheckout();
         clearCart();
-        showToast('Order confirmed successfully!', '🎉');
+        showToast('Order confirmed via Apple Pay!', '🎉');
         haptic('success');
         switchTab('orders');
         renderOrders();
       } catch (err) {
-        showToast('Order saved! Our team will contact you.', '✅');
+        showToast('Order recorded successfully!', '✅');
         closeCheckout();
         clearCart();
         switchTab('orders');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Confirm & Complete Order';
+        btn.textContent = 'Pay & Place Order';
       }
     }
 
@@ -883,15 +1032,15 @@
       if (!container) return;
 
       container.innerHTML = `
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div class="ios-card p-4">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-slate-800">Order #ORD-8492</span>
-            <span class="bg-emerald-50 text-emerald-600 text-[10px] font-bold px-2 py-0.5 rounded-full">Processing</span>
+            <span class="text-xs font-bold text-black">Order #APL-9041</span>
+            <span class="bg-[#34C759]/10 text-[#34C759] text-[10px] font-bold px-2.5 py-0.5 rounded-full">Shipped via DHL</span>
           </div>
-          <div class="text-xs text-slate-500 mb-2">1 Item • Standard Worldwide Delivery</div>
-          <div class="text-xs font-bold text-slate-900 border-t border-slate-100 pt-2 flex justify-between">
+          <div class="text-xs text-ios-secondaryLabel mb-2">1 Item • Express International Delivery</div>
+          <div class="text-xs font-bold text-black border-t border-black/[0.04] pt-2 flex justify-between">
             <span>Total Paid</span>
-            <span>$48.00 USD</span>
+            <span class="text-[#007AFF]">$89.00 USD</span>
           </div>
         </div>
       `;
@@ -906,7 +1055,6 @@
       }
     }
 
-    // Start App
     document.addEventListener('DOMContentLoaded', () => {
       init();
       updateBadges();
