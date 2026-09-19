@@ -126,6 +126,35 @@
     .link-hover:hover::after {
       width: 100%;
     }
+
+    /* Store Toast Notification */
+    .store-toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #000000;
+      color: #ffffff;
+      padding: 0.75rem 1.5rem;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.875rem;
+      font-weight: 700;
+      box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.35);
+      z-index: 99999;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .store-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
   </style>
 
   {% block extra_css %}{% endblock %}
@@ -185,30 +214,27 @@
       </div>
 
       <!-- Right: Action Buttons (Wishlist, Cart, Profile) -->
-      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <!-- Wishlist -->
-        <a href="/wishlist" class="relative bg-white hover:bg-gray-100 border border-gray-200 text-gray-800 px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 text-xs font-bold shadow-2xs" title="Wishlist">
+        <a href="/wishlist" class="relative w-10 h-10 bg-white hover:bg-gray-100 border border-gray-200 text-gray-800 rounded-xl transition-all flex items-center justify-center shadow-2xs hover:shadow-xs hover:-translate-y-0.5" title="Wishlist" aria-label="Wishlist">
           <i class="ri-heart-3-line text-lg text-rose-500"></i>
-          <span class="hidden lg:inline">Wishlist</span>
-          <span id="header-wishlist-badge" class="bg-rose-500 text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          <span id="header-wishlist-badge" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow-xs">0</span>
         </a>
 
         <!-- Cart -->
-        <a href="/cart" class="relative bg-white hover:bg-gray-100 border border-gray-200 text-gray-800 px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 text-xs font-bold shadow-2xs" title="Shopping Cart">
+        <a href="/cart" class="relative w-10 h-10 bg-white hover:bg-gray-100 border border-gray-200 text-gray-800 rounded-xl transition-all flex items-center justify-center shadow-2xs hover:shadow-xs hover:-translate-y-0.5" title="Shopping Cart" aria-label="Cart">
           <i class="ri-shopping-bag-3-line text-lg text-gray-950"></i>
-          <span class="hidden lg:inline">Cart</span>
-          <span id="header-cart-badge" class="bg-black text-white text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center">0</span>
+          <span id="header-cart-badge" class="absolute -top-1 -right-1 bg-black text-white text-[10px] font-black min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow-xs">0</span>
           <span id="header-cart-count" class="hidden">0</span>
         </a>
 
         <!-- Profile -->
-        <a href="/my-account" class="flex items-center gap-1.5 text-xs font-bold text-white bg-black hover:bg-gray-800 px-4 py-2 rounded-xl transition-all shadow-xs" title="User Profile">
-          <i class="ri-user-3-line text-sm"></i>
-          <span>Profile</span>
+        <a href="/my-account" class="w-10 h-10 bg-black hover:bg-gray-800 text-white rounded-xl transition-all flex items-center justify-center shadow-xs hover:shadow-sm hover:-translate-y-0.5" title="Customer Profile" aria-label="Profile">
+          <i class="ri-user-3-line text-base"></i>
         </a>
 
         <!-- Mobile Menu Toggle -->
-        <button id="mobile-menu-btn" class="md:hidden text-gray-900 p-2 rounded-xl hover:bg-gray-100 text-2xl focus:outline-none" aria-label="Toggle menu">
+        <button id="mobile-menu-btn" class="md:hidden w-10 h-10 text-gray-900 rounded-xl hover:bg-gray-100 flex items-center justify-center text-2xl focus:outline-none" aria-label="Toggle menu">
           <i class="ri-menu-4-line"></i>
         </button>
       </div>
@@ -440,7 +466,30 @@
 
     updateHeaderBadges();
     window.addEventListener('storage', updateHeaderBadges);
+
+    function showToast(msg, icon = '✨') {
+      const t = document.getElementById('store-toast');
+      if (!t) return;
+      document.getElementById('toast-text').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      t.style.display = 'flex';
+      void t.offsetWidth;
+      t.classList.add('show');
+      if (window._toastTimer) clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.remove('show');
+        setTimeout(() => {
+          if (!t.classList.contains('show')) t.style.display = 'none';
+        }, 350);
+      }, 3000);
+    }
   </script>
+
+  <!-- Toast Notification -->
+  <div class="store-toast" id="store-toast" style="display: none;" aria-live="polite">
+    <span id="toast-icon">✨</span>
+    <span id="toast-text">Item added to cart</span>
+  </div>
 
   {% block extra_js %}{% endblock %}
 </body>

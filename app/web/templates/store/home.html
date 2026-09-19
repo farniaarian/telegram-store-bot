@@ -95,34 +95,25 @@
   </div>
 </section>
 
-<!-- Trust Pillars Bar -->
+<!-- Trust Pillars Bar (Dynamic from Admin CMS) -->
 <section class="w-full bg-white border-b border-gray-100 py-6">
   <div class="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-    <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-gray-50 border border-gray-100">
-      <div class="w-11 h-11 rounded-xl bg-white shadow-2xs text-gray-900 flex items-center justify-center text-xl shrink-0">
-        <i class="ri-truck-line"></i>
-      </div>
-      <div>
-        <h4 class="text-xs sm:text-sm font-bold text-gray-950">Express Delivery</h4>
-        <p class="text-[11px] text-gray-500">Fast & tracked shipping</p>
-      </div>
-    </div>
     <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-gray-50 border border-gray-100">
       <div class="w-11 h-11 rounded-xl bg-white shadow-2xs text-gray-900 flex items-center justify-center text-xl shrink-0">
         <i class="ri-shield-check-line"></i>
       </div>
       <div>
-        <h4 class="text-xs sm:text-sm font-bold text-gray-950">100% Authentic</h4>
-        <p class="text-[11px] text-gray-500">Verified manufacturer warranty</p>
+        <h4 class="text-xs sm:text-sm font-bold text-gray-950">{{ sf.feature_1_title or '100% Authentic' }}</h4>
+        <p class="text-[11px] text-gray-500">{{ sf.feature_1_desc or 'Verified warranty & origin' }}</p>
       </div>
     </div>
     <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-gray-50 border border-gray-100">
       <div class="w-11 h-11 rounded-xl bg-white shadow-2xs text-gray-900 flex items-center justify-center text-xl shrink-0">
-        <i class="ri-secure-payment-line"></i>
+        <i class="ri-truck-line"></i>
       </div>
       <div>
-        <h4 class="text-xs sm:text-sm font-bold text-gray-950">Secure Checkout</h4>
-        <p class="text-[11px] text-gray-500">Encrypted payment systems</p>
+        <h4 class="text-xs sm:text-sm font-bold text-gray-950">{{ sf.feature_2_title or 'Express Delivery' }}</h4>
+        <p class="text-[11px] text-gray-500">{{ sf.feature_2_desc or 'Fast & tracked worldwide shipping' }}</p>
       </div>
     </div>
     <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-gray-50 border border-gray-100">
@@ -130,8 +121,17 @@
         <i class="ri-customer-service-2-line"></i>
       </div>
       <div>
-        <h4 class="text-xs sm:text-sm font-bold text-gray-950">Dedicated Support</h4>
-        <p class="text-[11px] text-gray-500">24/7 client assistance</p>
+        <h4 class="text-xs sm:text-sm font-bold text-gray-950">{{ sf.feature_3_title or 'Dedicated Support' }}</h4>
+        <p class="text-[11px] text-gray-500">{{ sf.feature_3_desc or '24/7 client concierge' }}</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-gray-50 border border-gray-100">
+      <div class="w-11 h-11 rounded-xl bg-white shadow-2xs text-gray-900 flex items-center justify-center text-xl shrink-0">
+        <i class="ri-price-tag-3-line"></i>
+      </div>
+      <div>
+        <h4 class="text-xs sm:text-sm font-bold text-gray-950">{{ sf.feature_4_title or 'Best Value Guarantee' }}</h4>
+        <p class="text-[11px] text-gray-500">{{ sf.feature_4_desc or 'Direct transparent pricing' }}</p>
       </div>
     </div>
   </div>
@@ -227,6 +227,40 @@
       </div>
       {% endfor %}
     </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Telegram Mini-App Banner -->
+{% if telegram_bot_username %}
+<section class="w-full bg-black text-white py-12 sm:py-16 my-8 border-y border-gray-800 relative overflow-hidden">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-8 relative z-10">
+    <div class="flex items-center gap-6 text-left">
+      <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0 shadow-lg">
+        <i class="ri-telegram-fill text-3xl sm:text-4xl text-[#229ED9]"></i>
+      </div>
+      <div>
+        <div class="inline-block bg-[#229ED9] text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-2">
+          Telegram Mini-App
+        </div>
+        <h2 class="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white mb-2">
+          Shop directly inside Telegram
+        </h2>
+        <p class="text-xs sm:text-sm text-gray-400 max-w-xl">
+          Browse products, track shipments, and checkout seamlessly without app installations or friction.
+        </p>
+      </div>
+    </div>
+    <div class="shrink-0">
+      <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener"
+         class="bg-white hover:bg-gray-100 text-black px-7 py-3.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-2.5 shadow-md hover:shadow-lg transition-all hover:scale-105">
+        <i class="ri-send-plane-fill text-base"></i>
+        <span>Launch Bot</span>
+      </a>
+    </div>
+  </div>
+  <div class="absolute -right-12 -bottom-12 opacity-10 pointer-events-none">
+    <i class="ri-telegram-fill text-[16rem] text-white"></i>
   </div>
 </section>
 {% endif %}
