@@ -1,53 +1,58 @@
 {% extends "store/base.html" %}
 
-{% block title %}{{ store_name }} | تغذیه سالم و ملزومات حیوانات خانگی{% endblock %}
+{% block title %}{{ store_name }} | {{ store_description }}{% endblock %}
 {% block meta_desc %}{{ store_description }}{% endblock %}
 
 {% block content %}
-<!-- Friendly Pet Organic Hero Section (Spacious & High-End) -->
-<section class="w-full bg-[#F4F1EB] border-b border-[#A3B18A]/20 py-10 sm:py-14 lg:py-18 overflow-hidden">
-  <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-
+<!-- Hero Section (Apple iOS Sleek Asymmetric Style) -->
+<section class="w-full bg-white border border-[#E5E5EA] rounded-3xl p-6 sm:p-10 lg:p-14 shadow-xs mb-12">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+    
     <!-- Hero Text (Right 7 cols in RTL) -->
     <div class="lg:col-span-7 flex flex-col items-start text-right">
-      <div class="inline-flex items-center gap-2 bg-[#E8F0EB] text-[#344E41] px-4 py-1.5 rounded-full mb-4 text-xs sm:text-sm font-bold shadow-2xs border border-[#A3B18A]/25">
-        <span>🐾</span>
-        <span>{{ hero_badge or sf.hero_badge or 'پت‌شاپ تخصصی و ارگانیک مانلی' }}</span>
+      <div class="inline-flex items-center gap-1.5 bg-[#F5F5F7] border border-[#E5E5EA] rounded-full px-3.5 py-1 mb-5">
+        <span class="w-2 h-2 rounded-full bg-[#0071E3] animate-pulse"></span>
+        <span class="text-xs font-bold text-[#1D1D1F]">
+          {{ hero_badge or sf.hero_badge or 'مجموعه برگزیده ۲۰۲۶' }}
+        </span>
       </div>
-
-      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-[#344E41] leading-[1.25] mb-4 tracking-tight font-serif">
-        {{ hero_title or sf.hero_title or 'بهترین انتخاب‌ها با بالاترین کیفیت و ضمانت' }}
+      
+      <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black text-[#1D1D1F] tracking-tight leading-[1.15] mb-5">
+        {{ hero_title or sf.hero_title or 'کیفیت برتر، اصالت تضمین‌شده و تجربه خریدی بی‌نظیر' }}
       </h1>
-
-      <p class="text-sm sm:text-base lg:text-lg text-[#588157] font-medium leading-relaxed max-w-xl mb-8">
-        {{ hero_subtitle or sf.hero_subtitle or 'ارائه‌دهنده بهترین برندهای غذای خشک، کنسرو، تشویقی و مکمل‌های درمانی سگ و گربه با تضمین ۱۰۰٪ اصالت کالا.' }}
+      
+      <p class="text-xs sm:text-base text-[#86868B] font-medium leading-relaxed max-w-xl mb-8">
+        {{ hero_subtitle or sf.hero_subtitle or store_description or 'مجموعه‌ای گلچین‌شده از بهترین کالاهای روز با ضمانت بازگشت وجه، ارسال فوق‌سریع و پشتیبانی اختصاصی برای شما.' }}
       </p>
-
-      <div class="flex items-center gap-3.5 sm:gap-4">
-        <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}"
-           class="bg-[#344E41] hover:bg-[#283e34] text-white px-7 sm:px-8 py-3.5 sm:py-4 rounded-2xl font-black text-sm sm:text-base transition-all shadow-md hover:shadow-xl hover:-translate-y-0.5 flex items-center gap-3">
-          <span>{{ hero_cta_primary_text or sf.hero_cta_primary_text or 'مشاهده و خرید محصولات' }}</span>
-          <i class="ri-arrow-left-line text-lg"></i>
+      
+      <div class="flex flex-wrap items-center gap-3.5 w-full sm:w-auto">
+        <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}" 
+           class="ios-btn-primary px-7 py-3.5 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs flex-1 sm:flex-initial">
+          <i class="ri-shopping-bag-3-line text-base"></i>
+          <span>{{ hero_cta_primary_text or sf.hero_cta_primary_text or 'مشاهده تمام محصولات' }}</span>
+        </a>
+        <a href="{{ hero_cta_secondary_link or sf.hero_cta_secondary_link or '/products?sort=popular' }}" 
+           class="bg-[#F5F5F7] hover:bg-[#E5E5EA] border border-[#E5E5EA] text-[#1D1D1F] px-7 py-3.5 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-initial">
+          <span>{{ hero_cta_secondary_text or sf.hero_cta_secondary_text or 'پرفروش‌ترین کالاها' }}</span>
+          <i class="ri-arrow-left-line text-xs"></i>
         </a>
       </div>
     </div>
-
-    <!-- Hero Image Area (Left 5 cols in RTL - Uploadable from Web Admin Panel) -->
-    <div class="lg:col-span-5 flex justify-center lg:justify-start w-full">
-      <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden shadow-xl border border-[#A3B18A]/30 bg-gradient-to-br from-[#FAF8F5] via-[#E8F0EB] to-[#DCE7E1] flex items-center justify-center group">
+    
+    <!-- Hero Image (Left 5 cols in RTL) -->
+    <div class="lg:col-span-5 w-full">
+      <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden bg-[#F5F5F7] border border-[#E5E5EA] shadow-inner flex items-center justify-center p-4 group">
         {% if sf.hero_image_url %}
-          <img src="{{ sf.hero_image_url }}" alt="{{ store_name }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+          <img src="{{ sf.hero_image_url }}" alt="تصویر بنر هیرو" class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-500">
         {% else %}
-          <!-- Clean Aesthetic Photo / Banner Slot -->
-          <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
-            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/90 shadow-md border border-[#A3B18A]/25 flex items-center justify-center text-5xl mb-3 group-hover:scale-105 transition-transform">
-              🐾
+          <div class="text-center p-6 flex flex-col items-center justify-center">
+            <div class="w-16 h-16 rounded-2xl bg-white shadow-2xs text-[#1D1D1F] flex items-center justify-center text-3xl mb-3">
+              <i class="ri-sparkling-2-line"></i>
             </div>
-            <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/80 border border-[#A3B18A]/20 text-[#344E41] text-xs font-bold shadow-2xs">
-              <i class="ri-image-line text-[#588157]"></i>
-              <span>قاب تصویر بنر هیرو</span>
-            </div>
-            <p class="text-[11px] text-[#588157] mt-1.5 font-medium">قابل بارگذاری و تغییر مستقیم از پنل وب</p>
+            <h3 class="font-bold text-sm text-[#1D1D1F] mb-1">قاب تصویر بنر هیرو</h3>
+            <p class="text-xs text-[#86868B] max-w-xs leading-relaxed">
+              تصویر دلخواه خود را در پنل ادمین آپلود کنید تا در اینجا نمایش داده شود.
+            </p>
           </div>
         {% endif %}
       </div>
@@ -56,132 +61,118 @@
   </div>
 </section>
 
-<!-- Trust Pillars Bar (Dynamic from Admin CMS) -->
-<section class="w-full bg-white border-b border-[#A3B18A]/15 py-6">
-  <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-    <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F5F0]/60 border border-[#A3B18A]/15">
-      <div class="w-11 h-11 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">
+<!-- Trust Features (Apple 4-Column Clean Bar) -->
+<section class="mb-14">
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+    <div class="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#E5E5EA] shadow-2xs text-right">
+      <div class="w-10 h-10 rounded-xl bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center text-xl shrink-0">
         <i class="ri-shield-check-line"></i>
       </div>
       <div>
-        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">{{ sf.feature_1_title or 'ضمانت ۱۰۰٪ اصالت کالا' }}</h4>
-        <p class="text-[11px] text-[#588157]">{{ sf.feature_1_desc or 'ارائه کالاها با تضمین اصالت و بسته‌بندی اورجینال' }}</p>
+        <h4 class="text-xs sm:text-sm font-bold text-[#1D1D1F]">{{ sf.feature_1_title or 'ضمانت ۱۰۰٪ اصالت' }}</h4>
+        <p class="text-[11px] text-[#86868B]">{{ sf.feature_1_desc or 'تضمین اصالت تمام کالاها' }}</p>
       </div>
     </div>
-    <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F5F0]/60 border border-[#A3B18A]/15">
-      <div class="w-11 h-11 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">
+    <div class="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#E5E5EA] shadow-2xs text-right">
+      <div class="w-10 h-10 rounded-xl bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center text-xl shrink-0">
         <i class="ri-truck-line"></i>
       </div>
       <div>
-        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">{{ sf.feature_2_title or 'ارسال سریع و مطمئن' }}</h4>
-        <p class="text-[11px] text-[#588157]">{{ sf.feature_2_desc or 'تحویل روزانه و پست پیشتاز به سراسر کشور' }}</p>
+        <h4 class="text-xs sm:text-sm font-bold text-[#1D1D1F]">{{ sf.feature_2_title or 'ارسال سریع و مطمئن' }}</h4>
+        <p class="text-[11px] text-[#86868B]">{{ sf.feature_2_desc or 'پست پیشتاز و تیپاکس سراسری' }}</p>
       </div>
     </div>
-    <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F5F0]/60 border border-[#A3B18A]/15">
-      <div class="w-11 h-11 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">
+    <div class="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#E5E5EA] shadow-2xs text-right">
+      <div class="w-10 h-10 rounded-xl bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center text-xl shrink-0">
+        <i class="ri-arrow-go-back-line"></i>
+      </div>
+      <div>
+        <h4 class="text-xs sm:text-sm font-bold text-[#1D1D1F]">{{ sf.feature_3_title or 'ضمانت ۷ روز بازگشت' }}</h4>
+        <p class="text-[11px] text-[#86868B]">{{ sf.feature_3_desc or 'امکان مرجوعی طبق مقررات' }}</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 p-4 rounded-2xl bg-white border border-[#E5E5EA] shadow-2xs text-right">
+      <div class="w-10 h-10 rounded-xl bg-[#F5F5F7] text-[#1D1D1F] flex items-center justify-center text-xl shrink-0">
         <i class="ri-customer-service-2-line"></i>
       </div>
       <div>
-        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">{{ sf.feature_3_title or 'پشتیبانی تخصصی و ۲۴ ساعته' }}</h4>
-        <p class="text-[11px] text-[#588157]">{{ sf.feature_3_desc or 'مشاوره خرید و پیگیری سفارش‌ها توسط کارشناسان' }}</p>
-      </div>
-    </div>
-    <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#F7F5F0]/60 border border-[#A3B18A]/15">
-      <div class="w-11 h-11 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">
-        <i class="ri-price-tag-3-line"></i>
-      </div>
-      <div>
-        <h4 class="text-xs sm:text-sm font-black text-[#344E41]">{{ sf.feature_4_title or 'تضمین بهترین قیمت' }}</h4>
-        <p class="text-[11px] text-[#588157]">{{ sf.feature_4_desc or 'قیمت‌گذاری منصفانه و تخفیف‌های ویژه همراهان' }}</p>
+        <h4 class="text-xs sm:text-sm font-bold text-[#1D1D1F]">{{ sf.feature_4_title or 'پشتیبانی تخصصی' }}</h4>
+        <p class="text-[11px] text-[#86868B]">{{ sf.feature_4_desc or 'پاسخگویی سریع در تلگرام' }}</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Modern Categories Section -->
+<!-- Categories Section -->
 {% if categories %}
-<section id="categories" class="w-full bg-[#FBF9F5] border-b border-[#A3B18A]/20 py-10 sm:py-12">
-  <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
-    <div class="flex items-center justify-between mb-8">
-      <div>
-        <h2 class="text-xl sm:text-2xl font-black text-[#344E41]">دسته‌بندی‌ها و ملزومات حیوانات</h2>
-        <p class="text-xs sm:text-sm text-[#588157] mt-1">تغذیه و وسایل تخصصی برای سلامت و نشاط پت‌ها</p>
-      </div>
-      <a href="/products" class="text-xs sm:text-sm font-bold text-[#588157] hover:text-[#344E41] flex items-center gap-1 group">
-        <span>مشاهده همه محصولات</span>
-        <i class="ri-arrow-left-s-line text-base group-hover:-translate-x-1 transition-transform"></i>
-      </a>
+<section class="mb-14 text-right">
+  <div class="flex items-center justify-between mb-6 pb-2 border-b border-[#E5E5EA]">
+    <div>
+      <h2 class="text-xl sm:text-2xl font-black text-[#1D1D1F] tracking-tight">دسته‌بندی‌های کالاها</h2>
+      <p class="text-xs text-[#86868B] mt-0.5">مجموعه‌های تخصصی متناسب با نیاز شما</p>
     </div>
+    <a href="/products" class="text-xs sm:text-sm font-bold text-[#0071E3] hover:underline flex items-center gap-1">
+      <span>مشاهده کاتالوگ</span>
+      <i class="ri-arrow-left-line"></i>
+    </a>
+  </div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-      {% for cat in categories %}
-      <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}"
-         class="group bg-white hover:bg-[#F4F1EB] border border-[#A3B18A]/25 hover:border-[#344E41] rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center transition-all duration-300 shadow-2xs hover:shadow-lg hover:-translate-y-1">
-        <div class="w-14 h-14 rounded-2xl bg-[#E8F0EB] group-hover:bg-[#344E41] group-hover:text-white text-[#344E41] shadow-2xs flex items-center justify-center text-2xl mb-3 transition-all duration-300">
-          🐾
-        </div>
-        <h3 class="font-extrabold text-xs sm:text-sm text-[#344E41] mb-1 group-hover:text-[#344E41]">{{ cat.name }}</h3>
-        <span class="text-[11px] text-[#588157]">مشاهده محصولات</span>
-      </a>
-      {% endfor %}
-    </div>
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+    {% for cat in categories %}
+    <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}"
+       class="group bg-white hover:bg-[#F5F5F7] border border-[#E5E5EA] hover:border-[#1D1D1F]/20 rounded-2xl p-4 flex flex-col items-center text-center transition-all duration-300 shadow-2xs hover:shadow-md hover:-translate-y-0.5">
+      <div class="w-14 h-14 rounded-2xl bg-[#F5F5F7] group-hover:bg-[#1D1D1F] group-hover:text-white text-[#1D1D1F] flex items-center justify-center text-2xl mb-3 transition-all duration-300">
+        <i class="ri-apps-2-line"></i>
+      </div>
+      <h3 class="font-bold text-xs sm:text-sm text-[#1D1D1F] mb-1 truncate w-full">{{ cat.name }}</h3>
+      <span class="text-[11px] text-[#86868B]">مشاهده کالاها</span>
+    </a>
+    {% endfor %}
   </div>
 </section>
 {% endif %}
 
-<!-- Best Sellers & Nutrition Grid -->
+<!-- Featured Products Grid (With Direct Add-to-Cart) -->
 {% if featured_products %}
-<section class="w-full bg-[#F7F5F0] py-10 sm:py-12">
-  <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
-    <div class="flex items-center justify-between mb-8">
-      <div>
-        <h2 class="text-xl sm:text-2xl font-black text-[#344E41]">محبوب‌ترین محصولات پت‌شاپ</h2>
-        <p class="text-xs text-[#588157] mt-0.5">انتخاب اول صاحبان دلسوز سگ و گربه در سراسر کشور</p>
-      </div>
-      <a href="/products?sort=popular" class="text-xs font-bold text-[#588157] hover:text-[#344E41] flex items-center gap-1">
-        <span>مشاهده همه پرفروش‌ها</span>
-        <i class="ri-arrow-left-s-line text-sm"></i>
-      </a>
+<section class="mb-16 text-right">
+  <div class="flex items-center justify-between mb-6 pb-2 border-b border-[#E5E5EA]">
+    <div>
+      <h2 class="text-xl sm:text-2xl font-black text-[#1D1D1F] tracking-tight">کالاهای برگزیده و محبوب 🔥</h2>
+      <p class="text-xs text-[#86868B] mt-0.5">پرفروش‌ترین‌های انتخاب‌شده توسط مشتریان</p>
     </div>
+    <a href="/products?sort=popular" class="text-xs sm:text-sm font-bold text-[#0071E3] hover:underline flex items-center gap-1">
+      <span>مشاهده همه</span>
+      <i class="ri-arrow-left-line"></i>
+    </a>
+  </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-      {% for product in featured_products[:8] %}
-        {% include "store/components/product_card.html" %}
-      {% endfor %}
-    </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+    {% for product in featured_products[:8] %}
+      {% include "store/components/product_card.html" %}
+    {% endfor %}
   </div>
 </section>
 {% endif %}
 
-<!-- Telegram Mini-App Direct Integration Banner -->
+<!-- Telegram Mini-App Showcase Banner -->
 {% if telegram_bot_username %}
-<section class="w-full bg-gradient-to-r from-[#1B3026] via-[#283e34] to-[#344E41] text-[#F7F5F0] py-10 sm:py-14 my-10 relative overflow-hidden border-y border-[#A3B18A]/25 shadow-md">
-  <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
-    <div class="flex items-center gap-5 text-right">
-      <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-[#229ED9]/20 border border-[#229ED9]/40 flex items-center justify-center shrink-0 shadow-lg">
-        <i class="ri-telegram-fill text-3xl sm:text-4xl text-[#229ED9]"></i>
+<section class="w-full bg-[#1D1D1F] text-white rounded-3xl p-8 sm:p-12 mb-12 shadow-md relative overflow-hidden">
+  <div class="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10 text-right">
+    <div class="flex items-center gap-4">
+      <div class="w-16 h-16 rounded-2xl bg-[#0088cc] flex items-center justify-center text-3xl shadow-sm shrink-0">
+        <i class="ri-telegram-fill text-white"></i>
       </div>
       <div>
-        <h2 class="text-xl sm:text-2xl lg:text-3xl font-black font-serif text-white mb-2 leading-tight">
-          خرید آسان و سریع از مینی‌اپ تلگرام
-        </h2>
-        <p class="text-xs sm:text-sm text-[#F7F5F0]/80 max-w-xl leading-relaxed">
-          بدون نیاز به نصب اپلیکیشن و با دور زدن محدودیت‌ها، کاتالوگ محصولات را با سرعت برق‌آسا در محیط آشنای تلگرام بررسی و ثبت سفارش نمایید.
-        </p>
+        <h3 class="text-lg sm:text-xl font-black mb-1">خرید فوق‌سریع از طریق ربات تلگرام</h3>
+        <p class="text-xs sm:text-sm text-gray-400">بدون نیاز به نصب اپلیکیشن، کاتالوگ را داخل تلگرام مرور کنید و سفارش دهید.</p>
       </div>
     </div>
-    <div class="shrink-0 flex items-center gap-3">
-      <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener"
-         class="bg-[#229ED9] hover:bg-[#1c8ec4] text-white px-7 py-3.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-2.5 shadow-md hover:shadow-lg transition-all hover:scale-105">
-        <i class="ri-send-plane-fill text-base"></i>
-        <span>ورود به ربات و ثبت سفارش</span>
-      </a>
-    </div>
-  </div>
-  <div class="absolute -left-12 -bottom-12 opacity-10 pointer-events-none">
-    <i class="ri-telegram-fill text-[16rem] text-white"></i>
+    <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener"
+       class="bg-white hover:bg-gray-100 text-[#1D1D1F] px-6 py-3 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs transition-colors shrink-0">
+      <span>ورود به ربات تلگرام</span>
+      <i class="ri-arrow-left-line"></i>
+    </a>
   </div>
 </section>
 {% endif %}
-
 {% endblock %}

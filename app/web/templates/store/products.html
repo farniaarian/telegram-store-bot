@@ -5,37 +5,37 @@
 
 {% block content %}
 <!-- Breadcrumbs -->
-<nav aria-label="مسیر راهنما" class="mb-6 text-xs sm:text-sm font-medium text-[#588157] flex flex-wrap items-center gap-2 text-right">
-  <a href="/" class="hover:text-[#344E41] transition-colors">خانه</a>
+<nav aria-label="مسیر راهنما" class="mb-6 text-xs sm:text-sm font-medium text-[#86868B] flex flex-wrap items-center gap-2 text-right">
+  <a href="/" class="hover:text-[#1D1D1F] transition-colors">خانه</a>
   <span>/</span>
   {% if current_category %}
-    <a href="/products" class="hover:text-[#344E41] transition-colors">محصولات</a>
+    <a href="/products" class="hover:text-[#1D1D1F] transition-colors">محصولات</a>
     <span>/</span>
-    <span class="text-[#344E41] font-bold">{{ current_category.name }}</span>
+    <span class="text-[#1D1D1F] font-bold">{{ current_category.name }}</span>
   {% elif current_brand %}
-    <a href="/products" class="hover:text-[#344E41] transition-colors">محصولات</a>
+    <a href="/products" class="hover:text-[#1D1D1F] transition-colors">محصولات</a>
     <span>/</span>
-    <span class="text-[#344E41] font-bold">برند {{ current_brand }}</span>
+    <span class="text-[#1D1D1F] font-bold">برند {{ current_brand }}</span>
   {% else %}
-    <span class="text-[#344E41] font-bold">همه محصولات</span>
+    <span class="text-[#1D1D1F] font-bold">همه محصولات</span>
   {% endif %}
 </nav>
 
-<!-- Page Header Banner -->
-<div class="bg-white border border-[#A3B18A]/25 rounded-2xl p-5 sm:p-6 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm text-right">
+<!-- Page Header Banner (Apple iOS Style) -->
+<div class="bg-white border border-[#E5E5EA] rounded-2xl p-5 sm:p-6 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs text-right">
   <div>
-    <h1 class="text-xl sm:text-2xl font-black text-[#344E41] font-serif mb-1">
+    <h1 class="text-xl sm:text-2xl font-black text-[#1D1D1F] tracking-tight mb-1">
       {% if search_query %}
-        نتایج جستجو برای: «<span class="text-[#E76F51]">{{ search_query }}</span>»
+        نتایج جستجو برای: «<span class="text-[#0071E3]">{{ search_query }}</span>»
       {% elif current_category %}
         دسته‌بندی: {{ current_category.name }}
       {% elif current_brand %}
         محصولات برند {{ current_brand }}
       {% else %}
-        کاتالوگ و لیست تمام محصولات
+        کاتالوگ و لیست محصولات
       {% endif %}
     </h1>
-    <p class="text-xs sm:text-sm text-[#588157] font-medium">تعداد کل کالاهای یافت‌شده: {{ total_count }} محصول</p>
+    <p class="text-xs sm:text-sm text-[#86868B] font-medium">تعداد کل کالاهای یافت‌شده: {{ total_count }} محصول</p>
   </div>
 
   <!-- Sorting Controls -->
@@ -45,8 +45,8 @@
     {% if active_brand %}<input type="hidden" name="brand" value="{{ active_brand }}">{% endif %}
     {% if in_stock_only %}<input type="hidden" name="in_stock" value="1">{% endif %}
 
-    <label for="sort-select" class="text-xs sm:text-sm font-bold text-[#588157] shrink-0">مرتب‌سازی:</label>
-    <select id="sort-select" name="sort" onchange="this.form.submit()" class="bg-[#F7F5F0] border border-[#A3B18A]/30 text-[#344E41] font-bold rounded-xl px-3 py-2 text-xs sm:text-sm outline-none focus:border-[#344E41] cursor-pointer">
+    <label for="sort-select" class="text-xs sm:text-sm font-bold text-[#86868B] shrink-0">مرتب‌سازی:</label>
+    <select id="sort-select" name="sort" onchange="this.form.submit()" class="bg-[#F5F5F7] border border-[#E5E5EA] text-[#1D1D1F] font-bold rounded-full px-4 py-2 text-xs sm:text-sm outline-none focus:border-[#0071E3] cursor-pointer">
       <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>✨ جدیدترین‌ها</option>
       <option value="popular" {% if sort_by == 'popular' %}selected{% endif %}>🔥 پرفروش‌ترین‌ها</option>
       <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>💰 ارزان‌ترین</option>
@@ -56,15 +56,15 @@
 </div>
 
 <!-- Mobile Filter Button Bar (phones & tablets) -->
-<div class="lg:hidden flex items-center justify-between mb-6 bg-white p-4 rounded-2xl border border-[#A3B18A]/25 shadow-2xs">
-  <button type="button" class="inline-flex items-center gap-2 bg-[#344E41] text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs" onclick="toggleCatalogFilters()">
+<div class="lg:hidden flex items-center justify-between mb-6 bg-white p-4 rounded-2xl border border-[#E5E5EA] shadow-2xs">
+  <button type="button" class="inline-flex items-center gap-2 ios-btn-primary px-5 py-2.5 text-xs font-bold shadow-xs" onclick="toggleCatalogFilters()">
     <i class="ri-filter-3-line text-sm"></i>
     <span>فیلترها و دسته‌بندی‌ها</span>
     {% if active_cat_id or active_brand or in_stock_only %}
-      <span class="w-2 h-2 rounded-full bg-[#E76F51]"></span>
+      <span class="w-2 h-2 rounded-full bg-rose-500"></span>
     {% endif %}
   </button>
-  <span class="text-xs font-bold text-[#588157]">{{ total_count }} کالا یافت شد</span>
+  <span class="text-xs font-bold text-[#86868B]">{{ total_count }} کالا یافت شد</span>
 </div>
 
 <!-- Mobile Filter Backdrop & Drawer -->
@@ -75,44 +75,44 @@
 
   <!-- Sidebar Filters (3 cols on desktop) -->
   <aside id="catalog-sidebar-drawer" class="fixed inset-y-0 right-0 z-50 w-80 bg-white p-6 shadow-2xl overflow-y-auto transform translate-x-full transition-transform duration-300 lg:static lg:w-auto lg:p-0 lg:bg-transparent lg:shadow-none lg:translate-x-0 lg:col-span-4 xl:col-span-3 space-y-6">
-    <div class="bg-white border border-[#A3B18A]/25 rounded-3xl p-5 sm:p-6 shadow-sm space-y-6">
-      <div class="flex justify-between items-center pb-3 border-b border-[#A3B18A]/15">
-        <h3 class="text-sm sm:text-base font-black text-[#344E41] flex items-center gap-2">
-          <i class="ri-equalizer-line text-[#588157]"></i>
+    <div class="bg-white border border-[#E5E5EA] rounded-3xl p-5 sm:p-6 shadow-2xs space-y-6">
+      <div class="flex justify-between items-center pb-3 border-b border-[#E5E5EA]">
+        <h3 class="text-sm sm:text-base font-bold text-[#1D1D1F] flex items-center gap-2">
+          <i class="ri-equalizer-line text-[#86868B]"></i>
           <span>فیلترهای کالا</span>
         </h3>
         <div class="flex items-center gap-2">
           {% if active_cat_id or active_brand or in_stock_only or search_query %}
-            <a href="/products" class="text-xs text-red-600 hover:text-red-700 font-bold">حذف فیلترها ✕</a>
+            <a href="/products" class="text-xs text-rose-600 hover:text-rose-700 font-bold">حذف فیلترها ✕</a>
           {% endif %}
-          <button type="button" class="lg:hidden w-8 h-8 rounded-lg bg-gray-100 text-gray-600 flex items-center justify-center text-lg" onclick="toggleCatalogFilters()" aria-label="بستن">&times;</button>
+          <button type="button" class="lg:hidden w-8 h-8 rounded-full bg-[#F5F5F7] text-gray-700 flex items-center justify-center text-lg" onclick="toggleCatalogFilters()" aria-label="بستن">&times;</button>
         </div>
       </div>
 
       <!-- In-Stock Toggle -->
-      <div class="bg-[#F7F5F0] p-3.5 rounded-2xl border border-[#A3B18A]/20">
-        <label class="flex items-center justify-between cursor-pointer text-xs sm:text-sm font-bold text-[#344E41]">
+      <div class="bg-[#F5F5F7] p-3.5 rounded-2xl border border-[#E5E5EA]">
+        <label class="flex items-center justify-between cursor-pointer text-xs sm:text-sm font-bold text-[#1D1D1F]">
           <span>فقط کالاهای موجود</span>
           <input type="checkbox" id="in-stock-filter" {% if in_stock_only %}checked{% endif %}
                  onchange="window.location.href = updateQueryParam('in_stock', this.checked ? '1' : null)"
-                 class="w-5 h-5 accent-[#344E41] cursor-pointer">
+                 class="w-5 h-5 accent-[#1D1D1F] cursor-pointer">
         </label>
       </div>
 
       <!-- Categories Filter -->
       <div>
-        <h4 class="text-xs font-black text-[#588157] mb-3 flex items-center gap-1.5">
+        <h4 class="text-xs font-bold text-[#86868B] uppercase tracking-wider mb-3 flex items-center gap-1.5">
           <i class="ri-apps-2-line"></i>
           <span>دسته‌بندی‌ها</span>
         </h4>
         <div class="flex flex-col gap-1.5 max-h-60 overflow-y-auto pr-1">
           <a href="{{ remove_query_param('category_id') }}"
-             class="text-xs font-bold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if not active_cat_id %}bg-[#344E41] text-white shadow-xs{% else %}text-[#344E41] hover:bg-[#F7F5F0]{% endif %}">
+             class="text-xs font-bold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if not active_cat_id %}bg-[#1D1D1F] text-white shadow-xs{% else %}text-[#1D1D1F] hover:bg-[#F5F5F7]{% endif %}">
             <span>همه دسته‌ها</span>
           </a>
           {% for cat in all_categories %}
           <a href="{{ set_query_param('category_id', cat.id) }}"
-             class="text-xs font-bold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if active_cat_id == cat.id %}bg-[#344E41] text-white shadow-xs{% else %}text-[#344E41] hover:bg-[#F7F5F0]{% endif %}">
+             class="text-xs font-bold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if active_cat_id == cat.id %}bg-[#1D1D1F] text-white shadow-xs{% else %}text-[#1D1D1F] hover:bg-[#F5F5F7]{% endif %}">
             <span>{{ cat.name }}</span>
             <i class="ri-arrow-left-s-line text-xs opacity-50"></i>
           </a>
@@ -122,114 +122,118 @@
 
       <!-- Brands Filter -->
       {% if all_brands %}
-      <div class="pt-4 border-t border-[#A3B18A]/15">
-        <h4 class="text-xs font-black text-[#588157] mb-3 flex items-center gap-1.5">
-          <i class="ri-price-tag-3-line"></i>
-          <span>برندها</span>
+      <div class="pt-4 border-t border-[#E5E5EA]">
+        <h4 class="text-xs font-bold text-[#86868B] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+          <i class="ri-shield-star-line"></i>
+          <span>برندهای معتبر</span>
         </h4>
         <div class="flex flex-col gap-1.5 max-h-52 overflow-y-auto pr-1">
           <a href="{{ remove_query_param('brand') }}"
-             class="text-xs font-bold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if not active_brand %}bg-[#344E41] text-white shadow-xs{% else %}text-[#344E41] hover:bg-[#F7F5F0]{% endif %}">
+             class="text-xs font-bold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if not active_brand %}bg-[#1D1D1F] text-white shadow-xs{% else %}text-[#1D1D1F] hover:bg-[#F5F5F7]{% endif %}">
             <span>همه برندها</span>
           </a>
           {% for b in all_brands %}
-          <a href="{{ set_query_param('brand', b.name) }}"
-             class="text-xs font-bold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if active_brand == b.name %}bg-[#344E41] text-white shadow-xs{% else %}text-[#344E41] hover:bg-[#F7F5F0]{% endif %}">
-            <span>{{ b.name }}</span>
-            <span class="text-[10px] opacity-70 bg-black/5 px-2 py-0.5 rounded-full">{{ b.count }}</span>
+          <a href="{{ set_query_param('brand', b) }}"
+             class="text-xs font-bold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if active_brand == b %}bg-[#1D1D1F] text-white shadow-xs{% else %}text-[#1D1D1F] hover:bg-[#F5F5F7]{% endif %}">
+            <span>{{ b }}</span>
+            <i class="ri-arrow-left-s-line text-xs opacity-50"></i>
           </a>
           {% endfor %}
         </div>
       </div>
       {% endif %}
 
-      <!-- Mobile Close Button -->
-      <button type="button" onclick="toggleCatalogFilters()" class="lg:hidden w-full bg-[#344E41] text-white font-black py-3 rounded-2xl text-xs">
-        مشاهده کالاها ({{ total_count }})
-      </button>
     </div>
   </aside>
 
-  <!-- Products Grid Section (9 cols on desktop) -->
-  <section class="lg:col-span-8 xl:col-span-9">
+  <!-- Products Main Grid Area (8 or 9 cols on desktop) -->
+  <main class="lg:col-span-8 xl:col-span-9 w-full">
     {% if products %}
-      <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
         {% for product in products %}
           {% include "store/components/product_card.html" %}
         {% endfor %}
       </div>
 
       <!-- Pagination -->
-      {% if total_pages > 1 %}
-      <div class="flex justify-center items-center gap-2 mt-10 flex-wrap">
+      {% if total_pages and total_pages > 1 %}
+      <div class="flex items-center justify-center gap-1.5 mt-12 py-4">
         {% if current_page > 1 %}
-          <a href="{{ set_query_param('page', current_page - 1) }}" rel="prev" class="bg-white border border-[#A3B18A]/30 text-[#344E41] hover:bg-[#E8F0EB] px-4 py-2 rounded-xl text-xs font-bold shadow-2xs transition-colors">
-            صفحه قبلی
+          <a href="{{ set_query_param('page', current_page - 1) }}"
+             class="w-10 h-10 rounded-full border border-[#E5E5EA] bg-white hover:bg-[#F5F5F7] text-[#1D1D1F] font-bold flex items-center justify-center transition-colors shadow-2xs">
+            <i class="ri-arrow-right-s-line text-lg"></i>
           </a>
         {% endif %}
 
         {% for p in range(1, total_pages + 1) %}
           {% if p == current_page %}
-            <span class="bg-[#344E41] text-white font-black px-4 py-2 rounded-xl text-xs shadow-xs">{{ p }}</span>
-          {% elif p <= 3 or p >= total_pages - 1 or (p >= current_page - 1 and p <= current_page + 1) %}
-            <a href="{{ set_query_param('page', p) }}" class="bg-white border border-[#A3B18A]/30 text-[#344E41] hover:bg-[#E8F0EB] px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition-colors">{{ p }}</a>
-          {% elif p == 4 or p == total_pages - 2 %}
-            <span class="text-gray-400 px-2">...</span>
+            <span class="w-10 h-10 rounded-full bg-[#1D1D1F] text-white font-bold flex items-center justify-center shadow-xs">
+              {{ p }}
+            </span>
+          {% elif p <= 3 or p >= total_pages - 2 or (p >= current_page - 1 and p <= current_page + 1) %}
+            <a href="{{ set_query_param('page', p) }}"
+               class="w-10 h-10 rounded-full border border-[#E5E5EA] bg-white hover:bg-[#F5F5F7] text-[#1D1D1F] font-bold flex items-center justify-center transition-colors shadow-2xs">
+              {{ p }}
+            </a>
+          {% elif p == 4 or p == total_pages - 3 %}
+            <span class="w-8 text-center text-[#86868B] font-bold">...</span>
           {% endif %}
         {% endfor %}
 
         {% if current_page < total_pages %}
-          <a href="{{ set_query_param('page', current_page + 1) }}" rel="next" class="bg-white border border-[#A3B18A]/30 text-[#344E41] hover:bg-[#E8F0EB] px-4 py-2 rounded-xl text-xs font-bold shadow-2xs transition-colors">
-            صفحه بعدی
+          <a href="{{ set_query_param('page', current_page + 1) }}"
+             class="w-10 h-10 rounded-full border border-[#E5E5EA] bg-white hover:bg-[#F5F5F7] text-[#1D1D1F] font-bold flex items-center justify-center transition-colors shadow-2xs">
+            <i class="ri-arrow-left-s-line text-lg"></i>
           </a>
         {% endif %}
       </div>
       {% endif %}
 
     {% else %}
-      <div class="bg-white border border-[#A3B18A]/25 rounded-3xl p-12 text-center shadow-sm">
-        <span class="text-5xl block mb-4">🔍</span>
-        <h3 class="text-lg sm:text-xl font-black text-[#344E41] mb-2 font-serif">کالایی با این مشخصات یافت نشد!</h3>
-        <p class="text-xs sm:text-sm text-[#588157] mb-6 max-w-md mx-auto">لطفاً عبارت دیگری را جستجو کنید یا فیلترهای انتخابی را تغییر دهید.</p>
-        <a href="/products" class="inline-flex items-center gap-2 bg-[#344E41] hover:bg-[#283e34] text-white font-black px-6 py-3 rounded-2xl text-xs sm:text-sm shadow-md transition-all">
-          <span>مشاهده همه محصولات</span>
-          <i class="ri-arrow-left-line"></i>
+      <!-- Empty State -->
+      <div class="bg-white border border-[#E5E5EA] rounded-3xl p-12 text-center my-6 shadow-xs">
+        <div class="w-16 h-16 rounded-2xl bg-[#F5F5F7] border border-[#E5E5EA] flex items-center justify-center text-3xl mx-auto mb-4">
+          🔍
+        </div>
+        <h3 class="text-lg sm:text-xl font-bold text-[#1D1D1F] mb-2">کالایی یافت نشد</h3>
+        <p class="text-xs sm:text-sm text-[#86868B] max-w-md mx-auto mb-6">
+          متأسفانه کالایی با فیلترهای انتخابی شما پیدا نشد. می‌توانید فیلترها را حذف کرده یا عبارت دیگری را جستجو فرمایید.
+        </p>
+        <a href="/products" class="inline-flex items-center gap-2 ios-btn-primary px-6 py-2.5 font-bold text-xs shadow-xs">
+          <i class="ri-refresh-line"></i>
+          <span>نمایش تمام محصولات</span>
         </a>
       </div>
     {% endif %}
-  </section>
+  </main>
 </div>
 
 <script>
-  function updateQueryParam(param, value) {
-    const url = new URL(window.location.href);
-    if (value === null || value === undefined) {
-      url.searchParams.delete(param);
-    } else {
-      url.searchParams.set(param, value);
-    }
-    url.searchParams.delete('page'); // Reset to page 1 on filter change
-    return url.pathname + url.search;
-  }
-
   function toggleCatalogFilters() {
-    const backdrop = document.getElementById('catalog-filter-backdrop');
     const drawer = document.getElementById('catalog-sidebar-drawer');
-    if (!backdrop || !drawer) return;
+    const backdrop = document.getElementById('catalog-filter-backdrop');
+    if (!drawer || !backdrop) return;
 
-    if (backdrop.classList.contains('hidden')) {
+    if (drawer.classList.contains('translate-x-full')) {
+      drawer.classList.remove('translate-x-full');
       backdrop.classList.remove('hidden');
       setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
-      drawer.classList.remove('translate-x-full');
-      document.body.style.overflow = 'hidden';
     } else {
-      backdrop.classList.add('opacity-0');
       drawer.classList.add('translate-x-full');
-      setTimeout(() => {
-        backdrop.classList.add('hidden');
-        document.body.style.overflow = '';
-      }, 300);
+      backdrop.classList.add('opacity-0');
+      setTimeout(() => backdrop.classList.add('hidden'), 300);
     }
+  }
+
+  function updateQueryParam(key, value) {
+    const url = new URL(window.location.href);
+    if (value) {
+      url.searchParams.set(key, value);
+    } else {
+      url.searchParams.delete(key);
+    }
+    url.searchParams.delete('page');
+    return url.pathname + url.search;
   }
 </script>
 {% endblock %}
