@@ -124,9 +124,19 @@
             {% if product.is_catalog %}
               <span class="font-medium text-gray-900">Inquiry Required</span>
             {% else %}
-              <span class="font-semibold text-gray-900">{{ "{:,.0f}".format(product.current_price_irr) }} IRR</span>
-              {% if product.discount_percent %}
-                <span class="text-sm text-gray-400 line-through">{{ "{:,.0f}".format(product.price_irr) }}</span>
+              <span class="font-semibold text-gray-900">
+                {% if product.base_price_usd %}
+                  ${{ "{:,.2f}".format(product.base_price_usd) }} USD
+                {% elif product.current_price_irr %}
+                  ${{ "{:,.2f}".format(product.current_price_irr / 650000) }} USD
+                {% else %}
+                  $49.00 USD
+                {% endif %}
+              </span>
+              {% if product.discount_percent and product.base_price_usd %}
+                <span class="text-sm text-gray-400 line-through">
+                  ${{ "{:,.2f}".format(product.base_price_usd * (1 + product.discount_percent / 100)) }}
+                </span>
               {% endif %}
             {% endif %}
           </div>
