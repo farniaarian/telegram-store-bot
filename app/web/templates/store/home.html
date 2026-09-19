@@ -84,35 +84,35 @@
       </div>
     </section>
 
-    <!-- Brutalist Trust Pillars Bar -->
+    <!-- Brutalist Trust Pillars Bar (Dynamic from Admin CMS) -->
     <section class="w-full bg-white border-b-4 border-black py-6">
       <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div class="border-3 border-black p-3.5 bg-brutalYellow/20 shadow-[3px_3px_0px_#000] flex items-center gap-3">
-          <span class="text-2xl">⚡</span>
+          <span class="text-2xl">🛡️</span>
           <div>
-            <h4 class="font-black text-xs sm:text-sm text-black">ارسال فوق‌سریع</h4>
-            <p class="text-[11px] font-bold text-gray-700">تحویل فوری سراسر ایران</p>
+            <h4 class="font-black text-xs sm:text-sm text-black">{{ sf.feature_1_title or 'ضمانت اصالت ۱۰۰٪' }}</h4>
+            <p class="text-[11px] font-bold text-gray-700">{{ sf.feature_1_desc or 'تضمین اورجینال بودن کالا' }}</p>
           </div>
         </div>
         <div class="border-3 border-black p-3.5 bg-brutalYellow/20 shadow-[3px_3px_0px_#000] flex items-center gap-3">
-          <span class="text-2xl">🛡️</span>
+          <span class="text-2xl">⚡</span>
           <div>
-            <h4 class="font-black text-xs sm:text-sm text-black">ضمانت اصالت ۱۰۰٪</h4>
-            <p class="text-[11px] font-bold text-gray-700">تضمین اورجینال بودن کالا</p>
+            <h4 class="font-black text-xs sm:text-sm text-black">{{ sf.feature_2_title or 'ارسال فوق‌سریع' }}</h4>
+            <p class="text-[11px] font-bold text-gray-700">{{ sf.feature_2_desc or 'تحویل فوری سراسر ایران' }}</p>
           </div>
         </div>
         <div class="border-3 border-black p-3.5 bg-brutalYellow/20 shadow-[3px_3px_0px_#000] flex items-center gap-3">
           <span class="text-2xl">💳</span>
           <div>
-            <h4 class="font-black text-xs sm:text-sm text-black">پرداخت امن آنلاین</h4>
-            <p class="text-[11px] font-bold text-gray-700">اتصال شاپرکی معتبر</p>
+            <h4 class="font-black text-xs sm:text-sm text-black">{{ sf.feature_3_title or 'پشتیبانی ۲۴ ساعته' }}</h4>
+            <p class="text-[11px] font-bold text-gray-700">{{ sf.feature_3_desc or 'پاسخگویی سریع در تلگرام و تلفن' }}</p>
           </div>
         </div>
         <div class="border-3 border-black p-3.5 bg-brutalYellow/20 shadow-[3px_3px_0px_#000] flex items-center gap-3">
-          <span class="text-2xl">📞</span>
+          <span class="text-2xl">🏷️</span>
           <div>
-            <h4 class="font-black text-xs sm:text-sm text-black">مشاوره تخصصی</h4>
-            <p class="text-[11px] font-bold text-gray-700">راهنمایی انتخاب طعم و پاد</p>
+            <h4 class="font-black text-xs sm:text-sm text-black">{{ sf.feature_4_title or 'تضمین بهترین قیمت' }}</h4>
+            <p class="text-[11px] font-bold text-gray-700">{{ sf.feature_4_desc or 'قیمت‌گذاری منصفانه با تخفیف ویژه' }}</p>
           </div>
         </div>
       </div>
@@ -199,20 +199,36 @@
     </section>
     {% endif %}
 
-    <!-- Telegram Integration -->
+    <!-- Telegram Mini-App Brutalist Banner -->
     {% if telegram_bot_username %}
-    <section class="w-full bg-brutalBlue border-y-3 border-black py-10 sm:py-12 text-white relative overflow-hidden">
-      <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
-        <div class="absolute -right-16 -top-16 opacity-20 transform rotate-12 pointer-events-none">
-            <i class="ri-telegram-fill text-[16rem]"></i>
+    <section class="w-full bg-brutalBlue border-y-4 border-black py-12 sm:py-16 text-white relative overflow-hidden my-8 shadow-[6px_6px_0px_#000]">
+      <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 flex flex-col md:flex-row items-center justify-between gap-8 relative z-10">
+        <div class="flex items-center gap-6">
+          <div class="w-20 h-20 sm:w-24 sm:h-24 bg-brutalYellow border-4 border-black flex items-center justify-center shrink-0 shadow-[4px_4px_0px_#000]">
+            <i class="ri-telegram-fill text-4xl sm:text-5xl text-black"></i>
+          </div>
+          <div>
+            <div class="inline-block bg-black text-brutalYellow font-black text-xs px-2.5 py-1 uppercase mb-2 border-2 border-black">
+              ⚡ مینی‌اپ اختصاصی تلگرام
+            </div>
+            <h2 class="text-2xl sm:text-3xl lg:text-4xl font-black uppercase leading-tight text-white mb-2">
+              خرید مستقیم و بدون فیلتر از تلگرام
+            </h2>
+            <p class="text-xs sm:text-sm font-bold text-white/90 max-w-xl">
+              سریع‌ترین و بی‌دردسرترین روش سفارش: بدون نیاز به ثبت‌نام یا نصب اپلیکیشن مجزا، کاتالوگ فروشگاه را مستقیماً داخل بات باز کنید.
+            </p>
+          </div>
         </div>
-        <div class="relative z-10 max-w-xl">
-            <h2 class="text-2xl sm:text-3xl font-black uppercase mb-3 leading-tight">خرید مستقیم از<br>مینی‌اپ تلگرام</h2>
-            <p class="text-xs sm:text-sm font-bold mb-5 text-white/90">سریع‌تر، راحت‌تر، بدون نیاز به نصب اپلیکیشن یا فیلترشکن.</p>
-            <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" class="brutal-btn bg-brutalYellow text-black px-6 py-3 text-xs sm:text-sm font-black uppercase inline-flex items-center gap-2 hover:bg-white hover:text-black">
-                <i class="ri-telegram-fill text-base"></i> ورود به ربات
-            </a>
+        <div class="shrink-0">
+          <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener"
+             class="brutal-btn bg-brutalYellow text-black border-4 border-black px-8 py-4 text-sm sm:text-base font-black uppercase inline-flex items-center gap-3 shadow-[6px_6px_0px_#000] hover:bg-white hover:text-black">
+            <i class="ri-send-plane-fill text-lg"></i>
+            <span>ورود به ربات تلگرام و ثبت سفارش</span>
+          </a>
         </div>
+      </div>
+      <div class="absolute -left-12 -bottom-12 opacity-15 pointer-events-none transform -rotate-12">
+        <i class="ri-telegram-fill text-[18rem] text-white"></i>
       </div>
     </section>
     {% endif %}
