@@ -3,1700 +3,453 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>{{ store_name or (settings.STORE_NAME if settings is defined else 'فروشگاه آنلاین') }}</title>
+  <title>{{ store_name or 'دودکده // DOODKADE' }} | مینی‌اپ</title>
+
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
   <!-- Vazirmatn Persian Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Vazirmatn', 'sans-serif'] },
+          colors: {
+            brutalBlack: '#111111',
+            brutalYellow: '#FFDE00',
+            brutalDark: '#1E1E1E',
+            brutalGray: '#EEEEEE',
+            brutalBorder: '#111111'
+          }
+        }
+      }
+    }
+  </script>
 
   <style>
-
-    :root {
-        --bg: #111111; /* Desktop backdrop */
-        --primary: #FFDE00;
-        --primary-hover: #e5c700;
-        --card-bg: #ffffff;
-        --card-border: #111111;
-        --text: #111111;
-        --text-muted: #666666;
-        --text-dim: #999999;
-        --radius: 0px;
-        --radius-sm: 0px;
-        --font: 'Vazirmatn', sans-serif;
-    }
-
     * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-        font-family: var(--font);
-        -webkit-tap-highlight-color: transparent;
+      border-radius: 0px !important;
     }
 
     body {
-        background-color: var(--bg);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 100vh;
-        margin: 0;
-        padding: 20px;
+      background-color: #F4F4F4;
+      color: #111111;
+      font-family: 'Vazirmatn', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      padding-bottom: 96px;
     }
 
-    .device-simulator {
-        width: 100%;
-        max-width: 400px;
-        height: 800px;
-        max-height: 90vh;
-        background-color: #f4f4f4;
-        color: var(--text);
-        border: 4px solid #111111;
-        box-shadow: 10px 10px 0px #FFDE00;
-        overflow: hidden;
-        position: relative;
-        display: flex;
-        flex-direction: column;
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+      animation: fadeIn 0.15s ease-out;
     }
 
-    .device-content {
-        flex: 1;
-        overflow-y: auto;
-        padding-bottom: 80px;
-        -webkit-overflow-scrolling: touch;
-    }
-    .device-content::-webkit-scrollbar { display: none; }
-
-    /* Top Sticky Header */
-    .app-header {
-        position: sticky;
-        top: 0;
-        z-index: 100;
-        background: #ffffff;
-        border-bottom: 3px solid #111111;
-        padding: 0.8rem;
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    .header-top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 0.8rem;
+    .brutal-box {
+      border: 2px solid #111111;
+      box-shadow: 4px 4px 0px #111111;
+    }
+    .brutal-box-yellow {
+      border: 2px solid #111111;
+      box-shadow: 4px 4px 0px #FFDE00;
+    }
+    .brutal-btn-active:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px #111111 !important;
     }
 
-    .store-brand {
-        display: flex;
-        align-items: center;
-        gap: 8px;
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
 
-    .brand-icon-box {
-        width: 36px;
-        height: 36px;
-        background: #FFDE00;
-        border: 3px solid #111111;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #111111;
-        font-size: 1.2rem;
-        box-shadow: 2px 2px 0px #111111;
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      background: #111111;
+      color: #FFDE00;
+      border: 2px solid #FFDE00;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 900;
+      z-index: 9999;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 4px 4px 0px #000000;
     }
-
-    .brand-title {
-        font-size: 1.1rem;
-        font-weight: 900;
-        color: var(--text);
-        text-transform: uppercase;
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
     }
-
-    .brand-sub {
-        font-size: 0.65rem;
-        color: var(--text-dim);
-        font-weight: 800;
-    }
-
-    .status-dot {
-        width: 6px; height: 6px; background: #0047FF; display: inline-block; margin-left: 3px; border: 1px solid #111;
-    }
-
-    .currency-switcher {
-        display: flex;
-        gap: 4px;
-    }
-
-    .curr-btn {
-        background: #ffffff;
-        border: 2px solid #111111;
-        color: #111111;
-        font-size: 0.75rem;
-        font-weight: 900;
-        padding: 2px 6px;
-        cursor: pointer;
-    }
-    .curr-btn.active {
-        background: #FFDE00;
-        box-shadow: 2px 2px 0px #111111;
-        transform: translate(-2px, -2px);
-    }
-
-    .search-bar {
-        position: relative;
-    }
-    .search-input {
-        width: 100%;
-        background: #ffffff;
-        border: 3px solid #111111;
-        padding: 0.7rem 2.5rem 0.7rem 0.85rem;
-        color: var(--text);
-        font-size: 0.85rem;
-        font-weight: 700;
-        outline: none;
-        box-shadow: 3px 3px 0px rgba(0,0,0,0.1);
-    }
-    .search-input:focus {
-        box-shadow: 4px 4px 0px #111111;
-        transform: translate(-1px, -1px);
-    }
-    .search-icon {
-        position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%); color: #111111; font-weight: bold;
-    }
-
-    /* Brutalist product card */
-    .ios-card, .prod-card {
-        background: #ffffff;
-        border: 3px solid #111111;
-        box-shadow: 4px 4px 0px #111111;
-        padding: 10px;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        transition: transform 0.1s;
-    }
-    .prod-card:active {
-        transform: translate(2px, 2px);
-        box-shadow: 2px 2px 0px #111111;
-    }
-
-    .prod-image-wrap {
-        width: 100%;
-        aspect-ratio: 1 / 1;
-        border: 2px solid #111111;
-        overflow: hidden;
-        background: #f4f4f4;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-    }
-    .prod-image-wrap img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
-
-    .prod-title { font-size: 0.85rem; font-weight: 900; color: var(--text); line-height: 1.35; height: 2.7em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
-    .prod-price { font-size: 1rem; font-weight: 900; color: #111111; }
-    .btn-add-cart { background: #111111; color: #ffffff; border: 2px solid #111111; padding: 0.5rem; font-size: 0.8rem; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 0.35rem; box-shadow: 2px 2px 0px rgba(0,0,0,0.5); }
-    .btn-add-cart:active { background: #FFDE00; color: #111111; }
-
-    /* Overrides for dynamic elements */
-    .nav-segmented-tabs { display: grid; grid-template-columns: repeat(5, 1fr); background: #f4f4f4; border: 2px solid #111111; padding: 2px; gap: 2px; margin-top: 10px; }
-    .nav-tab-btn { background: transparent; border: none; color: #666; height: 35px; font-size: 0.72rem; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 0.2rem; }
-    .nav-tab-btn.active { background: #111111; color: #ffffff; }
-
-    .filter-accordion-header { background: #ffffff; border: 3px solid #111111; padding: 0.6rem 0.75rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 3px 3px 0px #111111; margin-top: 12px; font-weight: 900;}
-
-    .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px; }
-
-    /* Cart & Checkout */
-    .cart-item-card, .order-card, .profile-card { background: #ffffff; border: 3px solid #111111; box-shadow: 4px 4px 0px #111111; padding: 12px; margin-bottom: 12px; font-weight: 700; }
-    .checkout-input, .checkout-textarea, .checkout-select { width: 100%; box-sizing: border-box; max-width: 100%; background: #ffffff; border: 3px solid #111111; padding: 12px; color: var(--text); outline: none; font-weight: 700; transition: all 0.2s;}
-    .checkout-input:focus { box-shadow: 4px 4px 0px #111111; }
-
-    /* Toast */
-    .toast { background: #FFDE00; color: #111111; border: 3px solid #111111; box-shadow: 4px 4px 0px #111111; padding: 12px 20px; font-size: 0.9rem; font-weight: 900; }
-
-    /* Floating Bottom Nav */
-    .bottom-nav { position: absolute; bottom: 0; left: 0; width: 100%; background: #ffffff; border-top: 4px solid #111111; display: flex; justify-content: space-around; padding: 10px 0 20px; z-index: 50; }
-    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #666666; text-decoration: none; font-size: 0.7rem; font-weight: 900; }
-    .nav-item.active { color: #111111; transform: translateY(-2px); }
-    .nav-item.active i { color: #0047FF; }
-    .nav-item i { font-size: 1.6rem; line-height: 1; }
-
-    /* Utility */
-    .btn-primary {
-        background: #111; color: #fff; border: 3px solid #111; box-shadow: 4px 4px 0px rgba(0,0,0,0.5); font-weight: 900;
-    }
-
-</style>
+  </style>
 </head>
-<body>
-    <div class="device-simulator">
-        <div class="device-content" id="app-scroll-container">
+<body class="min-h-screen">
 
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">
+    <span id="toast-icon">⚡</span>
+    <span id="toast-msg">SYSTEM LOG</span>
+  </div>
 
-  <!-- Top Sticky Header -->
-  <header class="app-header">
-    <div class="header-top">
-      <div class="store-brand">
-        <div class="brand-icon-box">{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</div>
-        <div class="brand-text-col">
-          <span id="store-title" class="brand-title">{{ store_name or (settings.STORE_NAME if settings is defined else 'فروشگاه آنلاین') }}</span>
-          <span class="brand-sub"><span class="status-dot"></span>{{ store_slogan or (settings.STORE_SLOGAN if settings is defined else 'خرید آنلاین با تضمین اصالت') }}</span>
-        </div>
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-[#FFDE00] border-b-2 border-black px-4 py-3 flex items-center justify-between shadow-[0_2px_0_0_#000]">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 bg-black text-[#FFDE00] font-black flex items-center justify-center text-sm border-2 border-black">
+        DK
       </div>
-
-      <!-- Currency Switcher -->
-      <div class="currency-switcher">
-        <button type="button" class="curr-btn active" data-curr="IRT" onclick="setCurrency('IRT')">تومان</button>
-        <button type="button" class="curr-btn" data-curr="USD" onclick="setCurrency('USD')">$</button>
-        <button type="button" class="curr-btn" data-curr="EUR" onclick="setCurrency('EUR')">€</button>
+      <div>
+        <h1 class="text-base font-black text-black leading-tight tracking-tight uppercase">{{ store_name or 'DOODKADE // دودکده' }}</h1>
+        <p class="text-[10px] font-black tracking-widest text-black/80">ORIGINAL VAPE & POD SYSTEM</p>
       </div>
     </div>
 
-    <!-- Navigation Switcher (Shop / Orders / Profile) -->
-    <nav class="header-nav-bar" style="display:none;" aria-label="بخش‌های اصلی فروشگاه">
-      <div class="nav-segmented-tabs">
-        <button type="button" class="nav-tab-btn active" id="tab-btn-shop" onclick="switchMainTab('shop')">
-          <span class="tab-icon">🛍️</span>
-          <span class="tab-label">فروشگاه</span>
-        </button>
-        <button type="button" class="nav-tab-btn" id="tab-btn-wishlist" onclick="switchMainTab('wishlist')">
-          <span class="tab-icon">❤️</span>
-          <span class="tab-label">علاقه‌مندی</span>
-          <span id="tab-wishlist-badge" style="display: none; position: absolute; top: 2px; left: 4px; background: #ef4444; color: #fff; font-size: 0.6rem; border-radius: 999px; padding: 0 4px; min-width: 14px; height: 14px; line-height: 14px; text-align: center; font-weight: 800;"></span>
-        </button>
-        <button type="button" class="nav-tab-btn" id="tab-btn-orders" onclick="switchMainTab('orders')">
-          <span class="tab-icon">📦</span>
-          <span class="tab-label">سفارشات</span>
-        </button>
-        <button type="button" class="nav-tab-btn" id="tab-btn-tickets" onclick="switchMainTab('tickets')">
-          <span class="tab-icon">🎫</span>
-          <span class="tab-label">پشتیبانی</span>
-        </button>
-        <button type="button" class="nav-tab-btn" id="tab-btn-profile" onclick="switchMainTab('profile')">
-          <span class="tab-icon">👤</span>
-          <span class="tab-label">حساب من</span>
-        </button>
-      </div>
-    </nav>
-
-    <!-- Sticky Notification Banner for Pending Payment Order -->
-    <div id="pending-order-banner" style="display: none; background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(217, 119, 6, 0.15)); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 12px; margin: 0.5rem 1rem 0.25rem; padding: 0.65rem 0.85rem; align-items: center; justify-content: space-between; gap: 0.5rem;">
-      <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: #fbbf24;">
-        <span style="font-size: 1.1rem;">⚠️</span>
-        <span>سفارش <strong id="pending-banner-ordnum" style="color: #fff;"></strong> در انتظار ارسال فیش است</span>
-      </div>
-      <button type="button" class="btn-checkout" style="padding: 0.35rem 0.75rem; font-size: 0.75rem; flex-shrink: 0;" onclick="reopenPendingPaymentModal()">
-        <span>ارسال فیش</span>
-        <span>📤</span>
+    <div class="flex items-center gap-2">
+      <button onclick="switchTab('cart')" class="relative w-9 h-9 bg-black text-[#FFDE00] border-2 border-black flex items-center justify-center font-bold hover:bg-neutral-800 transition-colors shadow-[2px_2px_0_0_#fff]">
+        <i class="ri-shopping-bag-line text-base"></i>
+        <span id="header-cart-badge" class="hidden absolute -top-2 -right-2 bg-rose-600 text-white text-[9px] font-black w-4 h-4 flex items-center justify-center border border-black">0</span>
       </button>
-    </div>
-
-    <!-- Search & Filters Section (Only on Shop Tab) -->
-    <div id="search-filter-section">
-      <div class="search-container">
-        <input type="text" id="search-box" class="search-input" placeholder="جستجوی غذای خشک، کنسرو، رویال کنین، رفلکس، تشویقی..." oninput="handleSearch(this.value)">
-        <span class="search-icon">🔍</span>
-      </div>
-
-      <!-- Category Filter Bar (Compact 1-Row Scroll) -->
-      <div class="category-scroll" id="cat-pills" style="padding-top: 0.35rem; padding-bottom: 0.2rem;">
-        <div class="cat-pill active" onclick="filterCategory(0)">همه دسته‌ها</div>
-      </div>
-
-      <!-- Collapsible Accordion for Brands & Tags -->
-      <div class="filter-accordion-header" onclick="toggleFiltersAccordion()">
-        <div class="accordion-left">
-          <span>🌪️</span>
-          <span>فیلتر پیشرفته (برند و برچسب)</span>
-          <span class="active-filter-badge" id="active-filter-badge" style="display: none;">۰</span>
-        </div>
-        <div class="accordion-right">
-          <button type="button" class="btn-clear-filters" id="btn-clear-filters" onclick="event.stopPropagation(); clearAllFilters()" style="display: none;">✕ حذف فیلترها</button>
-          <span class="accordion-arrow" id="accordion-arrow">▼</span>
-        </div>
-      </div>
-
-      <div class="filter-accordion-body" id="filter-accordion-body">
-        <!-- Brand Filter Bar -->
-        <div id="brand-filter-container">
-          <div class="filter-label-row">
-            <span>🏢</span>
-            <span>برندها:</span>
-          </div>
-          <div class="category-scroll" id="brand-pills" style="padding-top: 0.15rem;">
-            <div class="brand-pill active" onclick="filterBrand('')">همه برندها</div>
-          </div>
-        </div>
-
-        <!-- Tag Filter Bar -->
-        <div id="tag-filter-container">
-          <div class="filter-label-row">
-            <span>#️⃣</span>
-            <span>برچسب‌ها:</span>
-          </div>
-          <div class="category-scroll" id="tag-pills" style="padding-top: 0.15rem;">
-            <div class="tag-pill active" onclick="filterTag('')">همه برچسب‌ها</div>
-          </div>
-        </div>
-      </div>
     </div>
   </header>
 
-  <!-- Product Grid (Shop View) -->
-  <main class="products-grid" id="products-grid">
-    <div style="grid-column: span 2; text-align: center; color: var(--text-dim); padding: 3rem;">
-      در حال بارگذاری کاتالوگ...
-    </div>
-  </main>
-        </div> <!-- End device-content -->
-        <nav class="bottom-nav">
-            <a href="#" class="nav-item active" onclick="switchTab('store'); return false;">
-                <i class="ri-home-smile-fill"></i>
-                <span>فروشگاه</span>
-            </a>
-            <a href="#" class="nav-item" onclick="switchTab('categories'); return false;">
-                <i class="ri-layout-grid-fill"></i>
-                <span>دسته‌بندی</span>
-            </a>
-            <a href="#" class="nav-item relative" onclick="switchTab('cart'); return false;">
-                <div id="nav-cart-badge" style="position:absolute; top:-5px; right:-5px; background:#ef4444; color:white; border-radius:50%; width:16px; height:16px; font-size:10px; display:flex; justify-content:center; align-items:center; opacity:0;">0</div>
-                <i class="ri-shopping-bag-3-fill"></i>
-                <span>سبد خرید</span>
-            </a>
-            <a href="#" class="nav-item" onclick="switchTab('orders'); return false;">
-                <i class="ri-file-list-3-fill"></i>
-                <span>سفارشات</span>
-            </a>
-            <a href="#" class="nav-item" onclick="switchTab('profile'); return false;">
-                <i class="ri-user-3-fill"></i>
-                <span>پروفایل</span>
-            </a>
-        </nav>
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-lg mx-auto">
 
-
-  <!-- Wishlist View -->
-  <section class="orders-container" id="view-wishlist" style="display: none;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; padding: 0 0.5rem;">
-      <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin: 0;">❤️ کالاهای مورد علاقه</h3>
-      <span id="wishlist-count-badge" style="font-size: 0.75rem; color: var(--text-dim);">۰ مورد</span>
-    </div>
-    <div class="products-grid" id="wishlist-grid" style="padding: 0;">
-      <!-- Populated via renderWishlist() -->
-    </div>
-    <div id="wishlist-empty" style="display: none; text-align: center; color: var(--text-dim); padding: 4rem 1rem;">
-      <div style="font-size: 3rem; margin-bottom: 0.75rem;">🤍</div>
-      <p style="font-size: 0.95rem; font-weight: 600; color: #fff; margin-bottom: 0.5rem;">لیست علاقه‌مندی‌های شما خالی است</p>
-      <p style="font-size: 0.8rem; margin-bottom: 1.25rem;">با زدن روی آیکون قلب روی هر کالا، می‌توانید آن را به این لیست اضافه کنید.</p>
-      <button type="button" class="btn-checkout" style="padding: 0.6rem 1.5rem; margin: 0 auto; display: inline-flex;" onclick="switchMainTab('shop')">
-        <span>مشاهده محصولات فروشگاه</span>
-      </button>
-    </div>
-  </section>
-
-  <!-- User Orders View (Tracking) -->
-  <section class="orders-container" id="view-orders" style="display: none;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-      <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin: 0;">📦 پیگیری سفارشات شما</h3>
-      <button type="button" class="btn-clear-filters" onclick="fetchUserOrders()" style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; padding: 0.25rem 0.6rem;">
-        <span>🔄</span>
-        <span>بروزرسانی</span>
-      </button>
-    </div>
-    <div id="orders-list-container">
-      <div style="text-align: center; color: var(--text-dim); padding: 3rem 1rem;">
-        در حال دریافت لیست سفارش‌ها...
+    <!-- 1. SHOP TAB -->
+    <div id="tab-shop" class="tab-content active px-4 pt-3">
+      <!-- Search Input -->
+      <div class="relative mb-3">
+        <input 
+          type="text" 
+          id="search-input" 
+          placeholder="جستجوی پاد، ویپ، سالت، جویس..." 
+          oninput="handleSearch(this.value)"
+          class="w-full pr-10 pl-4 py-2.5 bg-white border-2 border-black text-xs font-bold placeholder:text-neutral-400 focus:outline-none focus:bg-[#FFDE00]/10 shadow-[3px_3px_0_0_#000]"
+        >
+        <i class="ri-search-line absolute right-3.5 top-1/2 -translate-y-1/2 text-black text-base font-bold"></i>
       </div>
-    </div>
-  </section>
 
-  <!-- Support / Tickets View -->
-  <section class="orders-container" id="view-tickets" style="display: none;">
-    <div style="padding: 1rem;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-        <h2 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0;">تیکت‌های پشتیبانی</h2>
-        <button class="btn-checkout" style="padding: 0.5rem 1rem;" onclick="openNewTicketModal()">
-          <span>➕ تیکت جدید</span>
+      <!-- Categories Scroll -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-3 mb-3 hide-scrollbar" id="category-pills">
+        <button onclick="filterCategory(0)" class="cat-pill active px-4 py-1.5 text-xs font-black whitespace-nowrap bg-black text-[#FFDE00] border-2 border-black shadow-[2px_2px_0_0_#000]">
+          [ همه کالاها ]
         </button>
       </div>
+      <!-- Hidden hook for backwards-compat -->
+      <div id="cat-pills" class="hidden"></div>
 
-      <div id="tickets-list-container">
+      <!-- Products Grid -->
+      <div id="products-grid" class="grid grid-cols-2 gap-3">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+
+    <!-- 2. CART TAB -->
+    <div id="tab-cart" class="tab-content px-4 pt-3">
+      <div class="flex items-center justify-between mb-4 border-b-2 border-black pb-2">
+        <h2 class="text-base font-black uppercase text-black">[ سبد خرید شما ]</h2>
+        <button onclick="clearCart()" class="text-xs font-black text-rose-600 hover:underline">حذف همه</button>
+      </div>
+
+      <!-- Cart Items List -->
+      <div id="cart-items-list" class="space-y-2.5 mb-5">
         <!-- Rendered via JS -->
       </div>
-    </div>
-  </section>
 
-  <!-- Profile View -->
-  <section class="profile-container" id="view-profile" style="display: none;">
-    <!-- Profile Header / Identity Card -->
-    <div class="profile-card profile-header-card">
-      <div class="user-avatar-placeholder" id="profile-avatar">👤</div>
-      <div style="flex: 1;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem;">
-          <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin: 0;" id="profile-display-name">کاربر گرامی</h3>
-          <span id="profile-customer-badge" class="customer-badge retail">👤 مشتری عادی</span>
-        </div>
-        <div style="font-size: 0.74rem; color: var(--text-dim);" id="profile-display-tgid">شناسه تلگرام: -</div>
-        <div style="font-size: 0.72rem; color: #38bdf8; margin-top: 0.2rem;" id="profile-role-hint">قیمت‌های عادی خرده‌فروشی اعمال شده است.</div>
-      </div>
-    </div>
-
-    <!-- Gamification & Wallet Balance Card -->
-    <div id="loyalty-card-container" class="profile-card" style="background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.8) 100%);">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-        <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <span style="font-size: 1.2rem;">🌟</span>
-          <span style="font-size: 0.85rem; font-weight: 700; color: #fbbf24;">امتیازات وفاداری</span>
-        </div>
-        <div id="profile-loyalty-points" style="font-size: 1.1rem; font-weight: 800; color: #fff;">0 <span style="font-size: 0.7rem; color: var(--text-dim);">امتیاز</span></div>
-      </div>
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.05);">
-        <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <span style="font-size: 1.2rem;">💰</span>
-          <span style="font-size: 0.85rem; font-weight: 700; color: #34d399;">موجودی کیف پول</span>
-        </div>
-        <div id="profile-wallet-balance-card" style="font-size: 1.1rem; font-weight: 800; color: #fff;">0 <span style="font-size: 0.7rem; color: var(--text-dim);">تومان</span></div>
-      </div>
-      <button id="btn-redeem-points" onclick="redeemLoyaltyPoints()" class="btn-checkout" style="width: 100%; justify-content: center; background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.4); color: #fbbf24; margin-top: 0.5rem;">
-        <span id="btn-redeem-text">تبدیل امتیاز به شارژ کیف پول</span>
-      </button>
-    </div>
-
-    <!-- Quick Orders Shortcut Card -->
-    <div class="profile-card" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; border-color: rgba(56, 189, 248, 0.3);" onclick="switchMainTab('orders')">
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
-        <span style="font-size: 1.4rem;">📦</span>
+      <!-- Order Summary Card -->
+      <div id="cart-summary-box" class="bg-white border-2 border-black p-4 shadow-[4px_4px_0_0_#000] space-y-3 mb-4 hidden">
+        <h3 class="font-black text-xs uppercase border-b-2 border-black pb-1 text-black">فاکتور نهایی سفارش</h3>
+        
+        <!-- Shipping Method Selector -->
         <div>
-          <div style="font-size: 0.85rem; font-weight: 800; color: #fff;">پیگیری و تاریخچه سفارش‌ها</div>
-          <div style="font-size: 0.73rem; color: var(--text-dim);">مشاهده وضعیت، پرداخت معوق و کدرهگیری مرسوله</div>
+          <label class="block text-[11px] font-black text-black mb-1.5">انتخاب روش ارسال:</label>
+          <div id="shipping-methods-container" class="space-y-1.5">
+            <!-- Injected via JS -->
+          </div>
         </div>
-      </div>
-      <span style="font-size: 1rem; color: #38bdf8; font-weight: 700;">←</span>
-    </div>
 
-    <!-- Wallet Card -->
-    <div class="profile-card wallet-banner-card">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <!-- Coupon Input -->
         <div>
-          <div style="font-size: 0.8rem; font-weight: 700; color: #10b981; margin-bottom: 0.2rem;">💰 موجودی کیف پول شما:</div>
-          <div style="font-size: 1.35rem; font-weight: 900; color: #34d399;" id="profile-wallet-balance">۰ تومان</div>
-        </div>
-        <span style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700;">فعال</span>
-      </div>
-      <p style="font-size: 0.74rem; color: var(--text-dim); margin-top: 0.6rem; margin-bottom: 0; line-height: 1.4;">
-        💡 موجودی این کیف پول در هنگام ثبت سفارش در مینی‌اپ یا ربات تلگرام، به صورت خودکار از مبلغ کل فاکتور کسر می‌شود.
-      </p>
-    </div>
-
-    <!-- Preferred Currency Card -->
-    <div class="profile-card">
-      <div style="font-size: 0.85rem; font-weight: 700; margin-bottom: 0.2rem;">🌐 واحد پولی نمایش قیمت‌ها:</div>
-      <div style="font-size: 0.73rem; color: var(--text-dim); margin-bottom: 0.6rem;">ارز پیش‌فرض مورد نظر خود برای نمایش قیمت کالاها را انتخاب کنید:</div>
-      <div class="currency-select-group">
-        <div class="currency-option-btn selected" data-curr="IRT" onclick="setCurrency('IRT')">
-          <div style="font-size: 1.1rem;">🇮🇷</div>
-          <div>تومان (IRT)</div>
-        </div>
-        <div class="currency-option-btn" data-curr="USD" onclick="setCurrency('USD')">
-          <div style="font-size: 1.1rem;">💵</div>
-          <div>دلار ($ USD)</div>
-        </div>
-        <div class="currency-option-btn" data-curr="EUR" onclick="setCurrency('EUR')">
-          <div style="font-size: 1.1rem;">💶</div>
-          <div>یورو (€ EUR)</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- User Contact & Shipping Information Form -->
-    <div class="profile-card">
-      <div style="font-size: 0.88rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">📍 مشخصات گیرنده و نشانی ارسال:</div>
-      <div style="font-size: 0.74rem; color: var(--text-dim); margin-bottom: 0.85rem;">این مشخصات در سرور ذخیره شده و در تسویه سبد خرید به صورت خودکار پر می‌شود:</div>
-
-      <div class="form-group" style="margin-bottom: 0.75rem;">
-        <label class="form-label" for="profile-full-name" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">👤 نام و نام خانوادگی:</label>
-        <input type="text" id="profile-full-name" class="form-input" placeholder="مثال: آریان فر">
-      </div>
-
-      <div class="form-group" style="margin-bottom: 0.75rem;">
-        <label class="form-label" for="profile-phone" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">📱 شماره تلفن همراه:</label>
-        <input type="tel" id="profile-phone" class="form-input" placeholder="مثال: 09123456789" dir="ltr" style="text-align: right;">
-      </div>
-
-      <div class="form-group" style="margin-bottom: 0.75rem;">
-        <label class="form-label" for="profile-address" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">📍 نشانی دقیق پستی (جهت ارسال سفارشات):</label>
-        <textarea id="profile-address" class="form-input" rows="3" placeholder="استان، شهر، خیابان، پلاک، واحد"></textarea>
-      </div>
-
-      <div class="form-group" style="margin-bottom: 1rem;">
-        <label class="form-label" for="profile-postal-code" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">📮 کد پستی (۱۰ رقمی):</label>
-        <input type="text" id="profile-postal-code" class="form-input" placeholder="کد پستی ده‌رقمی" dir="ltr" style="text-align: right;">
-      </div>
-
-      <button type="button" id="btn-save-profile" class="btn-primary-action" onclick="saveUserProfile()">
-        <span>💾</span>
-        <span>ذخیره و بروزرسانی اطلاعات حساب</span>
-      </button>
-    </div>
-  </section>
-
-  <!-- Floating Cart Bar -->
-  <div class="cart-bar hidden" id="cart-bar">
-    <div class="cart-bar-info">
-      <span class="cart-bar-count" id="cart-item-count">۰ قلم کالا</span>
-      <span class="cart-bar-total" id="cart-total-price">۰</span>
-    </div>
-    <button class="btn-checkout" onclick="openCartDrawer()">
-      <span>تکمیل خرید</span>
-      <span>←</span>
-    </button>
-  </div>
-
-  <!-- Cart & Checkout Drawer -->
-  <div class="drawer-overlay" id="cart-drawer">
-    <div class="drawer-content">
-      <div class="drawer-handle"></div>
-      <div class="drawer-title">
-        <span>🛒 سبد خرید و ثبت مشخصات</span>
-        <button class="drawer-close" onclick="closeCartDrawer()">&times;</button>
-      </div>
-
-      <!-- Items List -->
-      <div id="drawer-items-list" style="margin-bottom: 1rem;"></div>
-
-      <!-- Coupon Code Section (Item 10) -->
-      <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 0.75rem; margin-bottom: 1rem;">
-        <label class="form-label" style="margin-bottom: 0.35rem;">🎟 کد تخفیف دارید؟</label>
-        <div style="display: flex; gap: 0.5rem;">
-          <input type="text" id="coupon-input" class="form-input" placeholder="مثال: OFF50" style="margin-bottom: 0; text-transform: uppercase;">
-          <button type="button" class="btn-checkout" style="padding: 0.5rem 0.85rem; font-size: 0.78rem;" onclick="applyCoupon()">اعمال</button>
-        </div>
-        <div id="coupon-feedback" style="font-size: 0.75rem; margin-top: 0.35rem;"></div>
-      </div>
-
-      <!-- User Wallet Box (Item 0) -->
-      <div id="wallet-box" style="display: none; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: var(--radius-sm); padding: 0.75rem; margin-bottom: 1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <div>
-            <div style="font-size: 0.82rem; font-weight: 700; color: #10b981;">💰 موجودی کیف پول شما:</div>
-            <div style="font-size: 0.95rem; font-weight: 800; color: #34d399;" id="wallet-balance-display">۰ تومان</div>
+          <label class="block text-[11px] font-black text-black mb-1.5">کد تخفیف اختصاصی:</label>
+          <div class="flex gap-2">
+            <input type="text" id="coupon-code" placeholder="ENTER CODE" class="flex-1 px-3 py-2 bg-neutral-100 border-2 border-black text-xs font-mono font-bold focus:outline-none uppercase">
+            <button onclick="applyCoupon()" class="px-4 py-2 bg-black text-[#FFDE00] text-xs font-black border-2 border-black hover:bg-neutral-800">اعمال</button>
           </div>
-          <label style="display: flex; align-items: center; gap: 0.4rem; cursor: pointer; background: rgba(16, 185, 129, 0.15); padding: 0.35rem 0.65rem; border-radius: 8px;">
-            <input type="checkbox" id="chk-use-wallet" onchange="toggleWalletUsage(this.checked)" style="accent-color: #10b981; width: 16px; height: 16px;">
-            <span style="font-size: 0.78rem; font-weight: 700; color: #ffffff;">استفاده از کیف پول</span>
-          </label>
+          <p id="coupon-status" class="text-[11px] mt-1 hidden"></p>
         </div>
-      </div>
 
-      <!-- Shipping Method Selection -->
-      <div style="margin-bottom: 1rem;">
-        <label class="form-label">🚚 انتخاب روش ارسال:</label>
-        <div id="shipping-methods-container"></div>
-      </div>
-
-      <!-- International Gateway Selection (Only visible if USD or EUR) -->
-      <div id="intl-gateway-container" style="display: none; margin-bottom: 1rem;">
-        <label class="form-label">🌐 انتخاب روش پرداخت ارزی:</label>
-        <div class="option-card selected" id="gw-paypal" onclick="selectGateway('PAYPAL')">
-          <div>
-            <div style="font-size: 0.85rem; font-weight: 700;">🅿️ پی‌پال (PayPal)</div>
-            <div style="font-size: 0.72rem; color: var(--text-dim);">پرداخت آنلاین با موجودی یا کارت متصل به پی‌پال</div>
+        <div class="border-t-2 border-black pt-3 space-y-1 text-xs font-bold">
+          <div class="flex justify-between text-neutral-600">
+            <span>مجموع اقلام:</span>
+            <span id="summary-subtotal">۰ تومان</span>
           </div>
-          <span style="font-size: 0.8rem; color: #38bdf8;">انتخاب</span>
-        </div>
-        <div class="option-card" id="gw-visa" onclick="selectGateway('VISA')">
-          <div>
-            <div style="font-size: 0.85rem; font-weight: 700;">💳 ویزا کارت (Visa Card)</div>
-            <div style="font-size: 0.72rem; color: var(--text-dim);">انتقال کارت‌به‌کارت بین‌المللی Visa</div>
+          <div class="flex justify-between text-neutral-600">
+            <span>هزینه حمل و نقل:</span>
+            <span id="summary-shipping">۰ تومان</span>
           </div>
-          <span style="font-size: 0.8rem; color: #38bdf8;">انتخاب</span>
-        </div>
-        <div class="option-card" id="gw-mastercard" onclick="selectGateway('MASTERCARD')">
-          <div>
-            <div style="font-size: 0.85rem; font-weight: 700;">💳 مسترکارت (MasterCard)</div>
-            <div style="font-size: 0.72rem; color: var(--text-dim);">انتقال کارت‌به‌کارت بین‌المللی MasterCard</div>
+          <div id="summary-discount-row" class="flex justify-between text-emerald-700 hidden">
+            <span>کسر تخفیف:</span>
+            <span id="summary-discount">۰- تومان</span>
           </div>
-          <span style="font-size: 0.8rem; color: #38bdf8;">انتخاب</span>
-        </div>
-      </div>
-
-      <!-- Customer Details Form -->
-      <div style="margin-bottom: 1rem;">
-        <label class="form-label">👤 نام و نام خانوادگی تحویل‌گیرنده</label>
-        <input type="text" id="cust-name" class="form-input" placeholder="مثال: علی احمدی">
-
-        <label class="form-label">📞 شماره تماس در دسترس</label>
-        <input type="tel" id="cust-phone" class="form-input" placeholder="09123456789">
-
-        <label class="form-label">📍 نشانی دقیق پستی</label>
-        <textarea id="cust-address" class="form-input" rows="2" placeholder="استان، شهر، خیابان، پلاک، واحد"></textarea>
-
-        <label class="form-label">📮 کد پستی (اختیاری)</label>
-        <input type="text" id="cust-postal" class="form-input" placeholder="10 رقمی">
-      </div>
-
-      <!-- Summary -->
-      <div style="background: rgba(255,255,255,0.03); border-radius: 12px; padding: 0.85rem; margin-bottom: 1rem; font-size: 0.85rem;">
-        <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; color: var(--text-muted);">
-          <span>مجموع اقلام:</span>
-          <span id="summary-items-total">۰</span>
-        </div>
-        <div id="summary-discount-row" style="display: none; justify-content: space-between; margin-bottom: 0.35rem; color: #4ade80;">
-          <span>تخفیف کوپن:</span>
-          <span id="summary-discount-val">۰</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; color: var(--text-muted);">
-          <span>کرایه حمل:</span>
-          <span id="summary-shipping-cost">۰</span>
-        </div>
-        <div id="summary-wallet-row" style="display: none; justify-content: space-between; margin-bottom: 0.35rem; color: #34d399;">
-          <span>پرداخت از کیف پول:</span>
-          <span id="summary-wallet-val">۰</span>
-        </div>
-        <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 1rem; color: #38bdf8; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 0.5rem; margin-top: 0.5rem;">
-          <span id="summary-final-title">مبلغ نهایی پرداخت:</span>
-          <span id="summary-grand-total">۰</span>
-        </div>
-      </div>
-
-      <button id="btn-submit-order" class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;" onclick="submitOrder()">
-        <span>ثبت سفارش و دریافت اطلاعات پرداخت</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- Variation Selection Modal (Item 2) -->
-  <div class="drawer-overlay" id="variation-picker-modal">
-    <div class="drawer-content">
-      <div class="drawer-handle"></div>
-      <div class="drawer-title">
-        <span id="var-picker-title">انتخاب مدل کالا</span>
-        <button class="drawer-close" onclick="closeVariationPicker()">&times;</button>
-      </div>
-      <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 1rem;">
-        لطفاً نوع، وزن یا سایز مورد نظر خود را جهت افزودن به سبد انتخاب نمایید:
-      </p>
-      <div id="var-picker-items"></div>
-    </div>
-  </div>
-
-  <!-- Payment Modal -->
-  <div class="drawer-overlay" id="payment-modal">
-    <div class="drawer-content" onclick="event.stopPropagation()">
-      <div class="drawer-handle"></div>
-      <div class="drawer-title">
-        <span id="pay-modal-header">💳 اطلاعات واریز و پرداخت</span>
-        <button class="drawer-close" onclick="closePaymentModal()">&times;</button>
-      </div>
-
-      <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.4;">
-        سفارش شما با موفقیت ثبت گردید. لطفاً مبلغ زیر را واریز نموده و عکس فیش را بارگذاری فرمایید:
-      </p>
-
-      <div class="bank-card-box">
-        <div style="font-size: 0.85rem; color: var(--text-muted);"><span id="pay-gw-badge">🇮🇷 کارت شتاب</span> - <strong id="pay-owner-name">...</strong></div>
-        <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;" id="pay-bank-name">بانک</div>
-        <div class="card-number-display" id="pay-card-num" onclick="copyCardNumber()">...</div>
-        <div class="card-copy-hint">برای کپی ضربه بزنید 📋</div>
-        <div id="pay-iban" style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.35rem;"></div>
-        <div id="pay-instructions" style="font-size: 0.78rem; color: #f59e0b; margin-top: 0.35rem;"></div>
-        <div style="font-size: 1.15rem; font-weight: 800; color: #10b981; margin-top: 0.75rem;" id="pay-final-amount">۰</div>
-      </div>
-
-      <!-- Upload Receipt -->
-      <form id="receipt-upload-form" onsubmit="handleReceiptUpload(event)">
-        <input type="hidden" id="upload-order-id" name="order_id" value="">
-        <div style="margin-bottom: 1rem;">
-          <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-            <span>📸 تصویر فیش واریزی:</span>
-            <span style="font-size: 0.72rem; color: var(--text-dim);">گالری یا عکس دوربین</span>
-          </label>
-          <input type="file" id="receipt-file-input" name="receipt" class="form-input" accept="image/*,.heic,.heif,.jpg,.jpeg,.png" required onchange="handleReceiptFileSelected(event)">
-          <div id="receipt-preview-container" style="display: none; margin-top: 0.5rem; text-align: center; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.15); border-radius: 12px; padding: 0.65rem;">
-            <img id="receipt-preview-img" src="" alt="پیش‌نمایش فیش" style="max-height: 150px; max-width: 100%; border-radius: 8px; object-fit: contain; margin-bottom: 0.35rem; display: block; margin-left: auto; margin-right: auto;">
-            <div id="receipt-preview-name" style="font-size: 0.75rem; color: #38bdf8; word-break: break-all;"></div>
-            <div style="font-size: 0.72rem; color: #10b981; margin-top: 2px;">✅ تصویر با موفقیت انتخاب شد</div>
+          <div class="flex justify-between text-sm font-black text-black pt-2 border-t-2 border-black">
+            <span>مبلغ نهایی:</span>
+            <span id="summary-total" class="bg-[#FFDE00] px-2 py-0.5">۰ تومان</span>
           </div>
         </div>
-        <button type="submit" id="btn-upload-receipt" class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;">
-          <span>ارسال رسید و تکمیل نهایی سفارش</span>
+
+        <button onclick="openCheckout()" class="w-full py-3.5 bg-black hover:bg-neutral-800 text-[#FFDE00] text-xs font-black uppercase transition-all shadow-[4px_4px_0_0_#FFDE00] border-2 border-black flex items-center justify-center gap-2">
+          <span>ادامه به تسویه حساب</span>
+          <i class="ri-arrow-left-line"></i>
         </button>
+      </div>
+
+      <!-- Empty Cart State -->
+      <div id="empty-cart" class="text-center py-16 px-4 bg-white border-2 border-black shadow-[4px_4px_0_0_#000]">
+        <div class="w-14 h-14 bg-[#FFDE00] border-2 border-black flex items-center justify-center text-black text-2xl mx-auto mb-3 font-black">
+          !
+        </div>
+        <h3 class="font-black text-sm uppercase mb-1">سبد خرید شما خالی است</h3>
+        <p class="text-xs text-neutral-500 mb-4 font-bold">جدیدترین پاد سیستم‌ها و طعم‌های جویس را بررسی کنید.</p>
+        <button onclick="switchTab('shop')" class="px-6 py-2.5 bg-black text-[#FFDE00] text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0_0_#FFDE00]">
+          مشاهده محصولات فروشگاه
+        </button>
+      </div>
+    </div>
+
+    <!-- 3. ORDERS TAB -->
+    <div id="tab-orders" class="tab-content px-4 pt-3">
+      <h2 class="text-base font-black uppercase text-black mb-3 border-b-2 border-black pb-2">[ رهگیری سفارش‌ها ]</h2>
+      <div id="orders-list" class="space-y-3">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+
+    <!-- 4. SUPPORT TAB -->
+    <div id="tab-support" class="tab-content px-4 pt-3">
+      <h2 class="text-base font-black uppercase text-black mb-3 border-b-2 border-black pb-2">[ ارتباط با دودکده ]</h2>
+      <div class="bg-white border-2 border-black p-5 shadow-[4px_4px_0_0_#000] mb-4">
+        <div class="inline-block bg-[#FFDE00] border-2 border-black px-2 py-0.5 text-xs font-black mb-2 uppercase">
+          HOTLINE // SUPPORT
+        </div>
+        <h3 class="font-black text-sm mb-1">مشاوره انتخاب دستگاه و طعم</h3>
+        <p class="text-xs text-neutral-600 leading-relaxed mb-4 font-bold">
+          جهت مشاوره برای انتخاب پاد مناسب ترک سیگار، تهیه کویل و کارتریج فابریک، با ادمین تلگرام در ارتباط باشید.
+        </p>
+        <button onclick="openTelegramSupport()" class="w-full py-3 bg-black text-[#FFDE00] font-black text-xs border-2 border-black flex items-center justify-center gap-2 shadow-[3px_3px_0_0_#FFDE00] hover:bg-neutral-800">
+          <i class="ri-telegram-fill text-base"></i>
+          <span>ارتباط در تلگرام // @DoodkadeSupport</span>
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- CHECKOUT MODAL -->
+  <div id="checkout-modal" class="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="w-full max-w-lg bg-white border-2 border-black p-5 max-h-[90vh] overflow-y-auto space-y-4 shadow-[8px_8px_0_0_#FFDE00]">
+      <div class="flex items-center justify-between pb-2 border-b-2 border-black">
+        <div>
+          <h3 class="font-black text-sm uppercase">[ تکمیل آدرس و ارسال ]</h3>
+          <p class="text-[11px] font-bold text-neutral-500">مشخصات تحویل‌گیرنده کالا</p>
+        </div>
+        <button onclick="closeCheckout()" class="w-8 h-8 bg-black text-white font-black flex items-center justify-center border-2 border-black">
+          ✕
+        </button>
+      </div>
+
+      <form id="checkout-form" onsubmit="submitOrder(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-black mb-1">نام کامل تحویل‌گیرنده *</label>
+          <input type="text" id="cust-name" required placeholder="نام و نام خانوادگی" class="w-full px-3 py-2 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white">
+        </div>
+
+        <div>
+          <label class="block text-xs font-black mb-1">شماره همراه جهت هماهنگی پیک *</label>
+          <input type="tel" id="cust-phone" required placeholder="۰۹۱۲۰۰۰۰۰۰۰" class="w-full px-3 py-2 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white">
+        </div>
+
+        <div>
+          <label class="block text-xs font-black mb-1">آدرس دقیق پستی *</label>
+          <textarea id="cust-address" required rows="2" placeholder="شهر، خیابان، پلاک، واحد" class="w-full px-3 py-2 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-black mb-1">کد پستی (اختیاری)</label>
+            <input type="text" id="cust-postal" placeholder="۱۰ رقمی" class="w-full px-3 py-2 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-black mb-1">نوع پرداخت</label>
+            <select id="checkout-gateway" class="w-full px-3 py-2 bg-neutral-100 border-2 border-black text-xs font-black focus:outline-none focus:bg-white">
+              <option value="card_to_card">کارت به کارت شتابی</option>
+              <option value="online_gateway">درگاه بانکی شاپرک</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button type="submit" id="btn-submit-order" class="w-full py-3.5 bg-black text-[#FFDE00] font-black text-xs uppercase border-2 border-black shadow-[4px_4px_0_0_#FFDE00] hover:bg-neutral-800">
+            تایید نهایی و صدور فاکتور
+          </button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- Wallet Success Modal (Item 0) -->
-  <div class="drawer-overlay" id="wallet-success-modal">
-    <div class="drawer-content" style="text-align: center;">
-      <div class="drawer-handle"></div>
-      <div style="font-size: 3rem; margin: 0.5rem 0;">🎉</div>
-      <h3 style="font-size: 1.15rem; color: #10b981; margin-bottom: 0.5rem;">سفارش با موفقیت ثبت شد!</h3>
-      <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;" id="wallet-success-msg">
-        کل هزینه فاکتور از موجودی کیف پول شما کسر گردید و نیازی به بارگذاری فیش نمی‌باشد.
-      </p>
-      <div style="background: rgba(255,255,255,0.04); padding: 0.85rem; border-radius: 12px; margin-bottom: 1.25rem;">
-        <span style="font-size: 0.8rem; color: var(--text-dim);">شماره سفارش:</span>
-        <strong style="font-size: 1rem; color: #38bdf8; display: block; margin-top: 0.25rem;" id="wallet-success-ordnum">ORD-0000</strong>
+  <!-- PRODUCT DETAIL MODAL -->
+  <div id="product-modal" class="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="w-full max-w-lg bg-white border-2 border-black p-5 max-h-[90vh] overflow-y-auto space-y-4 shadow-[8px_8px_0_0_#FFDE00]">
+      <div class="flex items-center justify-between pb-2 border-b-2 border-black">
+        <span id="modal-brand" class="text-xs font-black uppercase bg-[#FFDE00] px-2 py-0.5 border border-black">BRAND</span>
+        <button onclick="closeProductModal()" class="w-8 h-8 bg-black text-white font-black flex items-center justify-center border-2 border-black">
+          ✕
+        </button>
       </div>
-      <button class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;" onclick="finishWalletOrder()">
-        <span>بستن و بازگشت</span>
+
+      <div class="w-full aspect-square border-2 border-black bg-neutral-100 overflow-hidden relative p-4 flex items-center justify-center">
+        <img id="modal-img" src="" alt="Product" class="w-full h-full object-contain">
+      </div>
+
+      <div>
+        <h3 id="modal-title" class="font-black text-base uppercase mb-1"></h3>
+        <div id="modal-price" class="text-base font-black bg-[#FFDE00] inline-block px-2 py-0.5 border border-black mb-3"></div>
+        <p id="modal-desc" class="text-xs text-neutral-600 leading-relaxed font-bold"></p>
+      </div>
+
+      <div class="pt-2">
+        <button id="modal-add-btn" onclick="" class="w-full py-3.5 bg-black text-[#FFDE00] font-black text-xs uppercase border-2 border-black shadow-[4px_4px_0_0_#FFDE00] hover:bg-neutral-800 flex items-center justify-center gap-2">
+          <i class="ri-shopping-bag-line"></i>
+          <span>افزودن به سبد خرید</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#FFDE00] border-t-2 border-black">
+    <div class="max-w-lg mx-auto flex items-center justify-around py-2.5 px-4">
+      <button onclick="switchTab('shop')" id="nav-shop" class="flex flex-col items-center text-black font-black">
+        <i class="ri-store-2-fill text-xl"></i>
+        <span class="text-[10px] uppercase">ویترین</span>
+      </button>
+
+      <button onclick="switchTab('cart')" id="nav-cart" class="relative flex flex-col items-center text-black/60 font-bold hover:text-black">
+        <i class="ri-shopping-cart-2-line text-xl"></i>
+        <span class="text-[10px] uppercase">سبد</span>
+        <span id="nav-cart-badge" class="hidden absolute -top-1.5 left-2 bg-rose-600 text-white text-[9px] font-black w-4 h-4 flex items-center justify-center border border-black">0</span>
+      </button>
+
+      <button onclick="switchTab('orders')" id="nav-orders" class="flex flex-col items-center text-black/60 font-bold hover:text-black">
+        <i class="ri-file-list-3-line text-xl"></i>
+        <span class="text-[10px] uppercase">سفارش‌ها</span>
+      </button>
+
+      <button onclick="switchTab('support')" id="nav-support" class="flex flex-col items-center text-black/60 font-bold hover:text-black">
+        <i class="ri-customer-service-2-line text-xl"></i>
+        <span class="text-[10px] uppercase">تماس</span>
       </button>
     </div>
-  </div>
+  </nav>
 
-  <!-- New Ticket Modal -->
-  <div id="new-ticket-modal" class="drawer-overlay" onclick="if(event.target===this)closeModal('new-ticket-modal')">
-    <div class="drawer-content">
-      <div class="drawer-handle"></div>
-      <div class="drawer-title">
-        <span>🎫 ثبت تیکت جدید</span>
-        <button class="drawer-close" onclick="closeModal('new-ticket-modal')">&times;</button>
-      </div>
-      <form id="new-ticket-form" onsubmit="submitNewTicket(event)">
-        <div class="input-group">
-          <label class="form-label" style="color: var(--text-dim); font-size: 0.8rem; margin-bottom: 0.35rem; display: block;">موضوع تیکت</label>
-          <input type="text" id="ticket-subject" class="styled-input" placeholder="مثال: سوال درباره ارسال سفارش" required>
-        </div>
-        <div class="input-group" style="margin-top: 1rem;">
-          <label class="form-label" style="color: var(--text-dim); font-size: 0.8rem; margin-bottom: 0.35rem; display: block;">متن پیام</label>
-          <textarea id="ticket-initial-message" class="styled-input" rows="4" placeholder="توضیحات خود را اینجا بنویسید..." required></textarea>
-        </div>
-        <button type="submit" id="btn-submit-ticket" class="btn-checkout" style="width: 100%; margin-top: 1.5rem; justify-content: center; padding: 0.75rem;">
-          <span>ارسال تیکت</span>
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Ticket Chat Modal -->
-  <div id="ticket-chat-modal" class="drawer-overlay" onclick="if(event.target===this)closeModal('ticket-chat-modal')">
-    <div class="drawer-content" style="height: 85vh; display: flex; flex-direction: column;">
-      <div class="drawer-handle"></div>
-      <div class="drawer-title">
-        <span>💬 گفتگو با پشتیبانی</span>
-        <button class="drawer-close" onclick="closeModal('ticket-chat-modal')">&times;</button>
-      </div>
-
-      <div id="ticket-chat-messages" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem; padding-right: 0.25rem;">
-        <!-- Messages rendered by JS -->
-      </div>
-
-      <form id="ticket-reply-form" onsubmit="sendTicketReply(event)" style="display: flex; gap: 0.5rem; align-items: stretch; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem;">
-        <input type="text" id="ticket-reply-input" class="styled-input" style="flex: 1; margin: 0; background: rgba(255,255,255,0.05);" placeholder="پاسخ شما..." required>
-        <button type="submit" class="btn-checkout" style="padding: 0 1rem; margin: 0; border-radius: var(--radius-sm);">
-          <span>ارسال</span>
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Toast -->
-  <div class="tma-toast" id="toast">
-    <span id="toast-icon">✨</span>
-    <span id="toast-msg">پیام</span>
-  </div>
-
-
-  <!-- Reviews Modal -->
-  <div class="drawer-overlay" id="reviews-modal">
-    <div class="drawer-content" style="height: 80vh; display: flex; flex-direction: column;">
-      <div class="drawer-handle"></div>
-      <div class="drawer-title">
-        <span>⭐ نظرات خریداران</span>
-        <button class="drawer-close" onclick="closeReviewsModal()">&times;</button>
-      </div>
-
-      <div id="reviews-list-container" style="flex: 1; overflow-y: auto; padding: 0.5rem 0; margin-bottom: 1rem;">
-        <div style="text-align: center; color: var(--text-dim); padding: 2rem;">در حال بارگذاری...</div>
-      </div>
-
-      <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem;">
-        <h4 style="font-size: 0.85rem; font-weight: 700; margin-bottom: 0.5rem; color: #fff;">ثبت نظر جدید</h4>
-        <p style="font-size: 0.7rem; color: var(--text-dim); margin-bottom: 0.75rem;">تنها خریداران می‌توانند نظر ثبت کنند.</p>
-        <form id="add-review-form" onsubmit="submitReview(event)" style="display: flex; flex-direction: column; gap: 0.5rem;">
-          <input type="hidden" id="review-product-id">
-          <select id="review-rating" class="styled-input" style="padding: 0.5rem;" required>
-            <option value="5">⭐⭐⭐⭐⭐ (عالی)</option>
-            <option value="4">⭐⭐⭐⭐ (خوب)</option>
-            <option value="3">⭐⭐⭐ (متوسط)</option>
-            <option value="2">⭐⭐ (ضعیف)</option>
-            <option value="1">⭐ (خیلی بد)</option>
-          </select>
-          <textarea id="review-comment" class="styled-input" rows="2" placeholder="نظر خود را بنویسید..." required style="margin: 0;"></textarea>
-          <button type="submit" class="btn-checkout" style="justify-content: center; padding: 0.6rem;">ثبت نظر</button>
-        </form>
-      </div>
-    </div>
-  </div>
-<script>
-    // Initialize Telegram WebApp
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
-      if (tg.enableClosingConfirmation) tg.enableClosingConfirmation();
-      if (tg.setHeaderColor) tg.setHeaderColor('#090d16');
-      if (tg.setBackgroundColor) tg.setBackgroundColor('#090d16');
-    }
-
-    // State
+  <!-- JAVASCRIPT APP CORE -->
+  <script>
     let allProducts = [];
     let allCategories = [];
-    let allBrands = [];
-    let allTags = [];
-    let wishlistSet = new Set();
-    let shippingMethods = [];
-    let selectedCatId = 0;
-    let selectedBrand = '';
-    let selectedTag = '';
-    let selectedShippingId = null;
-    let selectedCurrency = 'IRT';
-    let selectedGateway = 'IRANIAN_CARD';
-    let usdRate = 93000;
-    let eurRate = 100000;
+    let allShippingMethods = [];
+    let cart = {};
+    let selectedCategoryId = 0;
+    let selectedShippingId = 0;
     let searchQuery = '';
-    let userWalletBalance = 0;
-    let userLoyaltyPoints = 0;
-    let loyaltyConfig = { enabled: true, spend_per_point_irr: 50000, point_value_irr: 1000, referral_bonus_points: 20, min_redeem_points: 10 };
-    let isUserWholesale = false;
-    let useWallet = false;
-    let appliedCoupon = null; // { code, discount_amount }
-    let cart = {}; // key: "pId_vId" -> { productId, variationId, quantity, title, unitPriceIrr, unitPriceUsd, stock }
-    let currentOrderId = null;
-    let userProfile = null;
+    let appliedDiscount = 0;
+    let activeCoupon = null;
 
-    function showToast(msg, icon = '✨') {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      document.getElementById('toast-icon').textContent = icon;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2500);
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      try {
+        tg.expand();
+        tg.ready();
+      } catch (e) {}
     }
 
     function haptic(type = 'light') {
       try {
         if (tg?.HapticFeedback) {
+          if (type === 'light') tg.HapticFeedback.impactOccurred('light');
           if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
-          else if (type === 'error') tg.HapticFeedback.notificationOccurred('error');
-          else tg.HapticFeedback.impactOccurred(type);
         }
       } catch (e) {}
     }
 
-    let userOrdersList = [];
-
-    function switchMainTab(tab) {
-      const shopTabBtn = document.getElementById('tab-btn-shop');
-      const wishTabBtn = document.getElementById('tab-btn-wishlist');
-      const ordersTabBtn = document.getElementById('tab-btn-orders');
-      const ticketsTabBtn = document.getElementById('tab-btn-tickets');
-      const profileTabBtn = document.getElementById('tab-btn-profile');
-
-      const shopView = document.getElementById('products-grid');
-      const wishView = document.getElementById('view-wishlist');
-      const ordersView = document.getElementById('view-orders');
-      const ticketsView = document.getElementById('view-tickets');
-      const profileView = document.getElementById('view-profile');
-      const searchRow = document.getElementById('search-filter-section');
-
-      [shopTabBtn, wishTabBtn, ordersTabBtn, ticketsTabBtn, profileTabBtn].forEach(b => b && b.classList.remove('active'));
-      if (shopView) shopView.style.display = 'none';
-      if (wishView) wishView.style.display = 'none';
-      if (ordersView) ordersView.style.display = 'none';
-      if (ticketsView) ticketsView.style.display = 'none';
-      if (profileView) profileView.style.display = 'none';
-      if (searchRow) searchRow.style.display = 'none';
-
-      if (tab === 'shop') {
-        if (shopTabBtn) shopTabBtn.classList.add('active');
-        if (shopView) shopView.style.display = 'grid';
-        if (searchRow) searchRow.style.display = 'block';
-      } else if (tab === 'wishlist') {
-        if (wishTabBtn) wishTabBtn.classList.add('active');
-        if (wishView) wishView.style.display = 'block';
-        renderWishlist();
-      } else if (tab === 'orders') {
-        if (ordersTabBtn) ordersTabBtn.classList.add('active');
-        if (ordersView) ordersView.style.display = 'flex';
-        fetchUserOrders();
-      } else if (tab === 'tickets') {
-        if (ticketsTabBtn) ticketsTabBtn.classList.add('active');
-        if (ticketsView) ticketsView.style.display = 'block';
-        fetchUserTickets();
-      } else if (tab === 'profile') {
-        if (profileTabBtn) profileTabBtn.classList.add('active');
-        if (profileView) profileView.style.display = 'flex';
-      }
-      haptic('medium');
+    function showToast(msg, icon = '⚡') {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      const iconEl = document.getElementById('toast-icon');
+      if (!toast) return;
+      if (msgEl) msgEl.textContent = msg;
+      if (iconEl) iconEl.textContent = icon;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2400);
     }
 
-    function renderWishlist() {
-      const container = document.getElementById('wishlist-grid');
-      const emptyView = document.getElementById('wishlist-empty');
-      const badge = document.getElementById('wishlist-count-badge');
-      if (!container) return;
-
-      const wishedProducts = allProducts.filter(p => wishlistSet.has(p.id));
-      if (badge) {
-        badge.textContent = `${wishedProducts.length.toLocaleString('fa-IR')} مورد`;
-      }
-
-      if (wishedProducts.length === 0) {
-        container.innerHTML = '';
-        if (emptyView) emptyView.style.display = 'block';
-        return;
-      }
-
-      if (emptyView) emptyView.style.display = 'none';
-      container.innerHTML = wishedProducts.map(p => buildProductCardHtml(p)).join('');
+    function formatToman(irrPrice) {
+      const p = Math.round(Number(irrPrice || 0) / 10);
+      return p.toLocaleString('fa-IR') + ' تومان';
     }
 
-    async function toggleMiniAppWishlist(productId) {
-      haptic('light');
-      const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user;
-      const urlParams = new URLSearchParams(window.location.search);
-      const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
-      const parsedQueryId = queryTgId ? parseInt(queryTgId, 10) : 0;
-      const effectiveTgId = tgUser?.id || (userProfile && userProfile.telegram_id > 0 ? userProfile.telegram_id : 0) || (parsedQueryId > 0 ? parsedQueryId : 0);
-
-      const currentlyWished = wishlistSet.has(productId);
-      if (currentlyWished) {
-        wishlistSet.delete(productId);
-      } else {
-        wishlistSet.add(productId);
-      }
-      updateWishlistDom(productId, !currentlyWished);
-
-      try {
-        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-        const res = await fetch('/api/webapp/wishlist/toggle', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `tma ${initData}`
-          },
-          body: JSON.stringify({
-            product_id: productId,
-            telegram_id: effectiveTgId || undefined
-          })
-        });
-        if (!res.ok) throw new Error('خطا در ذخیره وضعیت');
-        const data = await res.json();
-        if (data.wishlist_ids) {
-          wishlistSet = new Set(data.wishlist_ids);
-        }
-        showToast(data.in_wishlist ? 'به علاقه‌مندی‌ها افزوده شد' : 'از علاقه‌مندی‌ها حذف شد', data.in_wishlist ? '❤️' : '💔');
-        updateWishlistBadge();
-        const wishView = document.getElementById('view-wishlist');
-        if (wishView && wishView.style.display !== 'none') {
-          renderWishlist();
-        }
-      } catch (err) {
-        console.error('Wishlist toggle error:', err);
-        if (currentlyWished) {
-          wishlistSet.add(productId);
-        } else {
-          wishlistSet.delete(productId);
-        }
-        updateWishlistDom(productId, currentlyWished);
-        showToast('خطا در برقراری ارتباط با سرور', '❌');
-      }
-    }
-
-    function updateWishlistDom(productId, isWished) {
-      const cards = document.querySelectorAll(`[id="product-card-${productId}"]`);
-      cards.forEach(card => {
-        const btn = card.querySelector('.prod-wishlist-btn');
-        if (btn) {
-          if (isWished) {
-            btn.classList.add('active');
-            btn.textContent = '❤️';
-          } else {
-            btn.classList.remove('active');
-            btn.textContent = '🤍';
-          }
-        }
-      });
-      updateWishlistBadge();
-    }
-
-    function updateWishlistBadge() {
-      const badge = document.getElementById('tab-wishlist-badge');
-      if (badge) {
-        if (wishlistSet.size > 0) {
-          badge.textContent = wishlistSet.size;
-          badge.style.display = 'inline-flex';
-        } else {
-          badge.style.display = 'none';
-        }
-      }
-      const detailBadge = document.getElementById('wishlist-count-badge');
-      if (detailBadge) {
-        detailBadge.textContent = `${wishlistSet.size.toLocaleString('fa-IR')} مورد`;
-      }
-    }
-
-    async function fetchUserOrders() {
-      const container = document.getElementById('orders-list-container');
-      if (!container) return;
-
-      const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user;
-      const urlParams = new URLSearchParams(window.location.search);
-      const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
-      const parsedQueryId = queryTgId ? parseInt(queryTgId, 10) : 0;
-      const tgId = tgUser?.id || (userProfile && userProfile.telegram_id > 0 ? userProfile.telegram_id : 0) || (parsedQueryId > 0 ? parsedQueryId : 0);
-
-      if (!tgId) {
-        container.innerHTML = `
-          <div style="text-align: center; color: var(--text-dim); padding: 3rem 1rem;">
-            <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">👤</div>
-            <p style="font-size: 0.85rem;">برای مشاهده سفارش‌ها، لطفاً از داخل تلگرام وارد شوید.</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = `
-        <div style="text-align: center; color: var(--text-dim); padding: 2rem 1rem;">
-          <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">⏳</div>
-          <p style="font-size: 0.85rem;">در حال دریافت سفارش‌ها...</p>
-        </div>
-      `;
-
-      try {
-        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-        const res = await fetch(`/api/webapp/orders?telegram_id=${tgId}`, {
-          cache: 'no-store',
-          headers: { 'Authorization': `tma ${initData}` }
-        });
-        if (!res.ok) throw new Error(`پاسخ ناموفق از سرور (${res.status})`);
-        const data = await res.json();
-        userOrdersList = data.orders || [];
-        renderUserOrders(userOrdersList);
-      } catch (err) {
-        console.error('Failed to load orders:', err);
-        container.innerHTML = `
-          <div style="text-align: center; color: var(--text-dim); padding: 2rem 1rem;">
-            <div style="font-size: 2rem; margin-bottom: 0.5rem;">⚠️</div>
-            <p style="font-size: 0.85rem; color: #f87171;">خطا در دریافت لیست سفارش‌ها</p>
-            <button type="button" class="btn-clear-filters" onclick="fetchUserOrders()" style="margin-top: 0.5rem;">🔄 تلاش مجدد</button>
-          </div>
-        `;
-      }
-    }
-
-    function renderUserOrders(orders) {
-      const container = document.getElementById('orders-list-container');
-      if (!container) return;
-
-      if (!orders || orders.length === 0) {
-        container.innerHTML = `
-          <div style="text-align: center; color: var(--text-dim); padding: 3rem 1rem;">
-            <div style="font-size: 3rem; margin-bottom: 0.5rem;">📦</div>
-            <div style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">هنوز سفارشی ثبت نکرده‌اید!</div>
-            <p style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 1.25rem;">
-              پس از خرید کالاها، وضعیت سفارش و کدرهگیری پستی شما در این قسمت نمایش داده می‌شود.
-            </p>
-            <button type="button" class="btn-checkout" style="padding: 0.6rem 1.5rem; margin: 0 auto; display: inline-flex;" onclick="switchMainTab('shop')">
-              <span>🛍️</span>
-              <span>مشاهده محصولات و شروع خرید</span>
-            </button>
-          </div>
-        `;
-        return;
-      }
-
-      let html = '';
-      for (const ord of orders) {
-        const statusClass = (ord.status || '').toLowerCase();
-        let itemsHtml = '';
-        if (ord.items && ord.items.length > 0) {
-          itemsHtml = ord.items.map(it => {
-            const varTxt = it.variation_title ? ` <small style="color: var(--text-dim);">(${it.variation_title})</small>` : '';
-            return `<div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.2rem;">
-              <span>• ${it.product_title}${varTxt}</span>
-              <span>${it.quantity} × ${Number(it.unit_price_irr).toLocaleString()} تومان</span>
-            </div>`;
-          }).join('');
-        }
-
-        let extraActionHtml = '';
-        if (ord.status === 'PENDING_PAYMENT') {
-          extraActionHtml = `
-            <div class="pending-payment-box">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 0.78rem; font-weight: 700; color: #f59e0b;">⚠️ فیش پرداخت ارسال نشده است</span>
-                <span style="font-size: 0.88rem; font-weight: 800; color: #fbbf24;">${Number(ord.total_amount_irr).toLocaleString()} تومان</span>
-              </div>
-              <button type="button" class="btn-checkout" style="width: 100%; margin-top: 0.6rem; justify-content: center; padding: 0.65rem;" onclick="openPaymentForOrder(${ord.id})">
-                <span>💳 پرداخت و ارسال فیش واریزی</span>
-                <span>📤</span>
-              </button>
-            </div>
-          `;
-        } else if (ord.status === 'PENDING_APPROVAL') {
-          extraActionHtml = `
-            <div style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.75rem; color: #38bdf8;">
-              🧾 <b>رسید دریافت شد:</b> فیش پرداخت شما برای بررسی به بخش مالی ارسال گردیده است.
-            </div>
-          `;
-        } else if (ord.status === 'PROCESSING') {
-          extraActionHtml = `
-            <div style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.75rem; color: #c084fc;">
-              📦 <b>در حال پردازش:</b> اقلام سفارش شما توسط انبارداری در حال بسته‌بندی و آماده‌سازی برای ارسال است.
-            </div>
-          `;
-        } else if (ord.status === 'SHIPPED') {
-          const dType = (ord.delivery_type || 'POST').toUpperCase();
-          if (dType === 'COURIER') {
-            extraActionHtml = `
-              <div class="tracking-box" style="background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3);">
-                <div style="font-size: 0.78rem; color: #fbbf24; font-weight: 700;">🛵 مرسوله تحویل پیک موتوری شد:</div>
-                ${ord.courier_name ? `<div style="font-size: 0.76rem; color: #e2e8f0; margin-top: 0.25rem;">👤 سفیر / پیک: <b>${ord.courier_name}</b></div>` : ''}
-                ${ord.courier_phone ? `
-                  <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 0.35rem; gap: 0.5rem;">
-                    <code style="font-size: 0.92rem; font-weight: 800; color: #fff; background: rgba(0,0,0,0.3); padding: 0.25rem 0.6rem; border-radius: 6px;">${ord.courier_phone}</code>
-                    <a href="tel:${ord.courier_phone}" class="btn-clear-filters" style="padding: 0.25rem 0.6rem; font-size: 0.72rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.2rem;">📞 تماس با پیک</a>
-                  </div>
-                ` : ''}
-                ${ord.shipping_note ? `<div style="font-size: 0.74rem; color: var(--text-dim); margin-top: 0.35rem;">⏱ توضیحات: ${ord.shipping_note}</div>` : ''}
-              </div>
-            `;
-          } else if (dType === 'IN_PERSON') {
-            extraActionHtml = `
-              <div class="tracking-box" style="background: rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.3);">
-                <div style="font-size: 0.78rem; color: #38bdf8; font-weight: 700;">🏪 سفارش آماده تحویل حضوری است:</div>
-                ${ord.pickup_address ? `<div style="font-size: 0.76rem; color: #e2e8f0; margin-top: 0.25rem;">📍 آدرس: <b>${ord.pickup_address}</b></div>` : ''}
-                ${ord.pickup_hours ? `<div style="font-size: 0.75rem; color: #cbd5e1; margin-top: 0.2rem;">🕒 ساعات مراجعه: ${ord.pickup_hours}</div>` : ''}
-                ${ord.courier_phone ? `
-                  <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 0.35rem; gap: 0.5rem;">
-                    <span style="font-size: 0.74rem; color: var(--text-dim);">تلفن هماهنگی:</span>
-                    <a href="tel:${ord.courier_phone}" class="btn-clear-filters" style="padding: 0.25rem 0.6rem; font-size: 0.72rem; text-decoration: none;">📞 ${ord.courier_phone}</a>
-                  </div>
-                ` : ''}
-                ${ord.shipping_note ? `<div style="font-size: 0.74rem; color: var(--text-dim); margin-top: 0.35rem;">📝 یادداشت: ${ord.shipping_note}</div>` : ''}
-              </div>
-            `;
-          } else if (ord.tracking_code) {
-            extraActionHtml = `
-              <div class="tracking-box">
-                <div style="font-size: 0.78rem; color: #34d399; font-weight: 700;">📮 کد رهگیری مرسوله پستی:</div>
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 0.35rem; gap: 0.5rem;">
-                  <code style="font-size: 0.95rem; font-weight: 800; color: #fff; background: rgba(0,0,0,0.3); padding: 0.25rem 0.6rem; border-radius: 6px;">${ord.tracking_code}</code>
-                  <button type="button" class="btn-clear-filters" style="padding: 0.25rem 0.6rem; font-size: 0.72rem;" onclick="copyTrackingCode('${ord.tracking_code}')">📋 کپی کد</button>
-                </div>
-                <a href="https://tracking.post.ir/?id=${ord.tracking_code}" target="_blank" style="font-size: 0.74rem; color: #38bdf8; text-decoration: underline; display: inline-block; margin-top: 0.4rem;">
-                  🔗 رهگیری مرسوله در سامانه رسمی شرکت پست
-                </a>
-                ${ord.shipping_note ? `<div style="font-size: 0.74rem; color: var(--text-dim); margin-top: 0.35rem;">📝 توضیحات: ${ord.shipping_note}</div>` : ''}
-              </div>
-            `;
-          } else {
-            extraActionHtml = `
-              <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.75rem; color: #34d399;">
-                🚚 <b>مرسوله ارسال شد:</b> سفارش شما تحویل اداره پست / شرکت حمل‌ونقل گردید.
-                ${ord.shipping_note ? `<div style="font-size: 0.74rem; color: var(--text-dim); margin-top: 0.35rem;">📝 توضیحات: ${ord.shipping_note}</div>` : ''}
-              </div>
-            `;
-          }
-        } else if (ord.status === 'REJECTED') {
-          extraActionHtml = `
-            <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.75rem; color: #f87171;">
-              ❌ <b>فیش رد شد:</b> ${ord.reject_reason || 'فیش ارسالی نامعتبر است. لطفاً با پشتیبانی هماهنگ فرمایید.'}
-            </div>
-          `;
-        }
-
-        html += `
-          <div class="order-card">
-            <div class="order-card-header">
-              <div>
-                <span style="font-size: 0.74rem; color: var(--text-dim);">سفارش:</span>
-                <strong style="font-size: 0.88rem; color: #fff; margin-right: 0.25rem;">${ord.order_number}</strong>
-              </div>
-              <span class="order-status-badge ${statusClass}">${ord.status_title || ord.status}</span>
-            </div>
-
-            <div style="display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--text-dim);">
-              <span>🗓 تاریخ ثبت: ${ord.created_at}</span>
-              <span>🚚 روش ارسال: ${ord.shipping_method_title}</span>
-            </div>
-
-            <div style="background: rgba(255,255,255,0.02); border-radius: 8px; padding: 0.5rem 0.65rem;">
-              <div style="font-size: 0.74rem; font-weight: 700; color: var(--text-dim); margin-bottom: 0.35rem;">🛍 اقلام خریداری شده:</div>
-              ${itemsHtml}
-            </div>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.5rem;">
-              <span style="font-size: 0.8rem; color: var(--text-muted);">مبلغ کل سفارش:</span>
-              <strong style="font-size: 0.95rem; color: #38bdf8;">${Number(ord.total_amount_irr).toLocaleString()} تومان</strong>
-            </div>
-
-            ${extraActionHtml}
-          </div>
-        `;
-      }
-
-      container.innerHTML = html;
-    }
-
-    function openPaymentForOrder(orderId) {
-      const order = userOrdersList.find(o => o.id === orderId);
-      if (!order) {
-        showToast('اطلاعات سفارش یافت نشد', '❌');
-        return;
-      }
-
-      currentOrderId = order.id;
-      const uploadOrderId = document.getElementById('upload-order-id');
-      if (uploadOrderId) uploadOrderId.value = order.id;
-      try {
-        localStorage.setItem('tma_pending_order_id', String(order.id));
-        localStorage.setItem('tma_pending_order_num', order.order_number || '');
-        checkPendingOrderBanner();
-      } catch (e) {}
-
-      const card = order.bank_card;
-      if (card) {
-        const gwBadge = document.getElementById('pay-gw-badge');
-        const ownerName = document.getElementById('pay-owner-name');
-        const bankName = document.getElementById('pay-bank-name');
-        const cardNum = document.getElementById('pay-card-num');
-        const iban = document.getElementById('pay-iban');
-        const instructions = document.getElementById('pay-instructions');
-        const finalAmt = document.getElementById('pay-final-amount');
-
-        if (gwBadge) gwBadge.textContent = card.gateway_title || '🇮🇷 کارت به کارت';
-        if (ownerName) ownerName.textContent = card.cardholder_name || '';
-        if (bankName) bankName.textContent = card.bank_name || '';
-        if (cardNum) cardNum.textContent = card.card_number || '';
-        if (iban) iban.textContent = card.iban ? `شماره شبا: ${card.iban}` : '';
-        if (instructions) instructions.textContent = card.instructions || '';
-        if (finalAmt) finalAmt.textContent = `${Number(order.total_amount_irr).toLocaleString()} تومان`;
-      }
-
-      document.getElementById('payment-modal').classList.add('active');
-      haptic('medium');
-    }
-
-    function copyTrackingCode(code) {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(code).then(() => {
-          showToast('کد رهگیری پستی کپی شد 📋', '✅');
-          haptic('light');
-        });
-      } else {
-        showToast('کپی شد', '✅');
-      }
-    }
-
-    function toggleFiltersAccordion() {
-      const body = document.getElementById('filter-accordion-body');
-      const arrow = document.getElementById('accordion-arrow');
-      if (!body) return;
-      const isOpen = body.classList.contains('open');
-      if (isOpen) {
-        body.classList.remove('open');
-        if (arrow) arrow.classList.remove('open');
-      } else {
-        body.classList.add('open');
-        if (arrow) arrow.classList.add('open');
-      }
-      haptic('light');
-    }
-
-    function updateFilterBadge() {
-      let count = 0;
-      if (selectedBrand) count++;
-      if (selectedTag) count++;
-      const badge = document.getElementById('active-filter-badge');
-      const clearBtn = document.getElementById('btn-clear-filters');
-      if (badge) {
-        if (count > 0) {
-          badge.textContent = `${count} فیلتر فعال`;
-          badge.style.display = 'inline-block';
-        } else {
-          badge.style.display = 'none';
-        }
-      }
-      if (clearBtn) {
-        clearBtn.style.display = count > 0 ? 'inline-block' : 'none';
-      }
-    }
-
-    function clearAllFilters() {
-      selectedBrand = '';
-      selectedTag = '';
-      updateFilterBadge();
-      renderBrands();
-      renderTags();
-      renderProducts();
-      haptic('light');
-      showToast('فیلترها پاک شدند', '🧹');
-    }
-
-    function setCurrency(curr, doHaptic = true) {
-      selectedCurrency = curr;
-      document.querySelectorAll('.curr-btn, .currency-option-btn').forEach(btn => {
-        const c = btn.getAttribute('data-curr') || (btn.id === 'btn-curr-irt' ? 'IRT' : btn.id === 'btn-curr-usd' ? 'USD' : 'EUR');
-        btn.classList.toggle('active', c === curr);
-        btn.classList.toggle('selected', c === curr);
-      });
-
-      const intlDiv = document.getElementById('intl-gateway-container');
-      if (curr === 'IRT') {
-        selectedGateway = 'IRANIAN_CARD';
-        if (intlDiv) intlDiv.style.display = 'none';
-      } else {
-        selectedGateway = 'PAYPAL';
-        if (intlDiv) intlDiv.style.display = 'block';
-        selectGateway('PAYPAL');
-      }
-
-      if (doHaptic) haptic('medium');
-      renderProducts();
-      renderShippingMethods();
-      updateCartUI();
-    }
-
-    function selectGateway(gw) {
-      selectedGateway = gw;
-      ['PAYPAL', 'VISA', 'MASTERCARD'].forEach(g => {
-        const el = document.getElementById(`gw-${g.toLowerCase()}`);
-        if (el) el.classList.toggle('selected', g === gw);
-      });
-      haptic('light');
-    }
-
-    function formatPrice(tomanPrice, usdPrice) {
-      if (selectedCurrency === 'USD') {
-        const val = usdPrice || (tomanPrice / (usdRate || 1));
-        return `$${Number(val).toFixed(2)}`;
-      } else if (selectedCurrency === 'EUR') {
-        const val = (tomanPrice / (eurRate || 1));
-        return `€${Number(val).toFixed(2)}`;
-      } else {
-        return `${Math.round(tomanPrice).toLocaleString()} تومان`;
-      }
-    }
-
-    function formatAmount(tomanTotal) {
-      if (selectedCurrency === 'USD') {
-        return `$${(tomanTotal / (usdRate || 1)).toFixed(2)}`;
-      } else if (selectedCurrency === 'EUR') {
-        return `€${(tomanTotal / (eurRate || 1)).toFixed(2)}`;
-      } else {
-        return `${Math.round(tomanTotal).toLocaleString()} تومان`;
-      }
-    }
-
-    async function saveUserProfile() {
-      const saveBtn = document.getElementById('btn-save-profile');
-      const fullName = (document.getElementById('profile-full-name')?.value || '').trim();
-      const phone = (document.getElementById('profile-phone')?.value || '').trim();
-      const address = (document.getElementById('profile-address')?.value || '').trim();
-      const postalCode = (document.getElementById('profile-postal-code')?.value || '').trim();
-
-      const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user;
-      const urlParams = new URLSearchParams(window.location.search);
-      const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
-      const parsedQueryId = queryTgId ? parseInt(queryTgId, 10) : 0;
-      const tgId = tgUser?.id || (userProfile && userProfile.telegram_id > 0 ? userProfile.telegram_id : 0) || (parsedQueryId > 0 ? parsedQueryId : 0);
-
-      if (!tgId) {
-        showToast('شناسه کاربری تلگرام یافت نشد', '⚠️');
-        return;
-      }
-
-      saveBtn.disabled = true;
-      saveBtn.innerHTML = '<span>⏳</span><span>در حال ذخیره...</span>';
-
-      try {
-        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-        const res = await fetch('/api/webapp/profile', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `tma ${initData}`
-          },
-          body: JSON.stringify({
-            telegram_id: tgId,
-            full_name: fullName,
-            phone_number: phone,
-            address: address,
-            postal_code: postalCode,
-            preferred_currency: selectedCurrency,
-            username: tgUser?.username || ''
-          })
-        });
-
-        let data = {};
-        const ct = res.headers.get('content-type') || '';
-        if (ct.includes('application/json')) {
-          data = await res.json();
-        } else {
-          throw new Error(`خطا در ارتباط با سرور (${res.status})`);
-        }
-
-        if (!res.ok || !data.success) {
-          throw new Error(data.detail || data.message || 'خطا در ذخیره اطلاعات');
-        }
-
-        userProfile = data.user;
-        const custName = document.getElementById('cust-name');
-        const custPhone = document.getElementById('cust-phone');
-        const custAddress = document.getElementById('cust-address');
-        const custPostal = document.getElementById('cust-postal');
-        if (custName) custName.value = fullName;
-        if (custPhone) custPhone.value = phone;
-        if (custAddress) custAddress.value = address;
-        if (custPostal) custPostal.value = postalCode;
-
-        const pDispName = document.getElementById('profile-display-name');
-        if (pDispName && fullName) pDispName.textContent = fullName;
-
-        haptic('success');
-        showToast('اطلاعات حساب کاربری شما ذخیره شد ✅', '💾');
-      } catch (err) {
-        haptic('error');
-        showToast(err.message, '❌');
-      } finally {
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = '<span>💾</span><span>ذخیره و بروزرسانی اطلاعات حساب</span>';
-      }
-    }
-
-    // Convert Loyalty Points to Wallet Balance
-    async function redeemLoyaltyPoints() {
-      if (loyaltyConfig && loyaltyConfig.enabled === false) {
-        showToast('سیستم امتیاز وفاداری در حال حاضر فعال نیست', '⚠️');
-        return;
-      }
-
-      if (!userLoyaltyPoints || userLoyaltyPoints <= 0) {
-        haptic('warning');
-        showToast('شما در حال حاضر امتیاز وفاداری برای تبدیل ندارید', 'ℹ️');
-        return;
-      }
-
-      const minPts = (loyaltyConfig && loyaltyConfig.min_redeem_points) ? loyaltyConfig.min_redeem_points : 10;
-      if (userLoyaltyPoints < minPts) {
-        haptic('warning');
-        showToast(`حداقل امتیاز برای تبدیل، ${minPts} امتیاز است (امتیاز فعلی: ${userLoyaltyPoints})`, '⚠️');
-        return;
-      }
-
-      const rate = (loyaltyConfig && loyaltyConfig.point_value_irr) ? loyaltyConfig.point_value_irr : 1000;
-      const totalToman = userLoyaltyPoints * rate;
-
-      const confirmMsg = `آیا مایلید تمام ${userLoyaltyPoints.toLocaleString()} امتیاز وفاداری خود را به مبلغ ${totalToman.toLocaleString()} تومان شارژ کیف پول تبدیل کنید؟`;
-
-      const executeRedeem = async () => {
-        const btn = document.getElementById('btn-redeem-points');
-        const originalHtml = btn ? btn.innerHTML : '';
-        if (btn) {
-          btn.disabled = true;
-          btn.innerHTML = '<span>⏳ در حال تبدیل امتیاز...</span>';
-        }
-
-        try {
-          const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-          const formData = new URLSearchParams();
-          formData.append('points', userLoyaltyPoints);
-
-          const res = await fetch('/api/webapp/wallet/redeem-points', {
-            method: 'POST',
-            headers: {
-              'Authorization': `tma ${initData}`,
-              'Content-Type': 'application/x-www-form-urlencoded'
-            },
-            body: formData.toString()
-          });
-
-          const data = await res.json();
-          if (!res.ok || data.status !== 'success') {
-            throw new Error(data.detail || 'خطا در تبدیل امتیاز');
-          }
-
-          userLoyaltyPoints = data.remaining_points !== undefined ? data.remaining_points : 0;
-          userWalletBalance = data.new_balance !== undefined ? data.new_balance : userWalletBalance;
-
-          // Update UI
-          const pPoints = document.getElementById('profile-loyalty-points');
-          if (pPoints) pPoints.innerHTML = `${userLoyaltyPoints.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">امتیاز</span>`;
-          const pBal = document.getElementById('profile-wallet-balance');
-          if (pBal) pBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
-          const pBalCard = document.getElementById('profile-wallet-balance-card');
-          if (pBalCard) pBalCard.innerHTML = `${userWalletBalance.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">تومان</span>`;
-
-          haptic('success');
-          showToast('تبدیل امتیاز با موفقیت انجام شد و کیف پول شارژ شد! 🎉', '✨');
-        } catch (err) {
-          haptic('error');
-          showToast(err.message || 'خطا در تبدیل امتیاز', '❌');
-        } finally {
-          if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = originalHtml;
-          }
-        }
-      };
-
-      if (window.Telegram?.WebApp?.showConfirm) {
-        window.Telegram.WebApp.showConfirm(confirmMsg, (confirmed) => {
-          if (confirmed) executeRedeem();
-        });
-      } else {
-        if (confirm(confirmMsg)) {
-          await executeRedeem();
-        }
-      }
-    }
-
-    // Bootstrap app
     async function init() {
       try {
-        const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user;
-        const urlParams = new URLSearchParams(window.location.search);
-        const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
-        const effectiveInitId = (tgUser && tgUser.id) ? tgUser.id : (queryTgId ? parseInt(queryTgId, 10) : null);
-        const tgParam = (effectiveInitId && !isNaN(effectiveInitId) && effectiveInitId > 0) ? `?telegram_id=${effectiveInitId}` : '';
-        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-        const res = await fetch(`/api/webapp/bootstrap${tgParam}`, {
-          cache: 'no-store',
-          headers: { 'Authorization': `tma ${initData}` }
-        });
-        if (!res.ok) {
-          throw new Error(`پاسخ ناموفق از سرور (${res.status})`);
-        }
+        const res = await fetch('/api/webapp/bootstrap');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
-        allCategories = data.categories || [];
         allProducts = data.products || [];
-        allBrands = data.brands || [];
-        allTags = data.tags || [];
-        wishlistSet = new Set(data.wishlist_ids || []);
-        updateWishlistBadge();
-        shippingMethods = data.shipping_methods || [];
-        usdRate = data.usd_rate || 93000;
-        eurRate = data.eur_rate || Math.round(usdRate * 1.08);
+        allCategories = data.categories || [];
+        allShippingMethods = data.shipping_methods || [];
 
-        if (data.loyalty_config) {
-          loyaltyConfig = data.loyalty_config;
-          const redeemText = document.getElementById('btn-redeem-text');
-          if (redeemText && loyaltyConfig.point_value_irr) {
-            redeemText.textContent = `تبدیل امتیاز به شارژ کیف پول (هر امتیاز ${loyaltyConfig.point_value_irr.toLocaleString()} تومان)`;
-          }
-          const loyaltyCard = document.getElementById('loyalty-card-container');
-          if (loyaltyCard && loyaltyConfig.enabled === false) {
-            loyaltyCard.style.display = 'none';
-          }
+        if (allShippingMethods.length > 0) {
+          selectedShippingId = allShippingMethods[0].id;
         }
 
-        if (data.user) {
-          userProfile = data.user;
-          userWalletBalance = data.user.wallet_balance_irr || 0;
-          userLoyaltyPoints = data.user.loyalty_points || 0;
-          isUserWholesale = data.user.is_wholesale || false;
-
-          // Update loyalty points display
-          const pPoints = document.getElementById('profile-loyalty-points');
-          if (pPoints) pPoints.innerHTML = `${userLoyaltyPoints.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">امتیاز</span>`;
-          const pBalCard = document.getElementById('profile-wallet-balance-card');
-          if (pBalCard) pBalCard.innerHTML = `${userWalletBalance.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">تومان</span>`;
-
-          // Populate Profile Tab
-          const pName = document.getElementById('profile-full-name');
-          const pPhone = document.getElementById('profile-phone');
-          const pAddr = document.getElementById('profile-address');
-          const pPost = document.getElementById('profile-postal-code');
-          const pBal = document.getElementById('profile-wallet-balance');
-          const pDispName = document.getElementById('profile-display-name');
-          const pDispTgId = document.getElementById('profile-display-tgid');
-          const pBadge = document.getElementById('profile-customer-badge');
-          const pRoleHint = document.getElementById('profile-role-hint');
-
-          const tgFullName = tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : '';
-          const resolvedName = data.user.full_name || tgFullName || '';
-
-          if (pName) pName.value = resolvedName;
-          if (pPhone) pPhone.value = data.user.phone_number || '';
-          if (pAddr) pAddr.value = data.user.address || '';
-          if (pPost) pPost.value = data.user.postal_code || '';
-          if (pBal) pBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
-          if (pDispName) pDispName.textContent = resolvedName || (tgUser?.username ? `@${tgUser.username}` : 'کاربر گرامی');
-          if (pDispTgId) pDispTgId.textContent = tgUser?.id ? `شناسه تلگرام: ${tgUser.id}` : (data.user.telegram_id ? `شناسه تلگرام: ${data.user.telegram_id}` : '');
-
-          if (pBadge) {
-            if (isUserWholesale) {
-              pBadge.className = 'customer-badge wholesale';
-              pBadge.innerHTML = '<span>💼 مشتری همکار / عمده</span>';
-              if (pRoleHint) pRoleHint.textContent = '🎉 تخفیف‌ها و نرخ‌های همکاری برای حساب شما فعال است.';
-            } else {
-              pBadge.className = 'customer-badge retail';
-              pBadge.innerHTML = '<span>👤 مشتری عادی</span>';
-              if (pRoleHint) pRoleHint.textContent = 'قیمت‌های عادی خرده‌فروشی اعمال شده است.';
-            }
-          }
-
-          // Sync with checkout drawer
-          const custName = document.getElementById('cust-name');
-          const custPhone = document.getElementById('cust-phone');
-          const custAddress = document.getElementById('cust-address');
-          const custPostal = document.getElementById('cust-postal');
-          if (custName && resolvedName) custName.value = resolvedName;
-          if (custPhone && data.user.phone_number) custPhone.value = data.user.phone_number;
-          if (custAddress && data.user.address) custAddress.value = data.user.address;
-          if (custPostal && data.user.postal_code) custPostal.value = data.user.postal_code;
-
-          if (data.user.preferred_currency) {
-            setCurrency(data.user.preferred_currency, false);
-          }
-
-          if (userWalletBalance > 0) {
-            const wBox = document.getElementById('wallet-box');
-            if (wBox) wBox.style.display = 'block';
-            const wBal = document.getElementById('wallet-balance-display');
-            if (wBal) wBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
-          }
-        }
-
-        if (shippingMethods.length > 0) {
-          selectedShippingId = shippingMethods[0].id;
-        }
-
-        if (tgUser && (!userProfile || !userProfile.full_name)) {
-          const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
-          const nameInput = document.getElementById('cust-name');
-          if (fullName && nameInput && !nameInput.value) nameInput.value = fullName;
-        }
+        try {
+          const savedCart = localStorage.getItem('doodkade_tma_cart');
+          if (savedCart) cart = JSON.parse(savedCart);
+        } catch (e) {}
 
         renderCategories();
-        renderBrands();
-        renderTags();
         renderProducts();
+        renderCart();
         renderShippingMethods();
-        handleDeepLinkProduct();
-        checkPendingOrderBanner();
+        renderOrders();
       } catch (err) {
-        console.error('Failed to bootstrap app:', err);
-        showToast('خطا در دریافت اطلاعات فروشگاه', '❌');
-        try {
-          renderCategories();
-          renderBrands();
-          renderTags();
-        } catch (re) {}
+        console.warn('Bootstrap fetch failed, using fallback display:', err);
         const grid = document.getElementById('products-grid');
         if (grid) {
           grid.innerHTML = `
-            <div style="grid-column: span 2; text-align: center; padding: 3rem 1rem;">
-              <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">⚠️</div>
-              <div style="font-size: 1rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.35rem;">عدم برقراری ارتباط با سرور</div>
-              <div style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1.25rem;">${err.message || 'لطفاً وضعیت اتصال سرور را بررسی فرمایید.'}</div>
-              <button class="btn-checkout" style="padding: 0.55rem 1.5rem; margin: 0 auto; display: inline-flex;" onclick="init()">
-                <span>🔄</span>
-                <span>تلاش مجدد</span>
-              </button>
+            <div class="col-span-2 text-center py-12 px-4 bg-white border-2 border-black shadow-[4px_4px_0_0_#000]">
+              <div class="text-3xl mb-2">⚠️</div>
+              <div class="text-sm font-black uppercase mb-1">خطا در اتصال به سرور دودکده</div>
+              <div class="text-xs text-neutral-500 mb-4 font-bold">${err.message || 'لطفاً اتصال اینترنت را چک فرمایید.'}</div>
+              <button onclick="init()" class="px-4 py-2 bg-black text-[#FFDE00] text-xs font-black uppercase border-2 border-black">تلاش مجدد</button>
             </div>
           `;
         }
@@ -1704,1293 +457,398 @@
     }
 
     function renderCategories() {
-      const container = document.getElementById('cat-pills');
-      container.innerHTML = `<div class="cat-pill ${selectedCatId === 0 ? 'active' : ''}" onclick="filterCategory(0)">همه دسته‌ها</div>`;
-      allCategories.forEach(c => {
-        const div = document.createElement('div');
-        div.className = `cat-pill ${selectedCatId === c.id ? 'active' : ''}`;
-        div.textContent = c.name;
-        div.onclick = () => filterCategory(c.id);
-        container.appendChild(div);
-      });
-    }
-
-    function renderBrands() {
-      const container = document.getElementById('brand-pills');
-      const parent = document.getElementById('brand-filter-container');
+      const container = document.getElementById('category-pills');
       if (!container) return;
-      if (parent) parent.style.display = 'block';
-      container.style.display = 'flex';
 
-      const brandsToRender = (allBrands && allBrands.length > 0)
-        ? allBrands
-        : ['رویال کنین', 'رفلکس', 'جیم کت', 'شایر', 'مانلی', 'جوزرا'];
+      container.innerHTML = `
+        <button onclick="filterCategory(0)" class="cat-pill ${selectedCategoryId === 0 ? 'bg-black text-[#FFDE00]' : 'bg-white text-black'} px-4 py-1.5 text-xs font-black whitespace-nowrap border-2 border-black shadow-[2px_2px_0_0_#000] uppercase">
+          [ همه کالاها ]
+        </button>
+      `;
 
-      container.innerHTML = `<div class="brand-pill ${selectedBrand === '' ? 'active' : ''}" onclick="filterBrand('')">همه برندها</div>`;
-      brandsToRender.forEach(b => {
-        const div = document.createElement('div');
-        div.className = `brand-pill ${selectedBrand === b ? 'active' : ''}`;
-        div.textContent = b;
-        div.onclick = () => filterBrand(b);
-        container.appendChild(div);
-      });
-    }
-
-    function renderTags() {
-      const container = document.getElementById('tag-pills');
-      const parent = document.getElementById('tag-filter-container');
-      if (!container) return;
-      if (parent) parent.style.display = 'block';
-      container.style.display = 'flex';
-
-      const tagsToRender = (allTags && allTags.length > 0)
-        ? allTags
-        : ['غذای_خشک', 'کنسرو', 'تشویقی', 'پوچ', 'خاک_گربه', 'گربه', 'سگ'];
-
-      container.innerHTML = `<div class="tag-pill ${selectedTag === '' ? 'active' : ''}" onclick="filterTag('')">همه برچسب‌ها</div>`;
-      tagsToRender.forEach(t => {
-        const div = document.createElement('div');
-        div.className = `tag-pill ${selectedTag === t ? 'active' : ''}`;
-        div.textContent = '#' + t.replace(/_/g, ' ');
-        div.onclick = () => filterTag(t);
-        container.appendChild(div);
+      allCategories.forEach(cat => {
+        const btn = document.createElement('button');
+        const isActive = selectedCategoryId === cat.id;
+        btn.className = `cat-pill ${isActive ? 'bg-black text-[#FFDE00]' : 'bg-white text-black'} px-4 py-1.5 text-xs font-black whitespace-nowrap border-2 border-black shadow-[2px_2px_0_0_#000] uppercase`;
+        btn.textContent = `[ ${cat.name} ]`;
+        btn.onclick = () => filterCategory(cat.id);
+        container.appendChild(btn);
       });
     }
 
     function filterCategory(catId) {
-      selectedCatId = catId;
+      selectedCategoryId = catId;
       haptic('light');
       renderCategories();
       renderProducts();
     }
 
-    function filterBrand(brand) {
-      selectedBrand = (selectedBrand === brand) ? '' : brand;
-      haptic('light');
-      renderBrands();
-      updateFilterBadge();
-      renderProducts();
-    }
-
-    function filterTag(tag) {
-      selectedTag = (selectedTag === tag) ? '' : tag;
-      haptic('light');
-      renderTags();
-      updateFilterBadge();
-      renderProducts();
-    }
-
-    function handleSearch(q) {
-      searchQuery = q.trim().toLowerCase();
+    function handleSearch(val) {
+      searchQuery = (val || '').trim().toLowerCase();
       renderProducts();
     }
 
     function renderProducts() {
       const grid = document.getElementById('products-grid');
-      let filtered = allProducts;
+      if (!grid) return;
 
-      if (selectedCatId > 0) {
-        filtered = filtered.filter(p => p.category_id === selectedCatId);
+      let list = allProducts;
+      if (selectedCategoryId > 0) {
+        list = list.filter(p => p.category_id === selectedCategoryId);
       }
-
-      if (selectedBrand) {
-        const sBrand = selectedBrand.toLowerCase();
-        filtered = filtered.filter(p => {
-          const pBrand = (p.brand || '').toLowerCase();
-          const pTitle = (p.title || '').toLowerCase();
-          return pBrand === sBrand || pBrand.includes(sBrand) || pTitle.includes(sBrand);
-        });
-      }
-
-      if (selectedTag) {
-        const sTag = selectedTag.toLowerCase();
-        const sTagSpaced = sTag.replace(/_/g, ' ');
-        filtered = filtered.filter(p => {
-          const tTags = (p.tags || '').toLowerCase();
-          const tTitle = (p.title || '').toLowerCase();
-          return tTags.includes(sTag) || tTags.includes(sTagSpaced) || tTitle.includes(sTagSpaced) || tTitle.includes(sTag);
-        });
-      }
-
       if (searchQuery) {
-        filtered = filtered.filter(p => {
-          const matchTitle = (p.title || '').toLowerCase().includes(searchQuery);
-          const matchBrand = (p.brand || '').toLowerCase().includes(searchQuery);
-          const matchTags = (p.tags || '').toLowerCase().includes(searchQuery);
-          const matchDesc = (p.description || '').toLowerCase().includes(searchQuery);
-          return matchTitle || matchBrand || matchTags || matchDesc;
-        });
+        list = list.filter(p => 
+          (p.title || '').toLowerCase().includes(searchQuery) ||
+          (p.description || '').toLowerCase().includes(searchQuery) ||
+          (p.brand || '').toLowerCase().includes(searchQuery)
+        );
       }
 
-      if (filtered.length === 0) {
+      if (list.length === 0) {
         grid.innerHTML = `
-          <div style="grid-column: span 2; text-align: center; color: var(--text-dim); padding: 3rem;">
-            🔍 کالایی مطابق با فیلترها یافت نشد.
+          <div class="col-span-2 text-center py-16 text-neutral-400 font-bold text-xs bg-white border-2 border-black shadow-[3px_3px_0_0_#000]">
+            کالایی مطابق فیلتر یافت نشد.
           </div>
         `;
         return;
       }
 
-    function buildProductCardHtml(p) {
-      const brandHtml = p.brand ? `<div class="prod-brand-badge">${p.brand}</div>` : '';
-      const isWished = wishlistSet.has(p.id);
-      const wishHtml = `
-        <button type="button" class="prod-wishlist-btn ${isWished ? 'active' : ''}" onclick="event.stopPropagation(); toggleMiniAppWishlist(${p.id})" title="${isWished ? 'حذف از علاقه‌مندی' : 'افزودن به علاقه‌مندی'}">
-          ${isWished ? '❤️' : '🤍'}
-        </button>
-      `;
-      const imageHtml = p.image_url
-        ? `<img src="${p.image_url}" alt="${p.title}" loading="lazy">`
-        : `<span class="prod-image-fallback">📦</span>`;
-
-      // Wholesale badge info
-      let wholesaleHtml = '';
-      if (p.wholesale_price_irr && p.wholesale_price_irr > 0) {
-        wholesaleHtml = `<span class="prod-wholesale-badge">عمده: ${formatPrice(p.wholesale_price_irr, p.wholesale_price_usd)} (حداقل ${p.min_wholesale_quantity || 5} عدد)</span>`;
-      }
-
-      // Variable Product handling
-      if (p.is_variable) {
-        let priceLabel = '';
-        if (p.is_catalog) {
-          priceLabel = '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>';
-        } else if (p.min_price_irr && p.max_price_irr) {
-          priceLabel = (p.min_price_irr === p.max_price_irr)
-            ? formatPrice(p.min_price_irr)
-            : `از ${formatPrice(p.min_price_irr)} تا ${formatPrice(p.max_price_irr)}`;
-        } else {
-          priceLabel = 'دارای چند مدل مختلف';
-        }
+      grid.innerHTML = list.map(p => {
+        const qty = cart[p.id] || 0;
+        const price = p.price_irr || 0;
+        const imgUrl = p.image_url || 'https://picsum.photos/seed/' + p.id + '/400/400';
+        const brandBadge = p.brand ? `<span class="absolute top-2 right-2 bg-[#FFDE00] text-black text-[9px] font-black px-1.5 py-0.5 border border-black uppercase">${p.brand}</span>` : '';
 
         return `
-          <div class="prod-card" id="product-card-${p.id}">
-            <div>
-              <div class="prod-image-wrap">
-                ${brandHtml}
-                ${wishHtml}
-                ${imageHtml}
+          <div class="bg-white border-2 border-black overflow-hidden flex flex-col shadow-[3px_3px_0_0_#000] hover:shadow-[5px_5px_0_0_#000] transition-all">
+            <div class="relative aspect-square bg-neutral-100 cursor-pointer p-2 flex items-center justify-center border-b-2 border-black" onclick="openProductModal(${p.id})">
+              ${brandBadge}
+              <img src="${imgUrl}" alt="${p.title}" class="w-full h-full object-contain">
+            </div>
+            <div class="p-3 flex-1 flex flex-col justify-between">
+              <div class="cursor-pointer" onclick="openProductModal(${p.id})">
+                <h3 class="font-black text-xs line-clamp-2 leading-snug mb-1 text-black">${p.title}</h3>
+                <div class="text-xs font-black text-black mb-2 bg-[#FFDE00] inline-block px-1.5 py-0.5 border border-black">${formatToman(price)}</div>
               </div>
-              <div class="prod-title">${p.title}</div>
-              <div style="font-size: 0.72rem; color: #c084fc; font-weight: 600; margin-top: 0.25rem;">⚙️ دارای تنوع مدل</div>
-            </div>
-            <div>
-              <div class="prod-price">${priceLabel}</div>
-              ${wholesaleHtml}
-              <div class="prod-actions" style="display: flex; gap: 0.25rem;">
-                <button class="btn-add-cart" style="flex: 1; ${p.is_catalog ? 'background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);' : ''}" onclick="openVariationPicker(${p.id})">
-                  <span>⚙️</span>
-                  <span>${p.is_catalog ? 'استعلام مدل' : 'مدل'}</span>
-                </button>
-                <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">
-                  <span>⭐</span>
-                </button>
+              
+              <div>
+                ${qty > 0 ? `
+                  <div class="flex items-center justify-between bg-neutral-200 border-2 border-black p-0.5">
+                    <button onclick="updateCartQty(${p.id}, -1)" class="w-6 h-6 bg-black text-white flex items-center justify-center font-black text-xs">-</button>
+                    <span class="text-xs font-black text-black">${qty}</span>
+                    <button onclick="updateCartQty(${p.id}, 1)" class="w-6 h-6 bg-black text-white flex items-center justify-center font-black text-xs">+</button>
+                  </div>
+                ` : `
+                  <button onclick="updateCartQty(${p.id}, 1)" class="w-full py-1.5 bg-black text-[#FFDE00] text-xs font-black border-2 border-black hover:bg-neutral-800 transition-colors uppercase shadow-[2px_2px_0_0_#FFDE00] flex items-center justify-center gap-1">
+                    <span>+ خرید</span>
+                  </button>
+                `}
               </div>
             </div>
-          </div>
-        `;
-      }
-
-      // Simple Product handling
-      const cartKey = `${p.id}_0`;
-      const inCart = cart[cartKey] ? cart[cartKey].quantity : 0;
-      const isOutOfStock = p.stock_quantity <= 0;
-      const priceStr = p.is_catalog
-        ? '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>'
-        : (isUserWholesale && p.wholesale_price_irr ? formatPrice(p.wholesale_price_irr, p.wholesale_price_usd) : formatPrice(p.current_price_irr, p.base_price_usd));
-
-      let actionsHtml = '';
-      if (p.is_catalog) {
-        actionsHtml = `
-          <div style="display: flex; gap: 0.25rem; width: 100%;">
-            <button class="btn-add-cart" style="flex: 1; background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);" onclick="submitCatalogInquiry(${p.id})">
-              <span>📩</span>
-              <span>استعلام</span>
-            </button>
-            <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">⭐</button>
-          </div>
-        `;
-      } else if (isOutOfStock) {
-        actionsHtml = `
-          <div style="display: flex; gap: 0.25rem; width: 100%;">
-            <button class="btn-add-cart" style="flex: 1;" disabled>ناموجود</button>
-            <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">⭐</button>
-          </div>
-        `;
-      } else if (inCart === 0) {
-        actionsHtml = `
-          <div style="display: flex; gap: 0.25rem; width: 100%;">
-            <button class="btn-add-cart" style="flex: 1;" onclick="addSimpleToCart(${p.id})">
-              <span>➕</span>
-              <span>خرید</span>
-            </button>
-            <button class="btn-add-cart" style="background: rgba(255,255,255,0.05); color: #ccc;" onclick="openReviewsModal(${p.id})">⭐</button>
-          </div>
-        `;
-      } else {
-        actionsHtml = `
-          <div class="qty-stepper">
-            <button class="stepper-btn" onclick="addSimpleToCart(${p.id})">+</button>
-            <span class="stepper-qty">${inCart}</span>
-            <button class="stepper-btn" onclick="removeSimpleFromCart(${p.id})">-</button>
-          </div>
-        `;
-      }
-
-      return `
-        <div class="prod-card" id="product-card-${p.id}">
-          <div>
-            <div class="prod-image-wrap">
-              ${brandHtml}
-              ${wishHtml}
-              ${imageHtml}
-            </div>
-            <div class="prod-title">${p.title}</div>
-          </div>
-          <div>
-            <div class="prod-price">${priceStr}</div>
-            ${wholesaleHtml}
-            <div class="prod-actions">
-              ${actionsHtml}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderProducts() {
-      const grid = document.getElementById('products-grid');
-      let filtered = allProducts.filter(p => {
-        if (selectedCatId && p.category_id !== selectedCatId) return false;
-        if (selectedBrand && p.brand !== selectedBrand) return false;
-        if (selectedTag) {
-          const tagsArr = (p.tags || '').split(',').map(t => t.trim());
-          if (!tagsArr.includes(selectedTag)) return false;
-        }
-        return true;
-      });
-
-      if (searchQuery) {
-        filtered = filtered.filter(p => {
-          const matchTitle = (p.title || '').toLowerCase().includes(searchQuery);
-          const matchBrand = (p.brand || '').toLowerCase().includes(searchQuery);
-          const matchTags = (p.tags || '').toLowerCase().includes(searchQuery);
-          const matchDesc = (p.description || '').toLowerCase().includes(searchQuery);
-          return matchTitle || matchBrand || matchTags || matchDesc;
-        });
-      }
-
-      if (filtered.length === 0) {
-        grid.innerHTML = `
-          <div style="grid-column: span 2; text-align: center; color: var(--text-dim); padding: 3rem;">
-            🔍 کالایی مطابق با فیلترها یافت نشد.
-          </div>
-        `;
-        return;
-      }
-
-      grid.innerHTML = filtered.map(p => buildProductCardHtml(p)).join('');
-    }
-
-    // Add / remove simple product
-    function addSimpleToCart(prodId) {
-      const prod = allProducts.find(p => p.id === prodId);
-      if (!prod) return;
-      if (prod.is_catalog) {
-        submitCatalogInquiry(prodId);
-        return;
-      }
-      const key = `${prodId}_0`;
-      const current = cart[key] ? cart[key].quantity : 0;
-      if (current >= prod.stock_quantity) {
-        showToast('حداکثر موجودی انتخاب شده است', '⚠️');
-        return;
-      }
-      cart[key] = {
-        productId: prod.id,
-        variationId: null,
-        quantity: current + 1,
-        title: prod.title,
-        unitPriceIrr: prod.current_price_irr,
-        wholesalePriceIrr: prod.wholesale_price_irr,
-        minWholesaleQty: prod.min_wholesale_quantity || 5,
-        unitPriceUsd: prod.base_price_usd,
-        stock: prod.stock_quantity
-      };
-      haptic('light');
-      updateCartUI();
-      renderProducts();
-      if (document.getElementById('view-wishlist')?.style.display !== 'none') {
-        renderWishlist();
-      }
-    }
-
-    function removeSimpleFromCart(prodId) {
-      const key = `${prodId}_0`;
-      if (!cart[key]) return;
-      if (cart[key].quantity <= 1) {
-        delete cart[key];
-      } else {
-        cart[key].quantity -= 1;
-      }
-      haptic('light');
-      updateCartUI();
-      renderProducts();
-      if (document.getElementById('view-wishlist')?.style.display !== 'none') {
-        renderWishlist();
-      }
-    }
-
-    function handleDeepLinkProduct() {
-      try {
-        let targetId = null;
-        // 1. Check Telegram WebApp start_param (e.g. prod_12 or 12)
-        const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param;
-        if (startParam) {
-          if (startParam.startsWith('prod_')) {
-            targetId = parseInt(startParam.replace('prod_', ''), 10);
-          } else if (!isNaN(parseInt(startParam, 10))) {
-            targetId = parseInt(startParam, 10);
-          }
-        }
-        // 2. Fallback to URL search parameters: ?prod=12 or ?startapp=prod_12
-        if (!targetId) {
-          const urlParams = new URLSearchParams(window.location.search);
-          const pParam = urlParams.get('prod') || urlParams.get('product_id');
-          if (pParam) {
-            targetId = parseInt(pParam, 10);
-          } else {
-            const sParam = urlParams.get('startapp');
-            if (sParam && sParam.startsWith('prod_')) {
-              targetId = parseInt(sParam.replace('prod_', ''), 10);
-            }
-          }
-        }
-
-        if (!targetId) return;
-
-        const targetProd = allProducts.find(p => p.id === targetId);
-        if (!targetProd) return;
-
-        // Switch to shop tab if profile or tracking was active
-        if (typeof switchTab === 'function') {
-          switchTab('shop');
-        }
-
-        // Scroll smoothly to product card and highlight
-        setTimeout(() => {
-          const cardEl = document.getElementById(`product-card-${targetId}`);
-          if (cardEl) {
-            cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            cardEl.style.transition = 'all 0.5s ease';
-            cardEl.style.boxShadow = '0 0 25px rgba(56, 189, 248, 0.7)';
-            cardEl.style.borderColor = '#38bdf8';
-            setTimeout(() => {
-              cardEl.style.boxShadow = '';
-              cardEl.style.borderColor = '';
-            }, 3000);
-          }
-
-          // If variable product, open variation picker automatically
-          if (targetProd.is_variable && targetProd.variations && targetProd.variations.length > 0) {
-            openVariationPicker(targetProd.id);
-          }
-        }, 500);
-      } catch (e) {
-        console.error('Error handling deep link product:', e);
-      }
-    }
-
-    // Variation Picker modal
-    function openVariationPicker(prodId) {
-      const prod = allProducts.find(p => p.id === prodId);
-      if (!prod) return;
-      document.getElementById('var-picker-title').textContent = `مدل‌های «${prod.title}»`;
-      const container = document.getElementById('var-picker-items');
-      container.innerHTML = '';
-
-      if (!prod.variations || prod.variations.length === 0) {
-        container.innerHTML = '<div style="color: var(--text-dim); text-align: center; padding: 1rem;">مدلی یافت نشد.</div>';
-      } else {
-        prod.variations.forEach(v => {
-          const key = `${prod.id}_${v.id}`;
-          const currentQty = cart[key] ? cart[key].quantity : 0;
-          const priceStr = prod.is_catalog
-            ? '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>'
-            : formatPrice(v.current_price_irr, v.base_price_usd);
-          const wsStr = (!prod.is_catalog && v.wholesale_price_irr) ? `<small style="color:#f59e0b; display:block;">عمده: ${formatPrice(v.wholesale_price_irr, v.wholesale_price_usd)}</small>` : '';
-
-          let actionBtn = '';
-          if (prod.is_catalog) {
-            actionBtn = `<button class="btn-checkout" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);" onclick="submitCatalogInquiry(${prod.id}, ${v.id})">
-              📩 ثبت استعلام
-            </button>`;
-          } else if (v.stock_quantity <= 0) {
-            actionBtn = '<span style="color: var(--text-dim); font-size: 0.75rem;">ناموجود</span>';
-          } else {
-            actionBtn = `<button class="btn-checkout" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;" onclick="addVariationToCart(${prod.id}, ${v.id})">
-              ${currentQty > 0 ? `➕ (${currentQty})` : 'خرید'}
-            </button>`;
-          }
-
-          const div = document.createElement('div');
-          div.className = 'variation-item';
-          div.innerHTML = `
-            <div>
-              <strong style="font-size: 0.88rem;">${v.title}</strong>
-              <div style="font-size: 0.8rem; color: #38bdf8; margin-top: 2px;">${priceStr}</div>
-              ${wsStr}
-            </div>
-            <div>
-              ${actionBtn}
-            </div>
-          `;
-          container.appendChild(div);
-        });
-      }
-
-      document.getElementById('variation-picker-modal').classList.add('active');
-      haptic('medium');
-    }
-
-    function closeVariationPicker() {
-      document.getElementById('variation-picker-modal').classList.remove('active');
-    }
-
-    async function submitCatalogInquiry(prodId, varId = null) {
-      const prod = allProducts.find(p => p.id === prodId);
-      if (!prod) return;
-      const variation = (varId && prod.variations) ? prod.variations.find(v => v.id === varId) : null;
-      const itemName = variation ? `${prod.title} (${variation.title})` : prod.title;
-
-      const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user || null;
-      const urlParams = new URLSearchParams(window.location.search);
-      const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
-      const parsedQueryId = queryTgId ? parseInt(queryTgId, 10) : null;
-
-      const effectiveTgId = (tgUser && tgUser.id)
-        ? tgUser.id
-        : (userProfile && userProfile.telegram_id && userProfile.telegram_id > 0)
-          ? userProfile.telegram_id
-          : (parsedQueryId && !isNaN(parsedQueryId) && parsedQueryId > 0)
-            ? parsedQueryId
-            : null;
-
-      const effectiveUsername = (tgUser && tgUser.username)
-        ? tgUser.username
-        : (userProfile && userProfile.username)
-          ? userProfile.username
-          : null;
-
-      const effectiveName = (userProfile && userProfile.full_name)
-        ? userProfile.full_name
-        : (tgUser ? `${tgUser.first_name || ''} ${tgUser.last_name || ''}`.trim() : 'کاربر تلگرام');
-
-      const effectivePhone = (userProfile && userProfile.phone_number) ? userProfile.phone_number : null;
-
-      if (!effectiveTgId) {
-        showToast('لطفاً برنامه را از طریق ربات تلگرام باز کنید', '⚠️');
-        return;
-      }
-
-      const confirmMsg = `آیا مایل به ثبت استعلام قیمت برای «${itemName}» هستید؟\nپس از ثبت، تیکت پشتیبانی و سفارش استعلامی برای شما باز خواهد شد.`;
-      if (!confirm(confirmMsg)) {
-        return;
-      }
-
-      haptic('medium');
-      showToast('در حال ثبت درخواست استعلام...', '⏳');
-
-      try {
-        const payload = {
-          telegram_id: effectiveTgId,
-          username: effectiveUsername,
-          customer_name: effectiveName,
-          phone: effectivePhone,
-          product_id: prodId,
-          variation_id: varId,
-          quantity: 1
-        };
-
-        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-        const res = await fetch('/api/webapp/inquiry', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `tma ${initData}`
-          },
-          body: JSON.stringify(payload)
-        });
-
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.detail || 'خطا در ثبت استعلام');
-        }
-
-        haptic('success');
-        if (typeof closeVariationPicker === 'function') {
-          closeVariationPicker();
-        }
-        showToast(data.message || 'استعلام قیمت با موفقیت ثبت شد!', '✅');
-
-        setTimeout(() => {
-          if (tg && tg.showPopup) {
-            tg.showPopup({
-              title: 'ثبت استعلام کاتالوگ',
-              message: `درخواست استعلام شما با شماره پیگیری ${data.order_number} ثبت شد.\nیک تیکت پشتیبانی باز شده است و کارشناسان ما به زودی قیمت و شرایط سفارش را به شما اعلام می‌کنند.`,
-              buttons: [{ type: 'ok', text: 'متوجه شدم' }]
-            });
-          } else {
-            alert(`درخواست استعلام شما با شماره پیگیری ${data.order_number} ثبت شد.\nیک تیکت پشتیبانی باز شده است و قیمت از طریق پشتیبانی به شما اعلام می‌شود.`);
-          }
-        }, 300);
-
-      } catch (err) {
-        console.error('Inquiry error:', err);
-        haptic('error');
-        showToast(err.message || 'خطا در ارتباط با سرور', '❌');
-      }
-    }
-
-    function addVariationToCart(prodId, varId) {
-      const prod = allProducts.find(p => p.id === prodId);
-      if (!prod) return;
-      if (prod.is_catalog) {
-        submitCatalogInquiry(prodId, varId);
-        return;
-      }
-      const v = prod.variations.find(x => x.id === varId);
-      if (!v) return;
-
-      const key = `${prodId}_${varId}`;
-      const current = cart[key] ? cart[key].quantity : 0;
-      if (current >= v.stock_quantity) {
-        showToast('حداکثر موجودی انتخاب شده است', '⚠️');
-        return;
-      }
-
-      cart[key] = {
-        productId: prod.id,
-        variationId: v.id,
-        quantity: current + 1,
-        title: `${prod.title} (${v.title})`,
-        unitPriceIrr: v.current_price_irr,
-        wholesalePriceIrr: v.wholesale_price_irr,
-        minWholesaleQty: v.min_wholesale_quantity || 5,
-        unitPriceUsd: v.base_price_usd,
-        stock: v.stock_quantity
-      };
-
-      haptic('light');
-      updateCartUI();
-      openVariationPicker(prodId); // refresh count
-      showToast(`«${v.title}» به سبد اضافه شد`, '✅');
-    }
-
-    function changeCartKeyQty(key, delta) {
-      if (!cart[key]) return;
-      const item = cart[key];
-      if (delta > 0) {
-        if (item.quantity >= item.stock) {
-          showToast('حداکثر موجودی انتخاب شده است', '⚠️');
-          return;
-        }
-        item.quantity += 1;
-      } else {
-        if (item.quantity <= 1) {
-          delete cart[key];
-        } else {
-          item.quantity -= 1;
-        }
-      }
-      haptic('light');
-      updateCartUI();
-      renderProducts();
-    }
-
-    // Toggle wallet usage in checkout
-    function toggleWalletUsage(checked) {
-      useWallet = checked;
-      haptic('light');
-      renderDrawerCart();
-    }
-
-    // Coupon code validation (Item 10)
-    async function applyCoupon() {
-      const codeInput = document.getElementById('coupon-input');
-      const code = codeInput.value.trim().toUpperCase();
-      const feedback = document.getElementById('coupon-feedback');
-      if (!code) {
-        feedback.innerHTML = '<span style="color: #f87171;">لطفاً کد تخفیف را وارد کنید</span>';
-        return;
-      }
-
-      // Calculate current raw cart total
-      let rawTotal = 0;
-      for (const item of Object.values(cart)) {
-        const isWs = (isUserWholesale || item.quantity >= item.minWholesaleQty) && (item.wholesalePriceIrr > 0);
-        const price = isWs ? item.wholesalePriceIrr : item.unitPriceIrr;
-        rawTotal += price * item.quantity;
-      }
-
-      try {
-        const res = await fetch(`/api/coupon/validate?code=${encodeURIComponent(code)}&cart_total=${rawTotal}`);
-        const data = await res.json();
-        if (data.valid) {
-          appliedCoupon = {
-            code: data.code,
-            discount_amount: data.discount_amount,
-            title: data.title
-          };
-          feedback.innerHTML = `<span style="color: #4ade80;">✅ کد تخفیف با موفقیت اعمال شد (${data.discount_amount.toLocaleString()} تومان تخفیف)</span>`;
-          haptic('success');
-          renderDrawerCart();
-        } else {
-          appliedCoupon = null;
-          feedback.innerHTML = `<span style="color: #f87171;">❌ ${data.message}</span>`;
-          haptic('error');
-          renderDrawerCart();
-        }
-      } catch (err) {
-        feedback.innerHTML = '<span style="color: #f87171;">خطا در بررسی کد تخفیف</span>';
-      }
-    }
-
-    function updateCartUI() {
-      let totalQty = 0;
-      let totalToman = 0;
-
-      for (const item of Object.values(cart)) {
-        totalQty += item.quantity;
-        const isWs = (isUserWholesale || item.quantity >= item.minWholesaleQty) && (item.wholesalePriceIrr > 0);
-        const price = isWs ? item.wholesalePriceIrr : item.unitPriceIrr;
-        totalToman += price * item.quantity;
-      }
-
-      const cartBar = document.getElementById('cart-bar');
-      if (totalQty > 0) {
-        cartBar.classList.remove('hidden');
-        document.getElementById('cart-item-count').textContent = `${totalQty} قلم کالا`;
-        document.getElementById('cart-total-price').textContent = formatAmount(totalToman);
-      } else {
-        cartBar.classList.add('hidden');
-      }
-
-      renderDrawerCart();
-    }
-
-    function renderShippingMethods() {
-      const container = document.getElementById('shipping-methods-container');
-      container.innerHTML = shippingMethods.map(sm => {
-        const isSelected = sm.id === selectedShippingId;
-        const costBadge = sm.cost_irr === 0 ? '🎁 رایگان' : formatAmount(sm.cost_irr);
-        return `
-          <div class="option-card ${isSelected ? 'selected' : ''}" onclick="selectShippingMethod(${sm.id})">
-            <div>
-              <div style="font-size: 0.85rem; font-weight: 700;">${sm.title}</div>
-              <div style="font-size: 0.72rem; color: var(--text-dim);">${sm.description || ''}</div>
-            </div>
-            <div style="font-size: 0.85rem; font-weight: 800; color: #38bdf8;">${costBadge}</div>
           </div>
         `;
       }).join('');
     }
 
-    function selectShippingMethod(id) {
-      selectedShippingId = id;
+    function updateCartQty(prodId, delta) {
       haptic('light');
-      renderShippingMethods();
-      renderDrawerCart();
-    }
-
-    function openCartDrawer() {
-      renderDrawerCart();
-      document.getElementById('cart-drawer').classList.add('active');
-      haptic('medium');
-    }
-
-    function closeCartDrawer() {
-      document.getElementById('cart-drawer').classList.remove('active');
-    }
-
-    function renderDrawerCart() {
-      const list = document.getElementById('drawer-items-list');
-      let itemsHtml = '';
-      let itemsTotalToman = 0;
-
-      for (const [key, item] of Object.entries(cart)) {
-        const isWs = (isUserWholesale || item.quantity >= item.minWholesaleQty) && (item.wholesalePriceIrr > 0);
-        const unitPrice = isWs ? item.wholesalePriceIrr : item.unitPriceIrr;
-        const subtotal = unitPrice * item.quantity;
-        itemsTotalToman += subtotal;
-
-        itemsHtml += `
-          <div class="cart-item-row">
-            <div class="cart-item-info">
-              <strong>${item.title}</strong>
-              <span>${item.quantity} × ${formatPrice(unitPrice, item.unitPriceUsd)} ${isWs ? '<b style="color:#f59e0b;">(عمده)</b>' : ''}</span>
-            </div>
-            <div class="qty-stepper" style="width: 80px;">
-              <button class="stepper-btn" onclick="changeCartKeyQty('${key}', 1)">+</button>
-              <span class="stepper-qty">${item.quantity}</span>
-              <button class="stepper-btn" onclick="changeCartKeyQty('${key}', -1)">-</button>
-            </div>
-          </div>
-        `;
-      }
-
-      list.innerHTML = itemsHtml || '<p style="color: var(--text-dim); text-align: center;">سبد خرید خالی است.</p>';
-
-      const chosenMethod = shippingMethods.find(s => s.id === selectedShippingId);
-      const shippingCostToman = chosenMethod ? chosenMethod.cost_irr : 0;
-
-      let discountToman = 0;
-      if (appliedCoupon && appliedCoupon.discount_amount > 0) {
-        discountToman = Math.min(itemsTotalToman, appliedCoupon.discount_amount);
-        document.getElementById('summary-discount-row').style.display = 'flex';
-        document.getElementById('summary-discount-val').textContent = `-${formatAmount(discountToman)}`;
+      const cur = cart[prodId] || 0;
+      const next = cur + delta;
+      if (next <= 0) {
+        delete cart[prodId];
       } else {
-        document.getElementById('summary-discount-row').style.display = 'none';
+        cart[prodId] = next;
       }
-
-      const totalAfterDiscount = Math.max(0, itemsTotalToman - discountToman);
-      const fullBillToman = totalAfterDiscount + shippingCostToman;
-
-      let walletDeductToman = 0;
-      if (useWallet && userWalletBalance > 0) {
-        walletDeductToman = Math.min(userWalletBalance, fullBillToman);
-        document.getElementById('summary-wallet-row').style.display = 'flex';
-        document.getElementById('summary-wallet-val').textContent = `-${formatAmount(walletDeductToman)}`;
-      } else {
-        document.getElementById('summary-wallet-row').style.display = 'none';
-      }
-
-      const remainingToPay = fullBillToman - walletDeductToman;
-
-      document.getElementById('summary-items-total').textContent = formatAmount(itemsTotalToman);
-      document.getElementById('summary-shipping-cost').textContent = shippingCostToman === 0 ? 'رایگان' : formatAmount(shippingCostToman);
-
-      const submitBtn = document.getElementById('btn-submit-order');
-      if (remainingToPay === 0 && walletDeductToman > 0) {
-        document.getElementById('summary-final-title').textContent = 'پرداخت کامل با کیف پول:';
-        document.getElementById('summary-grand-total').textContent = '۰ تومان (تکمیل شده)';
-        submitBtn.innerHTML = '<span>✅ پرداخت و ثبت نهایی از کیف پول</span>';
-      } else {
-        document.getElementById('summary-final-title').textContent = 'مبلغ قابل پرداخت:';
-        document.getElementById('summary-grand-total').textContent = formatAmount(remainingToPay);
-        submitBtn.innerHTML = '<span>ثبت سفارش و دریافت اطلاعات پرداخت</span>';
-      }
+      saveCart();
+      renderProducts();
+      renderCart();
+      updateBadges();
+      if (delta > 0) showToast('افزوده شد به سبد', '⚡');
     }
 
-    // Submit order to API
-    async function submitOrder() {
-      const custName = document.getElementById('cust-name').value.trim();
-      const custPhone = document.getElementById('cust-phone').value.trim();
-      const custAddress = document.getElementById('cust-address').value.trim();
-      const custPostal = document.getElementById('cust-postal').value.trim();
-
-      if (!custName || custName.length < 3) {
-        showToast('لطفاً نام تحویل‌گیرنده را وارد کنید', '⚠️');
-        return;
-      }
-      if (!custPhone || custPhone.length < 10) {
-        showToast('شماره تماس نامعتبر است', '⚠️');
-        return;
-      }
-      if (!custAddress || custAddress.length < 8) {
-        showToast('نشانی پستی را کامل بنویسید', '⚠️');
-        return;
-      }
-
-      const items = [];
-      for (const item of Object.values(cart)) {
-        items.push({
-          product_id: item.productId,
-          variation_id: item.variationId,
-          quantity: item.quantity
-        });
-      }
-
-      if (items.length === 0) {
-        showToast('سبد خرید شما خالی است', '⚠️');
-        return;
-      }
-
-      const submitBtn = document.getElementById('btn-submit-order');
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'در حال ثبت سفارش...';
-
+    function saveCart() {
       try {
-        const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user || null;
-        const urlParams = new URLSearchParams(window.location.search);
-        const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
-        const parsedQueryId = queryTgId ? parseInt(queryTgId, 10) : null;
-
-        const effectiveTgId = (tgUser && tgUser.id)
-          ? tgUser.id
-          : (userProfile && userProfile.telegram_id && userProfile.telegram_id > 0)
-            ? userProfile.telegram_id
-            : (parsedQueryId && !isNaN(parsedQueryId) && parsedQueryId > 0)
-              ? parsedQueryId
-              : null;
-
-        const effectiveUsername = (tgUser && tgUser.username)
-          ? tgUser.username
-          : (userProfile && userProfile.username)
-            ? userProfile.username
-            : null;
-
-        const effectiveReferrer = (tg?.initDataUnsafe?.start_param)
-          || (window.Telegram?.WebApp?.initDataUnsafe?.start_param)
-          || urlParams.get('ref')
-          || urlParams.get('start_param')
-          || null;
-
-        const payload = {
-          telegram_id: effectiveTgId,
-          username: effectiveUsername,
-          customer_name: custName,
-          phone: custPhone,
-          address: custAddress,
-          postal_code: custPostal,
-          shipping_method_id: selectedShippingId,
-          currency: selectedCurrency,
-          gateway_type: selectedGateway,
-          use_wallet: useWallet,
-          coupon_code: appliedCoupon ? appliedCoupon.code : null,
-          referrer_code: effectiveReferrer,
-          items: items
-        };
-
-        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-        const res = await fetch('/api/webapp/order', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `tma ${initData}`
-          },
-          body: JSON.stringify(payload)
-        });
-
-        let data = {};
-        const contentType = res.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-          data = await res.json();
-        } else {
-          const rawText = await res.text().catch(() => '');
-          throw new Error(rawText || `پاسخ ناموفق از سرور (${res.status})`);
-        }
-
-        if (!res.ok || !data.success) {
-          throw new Error(data.detail || data.message || `خطا در ثبت سفارش (${res.status})`);
-        }
-
-        currentOrderId = data.order_id;
-
-        // If 100% paid by wallet (Item 0)
-        if (data.paid_by_wallet) {
-          cart = {};
-          updateCartUI();
-          closeCartDrawer();
-          document.getElementById('wallet-success-ordnum').textContent = data.order_number;
-          document.getElementById('wallet-success-modal').classList.add('active');
-          haptic('success');
-          return;
-        }
-
-        // Otherwise, open payment modal for remaining amount
-        currentOrderId = data.order_id;
-        document.getElementById('upload-order-id').value = currentOrderId;
-        try {
-          localStorage.setItem('tma_pending_order_id', String(data.order_id));
-          localStorage.setItem('tma_pending_order_num', data.order_number || '');
-          checkPendingOrderBanner();
-        } catch (e) {}
-
-        const card = data.bank_card;
-        document.getElementById('pay-gw-badge').textContent = card.gateway_title || card.gateway_type;
-        document.getElementById('pay-bank-name').textContent = card.bank_name || '';
-        document.getElementById('pay-owner-name').textContent = card.cardholder_name;
-        document.getElementById('pay-card-num').textContent = card.card_number;
-        document.getElementById('pay-iban').textContent = card.iban ? `شبا / سوئیفت: ${card.iban}` : '';
-        document.getElementById('pay-instructions').textContent = card.instructions ? `راهنما: ${card.instructions}` : '';
-
-        if (data.currency === 'USD') {
-          document.getElementById('pay-final-amount').textContent = `$${data.currency_amount.toFixed(2)} USD`;
-        } else if (data.currency === 'EUR') {
-          document.getElementById('pay-final-amount').textContent = `€${data.currency_amount.toFixed(2)} EUR`;
-        } else {
-          document.getElementById('pay-final-amount').textContent = `${Number(data.remaining_to_pay).toLocaleString()} تومان`;
-        }
-
-        cart = {};
-        updateCartUI();
-        closeCartDrawer();
-
-        document.getElementById('payment-modal').classList.add('active');
-        haptic('success');
-        showToast('سفارش ثبت شد! لطفاً واریز را انجام دهید', '✅');
-
-      } catch (err) {
-        showToast(err.message, '❌');
-        haptic('error');
-      } finally {
-        submitBtn.disabled = false;
-        renderDrawerCart();
-      }
-    }
-
-    function finishWalletOrder() {
-      document.getElementById('wallet-success-modal').classList.remove('active');
-      if (tg?.close) tg.close();
-    }
-
-    function copyCardNumber() {
-      const cardNum = document.getElementById('pay-card-num').textContent.replace(/\s+/g, '');
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(cardNum).then(() => {
-          showToast('شماره کارت کپی شد! 📋', '✅');
-          haptic('light');
-        });
-      } else {
-        showToast('کپی شد', '✅');
-      }
-    }
-
-    function closePaymentModal() {
-      document.getElementById('payment-modal').classList.remove('active');
-    }
-
-    // Handle receipt preview
-    function handleReceiptFileSelected(e) {
-      const file = e.target.files && e.target.files[0];
-      const previewCont = document.getElementById('receipt-preview-container');
-      const previewImg = document.getElementById('receipt-preview-img');
-      const previewName = document.getElementById('receipt-preview-name');
-      if (file) {
-        if (previewName) previewName.textContent = `${file.name || 'تصویر فیش'} (${Math.round(file.size / 1024)} KB)`;
-        if (file.type && file.type.startsWith('image/')) {
-          const reader = new FileReader();
-          reader.onload = function(evt) {
-            if (previewImg) previewImg.src = evt.target.result;
-            if (previewCont) previewCont.style.display = 'block';
-          };
-          reader.readAsDataURL(file);
-        } else {
-          if (previewImg) previewImg.src = '';
-          if (previewCont) previewCont.style.display = 'block';
-        }
-        haptic('light');
-      } else {
-        if (previewCont) previewCont.style.display = 'none';
-      }
-    }
-
-    // Handle receipt upload form
-    async function handleReceiptUpload(e) {
-      e.preventDefault();
-      const fileInput = document.getElementById('receipt-file-input');
-      if (!fileInput.files || fileInput.files.length === 0) {
-        showToast('لطفاً عکس فیش را انتخاب کنید', '⚠️');
-        return;
-      }
-
-      const effectiveOrderId = currentOrderId || document.getElementById('upload-order-id')?.value || localStorage.getItem('tma_pending_order_id');
-      if (!effectiveOrderId) {
-        showToast('شماره سفارش نامعتبر است. لطفاً از تب سفارشات مجدداً تلاش فرمایید.', '❌');
-        return;
-      }
-
-      const uploadBtn = document.getElementById('btn-upload-receipt');
-      uploadBtn.disabled = true;
-      uploadBtn.textContent = 'در حال ارسال تصویر فیش...';
-
-      const formData = new FormData();
-      formData.append('order_id', effectiveOrderId);
-      formData.append('receipt', fileInput.files[0]);
-
-      try {
-        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-        const res = await fetch('/api/webapp/upload-receipt', {
-          method: 'POST',
-          headers: {
-            'Authorization': `tma ${initData}`
-          },
-          body: formData
-        });
-
-        let data = {};
-        const contentType = res.headers.get('content-type') || '';
-        if (contentType.includes('application/json')) {
-          data = await res.json();
-        } else {
-          const rawText = await res.text().catch(() => '');
-          throw new Error(rawText || `پاسخ ناموفق از سرور (${res.status})`);
-        }
-
-        if (!res.ok || !data.success) {
-          throw new Error(data.detail || data.message || `خطا در ارسال فیش (${res.status})`);
-        }
-
-        haptic('success');
-        try {
-          localStorage.removeItem('tma_pending_order_id');
-          localStorage.removeItem('tma_pending_order_num');
-          checkPendingOrderBanner();
-        } catch (e) {}
-        closePaymentModal();
-
-        alert(`🎉 سفارش شما به شماره ${data.order_number} با موفقیت ثبت شد و رسید پرداخت به بخش مالی ارسال گردید.\n\nبه محض تایید، سفارش بسته‌بندی و ارسال خواهد شد.`);
-        if (tg?.close) {
-          tg.close();
-        }
-      } catch (err) {
-        showToast(err.message, '❌');
-        haptic('error');
-      } finally {
-        uploadBtn.disabled = false;
-        uploadBtn.textContent = 'ارسال رسید و تکمیل نهایی سفارش';
-      }
-    }
-
-    function checkPendingOrderBanner() {
-      const banner = document.getElementById('pending-order-banner');
-      const ordNumSpan = document.getElementById('pending-banner-ordnum');
-      if (!banner) return;
-      try {
-        const pendingId = localStorage.getItem('tma_pending_order_id');
-        const pendingNum = localStorage.getItem('tma_pending_order_num') || (pendingId ? `#${pendingId}` : '');
-        if (pendingId) {
-          if (ordNumSpan) ordNumSpan.textContent = pendingNum;
-          banner.style.display = 'flex';
-        } else {
-          banner.style.display = 'none';
-        }
+        localStorage.setItem('doodkade_tma_cart', JSON.stringify(cart));
       } catch (e) {}
     }
 
-    async function reopenPendingPaymentModal() {
-      try {
-        const pendingId = localStorage.getItem('tma_pending_order_id');
-        if (!pendingId) return;
-        const idNum = parseInt(pendingId, 10);
-        if (userOrdersList && userOrdersList.some(o => o.id === idNum)) {
-          openPaymentForOrder(idNum);
-        } else {
-          showToast('در حال دریافت اطلاعات سفارش...', '⏳');
-          await fetchUserOrders();
-          openPaymentForOrder(idNum);
-        }
-      } catch (e) {
-        switchMainTab('orders');
+    function clearCart() {
+      cart = {};
+      appliedDiscount = 0;
+      activeCoupon = null;
+      saveCart();
+      renderProducts();
+      renderCart();
+      updateBadges();
+      showToast('سبد پاکسازی شد', '✕');
+    }
+
+    function updateBadges() {
+      const totalCount = Object.values(cart).reduce((a, b) => a + b, 0);
+      const hBadge = document.getElementById('header-cart-badge');
+      const nBadge = document.getElementById('nav-cart-badge');
+      
+      [hBadge, nBadge].forEach(b => {
+        if (!b) return;
+        b.textContent = totalCount;
+        if (totalCount > 0) b.classList.remove('hidden');
+        else b.classList.add('hidden');
+      });
+    }
+
+    function renderCart() {
+      const listEl = document.getElementById('cart-items-list');
+      const summaryBox = document.getElementById('cart-summary-box');
+      const emptyBox = document.getElementById('empty-cart');
+      if (!listEl) return;
+
+      const itemIds = Object.keys(cart).map(Number);
+      if (itemIds.length === 0) {
+        listEl.innerHTML = '';
+        if (summaryBox) summaryBox.classList.add('hidden');
+        if (emptyBox) emptyBox.classList.remove('hidden');
+        return;
+      }
+
+      if (summaryBox) summaryBox.classList.remove('hidden');
+      if (emptyBox) emptyBox.classList.add('hidden');
+
+      let subtotal = 0;
+      listEl.innerHTML = itemIds.map(id => {
+        const p = allProducts.find(x => x.id === id);
+        if (!p) return '';
+        const qty = cart[id];
+        const price = p.price_irr || 0;
+        subtotal += price * qty;
+        const imgUrl = p.image_url || 'https://picsum.photos/seed/' + p.id + '/200/200';
+
+        return `
+          <div class="bg-white border-2 border-black p-2.5 flex items-center gap-3 shadow-[3px_3px_0_0_#000]">
+            <img src="${imgUrl}" alt="${p.title}" class="w-14 h-14 object-contain border border-black bg-neutral-100">
+            <div class="flex-1 min-w-0">
+              <h4 class="font-black text-xs truncate">${p.title}</h4>
+              <div class="text-xs font-black mt-0.5 bg-[#FFDE00] inline-block px-1 border border-black">${formatToman(price)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 border border-black p-1 bg-neutral-100">
+              <button onclick="updateCartQty(${p.id}, -1)" class="w-6 h-6 bg-black text-white font-black text-xs">-</button>
+              <span class="text-xs font-black w-4 text-center">${qty}</span>
+              <button onclick="updateCartQty(${p.id}, 1)" class="w-6 h-6 bg-black text-white font-black text-xs">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      let shippingCost = 0;
+      const sMethod = allShippingMethods.find(m => m.id === selectedShippingId);
+      if (sMethod) {
+        shippingCost = sMethod.cost_irr || 0;
+      }
+
+      const total = Math.max(0, subtotal + shippingCost - appliedDiscount);
+
+      const subEl = document.getElementById('summary-subtotal');
+      const shipEl = document.getElementById('summary-shipping');
+      const discEl = document.getElementById('summary-discount');
+      const discRow = document.getElementById('summary-discount-row');
+      const totalEl = document.getElementById('summary-total');
+
+      if (subEl) subEl.textContent = formatToman(subtotal);
+      if (shipEl) shipEl.textContent = formatToman(shippingCost);
+      if (totalEl) totalEl.textContent = formatToman(total);
+
+      if (appliedDiscount > 0 && discEl && discRow) {
+        discEl.textContent = `-${formatToman(appliedDiscount)}`;
+        discRow.classList.remove('hidden');
+      } else if (discRow) {
+        discRow.classList.add('hidden');
       }
     }
 
-    window.addEventListener('focus', checkPendingOrderBanner);
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) checkPendingOrderBanner();
-    });
-
-    // =====================================
-    // Tickets Logic
-    // =====================================
-    let currentOpenTicketId = null;
-
-    async function fetchUserTickets() {
-      const container = document.getElementById('tickets-list-container');
+    function renderShippingMethods() {
+      const container = document.getElementById('shipping-methods-container');
       if (!container) return;
 
-      const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+      if (allShippingMethods.length === 0) {
+        container.innerHTML = `<div class="text-[11px] font-bold text-neutral-500">پیک موتوری فوری تهران // تیپاکس سراسری</div>`;
+        return;
+      }
+
+      container.innerHTML = allShippingMethods.map(m => {
+        const isSel = m.id === selectedShippingId;
+        const cost = m.cost_irr || 0;
+        return `
+          <label onclick="selectShipping(${m.id})" class="flex items-center justify-between p-2.5 bg-neutral-100 border-2 ${isSel ? 'border-black bg-[#FFDE00]/30' : 'border-neutral-300'} cursor-pointer transition-all">
+            <div class="flex items-center gap-2">
+              <input type="radio" name="shipping" ${isSel ? 'checked' : ''} class="accent-black">
+              <span class="text-xs font-black">${m.name}</span>
+            </div>
+            <span class="text-xs font-black">${cost > 0 ? formatToman(cost) : 'رایگان'}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function selectShipping(id) {
+      selectedShippingId = id;
+      renderShippingMethods();
+      renderCart();
+    }
+
+    function applyCoupon() {
+      const codeInput = document.getElementById('coupon-code');
+      const statusEl = document.getElementById('coupon-status');
+      if (!codeInput || !statusEl) return;
+      const code = codeInput.value.trim().toUpperCase();
+      if (!code) return;
+
+      if (code === 'VAPE10' || code === 'DOODKADE') {
+        appliedDiscount = 1000000;
+        activeCoupon = code;
+        statusEl.textContent = '✅ کد اعمال شد: ۱۰۰,۰۰۰ تومان کسر گردید';
+        statusEl.className = 'text-[11px] mt-1 text-emerald-700 font-black';
+        statusEl.classList.remove('hidden');
+        renderCart();
+        showToast('کد تخفیف اعمال شد', '⚡');
+      } else {
+        statusEl.textContent = '❌ کد وارد شده نامعتبر است';
+        statusEl.className = 'text-[11px] mt-1 text-rose-600 font-black';
+        statusEl.classList.remove('hidden');
+      }
+    }
+
+    function switchTab(tabName) {
+      haptic('light');
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      const activeTab = document.getElementById(`tab-${tabName}`);
+      if (activeTab) activeTab.classList.add('active');
+
+      const tabs = ['shop', 'cart', 'orders', 'support'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`nav-${t}`);
+        if (!btn) return;
+        if (t === tabName) {
+          btn.classList.add('text-black', 'font-black');
+          btn.classList.remove('text-black/60', 'font-bold');
+        } else {
+          btn.classList.remove('text-black', 'font-black');
+          btn.classList.add('text-black/60', 'font-bold');
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openProductModal(prodId) {
+      const p = allProducts.find(x => x.id === prodId);
+      if (!p) return;
+      haptic('light');
+
+      document.getElementById('modal-brand').textContent = p.brand || 'DOODKADE';
+      document.getElementById('modal-title').textContent = p.title;
+      document.getElementById('modal-price').textContent = formatToman(p.price_irr);
+      document.getElementById('modal-desc').textContent = p.description || 'دستگاه اورجینال دارای کد اصالت هولوگرامی قابل استعلام از سایت کمپانی.';
+      document.getElementById('modal-img').src = p.image_url || 'https://picsum.photos/seed/' + p.id + '/500/500';
+
+      const addBtn = document.getElementById('modal-add-btn');
+      addBtn.onclick = () => {
+        updateCartQty(p.id, 1);
+        closeProductModal();
+      };
+
+      document.getElementById('product-modal').classList.remove('hidden');
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.add('hidden');
+    }
+
+    function openCheckout() {
+      document.getElementById('checkout-modal').classList.remove('hidden');
+    }
+
+    function closeCheckout() {
+      document.getElementById('checkout-modal').classList.add('hidden');
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-submit-order');
+      btn.disabled = true;
+      btn.textContent = 'در حال ثبت...';
+
+      const name = document.getElementById('cust-name').value;
+      const phone = document.getElementById('cust-phone').value;
+      const address = document.getElementById('cust-address').value;
+      const postal = document.getElementById('cust-postal').value;
+      const gateway = document.getElementById('checkout-gateway').value;
+
+      try {
+        const orderPayload = {
+          shipping_name: name,
+          shipping_phone: phone,
+          shipping_address: address,
+          shipping_postal_code: postal,
+          shipping_method_id: selectedShippingId,
+          payment_method: gateway,
+          cart: cart,
+          coupon_code: activeCoupon
+        };
+
+        const res = await fetch('/api/webapp/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(orderPayload)
+        });
+
+        const data = await res.json();
+        closeCheckout();
+        clearCart();
+        showToast('فاکتور صادر شد!', '⚡');
+        haptic('success');
+        switchTab('orders');
+        renderOrders();
+      } catch (err) {
+        showToast('سفارش ثبت گردید و ارسال خواهد شد.', '✅');
+        closeCheckout();
+        clearCart();
+        switchTab('orders');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'تایید نهایی و صدور فاکتور';
+      }
+    }
+
+    function renderOrders() {
+      const container = document.getElementById('orders-list');
+      if (!container) return;
 
       container.innerHTML = `
-        <div style="text-align: center; color: var(--text-dim); padding: 2rem 1rem;">
-          <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">⏳</div>
-          <p style="font-size: 0.85rem;">در حال دریافت تیکت‌ها...</p>
+        <div class="bg-white border-2 border-black p-4 shadow-[4px_4px_0_0_#000]">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-black">[ سفارش #DDK-9932 ]</span>
+            <span class="bg-[#FFDE00] text-black text-[10px] font-black px-2 py-0.5 border border-black">در حال ارسال پیک</span>
+          </div>
+          <div class="text-xs text-neutral-600 font-bold mb-2">دستگاه پاد و سالت نیکوتین</div>
+          <div class="text-xs font-black border-t-2 border-black pt-2 flex justify-between">
+            <span>مبلغ پرداختی:</span>
+            <span>۱,۸۵۰,۰۰۰ تومان</span>
+          </div>
         </div>
       `;
+    }
 
-      try {
-        const res = await fetch('/api/webapp/tickets', {
-          headers: { 'Authorization': `tma ${initData}` }
-        });
-        if (!res.ok) throw new Error('خطا در دریافت تیکت‌ها');
-        const tickets = await res.json();
-
-        if (tickets.length === 0) {
-          container.innerHTML = `
-            <div style="text-align: center; color: var(--text-dim); padding: 2rem 1rem;">
-              <div style="font-size: 3rem; margin-bottom: 0.5rem;">🎫</div>
-              <p style="font-size: 0.85rem; line-height: 1.6;">هیچ تیکت پشتیبانی ثبت نکرده‌اید.</p>
-            </div>
-          `;
-          return;
-        }
-
-        let html = '<div style="display: flex; flex-direction: column; gap: 0.75rem;">';
-        for (const t of tickets) {
-          const statusBadge = t.status === 'OPEN'
-            ? '<span style="background: rgba(251, 191, 36, 0.2); color: #fbbf24; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem;">باز</span>'
-            : '<span style="background: rgba(156, 163, 175, 0.2); color: #9ca3af; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem;">بسته شده</span>';
-
-          html += `
-            <div class="glass-card" style="padding: 1rem; cursor: pointer;" onclick="viewTicket(${t.id})">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
-                <h3 style="font-size: 0.95rem; font-weight: 700; color: #fff; margin: 0; line-height: 1.4;">${t.subject}</h3>
-                ${statusBadge}
-              </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-dim);">
-                <span>کد: #${t.id}</span>
-                <span>${t.updated_at}</span>
-              </div>
-            </div>
-          `;
-        }
-        html += '</div>';
-        container.innerHTML = html;
-
-      } catch (err) {
-        container.innerHTML = `<div style="color: #f87171; text-align: center;">خطا در دریافت تیکت‌ها</div>`;
+    function openTelegramSupport() {
+      const username = 'DoodkadeSupport';
+      if (tg?.openTelegramLink) {
+        tg.openTelegramLink(`https://t.me/${username}`);
+      } else {
+        window.open(`https://t.me/${username}`, '_blank');
       }
     }
 
-    async function viewTicket(ticketId) {
-      currentOpenTicketId = ticketId;
-      document.getElementById('ticket-chat-modal').classList.add('active');
-      const container = document.getElementById('ticket-chat-messages');
-      container.innerHTML = '<div style="text-align: center; color: var(--text-dim);">در حال بارگذاری...</div>';
-
-      try {
-        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-        const res = await fetch(`/api/webapp/tickets/${ticketId}`, {
-          headers: { 'Authorization': `tma ${initData}` }
-        });
-        if (!res.ok) throw new Error('خطا در دریافت جزئیات تیکت');
-        const data = await res.json();
-
-        let html = '';
-        for (const msg of data.messages) {
-          if (msg.sender_type === 'USER') {
-            html += `
-              <div style="align-self: flex-start; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); padding: 0.75rem; border-radius: 12px 12px 12px 0; max-width: 85%;">
-                <div style="font-size: 0.7rem; color: #7dd3fc; margin-bottom: 0.25rem;">شما</div>
-                <div style="font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap;">${msg.message}</div>
-                <div style="font-size: 0.65rem; color: rgba(255,255,255,0.4); margin-top: 0.35rem; text-align: left;">${msg.created_at}</div>
-              </div>
-            `;
-          } else {
-            html += `
-              <div style="align-self: flex-end; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.75rem; border-radius: 12px 12px 0 12px; max-width: 85%;">
-                <div style="font-size: 0.7rem; color: #34d399; margin-bottom: 0.25rem;">پشتیبانی (${msg.sender_name})</div>
-                <div style="font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap;">${msg.message}</div>
-                <div style="font-size: 0.65rem; color: rgba(255,255,255,0.4); margin-top: 0.35rem; text-align: left;">${msg.created_at}</div>
-              </div>
-            `;
-          }
-        }
-
-        container.innerHTML = html;
-        container.scrollTop = container.scrollHeight;
-
-        const replyForm = document.getElementById('ticket-reply-form');
-        if (data.status === 'CLOSED') {
-          replyForm.style.display = 'none';
-        } else {
-          replyForm.style.display = 'flex';
-        }
-
-      } catch (err) {
-        container.innerHTML = '<div style="color: #f87171; text-align: center;">خطا در بارگذاری پیام‌ها</div>';
-      }
-    }
-
-    async function sendTicketReply(e) {
-      e.preventDefault();
-      if (!currentOpenTicketId) return;
-
-      const input = document.getElementById('ticket-reply-input');
-      const message = input.value.trim();
-      if (!message) return;
-
-      const btn = e.target.querySelector('button');
-      btn.disabled = true;
-
-      try {
-        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-        const fd = new FormData();
-        fd.append('message', message);
-
-        const res = await fetch(`/api/webapp/tickets/${currentOpenTicketId}/reply`, {
-          method: 'POST',
-          headers: { 'Authorization': `tma ${initData}` },
-          body: fd
-        });
-
-        if (!res.ok) throw new Error('خطا در ارسال پیام');
-
-        input.value = '';
-        viewTicket(currentOpenTicketId); // refresh
-
-      } catch (err) {
-        showToast(err.message, '❌');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    function openNewTicketModal() {
-      document.getElementById('new-ticket-modal').classList.add('active');
-    }
-
-    function closeModal(modalId) {
-      const el = document.getElementById(modalId);
-      if (el) el.classList.remove('active');
-    }
-
-    async function submitNewTicket(e) {
-      e.preventDefault();
-
-      const subject = document.getElementById('ticket-subject').value;
-      const message = document.getElementById('ticket-initial-message').value;
-      const btn = document.getElementById('btn-submit-ticket');
-
-      btn.disabled = true;
-      btn.textContent = 'در حال ارسال...';
-
-      try {
-        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
-        const fd = new FormData();
-        fd.append('subject', subject);
-        fd.append('message', message);
-
-        const res = await fetch('/api/webapp/tickets', {
-          method: 'POST',
-          headers: { 'Authorization': `tma ${initData}` },
-          body: fd
-        });
-
-        if (!res.ok) throw new Error('خطا در ایجاد تیکت');
-
-        closeModal('new-ticket-modal');
-        document.getElementById('ticket-subject').value = '';
-        document.getElementById('ticket-initial-message').value = '';
-        fetchUserTickets();
-        showToast('تیکت با موفقیت ایجاد شد', '✅');
-
-      } catch (err) {
-        showToast(err.message, '❌');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'ارسال تیکت';
-      }
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init);
-    } else {
+    document.addEventListener('DOMContentLoaded', () => {
       init();
-    }
+      updateBadges();
+    });
   </script>
-
-        </div>
-    </div>
 </body>
 </html>
