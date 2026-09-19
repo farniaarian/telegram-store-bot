@@ -51,14 +51,18 @@
       </div>
 
       <!-- Action Buttons -->
-      <div style="display: flex; align-items: center; gap: 0.6rem;">
+      <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+        <a href="/order-tracking" class="btn-nav-action" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 0.4rem;" title="Track order with tracking code">
+          <span>📦</span>
+          <span>Track Order</span>
+        </a>
         {% if telegram_bot_username %}
         <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 0.84rem;">
-          <span>✈️ ربات تلگرام</span>
+          <span>✈️ Telegram Bot</span>
         </a>
         {% endif %}
-        <a href="/api/auth/logout" class="btn-nav-action" style="border-color: rgba(239, 68, 68, 0.4); color: #ef4444; font-size: 0.84rem;" title="خروج از حساب">
-          <span>🚪 خروج</span>
+        <a href="/api/auth/logout" class="btn-nav-action" style="border-color: rgba(239, 68, 68, 0.4); color: #ef4444; font-size: 0.84rem;" title="Logout">
+          <span>🚪 Logout</span>
         </a>
       </div>
     </div>

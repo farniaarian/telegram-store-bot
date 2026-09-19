@@ -168,12 +168,15 @@
       <div class="hidden md:flex items-center gap-8">
         <nav class="flex items-center gap-6">
           <a href="/" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Home</a>
+          <a href="#categories" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover flex items-center gap-1.5">
+            <i class="ri-apps-2-line text-xs"></i>
+            <span>Categories</span>
+          </a>
           <a href="/products" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Catalog</a>
-          <a href="/order-tracking" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Track Orders</a>
         </nav>
 
         <!-- Desktop Search Input -->
-        <div class="relative w-64 lg:w-72">
+        <div class="relative w-60 lg:w-72">
           <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
           <input
             type="text"
@@ -189,34 +192,26 @@
       </div>
 
       <!-- Right: Actions -->
-      <div class="flex items-center gap-3 sm:gap-4 shrink-0">
-        <!-- Wishlist Icon with Badge -->
-        <a href="/wishlist" class="relative text-gray-700 hover:text-black p-1.5 transition-colors" title="Wishlist">
-          <i class="ri-heart-line text-xl"></i>
-          <span id="header-wishlist-badge" class="absolute -top-1 -right-1 bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Wishlist Icon with Badge & Label -->
+        <a href="/wishlist" class="relative text-gray-700 hover:text-black p-1.5 transition-colors flex items-center gap-1.5 text-xs font-semibold" title="Wishlist">
+          <i class="ri-heart-line text-lg text-black"></i>
+          <span class="hidden lg:inline">Wishlist</span>
+          <span id="header-wishlist-badge" class="bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
         </a>
 
         <!-- Cart Icon with Badge -->
-        <a href="/cart" class="relative text-gray-700 hover:text-black p-1.5 transition-colors" title="Shopping Cart">
-          <i class="ri-shopping-bag-3-line text-xl"></i>
-          <span id="header-cart-badge" class="absolute -top-1 -right-1 bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
+        <a href="/cart" class="relative text-gray-700 hover:text-black p-1.5 transition-colors flex items-center gap-1 text-xs font-semibold" title="Shopping Cart">
+          <i class="ri-shopping-bag-3-line text-lg"></i>
+          <span id="header-cart-badge" class="bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
           <span id="header-cart-count" class="hidden">0</span>
         </a>
 
-        <div class="h-4 w-px bg-gray-200 hidden sm:block"></div>
-
-        <!-- User / Login -->
-        {% if current_user %}
-          <a href="/my-account" class="hidden sm:flex items-center gap-2 text-sm font-medium text-gray-900 hover:text-black transition-colors" title="My Account">
-            <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center border border-gray-200">
-              <i class="ri-user-3-line"></i>
-            </div>
-          </a>
-        {% else %}
-          <a href="/login" class="hidden sm:block text-xs font-bold text-black border border-black px-4 py-1.5 rounded-full hover:bg-black hover:text-white transition-colors">
-            Login
-          </a>
-        {% endif %}
+        <!-- User / Profile -->
+        <a href="/my-account" class="flex items-center gap-1.5 text-xs font-semibold text-gray-900 border border-gray-300 hover:border-black px-3 py-1.5 rounded-full hover:bg-black hover:text-white transition-all" title="User Profile">
+          <i class="ri-user-3-line text-sm"></i>
+          <span>Profile</span>
+        </a>
 
         <!-- Mobile Menu Toggle -->
         <button id="mobile-menu-btn" class="md:hidden text-gray-900 p-1.5 focus:outline-none" aria-label="Toggle menu">
