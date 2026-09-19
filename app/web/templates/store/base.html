@@ -92,6 +92,33 @@
       .btn-organic:hover {
           background-color: #8A9A6F;
       }
+      .store-toast {
+          position: fixed;
+          bottom: 2rem;
+          left: 50%;
+          transform: translateX(-50%) translateY(100px);
+          background: #344E41;
+          color: #F7F5F0;
+          padding: 0.75rem 1.5rem;
+          border-radius: 9999px;
+          display: flex;
+          align-items: center;
+          gap: 0.6rem;
+          font-size: 0.875rem;
+          font-weight: 700;
+          box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.3);
+          z-index: 99999;
+          opacity: 0;
+          visibility: hidden;
+          pointer-events: none;
+          transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .store-toast.show {
+          transform: translateX(-50%) translateY(0);
+          opacity: 1;
+          visibility: visible;
+          pointer-events: auto;
+      }
   </style>
 
   {% block extra_head %}{% endblock %}
@@ -158,29 +185,26 @@
           </div>
 
           <!-- Left: Action Buttons (Wishlist, Cart, Profile) -->
-          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
               <!-- Wishlist -->
-              <a href="/wishlist" class="relative bg-white hover:bg-orgGreen/10 border border-orgGreen/20 text-orgDarkGreen px-3 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all shadow-2xs" title="ویشلیست و علاقه‌مندی‌ها">
-                  <i class="ri-heart-3-line text-lg text-[#E76F51]"></i>
-                  <span class="hidden lg:inline">ویشلیست</span>
-                  <span id="header-wishlist-badge" class="bg-[#E76F51] text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black">0</span>
+              <a href="/wishlist" class="relative w-10 h-10 bg-white hover:bg-orgGreen/10 border border-orgGreen/25 text-orgDarkGreen rounded-xl flex items-center justify-center transition-all shadow-2xs hover:shadow-xs hover:-translate-y-0.5" title="لیست علاقه‌مندی‌ها" aria-label="علاقه‌مندی‌ها">
+                  <i class="ri-heart-3-line text-xl text-[#E76F51]"></i>
+                  <span id="header-wishlist-badge" class="absolute -top-1 -right-1 bg-[#E76F51] text-white min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[10px] font-black shadow-xs">0</span>
               </a>
 
               <!-- Cart Drawer Button -->
-              <button onclick="toggleCartDrawer()" class="relative bg-white hover:bg-orgGreen/10 border border-orgGreen/20 text-orgDarkGreen px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all shadow-2xs" title="سبد خرید">
-                  <i class="ri-shopping-cart-2-line text-lg text-orgDarkGreen"></i>
-                  <span class="hidden lg:inline">سبد خرید</span>
-                  <span id="header-cart-badge" class="bg-orgDarkGreen text-orgBeige w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black">0</span>
+              <button onclick="toggleCartDrawer()" class="relative w-10 h-10 bg-white hover:bg-orgGreen/10 border border-orgGreen/25 text-orgDarkGreen rounded-xl flex items-center justify-center transition-all shadow-2xs hover:shadow-xs hover:-translate-y-0.5 cursor-pointer" title="سبد خرید" aria-label="سبد خرید">
+                  <i class="ri-shopping-cart-2-line text-xl text-orgDarkGreen"></i>
+                  <span id="header-cart-badge" class="absolute -top-1 -right-1 bg-orgDarkGreen text-orgBeige min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center text-[10px] font-black shadow-xs">0</span>
               </button>
 
               <!-- User Profile -->
-              <a href="/my-account" class="bg-orgDarkGreen hover:bg-emerald-900 text-white px-4 py-2 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all shadow-xs" title="پروفایل کاربری">
-                  <i class="ri-user-3-line text-sm"></i>
-                  <span>پروفایل</span>
+              <a href="/my-account" class="w-10 h-10 bg-orgDarkGreen hover:bg-[#283e34] text-white rounded-xl flex items-center justify-center transition-all shadow-2xs hover:shadow-xs hover:-translate-y-0.5" title="حساب کاربری و پیگیری سفارشات" aria-label="حساب کاربری">
+                  <i class="ri-user-3-line text-lg"></i>
               </a>
 
               <!-- Mobile Toggle -->
-              <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-xl text-orgDarkGreen hover:bg-orgGreen/10 text-2xl" aria-label="منو">
+              <button onclick="toggleMobileMenu()" class="md:hidden w-10 h-10 rounded-xl text-orgDarkGreen hover:bg-orgGreen/10 flex items-center justify-center text-2xl" aria-label="منو">
                   <i class="ri-menu-line"></i>
               </button>
           </div>
@@ -305,7 +329,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div class="store-toast" id="store-toast">
+  <div class="store-toast" id="store-toast" style="display: none;" aria-live="polite">
     <span id="toast-icon">✨</span>
     <span id="toast-text">کالا به سبد خرید اضافه شد</span>
   </div>
@@ -595,8 +619,16 @@
       if (!t) return;
       document.getElementById('toast-text').textContent = msg;
       document.getElementById('toast-icon').textContent = icon;
+      t.style.display = 'flex';
+      void t.offsetWidth;
       t.classList.add('show');
-      setTimeout(() => t.classList.remove('show'), 3000);
+      if (window._toastTimer) clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        t.classList.remove('show');
+        setTimeout(() => {
+          if (!t.classList.contains('show')) t.style.display = 'none';
+        }, 350);
+      }, 3000);
     }
 
     // Wishlist Manager

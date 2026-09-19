@@ -1,114 +1,187 @@
 {% extends "store/base.html" %}
 
 {% block title %}پیگیری آنلاین وضعیت سفارش و مرسوله | {{ store_name }}{% endblock %}
-{% block meta_desc %}استعلام آنلاین وضعیت سفارشات، تایید فیش و دریافت کدرهگیری پست و پیک در فروشگاه آنلاین {{ store_name }}{% endblock %}
+{% block meta_desc %}استعلام آنلاین وضعیت سفارشات، دریافت کدرهگیری پستی و پیک در {{ store_name }}{% endblock %}
 
 {% block content %}
-<div style="max-width: 800px; margin: 0 auto;">
-  <!-- Title & Search Form -->
-  <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 2.5rem 1.5rem; text-align: center; margin-bottom: 2.5rem;">
-    <span style="font-size: 3rem; display: block; margin-bottom: 0.75rem;">📦</span>
-    <h1 style="font-size: 1.5rem; font-weight: 900; color: #fff; margin-bottom: 0.5rem;">پیگیری وضعیت سفارش و رهگیری پستی</h1>
-    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.75rem;">
-      جهت مشاهده آخرین وضعیت، کدرهگیری پستی یا ارسال فیش، شماره سفارش یا شماره موبایل ثبت‌شده را وارد نمایید.
+<div class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 md:py-12">
+
+  <!-- Search Card -->
+  <div class="bg-white border border-orgGreen/20 rounded-3xl p-6 sm:p-10 text-center shadow-sm mb-8 relative overflow-hidden">
+    <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-4 rounded-2xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-3xl sm:text-4xl shadow-inner">
+      📦
+    </div>
+    <h1 class="text-xl sm:text-2xl lg:text-3xl font-black text-orgDarkGreen mb-3 font-serif">
+      پیگیری آنلاین وضعیت سفارش
+    </h1>
+    <p class="text-xs sm:text-sm text-orgDarkGreen/70 max-w-lg mx-auto mb-6 leading-relaxed">
+      برای مشاهده آخرین وضعیت بسته‌بندی، ارسال و دریافت کدرهگیری پستی، شماره سفارش (مانند ORD-1234) یا شماره موبایل ثبت‌شده را وارد نمایید.
     </p>
 
-    <form method="GET" action="/order-track" style="display: flex; gap: 0.5rem; max-width: 480px; margin: 0 auto;">
-      <input type="text" name="q" value="{{ query or '' }}" placeholder="شماره سفارش (مثال: ORD-1234) یا شماره موبایل..." required
-             style="flex: 1; background: var(--bg-card); border: 1px solid var(--border-glass); color: #fff; padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.9rem;">
-      <button type="submit" style="background: var(--primary); color: #000; border: none; font-weight: 800; padding: 0.75rem 1.5rem; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.9rem;">
-        استعلام
+    <form method="GET" action="/order-tracking" class="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
+      <div class="relative flex-1">
+        <input type="text" name="q" value="{{ query or '' }}" placeholder="شماره سفارش یا شماره موبایل..." required
+               class="w-full bg-[#F7F5F0] border border-orgGreen/30 focus:border-orgDarkGreen text-sm text-orgDarkGreen rounded-2xl py-3.5 pr-10 pl-4 outline-none transition-all shadow-inner">
+        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-orgDarkGreen/50 text-base">
+          <i class="ri-search-line"></i>
+        </span>
+      </div>
+      <button type="submit" class="bg-orgDarkGreen hover:bg-[#283e34] text-white px-8 py-3.5 rounded-2xl font-bold text-sm transition-all shadow-sm flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+        <i class="ri-radar-line text-lg"></i>
+        <span>استعلام وضعیت</span>
       </button>
     </form>
+
+    {% if not current_customer %}
+    <div class="mt-6 pt-5 border-t border-orgGreen/15 flex items-center justify-center gap-2 text-xs text-orgDarkGreen/60">
+      <span>مشتری دائمی هستید؟</span>
+      <a href="/auth/login?next=/order-tracking" class="text-orgDarkGreen font-bold underline hover:text-orgGreen">ورود با تلگرام جهت مشاهده خودکار سفارشات</a>
+    </div>
+    {% endif %}
   </div>
 
-  <!-- Search Results -->
-  {% if searched %}
-    {% if orders %}
-      <div style="display: flex; flex-direction: column; gap: 2rem;">
-        {% for o in orders %}
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; position: relative;">
-          <!-- Header info -->
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border-glass); flex-wrap: wrap; gap: 0.75rem;">
+  <!-- Error / Alert Banner -->
+  {% if error %}
+  <div class="bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 sm:p-5 mb-8 flex items-center gap-3 text-xs sm:text-sm font-bold shadow-xs">
+    <i class="ri-error-warning-line text-xl text-red-600 shrink-0"></i>
+    <span>{{ error }}</span>
+  </div>
+  {% endif %}
+
+  <!-- Results Section -->
+  {% if is_customer_recent and not searched %}
+  <div class="flex items-center justify-between mb-5 px-1">
+    <h2 class="text-base sm:text-lg font-bold text-orgDarkGreen flex items-center gap-2 font-serif">
+      <i class="ri-history-line text-orgGreen"></i>
+      <span>سفارش‌های اخیر حساب کاربری شما</span>
+    </h2>
+    <span class="text-xs text-orgDarkGreen/60 font-bold">{{ orders|length }} سفارش</span>
+  </div>
+  {% endif %}
+
+  {% if orders %}
+    <div class="space-y-6">
+      {% for o in orders %}
+      <div class="bg-white border border-orgGreen/25 rounded-3xl p-5 sm:p-7 shadow-xs hover:shadow-md transition-shadow">
+        <!-- Header Info -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-orgGreen/15">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-orgBeige flex items-center justify-center text-orgDarkGreen text-lg font-bold">
+              #
+            </div>
             <div>
-              <span style="font-size: 0.78rem; color: var(--text-dim); display: block;">شماره سفارش:</span>
-              <strong style="color: var(--primary); font-size: 1.15rem; font-family: monospace;">{{ o.order_number }}</strong>
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-orgDarkGreen/60">شماره فاکتور:</span>
+                <span class="font-mono font-black text-sm sm:text-base text-orgDarkGreen tracking-wider">{{ o.order_number }}</span>
+              </div>
               {% if o.customer_name %}
-              <span style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-top: 0.2rem;">تحویل‌گیرنده: <strong>{{ o.customer_name }}</strong></span>
+              <div class="text-xs text-orgDarkGreen/70 mt-0.5">
+                تحویل‌گیرنده: <strong class="text-orgDarkGreen">{{ o.customer_name }}</strong>
+              </div>
               {% endif %}
             </div>
-
-            <div style="text-align: left;">
-              <span style="font-size: 0.78rem; color: var(--text-dim); display: block;">تاریخ ثبت:</span>
-              <span style="font-size: 0.84rem; color: #cbd5e1;">{{ o.created_at_fa }}</span>
-            </div>
           </div>
 
-          <!-- Status Banner -->
-          <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid var(--border-accent); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-            <div>
-              <span style="font-size: 0.8rem; color: var(--text-dim); display: block;">وضعیت سفارش:</span>
-              <strong style="font-size: 1rem; color: #fff;">{{ o.status_title }}</strong>
-            </div>
-            <div>
-              <span style="font-size: 0.8rem; color: var(--text-dim); display: block;">مبلغ کل فاکتور:</span>
-              <strong style="font-size: 1.1rem; color: var(--primary);">{{ "{:,.0f}".format(o.total_amount_irr) }} تومان</strong>
-            </div>
+          <div class="text-left">
+            <span class="text-[11px] text-orgDarkGreen/60 block">تاریخ ثبت:</span>
+            <span class="text-xs font-bold text-orgDarkGreen font-mono">{{ o.created_at_fa }}</span>
           </div>
-
-          <!-- Postal Tracking Code (If SHIPPED) -->
-          {% if o.tracking_code %}
-          <div style="background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-            <div>
-              <span style="font-size: 0.8rem; color: #38bdf8; display: block; font-weight: 700;">🚚 کد رهگیری مرسوله پستی:</span>
-              <strong style="font-size: 1.15rem; font-family: monospace; color: #fff; letter-spacing: 1px;">{{ o.tracking_code }}</strong>
-            </div>
-            <a href="https://tracking.post.ir/?id={{ o.tracking_code }}" target="_blank" rel="noopener" style="background: #38bdf8; color: #000; font-weight: 800; font-size: 0.82rem; padding: 0.5rem 1rem; border-radius: var(--radius-sm);">
-              پیگیری در سامانه پست ←
-            </a>
-          </div>
-          {% endif %}
-
-          <!-- Courier Details (If City Courier) -->
-          {% if o.courier_name or o.courier_phone %}
-          <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.85rem; margin-bottom: 1.5rem; font-size: 0.85rem;">
-            <span style="color: var(--secondary); font-weight: 700; display: block; margin-bottom: 0.25rem;">🛵 اطلاعات تحویل پیک:</span>
-            <span>نام راننده/پیک: <strong>{{ o.courier_name or '-' }}</strong></span> •
-            <span>تلفن تماس: <strong style="direction: ltr; display: inline-block;">{{ o.courier_phone or '-' }}</strong></span>
-          </div>
-          {% endif %}
-
-          <!-- Items Ordered -->
-          <div style="margin-bottom: 1.25rem;">
-            <h4 style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.65rem;">اقلام این سفارش:</h4>
-            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
-              {% for it in o.order_items %}
-              <div style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.82rem;">
-                <span style="color: #fff;">{{ it.product_title }} {% if it.variation_title %}({{ it.variation_title }}){% endif %} × {{ it.quantity }}</span>
-                <strong style="color: var(--primary);">{{ "{:,.0f}".format(it.unit_price_irr * it.quantity) }} ت</strong>
-              </div>
-              {% endfor %}
-            </div>
-          </div>
-
-          <!-- Bottom Action: Link to detail or receipt upload -->
-          {% if o.status in ['PENDING_PAYMENT', 'PENDING_APPROVAL'] %}
-            <div style="text-align: left; padding-top: 0.75rem; border-top: 1px solid var(--border-glass);">
-              <a href="/order/success/{{ o.order_number }}" style="color: var(--primary); font-size: 0.84rem; font-weight: 700;">
-                مشاهده شماره کارت و ارسال فیش واریز ←
-              </a>
-            </div>
-          {% endif %}
         </div>
-        {% endfor %}
+
+        <!-- Status & Amount Row -->
+        <div class="my-4 bg-orgBeige/70 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border border-orgGreen/15">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs text-orgDarkGreen/70">وضعیت سفارش:</span>
+            <span class="bg-orgDarkGreen text-white text-xs font-black px-3.5 py-1.5 rounded-full shadow-2xs">
+              {{ o.status_title }}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-orgDarkGreen/70">مبلغ کل فاکتور:</span>
+            <span class="text-base sm:text-lg font-black text-orgDarkGreen font-serif">
+              {{ "{:,.0f}".format(o.total_amount_irr) }} تومان
+            </span>
+          </div>
+        </div>
+
+        <!-- Postal Tracking Code (If Available) -->
+        {% if o.tracking_code %}
+        <div class="mb-4 bg-sky-50 border border-sky-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="text-2xl">🚚</span>
+            <div>
+              <span class="text-xs text-sky-800 font-bold block">کد رهگیری مرسوله پستی:</span>
+              <strong class="font-mono text-sm sm:text-base text-sky-950 tracking-widest select-all">{{ o.tracking_code }}</strong>
+            </div>
+          </div>
+          <a href="https://tracking.post.ir/?id={{ o.tracking_code }}" target="_blank" rel="noopener"
+             class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors shadow-2xs flex items-center gap-1.5">
+            <span>سامانه رهگیری پست</span>
+            <i class="ri-external-link-line"></i>
+          </a>
+        </div>
+        {% endif %}
+
+        <!-- Courier Details (If City Courier) -->
+        {% if o.courier_name or o.courier_phone %}
+        <div class="mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 flex items-center gap-3">
+          <span class="text-xl">🛵</span>
+          <div class="flex-1 flex flex-wrap items-center gap-4">
+            <span>نام راننده/پیک: <strong>{{ o.courier_name or '-' }}</strong></span>
+            {% if o.courier_phone %}
+            <span>تلفن تماس: <strong class="font-mono text-xs" dir="ltr">{{ o.courier_phone }}</strong></span>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Order Items -->
+        {% if o.order_items %}
+        <div class="mt-4 pt-4 border-t border-orgGreen/15">
+          <h4 class="text-xs font-bold text-orgDarkGreen/70 mb-2.5">اقلام سفارش:</h4>
+          <div class="space-y-1.5">
+            {% for it in o.order_items %}
+            <div class="flex items-center justify-between bg-orgBeige/40 px-3.5 py-2 rounded-xl text-xs">
+              <span class="text-orgDarkGreen font-medium">
+                {{ it.product_title }} {% if it.variation_title %}({{ it.variation_title }}){% endif %} × {{ it.quantity }}
+              </span>
+              <span class="font-bold text-orgDarkGreen font-mono">
+                {{ "{:,.0f}".format(it.unit_price_irr * it.quantity) }} ت
+              </span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Pending Payment Action -->
+        {% if o.status in ['PENDING_PAYMENT', 'PENDING_APPROVAL'] %}
+        <div class="mt-4 pt-4 border-t border-orgGreen/15 flex items-center justify-between">
+          <span class="text-xs text-amber-700 font-medium">در انتظار تایید پرداخت یا واریز</span>
+          <a href="/order/success/{{ o.order_number }}" class="text-xs font-bold text-orgDarkGreen hover:text-orgGreen flex items-center gap-1">
+            <span>مشاهده شماره کارت و ارسال فیش</span>
+            <i class="ri-arrow-left-line"></i>
+          </a>
+        </div>
+        {% endif %}
       </div>
-    {% else %}
-      <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 3rem 1.5rem; text-align: center; color: var(--text-dim);">
-        <span style="font-size: 3rem; display: block; margin-bottom: 0.75rem;">🔍</span>
-        <h3 style="font-size: 1.15rem; color: #fff; margin-bottom: 0.5rem;">سفارشی با این مشخصات یافت نشد</h3>
-        <p style="font-size: 0.85rem; color: var(--text-muted);">لطفاً شماره سفارش یا شماره موبایل وارد شده را بررسی و مجدداً تلاش فرمایید.</p>
-      </div>
-    {% endif %}
+      {% endfor %}
+    </div>
+  {% elif searched %}
+    <!-- Empty State -->
+    <div class="bg-white border border-orgGreen/20 rounded-3xl p-10 text-center shadow-xs">
+      <span class="text-4xl block mb-3">🔍</span>
+      <h3 class="text-base sm:text-lg font-bold text-orgDarkGreen mb-2 font-serif">سفارشی با این مشخصات یافت نشد</h3>
+      <p class="text-xs sm:text-sm text-orgDarkGreen/70 max-w-md mx-auto mb-6">
+        لطفاً شماره سفارش یا شماره موبایل وارد شده را بررسی و مجدداً تلاش فرمایید. شماره موبایل باید با اعدادی که هنگام ثبت سفارش درج کردید مطابقت داشته باشد.
+      </p>
+      <a href="/order-tracking" class="bg-orgBeige hover:bg-orgGreen/15 text-orgDarkGreen border border-orgGreen/30 px-6 py-2.5 rounded-xl font-bold text-xs inline-flex items-center gap-2 transition-colors">
+        <i class="ri-refresh-line"></i>
+        <span>استعلام مجدد</span>
+      </a>
+    </div>
   {% endif %}
+
 </div>
 {% endblock %}

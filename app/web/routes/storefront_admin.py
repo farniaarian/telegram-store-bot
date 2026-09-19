@@ -117,6 +117,28 @@ async def update_storefront_manager(
                         f.write(content)
                     data_to_update["store_favicon_url"] = f"/uploads/branding/{fname}"
 
+    # Handle optional hero image file upload
+    hero_image_file = form_data.get("hero_image_file")
+    if (
+        hero_image_file
+        and hasattr(hero_image_file, "filename")
+        and hero_image_file.filename
+    ):
+        ext = Path(hero_image_file.filename).suffix.lower()
+        if ext in (".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif"):
+            branding_dir = settings.UPLOAD_DIR / "branding"
+            branding_dir.mkdir(parents=True, exist_ok=True)
+            fname = f"hero_{uuid.uuid4().hex[:8]}{ext}"
+            dest = branding_dir / fname
+            read_fn = getattr(hero_image_file, "read", None)
+            if callable(read_fn):
+                read_res = read_fn()
+                content = await read_res if inspect.isawaitable(read_res) else read_res
+                if content and len(content) <= 10 * 1024 * 1024:
+                    with open(dest, "wb") as f:
+                        f.write(content)
+                    data_to_update["hero_image_url"] = f"/uploads/branding/{fname}"
+
     try:
         await update_storefront_settings(db, data_to_update)
         return RedirectResponse(

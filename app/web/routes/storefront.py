@@ -686,6 +686,7 @@ async def storefront_order_success(
 
 
 @router.get("/order-track", response_class=HTMLResponse)
+@router.get("/order-tracking", response_class=HTMLResponse)
 async def storefront_order_tracking(
     request: Request,
     q: Optional[str] = Query(None),
@@ -786,6 +787,56 @@ async def storefront_order_tracking(
                     "order_items": order_items,
                 }
             )
+
+    else:
+        current_cust = ctx.get("current_customer")
+        if current_cust:
+            q_res = await db.execute(
+                select(Order)
+                .options(
+                    selectinload(Order.items).selectinload(OrderItem.product),
+                    selectinload(Order.items).selectinload(OrderItem.variation),
+                )
+                .where(Order.user_id == current_cust.id)
+                .order_by(desc(Order.id))
+                .limit(10)
+            )
+            orders = q_res.scalars().all()
+            for o in orders:
+                found_orders.append(
+                    {
+                        "id": o.id,
+                        "order_number": o.order_number,
+                        "customer_name": o.shipping_full_name or "شما",
+                        "total_amount_irr": o.total_amount_irr,
+                        "status": o.status,
+                        "status_title": OrderStatus(o.status).fa_title
+                        if o.status in OrderStatus._value2member_map_
+                        else o.status,
+                        "tracking_code": o.tracking_code,
+                        "courier_name": o.courier_name,
+                        "courier_phone": o.courier_phone,
+                        "masked_phone": o.shipping_phone or "",
+                        "created_at_fa": o.created_at.strftime("%Y/%m/%d - %H:%M")
+                        if o.created_at
+                        else "-",
+                        "order_items": [
+                            {
+                                "product_title": it.product.title
+                                if it.product
+                                else "کالا",
+                                "variation_title": it.variation.title
+                                if it.variation
+                                else None,
+                                "quantity": it.quantity,
+                                "unit_price_irr": it.unit_price_irr,
+                            }
+                            for it in o.items
+                        ],
+                    }
+                )
+            if found_orders:
+                ctx["is_customer_recent"] = True
 
     ctx["orders"] = found_orders
     return templates.TemplateResponse(
