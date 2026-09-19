@@ -218,10 +218,40 @@
               <i class="ri-home-4-line text-sm"></i>
               <span>صفحه اصلی</span>
             </a>
-            <a href="#categories" class="hover:text-orgGreen transition-colors flex items-center gap-1.5">
-              <i class="ri-apps-2-line text-sm"></i>
-              <span>دسته‌بندی‌ها</span>
-            </a>
+            <!-- Categories Hover Dropdown Menu -->
+            <div class="relative group py-1">
+              <a href="/products" class="hover:text-orgGreen transition-colors flex items-center gap-1.5 cursor-pointer">
+                <i class="ri-apps-2-line text-sm"></i>
+                <span>دسته‌بندی‌ها</span>
+                <i class="ri-arrow-down-s-line text-xs transition-transform duration-200 group-hover:rotate-180 text-orgDarkGreen/60"></i>
+              </a>
+
+              <!-- Hover Dropdown Menu -->
+              <div class="absolute right-0 top-full pt-2 w-64 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 transform translate-y-1 group-hover:translate-y-0">
+                <div class="bg-white rounded-2xl shadow-xl border border-orgGreen/20 p-2 space-y-1">
+                  {% if all_categories %}
+                    {% for cat in all_categories %}
+                      <a href="/products?category_id={{ cat.id }}" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-orgDarkGreen hover:bg-[#F7F5F0] hover:text-[#344E41] transition-all group/item">
+                        <span class="flex items-center gap-2">
+                          <span class="w-1.5 h-1.5 rounded-full bg-orgGreen group-hover/item:scale-150 transition-transform"></span>
+                          <span>{{ cat.name }}</span>
+                        </span>
+                        <i class="ri-arrow-left-s-line text-orgDarkGreen/40 group-hover/item:text-orgDarkGreen group-hover/item:-translate-x-0.5 transition-all"></i>
+                      </a>
+                    {% endfor %}
+                  {% else %}
+                    <span class="block px-3 py-2 text-xs text-gray-400">دسته‌بندی ثبت نشده است</span>
+                  {% endif %}
+                  <div class="pt-1.5 mt-1 border-t border-orgGreen/15">
+                    <a href="/products" class="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold text-orgDarkGreen/80 hover:text-orgDarkGreen bg-[#F7F5F0] hover:bg-orgGreen/15 rounded-xl transition-all">
+                      <span>مشاهده همه محصولات و دسته‌ها</span>
+                      <i class="ri-arrow-left-line text-xs"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <a href="/products" class="hover:text-orgGreen transition-colors flex items-center gap-1.5">
               <i class="ri-store-2-line text-sm"></i>
               <span>فروشگاه و محصولات</span>
@@ -276,6 +306,24 @@
         <div class="flex flex-col gap-3">
           <a href="/" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-home-4-line text-lg"></i> صفحه اصلی</a>
           <a href="/products" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-store-2-line text-lg"></i> همه محصولات</a>
+
+          <!-- Mobile Categories List -->
+          {% if all_categories %}
+          <div class="border-y border-orgGreen/15 py-3 my-1">
+            <div class="text-xs font-black text-orgDarkGreen/60 mb-2 flex items-center gap-1.5">
+              <i class="ri-apps-2-line"></i>
+              <span>دسته‌بندی‌های محصولات</span>
+            </div>
+            <div class="flex flex-col gap-1.5 pr-2 max-h-48 overflow-y-auto">
+              {% for cat in all_categories %}
+                <a href="/products?category_id={{ cat.id }}" class="flex items-center justify-between text-xs text-orgDarkGreen font-semibold py-1 hover:text-orgGreen">
+                  <span>{{ cat.name }}</span>
+                  <i class="ri-arrow-left-s-line text-orgDarkGreen/30"></i>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
           <a href="/products?q=سگ" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-guide-line text-lg"></i> محصولات سگ 🐶</a>
           <a href="/products?q=گربه" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-guide-line text-lg"></i> محصولات گربه 🐱</a>
           <a href="/wishlist" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-heart-3-line text-lg"></i> علاقه‌مندی‌ها</a>

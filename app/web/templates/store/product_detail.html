@@ -24,91 +24,98 @@
 
 {% block content %}
 <!-- Breadcrumbs -->
-<nav aria-label="مسیر راهنما" style="margin-bottom: 1.5rem; font-size: 0.82rem; color: var(--text-dim);">
-  <a href="/" style="color: var(--text-muted);">خانه</a>
-  <span style="margin: 0 0.4rem;">/</span>
-  <a href="/products" style="color: var(--text-muted);">محصولات</a>
+<nav aria-label="مسیر راهنما" class="mb-6 text-xs sm:text-sm font-medium text-[#588157] flex flex-wrap items-center gap-2">
+  <a href="/" class="hover:text-[#344E41] transition-colors">خانه</a>
+  <span>/</span>
+  <a href="/products" class="hover:text-[#344E41] transition-colors">محصولات</a>
   {% if product.category %}
-    <span style="margin: 0 0.4rem;">/</span>
-    <a href="/category/{{ product.category.id }}{% if product.category_slug %}-{{ product.category_slug }}{% endif %}" style="color: var(--text-muted);">{{ product.category.name }}</a>
+    <span>/</span>
+    <a href="/products?category_id={{ product.category.id }}" class="hover:text-[#344E41] transition-colors">{{ product.category.name }}</a>
   {% endif %}
-  <span style="margin: 0 0.4rem;">/</span>
-  <span style="color: var(--primary);">{{ product.title }}</span>
+  <span>/</span>
+  <span class="text-[#344E41] font-bold">{{ product.title }}</span>
 </nav>
 
 <!-- Main Product Details Container -->
-<div style="display: grid; grid-template-columns: 1fr 1.25fr; gap: 2.5rem; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 2rem; margin-bottom: 3rem;">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 bg-white border border-[#A3B18A]/25 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-lg mb-10 items-start">
 
-  <!-- Right: Image Gallery -->
-  <div style="display: flex; flex-direction: column; gap: 1rem;">
-    <div style="position: relative; width: 100%; padding-top: 100%; border-radius: var(--radius-md); overflow: hidden; background: #0b0f19; border: 1px solid var(--border-glass);">
+  <!-- Right in RTL: Image Gallery (5 cols) -->
+  <div class="lg:col-span-5 flex flex-col gap-4">
+    <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#F7F5F0] border border-[#A3B18A]/25 p-6 flex items-center justify-center shadow-inner">
       <img id="main-product-img"
            src="{{ product.image_url or '/static/images/default-product.png' }}"
            alt="{{ product.title }}"
-           style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; padding: 1rem;"
+           class="max-h-[380px] w-full h-full object-contain transition-transform duration-300 hover:scale-105"
            onerror="this.src='/static/images/default-product.png'">
 
-      {% if not product.is_in_stock %}
-        <span class="product-badge-tag" style="background: rgba(239, 68, 68, 0.95); color: #fff; font-size: 0.82rem; padding: 0.35rem 0.85rem;">ناموجود در انبار</span>
-      {% elif product.is_variable %}
-        <span class="product-badge-tag" style="background: rgba(56, 189, 248, 0.95); color: #000; font-size: 0.82rem; padding: 0.35rem 0.85rem;">دارای تنوع وزن / طعم</span>
-      {% endif %}
+      <div class="absolute top-3 right-3 flex flex-col gap-1.5 items-start z-10">
+        {% if product.discount_percent %}
+          <span class="bg-[#E76F51] text-white text-xs font-black px-2.5 py-1 rounded-lg shadow-xs">
+            {{ product.discount_percent }}٪ تخفیف
+          </span>
+        {% endif %}
+        {% if not product.is_in_stock %}
+          <span class="bg-red-500 text-white text-xs font-black px-2.5 py-1 rounded-lg shadow-xs">ناموجود</span>
+        {% elif product.is_variable %}
+          <span class="bg-sky-600 text-white text-xs font-black px-2.5 py-1 rounded-lg shadow-xs">دارای تنوع وزن / طعم</span>
+        {% endif %}
+      </div>
     </div>
 
     <!-- Trust Badges Under Image -->
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; text-align: center; margin-top: 0.5rem;">
-      <div style="background: var(--bg-card); padding: 0.65rem 0.4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-        <span style="font-size: 1.2rem; display: block;">🛡️</span>
-        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">ضمانت اصالت کالا</span>
+    <div class="grid grid-cols-3 gap-2.5 text-center mt-1">
+      <div class="bg-[#F7F5F0]/80 border border-[#A3B18A]/20 rounded-xl p-3 flex flex-col items-center justify-center shadow-2xs">
+        <span class="text-xl mb-1">🛡️</span>
+        <span class="text-[11px] font-bold text-[#344E41]">ضمانت اصالت</span>
       </div>
-      <div style="background: var(--bg-card); padding: 0.65rem 0.4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-        <span style="font-size: 1.2rem; display: block;">📦</span>
-        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">بسته‌بندی بهداشتی</span>
+      <div class="bg-[#F7F5F0]/80 border border-[#A3B18A]/20 rounded-xl p-3 flex flex-col items-center justify-center shadow-2xs">
+        <span class="text-xl mb-1">📦</span>
+        <span class="text-[11px] font-bold text-[#344E41]">بسته‌بندی عایق</span>
       </div>
-      <div style="background: var(--bg-card); padding: 0.65rem 0.4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-        <span style="font-size: 1.2rem; display: block;">🚚</span>
-        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">ارسال اکسپرس</span>
+      <div class="bg-[#F7F5F0]/80 border border-[#A3B18A]/20 rounded-xl p-3 flex flex-col items-center justify-center shadow-2xs">
+        <span class="text-xl mb-1">🚚</span>
+        <span class="text-[11px] font-bold text-[#344E41]">ارسال اکسپرس</span>
       </div>
     </div>
   </div>
 
-  <!-- Left: Product Information & Purchase Area -->
-  <div style="display: flex; flex-direction: column;">
-    <!-- Brand & Meta -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+  <!-- Left in RTL: Product Information & Purchase Area (7 cols) -->
+  <div class="lg:col-span-7 flex flex-col text-right">
+    <!-- Brand & SKU -->
+    <div class="flex items-center justify-between gap-4 mb-2 pb-2 border-b border-[#A3B18A]/15">
       {% if product.brand %}
-        <a href="/brand/{{ product.brand_slug or product.brand }}" style="font-size: 0.88rem; color: var(--secondary); font-weight: 800; display: inline-flex; align-items: center; gap: 0.3rem;">
+        <a href="/brand/{{ product.brand_slug or product.brand }}" class="text-xs sm:text-sm font-bold text-[#588157] hover:text-[#344E41] transition-colors flex items-center gap-1.5">
           <span>برند:</span>
-          <span>{{ product.brand }}</span>
+          <span class="underline decoration-[#A3B18A]/40">{{ product.brand }}</span>
         </a>
       {% else %}
         <span></span>
       {% endif %}
 
-      <span style="font-size: 0.78rem; color: var(--text-dim); font-family: monospace;">کد کالا: PRD-{{ product.id }}</span>
+      <span class="text-xs font-mono text-[#588157]/70 bg-[#F7F5F0] px-2.5 py-1 rounded-md">کد: PRD-{{ product.id }}</span>
     </div>
 
     <!-- Product Title -->
-    <h1 style="font-size: clamp(1.25rem, 2.5vw, 1.65rem); font-weight: 900; color: #fff; line-height: 1.45; margin-bottom: 1rem;">
+    <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-[#344E41] font-serif leading-tight mb-3">
       {{ product.title }}
     </h1>
 
     <!-- Rating Summary -->
-    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-glass);">
-      <div style="color: #fbbf24; font-size: 0.95rem; display: flex; align-items: center; gap: 0.2rem;">
+    <div class="flex items-center gap-3 mb-6 pb-4 border-b border-[#A3B18A]/15">
+      <div class="flex items-center gap-1 text-amber-500 font-bold text-sm">
         <span>★</span>
-        <strong style="color: #fff;">{{ "%.1f"|format(avg_rating or 5.0) }}</strong>
+        <strong class="text-[#344E41]">{{ "%.1f"|format(avg_rating or 5.0) }}</strong>
       </div>
-      <span style="color: var(--text-dim); font-size: 0.8rem;">(بر اساس {{ reviews_count or 0 }} نظر ثبت شده)</span>
+      <span class="text-xs text-[#588157] font-medium">(بر اساس {{ reviews_count or 0 }} نظر ثبت شده خریداران)</span>
     </div>
 
     <!-- Variation Selector (If variable product) -->
     {% if product.is_variable and product.variations %}
-    <div style="margin-bottom: 1.5rem; background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-      <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #fff; margin-bottom: 0.75rem;">
-        انتخاب وزن / طعم:
+    <div class="mb-6 p-4 rounded-2xl bg-[#F7F5F0] border border-[#A3B18A]/25">
+      <label class="block text-xs sm:text-sm font-black text-[#344E41] mb-2.5">
+        انتخاب مدل، وزن یا طعم:
       </label>
-      <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;" id="variation-buttons-box">
+      <div class="flex gap-2 flex-wrap" id="variation-buttons-box">
         {% for v in product.variations %}
           {% if v.is_active %}
           <button type="button"
@@ -117,8 +124,7 @@
                   data-price="{{ v.current_price_irr or 0 }}"
                   data-stock="{{ v.stock_quantity or 0 }}"
                   data-title="{{ v.title }}"
-                  onclick="selectVariation(this)"
-                  style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); font-size: 0.84rem; font-weight: 700; cursor: pointer; transition: var(--transition);">
+                  onclick="selectVariation(this)">
             <span>{{ v.title }}</span>
           </button>
           {% endif %}
@@ -128,32 +134,35 @@
     {% endif %}
 
     <!-- Price and Stock Area -->
-    <div style="background: rgba(245, 158, 11, 0.06); border: 1px solid var(--border-accent); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.75rem;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-        <span style="font-size: 0.88rem; color: var(--text-muted);">قیمت محصول:</span>
-        <div>
+    <div class="bg-[#E8F0EB]/60 border border-[#A3B18A]/30 rounded-2xl p-5 sm:p-6 mb-6">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-xs sm:text-sm font-bold text-[#588157]">قیمت محصول:</span>
+        <div class="flex items-baseline gap-1.5">
           {% if product.is_catalog %}
-            <strong id="display-price" style="font-size: 1.4rem; font-weight: 800; color: #60a5fa;">
-              📞 استعلام قیمت
+            <strong id="display-price" class="text-xl sm:text-2xl font-black text-indigo-600">
+              استعلام قیمت
             </strong>
           {% else %}
-            <strong id="display-price" style="font-size: 1.6rem; font-weight: 900; color: var(--primary);">
+            <strong id="display-price" class="text-2xl sm:text-3xl lg:text-4xl font-black text-[#E76F51]">
               {{ "{:,.0f}".format(initial_price or product.current_price_irr or 0) }}
             </strong>
-            <span style="font-size: 0.85rem; color: var(--text-dim);">تومان</span>
+            <span class="text-xs sm:text-sm font-bold text-[#344E41]">تومان</span>
           {% endif %}
         </div>
       </div>
 
-      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
-        <span style="color: var(--text-dim);">وضعیت:</span>
+      <div class="flex items-center justify-between text-xs sm:text-sm pt-3 border-t border-[#A3B18A]/20">
+        <span class="text-[#588157] font-medium">وضعیت کالا:</span>
         <span id="display-stock-status">
           {% if product.is_catalog %}
-            <span style="color: #818cf8; font-weight: 700;">📖 حالت کاتالوگ (استعلام قیمت)</span>
+            <span class="text-indigo-600 font-bold">📖 حالت کاتالوگ (استعلام قیمت)</span>
           {% elif product.is_in_stock %}
-            <span style="color: #34d399; font-weight: 700;">🟢 موجود در انبار (آماده ارسال فوری)</span>
+            <span class="inline-flex items-center gap-1.5 text-emerald-700 font-bold">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              موجود در انبار (آماده ارسال فوری)
+            </span>
           {% else %}
-            <span style="color: #ef4444; font-weight: 700;">🔴 ناموجود در انبار</span>
+            <span class="text-red-500 font-bold">🔴 ناموجود در انبار</span>
           {% endif %}
         </span>
       </div>
@@ -161,117 +170,122 @@
 
     <!-- Action Buttons & Quantity Picker -->
     {% if product.is_catalog %}
-    <div style="margin-bottom: 1.5rem;">
+    <div class="mb-6">
       {% if telegram_bot_username %}
-      <a href="https://t.me/{{ telegram_bot_username }}?start=prod_{{ product.id }}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; gap: 0.6rem; background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%); color: #fff; padding: 0.95rem 1.5rem; border-radius: var(--radius-sm); border: none; font-size: 1rem; font-weight: 800; text-decoration: none; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35); transition: var(--transition);" class="hover-lift">
-        <span>📩</span>
+      <a href="https://t.me/{{ telegram_bot_username }}?start=prod_{{ product.id }}" target="_blank" rel="noopener"
+         class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-black text-sm sm:text-base flex items-center justify-center gap-3 shadow-lg transition-all hover:-translate-y-0.5">
+        <i class="ri-telegram-fill text-xl"></i>
         <span>ثبت استعلام قیمت و سفارش در ربات تلگرام</span>
       </a>
       {% endif %}
-      <div style="font-size: 0.8rem; color: var(--text-dim); text-align: center; margin-top: 0.6rem;">
-        این محصول در حالت کاتالوگ قرار دارد و قیمت آن پس از ثبت استعلام در تلگرام به شما اعلام خواهد شد.
-      </div>
+      <p class="text-xs text-[#588157] text-center mt-2 font-medium">
+        این محصول در حالت کاتالوگ قرار دارد و استعلام قیمت آن از طریق پشتیبانی ربات تلگرام انجام می‌شود.
+      </p>
     </div>
     {% elif product.is_in_stock %}
-    <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;">
+    <div class="flex flex-wrap sm:flex-nowrap gap-3 items-center mb-6">
       <!-- Quantity Selector -->
-      <div style="display: flex; align-items: center; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.25rem 0.5rem;">
-        <button onclick="changeQty(1)" style="background: none; border: none; color: #fff; width: 32px; height: 36px; font-size: 1.2rem; cursor: pointer;">+</button>
-        <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_quantity or 99 }}" style="width: 45px; text-align: center; background: none; border: none; color: #fff; font-weight: 800; font-size: 1rem;" readonly>
-        <button onclick="changeQty(-1)" style="background: none; border: none; color: #fff; width: 32px; height: 36px; font-size: 1.2rem; cursor: pointer;">-</button>
+      <div class="inline-flex items-center bg-white border border-[#A3B18A]/35 rounded-2xl p-1 shadow-2xs">
+        <button onclick="changeQty(1)" class="w-10 h-10 rounded-xl bg-[#F7F5F0] hover:bg-[#E8F0EB] text-[#344E41] font-black text-lg flex items-center justify-center transition-colors cursor-pointer" aria-label="افزایش">+</button>
+        <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_quantity or 99 }}" class="w-12 text-center bg-transparent border-none text-[#344E41] font-black text-base outline-none" readonly>
+        <button onclick="changeQty(-1)" class="w-10 h-10 rounded-xl bg-[#F7F5F0] hover:bg-[#E8F0EB] text-[#344E41] font-black text-lg flex items-center justify-center transition-colors cursor-pointer" aria-label="کاهش">-</button>
       </div>
 
       <!-- Add to Cart CTA -->
-      <button onclick="addToCartFromDetail()" style="flex: 1; background: var(--primary); color: #000; padding: 0.85rem 1.5rem; border-radius: var(--radius-sm); border: none; font-size: 1rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.6rem; transition: var(--transition);" class="hover-lift">
-        <span>🛒</span>
+      <button onclick="addToCartFromDetail()" class="flex-1 py-4 px-8 rounded-2xl bg-[#344E41] hover:bg-[#283e34] text-white font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer active:scale-98">
+        <i class="ri-shopping-cart-2-line text-lg"></i>
         <span>افزودن به سبد خرید</span>
       </button>
 
       <!-- Wishlist Button -->
       <button type="button"
-              class="product-wishlist-btn-detail"
+              class="product-wishlist-btn-detail w-12 h-12 rounded-2xl bg-white border border-[#A3B18A]/35 hover:border-[#E76F51] text-[#E76F51] hover:bg-rose-50 flex items-center justify-center text-xl transition-all shadow-2xs cursor-pointer shrink-0"
               onclick="toggleWishlist({{ product.id }}, this)"
               title="افزودن به علاقه‌مندی‌ها"
               aria-label="افزودن به علاقه‌مندی‌ها"
-              data-product-id="{{ product.id }}"
-              style="display: flex; align-items: center; justify-content: center; gap: 0.4rem; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.85rem 1.15rem; color: #f43f5e; cursor: pointer; font-size: 0.9rem; font-weight: 700; transition: var(--transition);">
-        <span class="heart-icon">🤍</span>
-        <span class="wishlist-label">علاقه‌مندی</span>
+              data-product-id="{{ product.id }}">
+        <i class="ri-heart-line"></i>
       </button>
     </div>
     {% endif %}
 
     <!-- Telegram Direct Purchase Button -->
     {% if telegram_bot_username %}
-    <a href="https://t.me/{{ telegram_bot_username }}?start=prod_{{ product.id }}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.88rem; font-weight: 700; transition: var(--transition);">
-      <span>✈️</span>
-      <span>خرید این کالا از طریق ربات تلگرام</span>
+    <a href="https://t.me/{{ telegram_bot_username }}?start=prod_{{ product.id }}" target="_blank" rel="noopener"
+       class="w-full py-3 px-4 rounded-2xl bg-[#229ED9]/10 hover:bg-[#229ED9]/15 border border-[#229ED9]/30 text-[#0088cc] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors">
+      <i class="ri-telegram-fill text-lg"></i>
+      <span>خرید سریع این کالا از طریق ربات تلگرام</span>
     </a>
     {% endif %}
   </div>
 </div>
 
 <!-- Tabs: Description, Specs, Reviews -->
-<section style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 2rem; margin-bottom: 3.5rem;">
-  <div style="display: flex; gap: 1rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem; margin-bottom: 1.5rem; overflow-x: auto;">
+<section class="bg-white border border-[#A3B18A]/25 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-sm mb-12">
+  <div class="flex gap-3 border-b border-[#A3B18A]/20 pb-4 mb-6 overflow-x-auto text-right">
     <button class="tab-btn active" onclick="switchDetailTab('desc', this)">📝 توضیحات و نقد و بررسی</button>
     <button class="tab-btn" onclick="switchDetailTab('specs', this)">📋 مشخصات فنی</button>
     <button class="tab-btn" onclick="switchDetailTab('reviews', this)">💬 نظرات کاربران ({{ reviews_count or 0 }})</button>
   </div>
 
   <!-- Tab 1: Description -->
-  <div id="tab-pane-desc" class="tab-pane">
-    <div style="line-height: 1.9; color: #cbd5e1; font-size: 0.95rem;">
+  <div id="tab-pane-desc" class="tab-pane text-right">
+    <div class="leading-relaxed text-[#344E41] text-sm sm:text-base space-y-4">
       {% if product.description %}
         {{ product.description | safe }}
       {% else %}
-        <p>توضیحات تکمیلی برای این محصول به زودی اضافه خواهد شد.</p>
+        <p class="text-[#588157]">توضیحات تکمیلی برای این محصول به زودی اضافه خواهد شد.</p>
       {% endif %}
     </div>
   </div>
 
   <!-- Tab 2: Specs -->
-  <div id="tab-pane-specs" class="tab-pane" style="display: none;">
-    <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
-      <tbody>
-        <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); width: 200px; background: rgba(255,255,255,0.02);">نام کالا</td>
-          <td style="padding: 0.75rem; color: #fff;">{{ product.title }}</td>
-        </tr>
-        {% if product.brand %}
-        <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">برند سازنده</td>
-          <td style="padding: 0.75rem; color: #fff;">{{ product.brand }}</td>
-        </tr>
-        {% endif %}
-        {% if product.category %}
-        <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">دسته‌بندی</td>
-          <td style="padding: 0.75rem; color: #fff;">{{ product.category.name }}</td>
-        </tr>
-        {% endif %}
-        {% if product.tags %}
-        <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">برچسب‌ها / ویژگی‌ها</td>
-          <td style="padding: 0.75rem; color: #fff;">{{ product.tags }}</td>
-        </tr>
-        {% endif %}
-      </tbody>
-    </table>
+  <div id="tab-pane-specs" class="tab-pane text-right" style="display: none;">
+    <div class="overflow-x-auto">
+      <table class="w-full text-right text-xs sm:text-sm border-collapse">
+        <tbody class="divide-y divide-[#A3B18A]/15">
+          <tr>
+            <td class="py-3 px-4 text-[#588157] font-bold w-48 bg-[#F7F5F0]/60 rounded-r-xl">نام کالا</td>
+            <td class="py-3 px-4 text-[#344E41] font-semibold">{{ product.title }}</td>
+          </tr>
+          {% if product.brand %}
+          <tr>
+            <td class="py-3 px-4 text-[#588157] font-bold bg-[#F7F5F0]/60 rounded-r-xl">برند سازنده</td>
+            <td class="py-3 px-4 text-[#344E41] font-semibold">{{ product.brand }}</td>
+          </tr>
+          {% endif %}
+          {% if product.category %}
+          <tr>
+            <td class="py-3 px-4 text-[#588157] font-bold bg-[#F7F5F0]/60 rounded-r-xl">دسته‌بندی</td>
+            <td class="py-3 px-4 text-[#344E41] font-semibold">{{ product.category.name }}</td>
+          </tr>
+          {% endif %}
+          {% if product.tags %}
+          <tr>
+            <td class="py-3 px-4 text-[#588157] font-bold bg-[#F7F5F0]/60 rounded-r-xl">برچسب‌ها / ویژگی‌ها</td>
+            <td class="py-3 px-4 text-[#344E41] font-semibold">{{ product.tags }}</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <!-- Tab 3: Reviews -->
-  <div id="tab-pane-reviews" class="tab-pane" style="display: none;">
+  <div id="tab-pane-reviews" class="tab-pane text-right" style="display: none;">
     <!-- Review Form -->
-    <div style="background: var(--bg-card); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass); margin-bottom: 2rem;">
-      <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">✍️ ثبت نظر و امتیاز شما</h3>
+    <div class="bg-[#F7F5F0] p-6 rounded-2xl border border-[#A3B18A]/25 mb-8">
+      <h3 class="text-base font-black text-[#344E41] mb-4 flex items-center gap-2">
+        <span>✍️</span>
+        <span>ثبت نظر و امتیاز شما</span>
+      </h3>
       <form onsubmit="submitReview(event)">
         <input type="hidden" id="rev-product-id" value="{{ product.id }}">
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <div>
-            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">امتیاز شما:</label>
-            <select id="rev-rating" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required>
+            <label class="block text-xs font-bold text-[#588157] mb-1.5">امتیاز شما:</label>
+            <select id="rev-rating" class="w-full bg-white border border-[#A3B18A]/30 text-[#344E41] rounded-xl p-2.5 text-xs sm:text-sm font-medium outline-none focus:border-[#344E41]" required>
               <option value="5">⭐⭐⭐⭐⭐ ۵ ستاره - عالی</option>
               <option value="4">⭐⭐⭐⭐ ۴ ستاره - خوب</option>
               <option value="3">⭐⭐⭐ ۳ ستاره - معمولی</option>
@@ -280,36 +294,36 @@
             </select>
           </div>
           <div>
-            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">نام شما:</label>
-            <input type="text" id="rev-name" placeholder="مثلاً: مریم رضایی" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required>
+            <label class="block text-xs font-bold text-[#588157] mb-1.5">نام شما:</label>
+            <input type="text" id="rev-name" placeholder="مثلاً: مریم رضایی" class="w-full bg-white border border-[#A3B18A]/30 text-[#344E41] rounded-xl p-2.5 text-xs sm:text-sm font-medium outline-none focus:border-[#344E41]" required>
           </div>
         </div>
 
-        <div style="margin-bottom: 1rem;">
-          <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">دیدگاه شما درباره کالا:</label>
-          <textarea id="rev-comment" rows="3" placeholder="کیفیت، تاریخ انقضا و رضایت حیوان خانگی خود را بنویسید..." style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required></textarea>
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-[#588157] mb-1.5">دیدگاه شما درباره کالا:</label>
+          <textarea id="rev-comment" rows="3" placeholder="کیفیت، تاریخ انقضا و رضایت حیوان خانگی خود را بنویسید..." class="w-full bg-white border border-[#A3B18A]/30 text-[#344E41] rounded-xl p-2.5 text-xs sm:text-sm font-medium outline-none focus:border-[#344E41]" required></textarea>
         </div>
 
-        <button type="submit" id="btn-submit-rev" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.65rem 1.5rem; border: none; border-radius: var(--radius-sm); cursor: pointer;">
+        <button type="submit" id="btn-submit-rev" class="bg-[#344E41] hover:bg-[#283e34] text-white font-black px-6 py-2.5 rounded-xl text-xs sm:text-sm transition-all shadow-xs cursor-pointer">
           ارسال دیدگاه
         </button>
       </form>
     </div>
 
     <!-- Reviews List -->
-    <div id="reviews-list">
+    <div id="reviews-list" class="space-y-3">
       {% if reviews %}
         {% for r in reviews %}
-        <div style="background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); margin-bottom: 0.75rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-            <strong style="color: #fff; font-size: 0.9rem;">{{ r.author_name or 'کاربر خریدار' }}</strong>
-            <span style="color: #fbbf24; font-size: 0.85rem;">{{ '★' * (r.rating or 5) }}</span>
+        <div class="bg-[#F7F5F0]/70 p-4 rounded-2xl border border-[#A3B18A]/20">
+          <div class="flex justify-between items-center mb-1.5">
+            <strong class="text-[#344E41] text-xs sm:text-sm font-black">{{ r.author_name or 'کاربر خریدار' }}</strong>
+            <span class="text-amber-500 text-xs">{{ '★' * (r.rating or 5) }}</span>
           </div>
-          <p style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.6;">{{ r.comment }}</p>
+          <p class="text-[#588157] text-xs sm:text-sm leading-relaxed">{{ r.comment }}</p>
         </div>
         {% endfor %}
       {% else %}
-        <div style="text-align: center; color: var(--text-dim); padding: 2rem;">
+        <div class="text-center text-[#588157] py-8 text-xs sm:text-sm font-medium">
           هنوز دیدگاهی برای این کالا ثبت نشده است. شما اولین نظر را بنویسید!
         </div>
       {% endif %}
@@ -319,56 +333,59 @@
 
 <!-- Related Products Section -->
 {% if related_products %}
-<section style="margin-bottom: 3.5rem; position: relative;">
-  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem;">
-    <div>
-      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">✨ محصولات پیشنهادی و مشابه</h2>
-      <p style="font-size: 0.82rem; color: var(--text-dim);">کالاهایی که خریداران این محصول هم پسندیده‌اند</p>
-    </div>
+<section class="mb-14 text-right">
+  <div class="mb-6">
+    <h2 class="text-xl sm:text-2xl font-black text-[#344E41] font-serif mb-1">✨ محصولات پیشنهادی و مشابه</h2>
+    <p class="text-xs sm:text-sm text-[#588157] font-medium">کالاهایی که خریداران این محصول هم پسندیده‌اند</p>
   </div>
 
-  <div class="product-slider-wrapper">
-    <button type="button" class="slider-arrow slider-arrow-prev" onclick="scrollSlider('slider-related', -1)" aria-label="قبلی" title="قبلی">›</button>
-    <div class="product-slider-track" id="slider-related">
-      {% for product in related_products %}
-      <div class="product-slider-item">
-        {% include "store/components/product_card.html" %}
-      </div>
-      {% endfor %}
-    </div>
-    <button type="button" class="slider-arrow slider-arrow-next" onclick="scrollSlider('slider-related', 1)" aria-label="بعدی" title="بعدی">‹</button>
+  <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+    {% for product in related_products %}
+      {% include "store/components/product_card.html" %}
+    {% endfor %}
   </div>
 </section>
 {% endif %}
 
 <style>
   .tab-btn {
-    background: none;
+    background: transparent;
     border: none;
-    color: var(--text-muted);
+    color: #588157;
     font-weight: 700;
-    font-size: 0.92rem;
-    padding: 0.5rem 0.85rem;
+    font-size: 0.875rem;
+    padding: 0.6rem 1rem;
     cursor: pointer;
-    border-radius: var(--radius-sm);
-    transition: var(--transition);
+    border-radius: 0.75rem;
+    transition: all 0.2s ease;
   }
   .tab-btn:hover {
-    color: #fff;
+    background-color: #F7F5F0;
+    color: #344E41;
   }
   .tab-btn.active {
-    background: rgba(245, 158, 11, 0.15);
-    color: var(--primary);
+    background-color: #344E41;
+    color: #ffffff;
+  }
+  .var-btn {
+    background: #ffffff;
+    border: 1.5px solid rgba(163, 177, 138, 0.4);
+    color: #344E41;
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.825rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .var-btn:hover {
+    border-color: #344E41;
   }
   .var-btn.active {
-    border-color: var(--primary) !important;
-    background: rgba(245, 158, 11, 0.2) !important;
-    color: var(--primary) !important;
-  }
-  @media (max-width: 800px) {
-    div[style*="grid-template-columns: 1fr 1.25fr"] {
-      grid-template-columns: 1fr !important;
-    }
+    border-color: #344E41 !important;
+    background-color: #344E41 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(52, 78, 65, 0.2);
   }
 </style>
 

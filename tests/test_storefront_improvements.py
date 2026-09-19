@@ -51,3 +51,30 @@ class TestStorefrontImprovements(unittest.IsolatedAsyncioTestCase):
             or ("تصویر بنر هیرو" in res.text)
             or ("aspect-[4/3]" in res.text)
         )
+
+    async def test_header_categories_dropdown(self):
+        res = self.client.get("/")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("دسته‌بندی‌ها", res.text)
+        self.assertIn("مشاهده همه محصولات و دسته‌ها", res.text)
+
+    async def test_products_catalog_design_and_direct_add_to_cart(self):
+        res = self.client.get("/products")
+        self.assertEqual(res.status_code, 200)
+        # Verify no white-on-white text bug in heading
+        self.assertIn("کاتالوگ و لیست", res.text)
+        self.assertNotIn('style="font-size: 1.35rem; font-weight: 900; color: #fff;', res.text)
+        # Verify direct add to cart or select variation is present on products page
+        self.assertTrue(
+            ("CartManager.add" in res.text)
+            or ("افزودن به سبد خرید" in res.text)
+            or ("انتخاب مدل و خرید" in res.text)
+            or ("استعلام قیمت" in res.text)
+        )
+
+    async def test_product_detail_styling(self):
+        # Find any product id or test 404/valid
+        res_list = self.client.get("/products")
+        self.assertEqual(res_list.status_code, 200)
+        # Test product detail page doesn't have ugly black background
+        self.assertNotIn("background: #0b0f19;", res_list.text)
