@@ -284,9 +284,14 @@ async def cmd_search_shortcut(message: Message, state: FSMContext):
 @router.message(CatalogSearchStates.waiting_for_keyword)
 async def process_search_keyword(message: Message, state: FSMContext):
     """Handle keyword input from customer"""
-    kw = message.text.strip()
+    kw = (message.text or "").strip()
+    from app.bot.handlers.checkout import MAIN_MENU_ESCAPE_TEXTS
+    if kw.startswith("/") or kw in MAIN_MENU_ESCAPE_TEXTS or kw.lower() in ["cancel", "exit", "stop"]:
+        await state.set_state(None)
+        return
+
     if len(kw) < 2:
-        await message.answer("Please enter at least 2 characters to search:")
+        await message.answer("Please enter at least 2 characters to search (or /cancel to return):")
         return
 
     await state.clear()

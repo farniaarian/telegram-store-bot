@@ -65,8 +65,32 @@ async def cb_start_checkout(query: CallbackQuery, state: FSMContext):
     await query.message.answer(prompt, parse_mode="HTML")
     await query.answer()
 
+from app.bot.keyboards.reply import get_main_reply_keyboard
+
+MAIN_MENU_ESCAPE_TEXTS = {
+    "📱 Online Store (Mini App)", "🛍 Product Catalog", "🔍 Search Products",
+    "🛒 Cart", "📦 Track Orders", "💰 My Wallet", "👥 Referrals & Rewards",
+    "💱 Currency (USD / EUR)", "📞 Support & Contact", "👑 Admin Dashboard",
+    "🛒 سبد خرید", "🛍 محصولات", "📦 سفارش‌های من", "انصراف", "لغو", "خروج", "بازگشت", "cancel",
+    "📊 Real-Time Sales Stats", "⏳ Pending Orders & Payments", "💾 Download Database Backup",
+    "💵 Exchange Rates & FX", "⚠️ Low Inventory Alerts", "🛍 View Customer Storefront", "🆔 My Telegram ID (/myid)"
+}
+
+async def check_escape_checkout(message: Message, state: FSMContext) -> bool:
+    text = (message.text or "").strip()
+    if text.startswith("/") or text in MAIN_MENU_ESCAPE_TEXTS or text.lower() in ["cancel", "exit", "stop"]:
+        await state.set_state(None)
+        await message.answer(
+            "❌ ثبت سفارش لغو شد و به منوی اصلی بازگشتید.\n<i>Checkout cancelled. Returned to main menu.</i>",
+            reply_markup=get_main_reply_keyboard()
+        )
+        return True
+    return False
+
 @router.message(CheckoutStates.waiting_for_name)
 async def process_name(message: Message, state: FSMContext):
+    if await check_escape_checkout(message, state):
+        return
     name = message.text.strip()
     if len(name) < 2:
         await message.answer("Please enter a valid full name:")
@@ -84,6 +108,8 @@ async def process_name(message: Message, state: FSMContext):
 
 @router.message(CheckoutStates.waiting_for_phone)
 async def process_phone(message: Message, state: FSMContext):
+    if await check_escape_checkout(message, state):
+        return
     phone = message.text.strip()
     clean_digits = "".join(filter(str.isdigit, phone))
     if len(clean_digits) < 7:
@@ -101,6 +127,8 @@ async def process_phone(message: Message, state: FSMContext):
 
 @router.message(CheckoutStates.waiting_for_address)
 async def process_address(message: Message, state: FSMContext):
+    if await check_escape_checkout(message, state):
+        return
     addr = message.text.strip()
     if len(addr) < 5:
         await message.answer("Please enter a more detailed shipping address:")
@@ -117,6 +145,8 @@ async def process_address(message: Message, state: FSMContext):
 
 @router.message(CheckoutStates.waiting_for_postal_code)
 async def process_postal_code(message: Message, state: FSMContext):
+    if await check_escape_checkout(message, state):
+        return
     postal_code = message.text.strip()
     await state.update_data(shipping_postal_code=postal_code)
 
@@ -252,6 +282,8 @@ async def cb_checkout_apply_coupon(query: CallbackQuery, state: FSMContext):
 
 @router.message(CheckoutStates.waiting_for_coupon_code)
 async def process_coupon_code(message: Message, state: FSMContext):
+    if await check_escape_checkout(message, state):
+        return
     """Validate discount coupon code and update order totals"""
     code = message.text.strip().upper()
     data = await state.get_data()
@@ -727,11 +759,11 @@ async def process_receipt_upload(message: Message, state: FSMContext):
 @router.message(CheckoutStates.waiting_for_receipt_photo, F.text)
 async def process_receipt_text_txid(message: Message, state: FSMContext):
     """Handle text message as Transaction ID (TXID) / blockchain hash"""
-    txid_text = message.text.strip()
-    if txid_text.startswith("/"):
+    if await check_escape_checkout(message, state):
         return
+    txid_text = message.text.strip()
     if len(txid_text) < 8:
-        await message.answer("Please send a valid Transaction Hash (TXID) or photo of your receipt.")
+        await message.answer("Please send a valid Transaction Hash (TXID) or photo of your receipt (or send /cancel to return to main menu):")
         return
 
     data = await state.get_data()

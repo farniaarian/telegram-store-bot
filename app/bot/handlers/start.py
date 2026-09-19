@@ -13,6 +13,8 @@ from app.bot.keyboards.inline import get_categories_keyboard
 from app.models.product import Category
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 
+from aiogram.fsm.context import FSMContext
+
 logger = logging.getLogger("store_bot.start")
 router = Router(name="start_router")
 
@@ -69,9 +71,25 @@ async def register_or_update_user(msg: Message, ref_code: str = None) -> tuple[U
                 await session.commit()
         return user, is_new
 
+@router.message(Command("cancel"))
+@router.message(F.text.casefold().in_(["cancel", "انصراف", "لغو", "خروج", "بازگشت", "/cancel"]))
+async def cmd_cancel(message: Message, state: FSMContext = None):
+    """Cancel any active conversational state and return customer to main menu"""
+    if state:
+        await state.set_state(None)
+    from app.bot.handlers.admin import check_is_admin
+    is_admin = await check_is_admin(message.from_user.id)
+    await message.answer(
+        "✅ عملیات قبلی با موفقیت لغو شد و سشن خاتمه یافت.\n<i>Previous action cancelled. Returned to main menu.</i>",
+        reply_markup=get_main_reply_keyboard(is_admin=is_admin),
+        parse_mode="HTML"
+    )
+
 @router.message(CommandStart())
-async def cmd_start(message: Message, command: CommandObject = None):
+async def cmd_start(message: Message, command: CommandObject = None, state: FSMContext = None):
     """Handle /start command with referral attribution and distinct Admin vs Customer experiences"""
+    if state:
+        await state.set_state(None)
     ref_code = command.args if command else None
     user, is_new = await register_or_update_user(message, ref_code)
     from app.bot.handlers.admin import check_is_admin, show_admin_panel

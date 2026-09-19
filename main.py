@@ -96,8 +96,14 @@ async def lifespan(app: FastAPI):
 
     # 5. Start Bot Polling in background task
     if can_start_bot:
-        bot_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
-        logger.info("Telegram Bot polling started.")
+        try:
+            await bot.delete_webhook(drop_pending_updates=True)
+            logger.info("Purged Telegram webhook & pending updates backlog.")
+        except Exception as e:
+            logger.warning(f"Could not purge pending updates: {e}")
+
+        bot_task = asyncio.create_task(dp.start_polling(bot, handle_signals=False, drop_pending_updates=True))
+        logger.info("Telegram Bot polling started with drop_pending_updates=True.")
 
     yield
 
