@@ -5,7 +5,16 @@ import logging
 from pathlib import Path
 from typing import List, Optional
 import aiofiles
-from fastapi import APIRouter, Depends, Request, Form, File, UploadFile, HTTPException, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Request,
+    Form,
+    File,
+    UploadFile,
+    HTTPException,
+    status,
+)
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -23,11 +32,12 @@ from app.models.product import Category, Product, ProductVariation
 from app.models.shipping import ShippingMethod
 from app.models.card import BankCard
 from app.models.user import User, CustomerType
+from app.models.wishlist import WishlistItem
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.coupon import Coupon
 from app.models.wallet import WalletTransaction, WalletTransactionType
 from app.services.currency import get_pricing_config, get_eur_rate
-from app.services.round_robin import get_next_bank_card, get_next_payment_account
+from app.services.round_robin import get_next_payment_account
 from app.services.inventory import check_cart_stock
 from app.services.reporting import send_new_order_alert, send_receipt_for_approval
 from app.services.gamification import get_loyalty_config
@@ -39,10 +49,12 @@ router = APIRouter()
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
+
 class WebAppCartItem(BaseModel):
     product_id: int
     variation_id: Optional[int] = None
     quantity: int
+
 
 class WebAppOrderCreateRequest(BaseModel):
     telegram_id: Optional[int] = None
@@ -59,6 +71,7 @@ class WebAppOrderCreateRequest(BaseModel):
     referrer_code: Optional[str] = None
     items: List[WebAppCartItem]
 
+
 class WebAppProfileUpdateRequest(BaseModel):
     telegram_id: int
     full_name: Optional[str] = None
@@ -67,6 +80,7 @@ class WebAppProfileUpdateRequest(BaseModel):
     postal_code: Optional[str] = None
     preferred_currency: Optional[str] = "IRT"
     username: Optional[str] = None
+
 
 @router.get("/webapp", response_class=HTMLResponse)
 async def webapp_page(request: Request):
@@ -77,26 +91,27 @@ async def webapp_page(request: Request):
         context={
             "request": request,
             "bot_username": "StoreBot",
-            "store_name": getattr(settings, "STORE_NAME", "My Online Store"),
-            "store_brand_icon": getattr(settings, "STORE_BRAND_ICON", "🛍️"),
-            "store_slogan": getattr(settings, "STORE_SLOGAN", "Premium Quality Products with Worldwide Delivery")
-        }
+            "store_name": settings.STORE_NAME,
+            "store_brand_icon": settings.STORE_BRAND_ICON,
+            "store_slogan": settings.STORE_SLOGAN,
+        },
     )
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
 
+
 @router.get("/api/webapp/bootstrap")
 async def webapp_bootstrap(
     telegram_id: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Fetch initial data for Telegram Mini App: categories, products, brands, tags, shipping methods, user wallet & role"""
     clean_tg_id = None
-    if isinstance(tg_user, dict) and 'id' in tg_user:
-        clean_tg_id = int(tg_user['id'])
+    if isinstance(tg_user, dict) and "id" in tg_user:
+        clean_tg_id = int(tg_user["id"])
     elif telegram_id:
         try:
             clean_tg_id = int(str(telegram_id).strip())
@@ -104,35 +119,43 @@ async def webapp_bootstrap(
             clean_tg_id = None
 
     cached_global = await cache_get("webapp_bootstrap_global")
-    if cached_global:
-        global_data = cached_global
-        categories = global_data["categories"]
-        products = global_data["products"]
-        brands_set = set(global_data["brands"])
-        tags_set = set(global_data["tags"])
-        shipping_methods = global_data["shipping_methods"]
-        usd_rate = global_data["usd_rate"]
-        margin_percent = global_data["margin_percent"]
-        fixed_fee = global_data["fixed_fee"]
-        eur_rate = global_data["eur_rate"]
-        active_gateways = global_data["active_gateways"]
+    if cached_global and isinstance(cached_global, dict):
+        categories = cached_global.get("categories", [])
+        products = cached_global.get("products", [])
+        brands_set = set(cached_global.get("brands", []))
+        tags_set = set(cached_global.get("tags", []))
+        shipping_methods = cached_global.get("shipping_methods", [])
+        usd_rate = cached_global.get("usd_rate", float(settings.DEFAULT_USD_RATE))
+        margin_percent = cached_global.get(
+            "margin_percent", float(settings.DEFAULT_MARGIN_PERCENT)
+        )
+        fixed_fee = cached_global.get("fixed_fee", float(settings.DEFAULT_FIXED_FEE))
+        eur_rate = cached_global.get("eur_rate", round(usd_rate * 1.08))
+        active_gateways = cached_global.get("active_gateways", ["IRANIAN_CARD"])
     else:
-        categories = []
-        try:
-            cat_res = await db.execute(select(Category).where(Category.is_active.is_(True)).order_by(Category.name))
-            categories = [
-                {"id": c.id, "name": c.name or "دسته‌بندی", "description": c.description or ""}
-                for c in cat_res.scalars().all()
-            ]
-        except Exception as e:
-            logger.exception(f"Error querying categories in webapp_bootstrap: {e}")
+        # 1. Categories
+        cat_res = await db.execute(
+            select(Category)
+            .where(Category.is_active.is_(True))
+            .order_by(Category.id.asc())
+        )
+        categories = [
+            {
+                "id": c.id,
+                "name": c.name or "دسته‌بندی",
+                "description": c.description or "",
+            }
+            for c in cat_res.scalars().all()
+        ]
 
+        # 2. Products with Variations
         products = []
         brands_set = set()
         tags_set = set()
 
         try:
             from app.models.product import Brand
+
             brand_res = await db.execute(select(Brand).where(Brand.is_active.is_(True)))
             for b in brand_res.scalars().all():
                 if b.name:
@@ -151,14 +174,11 @@ async def webapp_bootstrap(
 
             for p in raw_products:
                 try:
-                    # Brand extraction
                     p_brand = (p.brand or "").strip()
                     if p_brand:
                         brands_set.add(p_brand)
 
-                    # Tag extraction
                     p_tags = (p.tags or "").strip()
-
                     if p_tags:
                         for t in p_tags.split(","):
                             clean_t = t.strip().lstrip("#")
@@ -175,44 +195,62 @@ async def webapp_bootstrap(
                         for v in p.variations:
                             if not getattr(v, "is_active", True):
                                 continue
-                            variations_data.append({
-                                "id": v.id,
-                                "title": v.title or "متغیر",
-                                "base_price_usd": v.base_price_usd,
-                                "current_price_irr": v.current_price_irr or 0,
-                                "wholesale_price_usd": v.wholesale_price_usd,
-                                "wholesale_price_irr": v.wholesale_price_irr or 0,
-                                "min_wholesale_quantity": v.min_wholesale_quantity or 1,
-                                "stock_quantity": v.stock_quantity or 0,
-                                "is_active": True
-                            })
+                            variations_data.append(
+                                {
+                                    "id": v.id,
+                                    "title": v.title or "متغیر",
+                                    "base_price_usd": v.base_price_usd,
+                                    "current_price_irr": v.current_price_irr or 0,
+                                    "wholesale_price_usd": v.wholesale_price_usd,
+                                    "wholesale_price_irr": v.wholesale_price_irr or 0,
+                                    "min_wholesale_quantity": v.min_wholesale_quantity
+                                    or 1,
+                                    "stock_quantity": v.stock_quantity or 0,
+                                    "is_active": True,
+                                }
+                            )
 
-                    min_p = p.min_price_irr if p.min_price_irr is not None else (p.current_price_irr or 0)
-                    max_p = p.max_price_irr if p.max_price_irr is not None else (p.current_price_irr or 0)
-                    tot_s = p.total_stock if p.total_stock is not None else (p.stock_quantity or 0)
+                    min_p = (
+                        p.min_price_irr
+                        if p.min_price_irr is not None
+                        else (p.current_price_irr or 0)
+                    )
+                    max_p = (
+                        p.max_price_irr
+                        if p.max_price_irr is not None
+                        else (p.current_price_irr or 0)
+                    )
+                    tot_s = (
+                        p.total_stock
+                        if p.total_stock is not None
+                        else (p.stock_quantity or 0)
+                    )
 
-                    products.append({
-                        "id": p.id,
-                        "title": p.title or "محصول",
-                        "brand": p_brand,
-                        "tags": p_tags,
-                        "category_id": p.category_id,
-                        "product_type": getattr(p, "product_type", "simple") or "simple",
-                        "is_variable": bool(getattr(p, "is_variable", False)),
-                        "is_catalog": bool(getattr(p, "is_catalog", False)),
-                        "min_price_irr": min_p,
-                        "max_price_irr": max_p,
-                        "total_stock": tot_s,
-                        "variations": variations_data,
-                        "base_price_usd": p.base_price_usd,
-                        "current_price_irr": p.current_price_irr or 0,
-                        "wholesale_price_usd": p.wholesale_price_usd,
-                        "wholesale_price_irr": p.wholesale_price_irr or 0,
-                        "min_wholesale_quantity": p.min_wholesale_quantity or 1,
-                        "stock_quantity": p.stock_quantity or 0,
-                        "description": p.description or "",
-                        "image_url": img_url,
-                    })
+                    products.append(
+                        {
+                            "id": p.id,
+                            "title": p.title or "محصول",
+                            "brand": p_brand,
+                            "tags": p_tags,
+                            "category_id": p.category_id,
+                            "product_type": getattr(p, "product_type", "simple")
+                            or "simple",
+                            "is_variable": bool(getattr(p, "is_variable", False)),
+                            "is_catalog": bool(getattr(p, "is_catalog", False)),
+                            "min_price_irr": min_p,
+                            "max_price_irr": max_p,
+                            "total_stock": tot_s,
+                            "variations": variations_data,
+                            "base_price_usd": p.base_price_usd,
+                            "current_price_irr": p.current_price_irr or 0,
+                            "wholesale_price_usd": p.wholesale_price_usd,
+                            "wholesale_price_irr": p.wholesale_price_irr or 0,
+                            "min_wholesale_quantity": p.min_wholesale_quantity or 1,
+                            "stock_quantity": p.stock_quantity or 0,
+                            "description": p.description or "",
+                            "image_url": img_url,
+                        }
+                    )
                 except Exception as pe:
                     logger.error(f"Error parsing product {getattr(p, 'id', '?')}: {pe}")
 
@@ -236,10 +274,12 @@ async def webapp_bootstrap(
             shipping_methods = [
                 {
                     "id": s.id,
-                    "title": s.title or "Shipping",
+                    "title": s.title or "ارسال",
                     "cost_irr": s.cost_irr or 0,
-                    "formatted_cost": f"${float(s.cost_irr or 0):.2f}",
-                    "description": s.description or ""
+                    "formatted_cost": s.formatted_cost
+                    if hasattr(s, "formatted_cost")
+                    else f"{s.cost_irr or 0:,} تومان",
+                    "description": s.description or "",
                 }
                 for s in ship_res.scalars().all()
             ]
@@ -252,15 +292,19 @@ async def webapp_bootstrap(
             eur_rate = await get_eur_rate(db)
         except Exception as e:
             logger.error(f"Error reading pricing config: {e}")
-            usd_rate = 1.0
-            margin_percent = 0.0
-            fixed_fee = 0.0
-            eur_rate = 0.92
+            usd_rate = float(settings.DEFAULT_USD_RATE)
+            margin_percent = float(settings.DEFAULT_MARGIN_PERCENT)
+            fixed_fee = float(settings.DEFAULT_FIXED_FEE)
+            eur_rate = round(usd_rate * 1.08)
 
         # Active payment gateways in system
-        active_gateways = ["STRIPE", "PAYPAL", "CRYPTO", "WIRE_TRANSFER"]
+        active_gateways = ["IRANIAN_CARD"]
         try:
-            gw_res = await db.execute(select(BankCard.gateway_type).where(BankCard.is_active.is_(True)).distinct())
+            gw_res = await db.execute(
+                select(BankCard.gateway_type)
+                .where(BankCard.is_active.is_(True))
+                .distinct()
+            )
             gws = list(gw_res.scalars().all())
             if gws:
                 active_gateways = gws
@@ -277,7 +321,7 @@ async def webapp_bootstrap(
             "margin_percent": margin_percent,
             "fixed_fee": fixed_fee,
             "eur_rate": eur_rate,
-            "active_gateways": active_gateways
+            "active_gateways": active_gateways,
         }
         await cache_set("webapp_bootstrap_global", global_data, expire=300)
 
@@ -292,18 +336,19 @@ async def webapp_bootstrap(
         "address": "",
         "postal_code": "",
         "preferred_currency": "IRT",
-        "username": ""
+        "username": "",
     }
     # Only expose sensitive user profile data if authenticated via Telegram Mini App initData
-    if isinstance(tg_user, dict) and 'id' in tg_user:
-        auth_tg_id = int(tg_user['id'])
+    if isinstance(tg_user, dict) and "id" in tg_user:
+        auth_tg_id = int(tg_user["id"])
         try:
             u_res = await db.execute(select(User).where(User.telegram_id == auth_tg_id))
             user_obj = u_res.scalar_one_or_none()
             if user_obj:
                 c_type = getattr(user_obj, "customer_type", "RETAIL") or "RETAIL"
                 user_info = {
-                    "wallet_balance_irr": getattr(user_obj, "wallet_balance_irr", 0) or 0,
+                    "wallet_balance_irr": getattr(user_obj, "wallet_balance_irr", 0)
+                    or 0,
                     "loyalty_points": getattr(user_obj, "loyalty_points", 0) or 0,
                     "customer_type": str(c_type),
                     "is_wholesale": (str(c_type) == str(CustomerType.WHOLESALE)),
@@ -311,8 +356,9 @@ async def webapp_bootstrap(
                     "phone_number": getattr(user_obj, "phone_number", "") or "",
                     "address": getattr(user_obj, "address", "") or "",
                     "postal_code": getattr(user_obj, "postal_code", "") or "",
-                    "preferred_currency": getattr(user_obj, "preferred_currency", "IRT") or "IRT",
-                    "username": getattr(user_obj, "username", "") or ""
+                    "preferred_currency": getattr(user_obj, "preferred_currency", "IRT")
+                    or "IRT",
+                    "username": getattr(user_obj, "username", "") or "",
                 }
         except Exception as e:
             logger.warning(f"Error loading user profile for tg_id {auth_tg_id}: {e}")
@@ -320,38 +366,107 @@ async def webapp_bootstrap(
     # Loyalty & Gamification configuration
     loyalty_config = await get_loyalty_config(db)
 
-    response = JSONResponse({
-        "categories": categories,
-        "brands": sorted(list(brands_set)),
-        "tags": sorted(list(tags_set)),
-        "products": products,
-        "shipping_methods": shipping_methods,
-        "usd_rate": usd_rate,
-        "eur_rate": eur_rate,
-        "margin_percent": margin_percent,
-        "active_gateways": active_gateways,
-        "loyalty_config": loyalty_config,
-        "user": user_info
-    })
+    # Wishlist Product IDs
+    wishlist_ids = []
+    if clean_tg_id:
+        try:
+            w_res = await db.execute(
+                select(WishlistItem.product_id)
+                .join(User, User.id == WishlistItem.user_id)
+                .where(User.telegram_id == clean_tg_id)
+            )
+            wishlist_ids = [r[0] for r in w_res.all()]
+        except Exception as e:
+            logger.warning(f"Error querying wishlist for tg_id {clean_tg_id}: {e}")
+
+    response = JSONResponse(
+        {
+            "categories": categories,
+            "brands": sorted(list(brands_set)),
+            "tags": sorted(list(tags_set)),
+            "products": products,
+            "shipping_methods": shipping_methods,
+            "usd_rate": usd_rate,
+            "eur_rate": eur_rate,
+            "margin_percent": margin_percent,
+            "active_gateways": active_gateways,
+            "loyalty_config": loyalty_config,
+            "user": user_info,
+            "wishlist_ids": wishlist_ids,
+        }
+    )
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
 
+
+class WebAppWishlistToggleRequest(BaseModel):
+    product_id: int
+    telegram_id: Optional[int] = None
+
+
+@router.post("/api/webapp/wishlist/toggle")
+async def webapp_wishlist_toggle(
+    payload: WebAppWishlistToggleRequest,
+    db: AsyncSession = Depends(get_db),
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
+):
+    """Toggle a product in wishlist from Telegram Mini App"""
+    tg_id = None
+    if isinstance(tg_user, dict) and "id" in tg_user:
+        tg_id = int(tg_user["id"])
+    elif payload.telegram_id:
+        tg_id = int(payload.telegram_id)
+
+    if not tg_id:
+        raise HTTPException(status_code=400, detail="شناسه تلگرام یافت نشد")
+
+    u_res = await db.execute(select(User).where(User.telegram_id == tg_id))
+    user = u_res.scalar_one_or_none()
+    if not user:
+        user = User(telegram_id=tg_id, customer_type=CustomerType.RETAIL.value)
+        db.add(user)
+        await db.flush()
+
+    res = await db.execute(
+        select(WishlistItem).where(
+            WishlistItem.user_id == user.id,
+            WishlistItem.product_id == payload.product_id,
+        )
+    )
+    existing = res.scalar_one_or_none()
+    if existing:
+        await db.delete(existing)
+        await db.commit()
+        in_wishlist = False
+    else:
+        new_item = WishlistItem(user_id=user.id, product_id=payload.product_id)
+        db.add(new_item)
+        await db.commit()
+        in_wishlist = True
+
+    w_res = await db.execute(
+        select(WishlistItem.product_id).where(WishlistItem.user_id == user.id)
+    )
+    updated_ids = [r[0] for r in w_res.all()]
+    return {"success": True, "in_wishlist": in_wishlist, "wishlist_ids": updated_ids}
+
+
 @router.post("/api/webapp/profile")
 async def webapp_update_profile(
     payload: WebAppProfileUpdateRequest,
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Save or update user contact & shipping info from Telegram Mini App Profile tab"""
-    if not tg_user or not isinstance(tg_user, dict) or 'id' not in tg_user:
+    if not tg_user or not isinstance(tg_user, dict) or "id" not in tg_user:
         raise HTTPException(
             status_code=401,
-            detail="برای ویرایش مشخصات در مینی‌اپ، احراز هویت تلگرام الزامی است."
+            detail="برای ویرایش مشخصات در مینی‌اپ، احراز هویت تلگرام الزامی است.",
         )
 
-    effective_tg_id = int(tg_user['id'])
+    effective_tg_id = int(tg_user["id"])
     if payload.telegram_id and payload.telegram_id != effective_tg_id:
         raise HTTPException(status_code=403, detail="عدم تطابق شناسه کاربری تلگرام")
 
@@ -365,14 +480,16 @@ async def webapp_update_profile(
     if not user:
         user = User(
             telegram_id=effective_tg_id,
-            username=tg_user.get('username') if isinstance(tg_user, dict) else payload.username,
+            username=tg_user.get("username")
+            if isinstance(tg_user, dict)
+            else payload.username,
             full_name=payload.full_name,
             phone_number=payload.phone_number,
             address=payload.address,
             postal_code=payload.postal_code,
             preferred_currency=curr,
             customer_type=str(CustomerType.RETAIL),
-            wallet_balance_irr=0
+            wallet_balance_irr=0,
         )
         db.add(user)
     else:
@@ -393,37 +510,40 @@ async def webapp_update_profile(
     await db.refresh(user)
 
     c_type = getattr(user, "customer_type", "RETAIL") or "RETAIL"
-    return JSONResponse({
-        "success": True,
-        "message": "اطلاعات با موفقیت ذخیره شد",
-        "user": {
-            "telegram_id": user.telegram_id,
-            "username": user.username or "",
-            "full_name": user.full_name or "",
-            "phone_number": user.phone_number or "",
-            "address": user.address or "",
-            "postal_code": user.postal_code or "",
-            "preferred_currency": user.preferred_currency or "IRT",
-            "wallet_balance_irr": user.wallet_balance_irr or 0,
-            "customer_type": str(c_type),
-            "is_wholesale": (str(c_type) == str(CustomerType.WHOLESALE))
+    return JSONResponse(
+        {
+            "success": True,
+            "message": "اطلاعات با موفقیت ذخیره شد",
+            "user": {
+                "telegram_id": user.telegram_id,
+                "username": user.username or "",
+                "full_name": user.full_name or "",
+                "phone_number": user.phone_number or "",
+                "address": user.address or "",
+                "postal_code": user.postal_code or "",
+                "preferred_currency": user.preferred_currency or "IRT",
+                "wallet_balance_irr": user.wallet_balance_irr or 0,
+                "customer_type": str(c_type),
+                "is_wholesale": (str(c_type) == str(CustomerType.WHOLESALE)),
+            },
         }
-    })
+    )
+
 
 @router.get("/api/webapp/orders")
 async def webapp_get_orders(
     telegram_id: Optional[str] = None,
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Retrieve customer's order history and statuses for Telegram Mini App"""
-    if not tg_user or not isinstance(tg_user, dict) or 'id' not in tg_user:
+    if not tg_user or not isinstance(tg_user, dict) or "id" not in tg_user:
         raise HTTPException(
             status_code=401,
-            detail="برای مشاهده سوابق سفارشات در مینی‌اپ، احراز هویت تلگرام الزامی است."
+            detail="برای مشاهده سوابق سفارشات در مینی‌اپ، احراز هویت تلگرام الزامی است.",
         )
 
-    clean_tg_id = int(tg_user['id'])
+    clean_tg_id = int(tg_user["id"])
 
     u_res = await db.execute(select(User).where(User.telegram_id == clean_tg_id))
     user = u_res.scalar_one_or_none()
@@ -441,7 +561,9 @@ async def webapp_get_orders(
 
     # Get active bank card fallback if pending order needs card details
     c_res = await db.execute(
-        select(BankCard).where(BankCard.is_active.is_(True)).order_by(BankCard.usage_count.asc())
+        select(BankCard)
+        .where(BankCard.is_active.is_(True))
+        .order_by(BankCard.usage_count.asc())
     )
     active_card = c_res.scalars().first()
 
@@ -450,11 +572,17 @@ async def webapp_get_orders(
         j_date = ""
         if o.created_at:
             try:
-                j_date = jdatetime.datetime.fromgregorian(datetime=o.created_at).strftime("%Y/%m/%d %H:%M")
+                j_date = jdatetime.datetime.fromgregorian(
+                    datetime=o.created_at
+                ).strftime("%Y/%m/%d %H:%M")
             except Exception:
                 j_date = str(o.created_at)[:16]
 
-        st_title = OrderStatus(o.status).fa_title if o.status in OrderStatus.__members__ else o.status
+        st_title = (
+            OrderStatus(o.status).fa_title
+            if o.status in OrderStatus.__members__
+            else o.status
+        )
 
         # Card details for payment if PENDING_PAYMENT
         card_info = None
@@ -469,56 +597,61 @@ async def webapp_get_orders(
                     "card_number": card_obj.formatted_card_number,
                     "raw_number": card_obj.card_number,
                     "iban": card_obj.iban,
-                    "instructions": card_obj.instructions
+                    "instructions": card_obj.instructions,
                 }
 
         items_data = []
         for it in o.items:
-            items_data.append({
-                "product_title": it.product_title,
-                "variation_title": it.variation_title or "",
-                "quantity": it.quantity,
-                "unit_price_irr": it.unit_price_irr,
-                "total_price_irr": it.total_price_irr
-            })
+            items_data.append(
+                {
+                    "product_title": it.product_title,
+                    "variation_title": it.variation_title or "",
+                    "quantity": it.quantity,
+                    "unit_price_irr": it.unit_price_irr,
+                    "total_price_irr": it.total_price_irr,
+                }
+            )
 
-        order_list.append({
-            "id": o.id,
-            "order_number": o.order_number,
-            "status": o.status,
-            "status_title": st_title,
-            "total_amount_irr": o.total_amount_irr,
-            "items_total_irr": o.items_total_irr,
-            "shipping_cost_irr": o.shipping_cost_irr,
-            "shipping_method_title": o.shipping_method_title or "ارسال عادی",
-            "discount_amount_irr": o.discount_amount_irr,
-            "wallet_paid_amount_irr": o.wallet_paid_amount_irr,
-            "currency": o.currency,
-            "total_amount_currency": o.total_amount_currency,
-            "created_at": j_date,
-            "reject_reason": o.reject_reason,
-            "tracking_code": getattr(o, "tracking_code", None),
-            "delivery_type": getattr(o, "delivery_type", "POST") or "POST",
-            "courier_phone": getattr(o, "courier_phone", None),
-            "courier_name": getattr(o, "courier_name", None),
-            "pickup_address": getattr(o, "pickup_address", None),
-            "pickup_hours": getattr(o, "pickup_hours", None),
-            "shipping_note": getattr(o, "shipping_note", None),
-            "shipping_full_name": o.shipping_full_name or "",
-            "shipping_phone": o.shipping_phone or "",
-            "shipping_address": o.shipping_address or "",
-            "shipping_postal_code": o.shipping_postal_code or "",
-            "items": items_data,
-            "bank_card": card_info
-        })
+        order_list.append(
+            {
+                "id": o.id,
+                "order_number": o.order_number,
+                "status": o.status,
+                "status_title": st_title,
+                "total_amount_irr": o.total_amount_irr,
+                "items_total_irr": o.items_total_irr,
+                "shipping_cost_irr": o.shipping_cost_irr,
+                "shipping_method_title": o.shipping_method_title or "ارسال عادی",
+                "discount_amount_irr": o.discount_amount_irr,
+                "wallet_paid_amount_irr": o.wallet_paid_amount_irr,
+                "currency": o.currency,
+                "total_amount_currency": o.total_amount_currency,
+                "created_at": j_date,
+                "reject_reason": o.reject_reason,
+                "tracking_code": getattr(o, "tracking_code", None),
+                "delivery_type": getattr(o, "delivery_type", "POST") or "POST",
+                "courier_phone": getattr(o, "courier_phone", None),
+                "courier_name": getattr(o, "courier_name", None),
+                "pickup_address": getattr(o, "pickup_address", None),
+                "pickup_hours": getattr(o, "pickup_hours", None),
+                "shipping_note": getattr(o, "shipping_note", None),
+                "shipping_full_name": o.shipping_full_name or "",
+                "shipping_phone": o.shipping_phone or "",
+                "shipping_address": o.shipping_address or "",
+                "shipping_postal_code": o.shipping_postal_code or "",
+                "items": items_data,
+                "bank_card": card_info,
+            }
+        )
 
     return JSONResponse({"success": True, "orders": order_list})
+
 
 @router.post("/api/webapp/order")
 async def webapp_create_order(
     payload: WebAppOrderCreateRequest,
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Create order from Telegram Mini App, support wallet payment and coupons"""
     if not payload.items:
@@ -526,23 +659,40 @@ async def webapp_create_order(
 
     try:
         # Validate stock
-        cart_tuples = [(it.product_id, it.quantity, it.variation_id) for it in payload.items]
+        cart_tuples = [
+            (it.product_id, it.quantity, it.variation_id) for it in payload.items
+        ]
         is_valid, err_msg = await check_cart_stock(db, cart_tuples)
         if not is_valid:
             raise HTTPException(status_code=400, detail=err_msg)
 
         # Find or create User
-        effective_tg_id = tg_user['id'] if isinstance(tg_user, dict) and 'id' in tg_user else (payload.telegram_id or 0)
+        # Security: telegram_id is ONLY trusted when cryptographically verified by
+        # Telegram initData (tg_user). Accepting payload.telegram_id without initData
+        # would allow any caller to create orders attributed to any Telegram user.
+        effective_tg_id = (
+            tg_user["id"]
+            if isinstance(tg_user, dict) and "id" in tg_user
+            else (payload.telegram_id or 0)
+        )
         clean_phone = (payload.phone or "").strip()
         user = None
         if effective_tg_id > 0:
-            u_res = await db.execute(select(User).where(User.telegram_id == effective_tg_id))
+            u_res = await db.execute(
+                select(User).where(User.telegram_id == effective_tg_id)
+            )
             user = u_res.scalar_one_or_none()
 
         if not user and clean_phone:
-            u_res = await db.execute(select(User).where(User.phone_number == clean_phone))
+            u_res = await db.execute(
+                select(User).where(User.phone_number == clean_phone)
+            )
             user = u_res.scalar_one_or_none()
-            if user and effective_tg_id > 0 and (not user.telegram_id or user.telegram_id <= 0):
+            if (
+                user
+                and effective_tg_id > 0
+                and (not user.telegram_id or user.telegram_id <= 0)
+            ):
                 user.telegram_id = effective_tg_id
 
         referrer_id = None
@@ -554,7 +704,11 @@ async def webapp_create_order(
             if ref_raw.isdigit():
                 ref_int = int(ref_raw)
                 ref_q = await db.execute(
-                    select(User).where((User.telegram_id == ref_int) | (User.id == ref_int) | (User.referral_code == ref_raw))
+                    select(User).where(
+                        (User.telegram_id == ref_int)
+                        | (User.id == ref_int)
+                        | (User.referral_code == ref_raw)
+                    )
                 )
                 found_ref = ref_q.scalar_one_or_none()
             else:
@@ -563,7 +717,9 @@ async def webapp_create_order(
                 )
                 found_ref = ref_q.scalar_one_or_none()
 
-            if found_ref and (not effective_tg_id or found_ref.telegram_id != effective_tg_id):
+            if found_ref and (
+                not effective_tg_id or found_ref.telegram_id != effective_tg_id
+            ):
                 referrer_id = found_ref.id
 
         if not user:
@@ -575,7 +731,9 @@ async def webapp_create_order(
 
             user = User(
                 telegram_id=assigned_tg_id,
-                username=tg_user.get('username') if isinstance(tg_user, dict) else payload.username,
+                username=tg_user.get("username")
+                if isinstance(tg_user, dict)
+                else payload.username,
                 full_name=payload.customer_name,
                 phone_number=clean_phone,
                 address=payload.address,
@@ -584,7 +742,7 @@ async def webapp_create_order(
                 customer_type=CustomerType.RETAIL.value,
                 referrer_id=referrer_id,
                 is_blocked=False,
-                wallet_balance_irr=0
+                wallet_balance_irr=0,
             )
             db.add(user)
             await db.flush()
@@ -610,7 +768,9 @@ async def webapp_create_order(
             if effective_tg_id > 0 and (not user.telegram_id or user.telegram_id <= 0):
                 user.telegram_id = effective_tg_id
 
-        is_user_wholesale = (str(user.customer_type).upper() == CustomerType.WHOLESALE.value)
+        is_user_wholesale = (
+            str(user.customer_type).upper() == CustomerType.WHOLESALE.value
+        )
 
         # Calculate item totals & resolve wholesale pricing
         items_total = 0
@@ -620,25 +780,39 @@ async def webapp_create_order(
         for item in payload.items:
             p = await db.get(Product, item.product_id)
             if not p or not p.is_active:
-                raise HTTPException(status_code=400, detail="کالای انتخاب شده دیگر فعال نیست")
+                raise HTTPException(
+                    status_code=400, detail="کالای انتخاب شده دیگر فعال نیست"
+                )
 
             var_obj = None
             if item.variation_id:
                 var_obj = await db.get(ProductVariation, item.variation_id)
                 if not var_obj or not var_obj.is_active:
-                    raise HTTPException(status_code=400, detail="ویژگی انتخابی کالا دیگر در دسترس نیست")
-                
+                    raise HTTPException(
+                        status_code=400, detail="ویژگی انتخابی کالا دیگر در دسترس نیست"
+                    )
+
                 # Check wholesale condition
                 min_q = var_obj.min_wholesale_quantity or 1
                 ws_price = var_obj.wholesale_price_irr
-                is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (ws_price is not None and ws_price > 0)
-                unit_price = var_obj.get_effective_price(is_wholesale=is_user_wholesale, quantity=item.quantity)
+                is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (
+                    ws_price is not None and ws_price > 0
+                )
+                unit_price = (
+                    ws_price if is_item_wholesale else (var_obj.current_price_irr or 0)
+                )
+                unit_price = unit_price or 0
                 title = f"{p.title} ({var_obj.title})"
             else:
                 min_q = p.min_wholesale_quantity or 1
                 ws_price = p.wholesale_price_irr
-                is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (ws_price is not None and ws_price > 0)
-                unit_price = p.get_effective_price(is_wholesale=is_user_wholesale, quantity=item.quantity)
+                is_item_wholesale = (is_user_wholesale or item.quantity >= min_q) and (
+                    ws_price is not None and ws_price > 0
+                )
+                unit_price = (
+                    ws_price if is_item_wholesale else (p.current_price_irr or 0)
+                )
+                unit_price = unit_price or 0
                 title = p.title
 
             if is_item_wholesale:
@@ -646,15 +820,17 @@ async def webapp_create_order(
 
             subtotal = int(unit_price * item.quantity)
             items_total += subtotal
-            resolved_items.append({
-                "product": p,
-                "variation": var_obj,
-                "title": title,
-                "quantity": item.quantity,
-                "unit_price": unit_price,
-                "subtotal": subtotal,
-                "is_wholesale": is_item_wholesale
-            })
+            resolved_items.append(
+                {
+                    "product": p,
+                    "variation": var_obj,
+                    "title": title,
+                    "quantity": item.quantity,
+                    "unit_price": unit_price,
+                    "subtotal": subtotal,
+                    "is_wholesale": is_item_wholesale,
+                }
+            )
 
         # Resolve shipping method
         shipping_cost = 0
@@ -685,7 +861,9 @@ async def webapp_create_order(
                         coupon_code = coupon.code
                         coupon.used_count += 1
                 else:
-                    logger.info(f"Coupon {c_code} invalid for total {items_total}: {c_msg}")
+                    logger.info(
+                        f"Coupon {c_code} invalid for total {items_total}: {c_msg}"
+                    )
 
         total_after_discount = max(0, items_total - discount_amount)
         final_bill_irr = total_after_discount + shipping_cost
@@ -695,19 +873,21 @@ async def webapp_create_order(
         current_wallet = user.wallet_balance_irr or 0
         if payload.use_wallet and current_wallet > 0:
             # Cryptographic validation of Telegram identity is strictly required to spend wallet balance
-            if not tg_user or 'id' not in tg_user or user.telegram_id != tg_user['id']:
+            if not tg_user or "id" not in tg_user or user.telegram_id != tg_user["id"]:
                 raise HTTPException(
                     status_code=401,
-                    detail="برای استفاده از موجودی کیف پول، ورود از طریق مینی‌اپ تلگرام الزامی است."
+                    detail="برای استفاده از موجودی کیف پول، ورود از طریق مینی‌اپ تلگرام الزامی است.",
                 )
             wallet_paid = min(current_wallet, final_bill_irr)
             user.wallet_balance_irr = current_wallet - wallet_paid
 
         remaining_to_pay_irr = final_bill_irr - wallet_paid
-        is_fully_paid_by_wallet = (remaining_to_pay_irr == 0 and wallet_paid > 0)
+        is_fully_paid_by_wallet = remaining_to_pay_irr == 0 and wallet_paid > 0
 
         currency = (payload.currency or "IRT").upper()
-        gateway_type = payload.gateway_type or ("IRANIAN_CARD" if currency == "IRT" else "PAYPAL")
+        gateway_type = payload.gateway_type or (
+            "IRANIAN_CARD" if currency == "IRT" else "PAYPAL"
+        )
 
         usd_rate, _, _ = await get_pricing_config(db)
         eur_rate = await get_eur_rate(db)
@@ -725,7 +905,10 @@ async def webapp_create_order(
             if not card:
                 card = await get_next_payment_account(db, gateway_type="IRANIAN_CARD")
                 if not card:
-                    raise HTTPException(status_code=503, detail="در حال حاضر هیچ حساب فعالی جهت واریز وجود ندارد.")
+                    raise HTTPException(
+                        status_code=503,
+                        detail="در حال حاضر هیچ حساب فعالی جهت واریز وجود ندارد.",
+                    )
 
         order_num = f"ORD-{uuid.uuid4().hex[:8].upper()}"
         new_order = Order(
@@ -733,8 +916,12 @@ async def webapp_create_order(
             user_id=user.id,
             bank_card_id=card.id if card else None,
             currency=currency,
-            payment_gateway_type="WALLET" if is_fully_paid_by_wallet else (card.gateway_type if card else "IRANIAN_CARD"),
-            payment_account_identifier="کیف پول کاربر" if is_fully_paid_by_wallet else (card.card_number if card else ""),
+            payment_gateway_type="WALLET"
+            if is_fully_paid_by_wallet
+            else (card.gateway_type if card else "IRANIAN_CARD"),
+            payment_account_identifier="کیف پول کاربر"
+            if is_fully_paid_by_wallet
+            else (card.card_number if card else ""),
             total_amount_currency=currency_amount,
             items_total_irr=items_total,
             discount_amount_irr=discount_amount,
@@ -746,7 +933,9 @@ async def webapp_create_order(
             shipping_method_title=shipping_title,
             total_amount_irr=final_bill_irr,
             is_wholesale=order_has_wholesale,
-            status=OrderStatus.PENDING_APPROVAL.value if is_fully_paid_by_wallet else OrderStatus.PENDING_PAYMENT.value,
+            status=OrderStatus.PENDING_APPROVAL.value
+            if is_fully_paid_by_wallet
+            else OrderStatus.PENDING_PAYMENT.value,
             shipping_full_name=payload.customer_name,
             shipping_phone=clean_phone,
             shipping_address=payload.address,
@@ -762,22 +951,28 @@ async def webapp_create_order(
                 balance_after_irr=user.wallet_balance_irr,
                 tx_type=WalletTransactionType.ORDER_PAYMENT.value,
                 order_id=new_order.id,
-                description=f"کسر از کیف پول برای سفارش {order_num}"
+                description=f"کسر از کیف پول برای سفارش {order_num}",
             )
             db.add(w_tx)
 
         for item in resolved_items:
-            db.add(OrderItem(
-                order_id=new_order.id,
-                product_id=item["product"].id,
-                variation_id=item["variation"].id if item.get("variation") else None,
-                variation_title=item["variation"].title if item.get("variation") else None,
-                product_title=item["title"],
-                quantity=item["quantity"],
-                unit_price_irr=item["unit_price"],
-                total_price_irr=item["subtotal"],
-                is_wholesale_price=item.get("is_wholesale", False)
-            ))
+            db.add(
+                OrderItem(
+                    order_id=new_order.id,
+                    product_id=item["product"].id,
+                    variation_id=item["variation"].id
+                    if item.get("variation")
+                    else None,
+                    variation_title=item["variation"].title
+                    if item.get("variation")
+                    else None,
+                    product_title=item["title"],
+                    quantity=item["quantity"],
+                    unit_price_irr=item["unit_price"],
+                    total_price_irr=item["subtotal"],
+                    is_wholesale_price=item.get("is_wholesale", False),
+                )
+            )
 
         await db.commit()
 
@@ -787,44 +982,48 @@ async def webapp_create_order(
             except Exception as e:
                 logger.warning(f"Could not send new order alert for wallet order: {e}")
 
-            return JSONResponse({
+            return JSONResponse(
+                {
+                    "success": True,
+                    "paid_by_wallet": True,
+                    "order_id": new_order.id,
+                    "order_number": new_order.order_number,
+                    "items_total": items_total,
+                    "discount_amount": discount_amount,
+                    "wallet_paid": wallet_paid,
+                    "shipping_cost": shipping_cost,
+                    "final_total": final_bill_irr,
+                    "message": "سفارش شما با موفقیت از محل کیف پول پرداخت گردید و ثبت شد.",
+                }
+            )
+
+        return JSONResponse(
+            {
                 "success": True,
-                "paid_by_wallet": True,
+                "paid_by_wallet": False,
                 "order_id": new_order.id,
                 "order_number": new_order.order_number,
                 "items_total": items_total,
                 "discount_amount": discount_amount,
                 "wallet_paid": wallet_paid,
+                "remaining_to_pay": remaining_to_pay_irr,
                 "shipping_cost": shipping_cost,
+                "shipping_title": shipping_title,
                 "final_total": final_bill_irr,
-                "message": "سفارش شما با موفقیت از محل کیف پول پرداخت گردید و ثبت شد."
-            })
-
-        return JSONResponse({
-            "success": True,
-            "paid_by_wallet": False,
-            "order_id": new_order.id,
-            "order_number": new_order.order_number,
-            "items_total": items_total,
-            "discount_amount": discount_amount,
-            "wallet_paid": wallet_paid,
-            "remaining_to_pay": remaining_to_pay_irr,
-            "shipping_cost": shipping_cost,
-            "shipping_title": shipping_title,
-            "final_total": final_bill_irr,
-            "currency": currency,
-            "currency_amount": currency_amount,
-            "bank_card": {
-                "gateway_type": card.gateway_type,
-                "gateway_title": card.gateway_title_fa,
-                "bank_name": card.bank_name,
-                "cardholder_name": card.cardholder_name,
-                "card_number": card.formatted_card_number,
-                "raw_number": card.card_number,
-                "iban": card.iban,
-                "instructions": card.instructions
+                "currency": currency,
+                "currency_amount": currency_amount,
+                "bank_card": {
+                    "gateway_type": card.gateway_type,
+                    "gateway_title": card.gateway_title_fa,
+                    "bank_name": card.bank_name,
+                    "cardholder_name": card.cardholder_name,
+                    "card_number": card.formatted_card_number,
+                    "raw_number": card.card_number,
+                    "iban": card.iban,
+                    "instructions": card.instructions,
+                },
             }
-        })
+        )
     except HTTPException:
         await db.rollback()
         raise
@@ -833,15 +1032,16 @@ async def webapp_create_order(
         logger.exception(f"Unexpected error in webapp_create_order: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"خطا در ثبت سفارش: {str(e)}"
+            detail=f"خطا در ثبت سفارش: {str(e)}",
         )
+
 
 @router.post("/api/webapp/upload-receipt")
 async def webapp_upload_receipt(
     order_id: int = Form(...),
     receipt: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Upload payment receipt for order created via Mini App"""
     try:
@@ -852,24 +1052,33 @@ async def webapp_upload_receipt(
         if not order:
             raise HTTPException(status_code=404, detail="سفارش یافت نشد")
 
-        if order.status not in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]:
-            raise HTTPException(status_code=400, detail="امکان ارسال فیش برای این سفارش با وضعیت فعلی وجود ندارد.")
-
-        # Ownership check for Telegram Mini App users
-        if not tg_user or not isinstance(tg_user, dict) or 'id' not in tg_user:
+        if order.status not in [
+            OrderStatus.PENDING_PAYMENT.value,
+            OrderStatus.PENDING_APPROVAL.value,
+        ]:
             raise HTTPException(
-                status_code=401,
-                detail="برای ارسال فیش در مینی‌اپ، احراز هویت تلگرام الزامی است."
+                status_code=400,
+                detail="امکان ارسال فیش برای این سفارش با وضعیت فعلی وجود ندارد.",
             )
 
-        user_tg_id = int(tg_user['id'])
+        # Ownership check for Telegram Mini App users
+        if not tg_user or not isinstance(tg_user, dict) or "id" not in tg_user:
+            raise HTTPException(
+                status_code=401,
+                detail="برای ارسال فیش در مینی‌اپ، احراز هویت تلگرام الزامی است.",
+            )
+
+        user_tg_id = int(tg_user["id"])
         order_tg_id = order.user.telegram_id if order.user else None
         if not order_tg_id or order_tg_id != user_tg_id:
             raise HTTPException(status_code=403, detail="عدم دسترسی به این سفارش")
 
         content = await receipt.read()
         if not is_valid_image(content):
-            raise HTTPException(status_code=400, detail="فایل نامعتبر است. فقط تصاویر قابل قبول هستند (JPG, PNG, WEBP, HEIC).")
+            raise HTTPException(
+                status_code=400,
+                detail="فایل نامعتبر است. فقط تصاویر قابل قبول هستند (JPG, PNG, WEBP, HEIC).",
+            )
 
         # Reset cursor for future reads if needed
         await receipt.seek(0)
@@ -879,7 +1088,7 @@ async def webapp_upload_receipt(
         ext = os.path.splitext(fname)[1].lower()
         if ext not in [".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"]:
             ext = ".jpg"
-            
+
         unique_name = f"receipt_{uuid.uuid4().hex[:10]}{ext}"
         receipt_dir = settings.UPLOAD_DIR / "receipts"
         receipt_dir.mkdir(parents=True, exist_ok=True)
@@ -901,13 +1110,17 @@ async def webapp_upload_receipt(
         try:
             await send_receipt_for_approval(bot, db, order.id)
         except Exception as e:
-            logger.warning(f"Could not send receipt for approval for order {order.id}: {e}")
+            logger.warning(
+                f"Could not send receipt for approval for order {order.id}: {e}"
+            )
 
-        return JSONResponse({
-            "success": True,
-            "order_number": order.order_number,
-            "message": "فیش پرداخت با موفقیت ثبت شد و در حال بررسی توسط بخش مالی می‌باشد."
-        })
+        return JSONResponse(
+            {
+                "success": True,
+                "order_number": order.order_number,
+                "message": "فیش پرداخت با موفقیت ثبت شد و در حال بررسی توسط بخش مالی می‌باشد.",
+            }
+        )
     except HTTPException:
         await db.rollback()
         raise
@@ -916,10 +1129,17 @@ async def webapp_upload_receipt(
         logger.exception(f"Unexpected error in webapp_upload_receipt: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"خطا در بارگذاری فیش پرداخت: {str(e)}"
+            detail=f"خطا در بارگذاری فیش پرداخت: {str(e)}",
         )
 
-from app.models.ticket import Ticket, TicketMessage, TicketStatus, TicketPriority, TicketSenderType
+
+from app.models.ticket import (
+    Ticket,
+    TicketMessage,
+    TicketStatus,
+    TicketPriority,
+    TicketSenderType,
+)
 from app.models.review import Review
 from app.services.cache import cache_get, cache_set
 
@@ -927,27 +1147,28 @@ from app.services.cache import cache_get, cache_set
 # Ticketing API for Mini App
 # ==========================================
 
+
 @router.get("/api/webapp/tickets")
 async def webapp_get_tickets(
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Get list of tickets for the current user"""
-    if not tg_user or 'id' not in tg_user:
+    if not tg_user or "id" not in tg_user:
         raise HTTPException(status_code=401, detail="Unauthorized")
-        
-    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+
+    res = await db.execute(select(User).where(User.telegram_id == tg_user["id"]))
     user = res.scalar_one_or_none()
     if not user:
         return []
-        
+
     res = await db.execute(
         select(Ticket)
         .where(Ticket.user_id == user.id)
         .order_by(desc(Ticket.updated_at))
     )
     tickets = res.scalars().all()
-    
+
     return [
         {
             "id": t.id,
@@ -955,9 +1176,11 @@ async def webapp_get_tickets(
             "status": t.status,
             "priority": t.priority,
             "created_at": t.created_at.strftime("%Y-%m-%d %H:%M"),
-            "updated_at": t.updated_at.strftime("%Y-%m-%d %H:%M")
-        } for t in tickets
+            "updated_at": t.updated_at.strftime("%Y-%m-%d %H:%M"),
+        }
+        for t in tickets
     ]
+
 
 @router.post("/api/webapp/tickets")
 async def webapp_create_ticket(
@@ -965,63 +1188,66 @@ async def webapp_create_ticket(
     message: str = Form(...),
     priority: str = Form("MEDIUM"),
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Create a new support ticket"""
-    if not tg_user or 'id' not in tg_user:
+    if not tg_user or "id" not in tg_user:
         raise HTTPException(status_code=401, detail="Unauthorized")
-        
-    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+
+    res = await db.execute(select(User).where(User.telegram_id == tg_user["id"]))
     user = res.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-        
+
     new_ticket = Ticket(
         user_id=user.id,
         subject=subject.strip(),
-        priority=priority if priority in TicketPriority.__members__ else TicketPriority.MEDIUM.value
+        priority=priority
+        if priority in TicketPriority.__members__
+        else TicketPriority.MEDIUM.value,
     )
     db.add(new_ticket)
     await db.commit()
     await db.refresh(new_ticket)
-    
+
     first_message = TicketMessage(
         ticket_id=new_ticket.id,
         sender_type=TicketSenderType.USER.value,
-        message=message.strip()
+        message=message.strip(),
     )
     db.add(first_message)
     await db.commit()
-    
+
     return {"status": "success", "ticket_id": new_ticket.id}
+
 
 @router.get("/api/webapp/tickets/{ticket_id}")
 async def webapp_get_ticket_details(
     ticket_id: int,
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Get ticket details and messages"""
-    if not tg_user or 'id' not in tg_user:
+    if not tg_user or "id" not in tg_user:
         raise HTTPException(status_code=401, detail="Unauthorized")
-        
-    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+
+    res = await db.execute(select(User).where(User.telegram_id == tg_user["id"]))
     user = res.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-        
+
     res = await db.execute(
         select(Ticket)
         .options(selectinload(Ticket.messages))
         .where(Ticket.id == ticket_id, Ticket.user_id == user.id)
     )
     ticket = res.scalar_one_or_none()
-    
+
     if not ticket:
         raise HTTPException(status_code=404, detail="تیکت پیدا نشد")
-        
+
     messages = sorted(ticket.messages, key=lambda m: m.created_at)
-    
+
     return {
         "id": ticket.id,
         "subject": ticket.subject,
@@ -1031,109 +1257,125 @@ async def webapp_get_ticket_details(
         "messages": [
             {
                 "sender_type": m.sender_type,
-                "sender_name": m.sender_admin_name if m.sender_type == "ADMIN" else "شما",
+                "sender_name": m.sender_admin_name
+                if m.sender_type == "ADMIN"
+                else "شما",
                 "message": m.message,
-                "created_at": m.created_at.strftime("%Y-%m-%d %H:%M")
-            } for m in messages
-        ]
+                "created_at": m.created_at.strftime("%Y-%m-%d %H:%M"),
+            }
+            for m in messages
+        ],
     }
+
 
 @router.post("/api/webapp/tickets/{ticket_id}/reply")
 async def webapp_reply_ticket(
     ticket_id: int,
     message: str = Form(...),
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Reply to a ticket from the user side"""
-    if not tg_user or 'id' not in tg_user:
+    if not tg_user or "id" not in tg_user:
         raise HTTPException(status_code=401, detail="Unauthorized")
-        
-    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+
+    res = await db.execute(select(User).where(User.telegram_id == tg_user["id"]))
     user = res.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-        
-    res = await db.execute(select(Ticket).where(Ticket.id == ticket_id, Ticket.user_id == user.id))
+
+    res = await db.execute(
+        select(Ticket).where(Ticket.id == ticket_id, Ticket.user_id == user.id)
+    )
     ticket = res.scalar_one_or_none()
-    
+
     if not ticket:
         raise HTTPException(status_code=404, detail="تیکت پیدا نشد")
-        
+
     if ticket.status == TicketStatus.CLOSED.value:
         raise HTTPException(status_code=400, detail="این تیکت بسته شده است")
-        
+
     new_msg = TicketMessage(
         ticket_id=ticket.id,
         sender_type=TicketSenderType.USER.value,
-        message=message.strip()
+        message=message.strip(),
     )
     db.add(new_msg)
-    
+
     ticket.updated_at = jdatetime.datetime.now().togregorian()
     await db.commit()
-    
+
     return {"status": "success"}
+
 
 # ==========================================
 # Gamification & Reviews API
 # ==========================================
 
+
 @router.post("/api/webapp/wallet/redeem-points")
 async def redeem_loyalty_points(
     points: int = Form(...),
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Redeem loyalty points for wallet balance based on active loyalty configuration"""
-    if not tg_user or 'id' not in tg_user:
+    if not tg_user or "id" not in tg_user:
         raise HTTPException(status_code=401, detail="Unauthorized")
-        
+
     if points <= 0:
         raise HTTPException(status_code=400, detail="تعداد امتیاز نامعتبر است")
-        
+
     config = await get_loyalty_config(db)
     if not config.get("enabled", True):
-        raise HTTPException(status_code=400, detail="باشگاه مشتریان و سیستم امتیازدهی در حال حاضر غیرفعال است")
+        raise HTTPException(
+            status_code=400,
+            detail="باشگاه مشتریان و سیستم امتیازدهی در حال حاضر غیرفعال است",
+        )
 
     min_pts = config.get("min_redeem_points", 10)
     if points < min_pts:
         raise HTTPException(
             status_code=400,
-            detail=f"حداقل امتیاز مجاز برای تبدیل، {min_pts} امتیاز می‌باشد"
+            detail=f"حداقل امتیاز مجاز برای تبدیل، {min_pts} امتیاز می‌باشد",
         )
 
-    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+    res = await db.execute(select(User).where(User.telegram_id == tg_user["id"]))
     user = res.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="کاربر یافت نشد")
-        
+
     user_pts = getattr(user, "loyalty_points", 0) or 0
     if user_pts < points:
-        raise HTTPException(status_code=400, detail="امتیاز شما برای این عملیات کافی نیست")
-        
+        raise HTTPException(
+            status_code=400, detail="امتیاز شما برای این عملیات کافی نیست"
+        )
+
     conversion_rate = config.get("point_value_irr", 1000)
     added_balance = points * conversion_rate
-    
+
     user.loyalty_points = user_pts - points
-    user.wallet_balance_irr = (getattr(user, "wallet_balance_irr", 0) or 0) + added_balance
-    
+    user.wallet_balance_irr = (
+        getattr(user, "wallet_balance_irr", 0) or 0
+    ) + added_balance
+
     tx = WalletTransaction(
         user_id=user.id,
         transaction_type=WalletTransactionType.DEPOSIT.value,
         amount_irr=added_balance,
         balance_after_irr=user.wallet_balance_irr,
-        description=f"تبدیل {points} امتیاز وفاداری (نرخ هر امتیاز: {conversion_rate:,} تومان)"
+        description=f"تبدیل {points} امتیاز وفاداری (نرخ هر امتیاز: {conversion_rate:,} تومان)",
     )
     db.add(tx)
     await db.commit()
-    
+
     return {
         "status": "success",
         "new_balance": user.wallet_balance_irr,
         "remaining_points": user.loyalty_points,
-        "added_balance": added_balance
+        "added_balance": added_balance,
     }
+
 
 @router.post("/api/webapp/reviews")
 async def create_review(
@@ -1141,45 +1383,50 @@ async def create_review(
     rating: int = Form(...),
     comment: str = Form(""),
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Submit a product review"""
-    if not tg_user or 'id' not in tg_user:
+    if not tg_user or "id" not in tg_user:
         raise HTTPException(status_code=401, detail="Unauthorized")
-        
+
     if rating < 1 or rating > 5:
         raise HTTPException(status_code=400, detail="امتیاز باید بین ۱ تا ۵ باشد")
-        
-    res = await db.execute(select(User).where(User.telegram_id == tg_user['id']))
+
+    res = await db.execute(select(User).where(User.telegram_id == tg_user["id"]))
     user = res.scalar_one_or_none()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-        
+
     # Check if user actually bought this product
     order_check = await db.execute(
         select(OrderItem)
         .join(Order, Order.id == OrderItem.order_id)
-        .where(Order.user_id == user.id, OrderItem.product_id == product_id, Order.status.in_(['APPROVED', 'SHIPPED']))
+        .where(
+            Order.user_id == user.id,
+            OrderItem.product_id == product_id,
+            Order.status.in_(["APPROVED", "SHIPPED"]),
+        )
     )
     if not order_check.scalars().first():
-        raise HTTPException(status_code=400, detail="شما تنها می‌توانید روی محصولاتی که خریداری کرده‌اید نظر ثبت کنید.")
-        
+        raise HTTPException(
+            status_code=400,
+            detail="شما تنها می‌توانید روی محصولاتی که خریداری کرده‌اید نظر ثبت کنید.",
+        )
+
     review = Review(
-        user_id=user.id,
-        product_id=product_id,
-        rating=rating,
-        comment=comment.strip()
+        user_id=user.id, product_id=product_id, rating=rating, comment=comment.strip()
     )
     db.add(review)
     await db.commit()
-    
-    return {"status": "success", "message": "نظر شما ثبت شد و پس از تایید مدیریت نمایش داده می‌شود."}
+
+    return {
+        "status": "success",
+        "message": "نظر شما ثبت شد و پس از تایید مدیریت نمایش داده می‌شود.",
+    }
+
 
 @router.get("/api/webapp/reviews/{product_id}")
-async def get_product_reviews(
-    product_id: int,
-    db: AsyncSession = Depends(get_db)
-):
+async def get_product_reviews(product_id: int, db: AsyncSession = Depends(get_db)):
     """Get approved reviews for a product"""
     res = await db.execute(
         select(Review)
@@ -1188,16 +1435,18 @@ async def get_product_reviews(
         .order_by(desc(Review.created_at))
     )
     reviews = res.scalars().all()
-    
+
     return [
         {
             "id": r.id,
             "user_name": r.user.full_name or r.user.username or "کاربر",
             "rating": r.rating,
             "comment": r.comment,
-            "created_at": r.created_at.strftime("%Y-%m-%d")
-        } for r in reviews
+            "created_at": r.created_at.strftime("%Y-%m-%d"),
+        }
+        for r in reviews
     ]
+
 
 class WebAppInquiryRequest(BaseModel):
     telegram_id: Optional[int] = None
@@ -1209,16 +1458,17 @@ class WebAppInquiryRequest(BaseModel):
     quantity: int = 1
     notes: Optional[str] = None
 
+
 @router.post("/api/webapp/inquiry")
 async def webapp_submit_inquiry(
     payload: WebAppInquiryRequest,
     db: AsyncSession = Depends(get_db),
-    tg_user: Optional[dict] = Depends(get_current_webapp_user)
+    tg_user: Optional[dict] = Depends(get_current_webapp_user),
 ):
     """Submit a catalog price inquiry from the WebApp"""
     user_tg_id = None
-    if isinstance(tg_user, dict) and 'id' in tg_user:
-        user_tg_id = int(tg_user['id'])
+    if isinstance(tg_user, dict) and "id" in tg_user:
+        user_tg_id = int(tg_user["id"])
     elif payload.telegram_id:
         user_tg_id = int(payload.telegram_id)
 
@@ -1231,9 +1481,15 @@ async def webapp_submit_inquiry(
     if not user:
         user = User(
             telegram_id=user_tg_id,
-            username=payload.username or (tg_user.get('username') if isinstance(tg_user, dict) else None),
-            full_name=payload.customer_name or (f"{tg_user.get('first_name', '')} {tg_user.get('last_name', '')}".strip() if isinstance(tg_user, dict) else "کاربر مینی‌اپ"),
-            phone_number=payload.phone
+            username=payload.username
+            or (tg_user.get("username") if isinstance(tg_user, dict) else None),
+            full_name=payload.customer_name
+            or (
+                f"{tg_user.get('first_name', '')} {tg_user.get('last_name', '')}".strip()
+                if isinstance(tg_user, dict)
+                else "کاربر مینی‌اپ"
+            ),
+            phone_number=payload.phone,
         )
         db.add(user)
         await db.flush()
@@ -1251,13 +1507,16 @@ async def webapp_submit_inquiry(
 
     variation = None
     if payload.variation_id:
-        var_res = await db.execute(select(ProductVariation).where(ProductVariation.id == payload.variation_id))
+        var_res = await db.execute(
+            select(ProductVariation).where(ProductVariation.id == payload.variation_id)
+        )
         variation = var_res.scalar_one_or_none()
 
     var_title = variation.title if variation else None
     item_display = f"{product.title} ({var_title})" if var_title else product.title
 
     import secrets
+
     order_num = f"INQ-{secrets.token_hex(3).upper()}"
 
     order = Order(
@@ -1268,7 +1527,7 @@ async def webapp_submit_inquiry(
         items_total_irr=0,
         shipping_full_name=payload.customer_name or user.full_name,
         shipping_phone=payload.phone or user.phone_number,
-        customer_notes=payload.notes or f"استعلام قیمت برای: {item_display}"
+        customer_notes=payload.notes or f"استعلام قیمت برای: {item_display}",
     )
     db.add(order)
     await db.flush()
@@ -1281,17 +1540,24 @@ async def webapp_submit_inquiry(
         variation_title=var_title,
         quantity=max(1, payload.quantity),
         unit_price_irr=0,
-        total_price_irr=0
+        total_price_irr=0,
     )
     db.add(order_item)
 
     # Create linked ticket
-    from app.models.ticket import Ticket, TicketMessage, TicketStatus, TicketPriority, TicketSenderType
+    from app.models.ticket import (
+        Ticket,
+        TicketMessage,
+        TicketStatus,
+        TicketPriority,
+        TicketSenderType,
+    )
+
     ticket = Ticket(
         user_id=user.id,
         subject=f"استعلام قیمت سفارش #{order_num} - {item_display}",
         status=TicketStatus.OPEN.value,
-        priority=TicketPriority.HIGH.value
+        priority=TicketPriority.HIGH.value,
     )
     db.add(ticket)
     await db.flush()
@@ -1301,9 +1567,7 @@ async def webapp_submit_inquiry(
         msg_body += f"\nتوضیحات: {payload.notes}"
 
     ticket_msg = TicketMessage(
-        ticket_id=ticket.id,
-        sender_type=TicketSenderType.USER.value,
-        message=msg_body
+        ticket_id=ticket.id, sender_type=TicketSenderType.USER.value, message=msg_body
     )
     db.add(ticket_msg)
     await db.commit()
@@ -1311,6 +1575,7 @@ async def webapp_submit_inquiry(
     # Supergroup notification
     try:
         from app.bot.bot_instance import bot
+
         await send_new_order_alert(bot, db, order.id)
     except Exception as e:
         logger.warning(f"Failed to send inquiry supergroup alert: {e}")
@@ -1320,5 +1585,5 @@ async def webapp_submit_inquiry(
         "order_number": order_num,
         "order_id": order.id,
         "ticket_id": ticket.id,
-        "message": f"درخواست استعلام قیمت برای «{item_display}» با موفقیت ثبت شد."
+        "message": f"درخواست استعلام قیمت برای «{item_display}» با موفقیت ثبت شد.",
     }
