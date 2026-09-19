@@ -38,3 +38,16 @@ class TestStorefrontImprovements(unittest.IsolatedAsyncioTestCase):
         self.assertIn("header-wishlist-badge", res.text)
         self.assertIn("header-cart-badge", res.text)
         self.assertIn('href="/my-account"', res.text)
+
+    async def test_hero_section_no_tracking_button_and_has_image_slot(self):
+        res = self.client.get("/")
+        self.assertEqual(res.status_code, 200)
+        # Verify no tracking button in hero CTA
+        self.assertNotIn("پیگیری آنلاین سفارش", res.text)
+        # Verify hero image container is present
+        self.assertTrue(
+            ("sf.hero_image_url" in res.text)
+            or ("قاب تصویر بنر هیرو" in res.text)
+            or ("تصویر بنر هیرو" in res.text)
+            or ("aspect-[4/3]" in res.text)
+        )
