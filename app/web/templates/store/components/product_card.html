@@ -1,83 +1,112 @@
-<article class="product-card" data-product-id="{{ product.id }}">
-  <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}" class="product-card-img-wrap" title="{{ product.title }}">
-    <img src="{{ product.image_url or '/static/images/default-product.png' }}"
-         alt="{{ product.title }}"
-         loading="lazy"
-         onerror="this.src='/static/images/default-product.png'">
+<article class="product-card bg-white border-3 border-black p-3 sm:p-4 hover:shadow-[6px_6px_0px_#000] transition-all duration-200 flex flex-col justify-between group relative h-full" data-product-id="{{ product.id }}">
+  
+  <!-- Image Container & Action Badges -->
+  <div class="relative w-full aspect-square bg-brutalGray border-2 border-black overflow-hidden mb-3 flex items-center justify-center p-3">
+    <!-- Badges -->
+    <div class="absolute top-2 right-2 z-10 flex flex-col gap-1 items-start">
+      {% if product.discount_percent %}
+        <span class="bg-brutalYellow text-black border-2 border-black text-[10px] font-black px-1.5 py-0.5">
+          {{ product.discount_percent }}٪ تخفیف
+        </span>
+      {% endif %}
+      {% if product.is_catalog %}
+        <span class="bg-brutalBlue text-white border-2 border-black text-[10px] font-black px-1.5 py-0.5">📖 کاتالوگ</span>
+      {% elif not product.is_in_stock %}
+        <span class="bg-red-500 text-white border-2 border-black text-[10px] font-black px-1.5 py-0.5">ناموجود</span>
+      {% elif product.is_variable %}
+        <span class="bg-white text-black border-2 border-black text-[10px] font-black px-1.5 py-0.5">دارای تنوع</span>
+      {% elif product.is_low_stock %}
+        <span class="bg-brutalYellow text-black border-2 border-black text-[10px] font-black px-1.5 py-0.5">موجودی محدود</span>
+      {% endif %}
+    </div>
 
-    {% if product.is_catalog %}
-      <span class="product-badge-tag" style="background: rgba(99, 102, 241, 0.95); color: #fff;">📖 کاتالوگ</span>
-    {% elif not product.is_in_stock %}
-      <span class="product-badge-tag" style="background: rgba(239, 68, 68, 0.9); color: #fff;">ناموجود</span>
-    {% elif product.is_variable %}
-      <span class="product-badge-tag" style="background: rgba(56, 189, 248, 0.9); color: #000;">دارای تنوع</span>
-    {% elif product.is_low_stock %}
-      <span class="product-badge-tag" style="background: rgba(245, 158, 11, 0.95); color: #000;">تنها چند عدد باقیست</span>
-    {% endif %}
-
+    <!-- Wishlist Button -->
     <button type="button"
-            class="product-wishlist-btn"
+            class="product-wishlist-btn absolute top-2 left-2 z-10 w-8 h-8 border-2 border-black bg-white hover:bg-red-500 hover:text-white flex items-center justify-center transition-colors cursor-pointer text-black"
             onclick="event.preventDefault(); event.stopPropagation(); toggleWishlist({{ product.id }}, this)"
             title="افزودن به علاقه‌مندی‌ها"
             aria-label="افزودن به علاقه‌مندی‌ها"
             data-product-id="{{ product.id }}">
-      <span class="heart-icon">🤍</span>
+      <i class="ri-heart-line text-base"></i>
     </button>
-  </a>
 
-  <div class="product-card-body">
-    {% if product.brand %}
-      <div class="product-card-brand">
-        <a href="/brand/{{ product.brand_slug or product.brand }}">{{ product.brand }}</a>
-      </div>
-    {% endif %}
+    <!-- Product Image Link -->
+    <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}" class="w-full h-full flex items-center justify-center">
+      <img src="{{ product.image_url or '/static/images/default-product.png' }}"
+           alt="{{ product.title }}"
+           loading="lazy"
+           class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-200"
+           onerror="this.src='/static/images/default-product.png'">
+    </a>
+  </div>
 
-    <h3 class="product-card-title">
-      <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}">{{ product.title }}</a>
-    </h3>
+  <!-- Content Body -->
+  <div class="flex flex-col flex-1 justify-between gap-2 text-right">
+    <div>
+      {% if product.brand %}
+        <a href="/brand/{{ product.brand_slug or product.brand }}" class="text-[11px] font-black text-black/70 hover:text-black uppercase block mb-1">
+          {{ product.brand }}
+        </a>
+      {% endif %}
 
-    <div class="product-card-footer">
-      <div class="product-price-box">
+      <h3 class="font-black text-xs sm:text-sm text-black line-clamp-2 leading-relaxed hover:text-brutalBlue transition-colors">
+        <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}">
+          {{ product.title }}
+        </a>
+      </h3>
+    </div>
+
+    <!-- Pricing & Add to Cart -->
+    <div class="pt-2 border-t-2 border-black/10 mt-1">
+      <div class="flex items-baseline justify-between mb-2.5">
         {% if product.is_catalog %}
-          <span class="product-price-current" style="color: #60a5fa; font-size: 0.88rem;">
-            📞 استعلام قیمت
-          </span>
+          <span class="text-xs font-black text-brutalBlue">استعلام قیمت</span>
         {% elif product.is_in_stock %}
-          <span class="product-price-current">
-            {{ "{:,.0f}".format(product.min_price_irr or product.current_price_irr or 0) }}
-            <span class="product-price-unit">تومان</span>
-          </span>
+          <div class="flex items-baseline gap-1">
+            <span class="text-sm sm:text-base font-black text-black">
+              {{ "{:,.0f}".format(product.min_price_irr or product.current_price_irr or 0) }}
+            </span>
+            <span class="text-[10px] font-bold text-black/70">تومان</span>
+          </div>
           {% if product.is_variable %}
-            <span style="font-size: 0.68rem; color: var(--text-dim);">شروع قیمت</span>
+            <span class="text-[10px] text-gray-500 font-bold">شروع قیمت</span>
           {% endif %}
         {% else %}
-          <span style="font-size: 0.88rem; font-weight: 700; color: #ef4444;">ناموجود</span>
+          <span class="text-xs font-black text-red-500">ناموجود</span>
         {% endif %}
       </div>
 
+      <!-- Action Button (Direct Add-to-Cart) -->
       {% if product.is_catalog %}
-        <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}" class="btn-card-add" style="background: linear-gradient(135deg, #6366f1, #3b82f6); color: #fff;" title="استعلام قیمت">
-          <span>📩</span>
+        <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}"
+           class="w-full py-2 px-3 border-2 border-black bg-brutalBlue hover:bg-black text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-[2px_2px_0px_#000]">
+          <i class="ri-chat-1-line text-sm"></i>
+          <span>استعلام قیمت</span>
         </a>
-      {% elif product.is_in_stock %}
-        {% if product.is_variable %}
-          <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}" class="btn-card-add" title="انتخاب طعم یا وزن">
-            <span>⚙️</span>
-          </a>
-        {% else %}
-          <button class="btn-card-add"
-                  onclick="CartManager.add({
-                    id: {{ product.id }},
-                    title: '{{ product.title|replace('\'', '\\\'') }}',
-                    price: {{ product.current_price_irr or 0 }},
-                    image: '{{ product.image_url or '/static/images/default-product.png' }}',
-                    max_stock: {{ product.stock_quantity or 99 }}
-                  })"
-                  title="افزودن به سبد خرید"
-                  aria-label="افزودن {{ product.title }} به سبد خرید">
-            <span>+</span>
-          </button>
-        {% endif %}
+      {% elif not product.is_in_stock %}
+        <button disabled
+                class="w-full py-2 px-3 border-2 border-gray-300 bg-gray-100 text-gray-400 text-xs font-bold flex items-center justify-center gap-1 cursor-not-allowed">
+          <span>ناموجود</span>
+        </button>
+      {% elif product.is_variable %}
+        <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}"
+           class="w-full py-2 px-3 border-2 border-black bg-brutalYellow hover:bg-black text-black hover:text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-[2px_2px_0px_#000]">
+          <i class="ri-sound-module-line text-sm"></i>
+          <span>انتخاب مدل و خرید</span>
+        </a>
+      {% else %}
+        <button type="button"
+                onclick="event.preventDefault(); CartManager.add({
+                  id: {{ product.id }},
+                  title: '{{ product.title|replace('\'', '\\\'') }}',
+                  price: {{ product.current_price_irr or 0 }},
+                  image: '{{ product.image_url or '/static/images/default-product.png' }}',
+                  max_stock: {{ product.stock_quantity or 99 }}
+                })"
+                class="w-full py-2 px-3 border-2 border-black bg-black hover:bg-brutalYellow text-white hover:text-black text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer active:translate-x-0.5 active:translate-y-0.5 shadow-[2px_2px_0px_#000]">
+          <i class="ri-shopping-cart-2-line text-sm"></i>
+          <span>افزودن به سبد خرید</span>
+        </button>
       {% endif %}
     </div>
   </div>

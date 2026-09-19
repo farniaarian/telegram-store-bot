@@ -130,38 +130,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
             {% for product in featured_products[:8] %}
-            <!-- Product Card -->
-            <div class="brutal-border bg-white p-4 relative group flex flex-col justify-between">
-                <button onclick="toggleWishlist({{ product.id }}, this)" class="product-wishlist-btn absolute top-3 right-3 w-8 h-8 border-2 border-black bg-white flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors z-10 text-black text-sm" data-product-id="{{ product.id }}">
-                    <span class="heart-icon">🤍</span>
-                </button>
-                <a href="/product/{{ product.id }}" class="bg-brutalGray border-2 border-black h-44 sm:h-48 mb-3 flex items-center justify-center p-2 relative">
-                    {% if product.discount_percent %}
-                    <span class="absolute top-2 left-2 bg-brutalYellow border-2 border-black px-1.5 py-0.5 font-black text-[10px] text-black z-10">{{ product.discount_percent }}٪-</span>
-                    {% endif %}
-                    {% if product.image_url %}
-                    <img src="{{ product.image_url }}" alt="{{ product.title }}" class="mix-blend-multiply w-full h-full object-contain">
-                    {% else %}
-                    <i class="ri-image-line text-3xl text-gray-400"></i>
-                    {% endif %}
-                </a>
-                <h3 class="text-xs sm:text-sm font-black mb-1 line-clamp-2 text-black leading-tight flex-1">
-                    <a href="/product/{{ product.id }}">{{ product.title }}</a>
-                </h3>
-                <p class="text-[11px] font-bold text-gray-500 mb-3 truncate">{{ product.category.name if product.category else 'عمومی' }}</p>
-                <div class="flex items-center justify-between mt-auto pt-2 border-t-2 border-black/10">
-                    <div class="flex flex-col">
-                        {% if product.is_catalog %}
-                        <span class="text-xs sm:text-sm font-black text-brutalBlue">استعلام قیمت</span>
-                        {% else %}
-                        <span class="text-xs sm:text-sm font-black text-black">{% if product.current_price_irr %}{{ "{:,.0f}".format(product.current_price_irr // 10) }} تومان{% else %}استعلام قیمت{% endif %}</span>
-                        {% endif %}
-                    </div>
-                    <a href="/product/{{ product.id }}" class="border-2 border-black bg-black text-white px-3 py-1 text-xs font-bold hover:bg-brutalYellow hover:text-black transition-colors">
-                        خرید
-                    </a>
-                </div>
-            </div>
+              {% include "store/components/product_card.html" %}
             {% endfor %}
         </div>
       </div>
