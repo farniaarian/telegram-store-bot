@@ -116,41 +116,31 @@
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
-          <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-              متن دکمه ثانویه (Secondary CTA)
-            </label>
-            <input type="text" name="hero_cta_secondary_text" value="{{ sf.hero_cta_secondary_text }}" class="form-control" placeholder="مثال: 📦 پیگیری آنلاین سفارش">
-          </div>
-          <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-              لینک دکمه ثانویه
-            </label>
-            <input type="text" name="hero_cta_secondary_link" value="{{ sf.hero_cta_secondary_link }}" class="form-control" placeholder="/order-tracking">
-          </div>
-        </div>
+        <!-- Secondary CTA hidden as hero uses focused single primary CTA -->
+        <input type="hidden" name="hero_cta_secondary_text" value="{{ sf.hero_cta_secondary_text or '' }}">
+        <input type="hidden" name="hero_cta_secondary_link" value="{{ sf.hero_cta_secondary_link or '' }}">
 
         <!-- Hero Image Upload & Preview -->
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-glass); align-items: start;">
           <div>
             <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-              تصویر یا بنر بخش هیرو (Hero Image / Banner)
+              📸 تصویر بنر هیرو (قاب سمت چپ بخش هیرو)
             </label>
             <input type="file" name="hero_image_file" accept="image/*" class="form-control" style="padding: 0.4rem;">
             <div style="margin-top: 0.5rem;">
-              <input type="text" name="hero_image_url" value="{{ sf.hero_image_url or '' }}" class="form-control" placeholder="یا آدرس اینترنتی مستقیم تصویر: https://... یا /uploads/branding/hero.png">
+              <input type="text" name="hero_image_url" value="{{ sf.hero_image_url or '' }}" class="form-control" placeholder="یا آدرس مستقیم تصویر: https://... یا /uploads/branding/hero.png">
             </div>
-            <small style="font-size: 0.74rem; color: var(--text-dim);">در صورت درج تصویر، جایگزین کارت گرافیکی پیش‌فرض ویترین در سمت چپ/پایین هیرو می‌شود.</small>
+            <small style="font-size: 0.74rem; color: var(--text-dim);">می‌توانید عکس دلخواه برای قاب سمت چپ بخش هیرو آپلود کنید (نسبت ابعاد ۴ به ۳). در صورت آپلود، تصویر انتخابی شما در سمت چپ هیرو نمایش داده می‌شود.</small>
           </div>
 
           <div style="background: rgba(255, 255, 255, 0.03); border: 1px dashed var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">پیش‌نمایش تصویر فعلی هیرو</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">پیش‌نمایش تصویر سمت چپ هیرو</div>
             {% if sf.hero_image_url %}
-            <img src="{{ sf.hero_image_url }}" alt="Hero Banner" style="max-height: 90px; max-width: 100%; object-fit: cover; border-radius: 8px; margin: 0 auto; display: block;">
+            <img src="{{ sf.hero_image_url }}" alt="Hero Banner" style="max-height: 100px; max-width: 100%; object-fit: cover; border-radius: 8px; margin: 0 auto; display: block; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+            <span style="font-size: 0.72rem; color: #4ade80; display: block; margin-top: 0.4rem;">✓ تصویر فعال است</span>
             {% else %}
             <div style="font-size: 2.2rem; line-height: 1;">🖼️</div>
-            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-top: 0.3rem;">کارت گرافیکی پیش‌فرض فعال است</span>
+            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-top: 0.3rem;">قاب پیش‌فرض فعال است</span>
             {% endif %}
           </div>
         </div>

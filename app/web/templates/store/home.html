@@ -23,69 +23,34 @@
         {{ hero_subtitle or sf.hero_subtitle or 'ارائه‌دهنده بهترین برندهای غذای خشک، کنسرو، تشویقی و مکمل‌های درمانی سگ و گربه با تضمین ۱۰۰٪ اصالت کالا.' }}
       </p>
 
-      <div class="flex flex-wrap items-center gap-3.5 sm:gap-4">
+      <div class="flex items-center gap-3.5 sm:gap-4">
         <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}"
            class="bg-[#344E41] hover:bg-[#283e34] text-white px-7 sm:px-8 py-3.5 sm:py-4 rounded-2xl font-black text-sm sm:text-base transition-all shadow-md hover:shadow-xl hover:-translate-y-0.5 flex items-center gap-3">
           <span>{{ hero_cta_primary_text or sf.hero_cta_primary_text or 'مشاهده و خرید محصولات' }}</span>
           <i class="ri-arrow-left-line text-lg"></i>
         </a>
-        <a href="{{ hero_cta_secondary_link or sf.hero_cta_secondary_link or '/order-tracking' }}"
-           class="bg-white border border-[#A3B18A]/40 text-[#344E41] hover:bg-[#E8F0EB] px-6 sm:px-7 py-3.5 sm:py-4 rounded-2xl font-bold text-sm sm:text-base transition-colors shadow-2xs flex items-center gap-2.5">
-          <i class="ri-truck-line text-lg text-[#588157]"></i>
-          <span>{{ hero_cta_secondary_text or sf.hero_cta_secondary_text or 'پیگیری آنلاین سفارش' }}</span>
-        </a>
       </div>
     </div>
 
-    <!-- Hero Visual Banner (Left 5 cols in RTL) -->
+    <!-- Hero Image Area (Left 5 cols in RTL - Uploadable from Web Admin Panel) -->
     <div class="lg:col-span-5 flex justify-center lg:justify-start w-full">
-      {% if sf.hero_image_url %}
-        <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden shadow-xl border border-[#A3B18A]/30">
-          <img src="{{ sf.hero_image_url }}" alt="{{ store_name }}" class="w-full h-full object-cover">
-        </div>
-      {% else %}
-        <div class="relative w-full rounded-3xl bg-gradient-to-br from-[#FAF8F5] via-[#F4F1EB] to-[#E8F0EB] border border-[#A3B18A]/35 shadow-xl p-6 sm:p-8 flex flex-col justify-between min-h-[340px] sm:min-h-[380px]">
-          <!-- Card Header -->
-          <div class="flex items-center justify-between pb-3.5 border-b border-[#A3B18A]/20">
-            <div class="flex items-center gap-2 text-xs sm:text-sm font-black text-[#344E41]">
-              <i class="ri-shield-check-fill text-[#588157] text-base sm:text-lg"></i>
-              <span>تضمین اصالت و سلامت محصولات</span>
+      <div class="relative w-full aspect-[4/3] rounded-3xl overflow-hidden shadow-xl border border-[#A3B18A]/30 bg-gradient-to-br from-[#FAF8F5] via-[#E8F0EB] to-[#DCE7E1] flex items-center justify-center group">
+        {% if sf.hero_image_url %}
+          <img src="{{ sf.hero_image_url }}" alt="{{ store_name }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+        {% else %}
+          <!-- Clean Aesthetic Photo / Banner Slot -->
+          <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/90 shadow-md border border-[#A3B18A]/25 flex items-center justify-center text-5xl mb-3 group-hover:scale-105 transition-transform">
+              🐾
             </div>
-            <span class="bg-[#344E41] text-white text-[11px] font-black px-3 py-1 rounded-full shadow-2xs">تضمین ۱۰۰٪</span>
+            <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/80 border border-[#A3B18A]/20 text-[#344E41] text-xs font-bold shadow-2xs">
+              <i class="ri-image-line text-[#588157]"></i>
+              <span>قاب تصویر بنر هیرو</span>
+            </div>
+            <p class="text-[11px] text-[#588157] mt-1.5 font-medium">قابل بارگذاری و تغییر مستقیم از پنل وب</p>
           </div>
-
-          <!-- Card Middle Value Features -->
-          <div class="space-y-3 my-4">
-            <div class="bg-white/85 backdrop-blur-xs rounded-2xl p-3.5 border border-[#A3B18A]/20 flex items-center gap-3.5 shadow-2xs">
-              <span class="w-10 h-10 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">🥣</span>
-              <div>
-                <p class="text-xs sm:text-sm font-black text-[#344E41]">تغذیه ارگانیک و رژیمی</p>
-                <p class="text-[11px] text-[#588157]">برندهای مطرح جهانی با تاریخ مصرف معتبر</p>
-              </div>
-            </div>
-            <div class="bg-white/85 backdrop-blur-xs rounded-2xl p-3.5 border border-[#A3B18A]/20 flex items-center gap-3.5 shadow-2xs">
-              <span class="w-10 h-10 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">🌿</span>
-              <div>
-                <p class="text-xs sm:text-sm font-black text-[#344E41]">مکمل‌ها و تقویت ایمنی</p>
-                <p class="text-[11px] text-[#588157]">ویتامینه و درمانی تحت نظارت کارشناس</p>
-              </div>
-            </div>
-            <div class="bg-white/85 backdrop-blur-xs rounded-2xl p-3.5 border border-[#A3B18A]/20 flex items-center gap-3.5 shadow-2xs">
-              <span class="w-10 h-10 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center text-xl shrink-0">📦</span>
-              <div>
-                <p class="text-xs sm:text-sm font-black text-[#344E41]">ارسال با بسته‌بندی عایق</p>
-                <p class="text-[11px] text-[#588157]">تحویل فوری و مطمئن در سراسر کشور</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Card Footer -->
-          <div class="flex items-center justify-between text-xs font-bold text-[#588157] pt-3.5 border-t border-[#A3B18A]/20">
-            <span class="flex items-center gap-1"><i class="ri-flashlight-line text-[#E76F51]"></i> ارسال اکسپرس سفارش‌ها</span>
-            <span>پشتیبانی تخصصی پت‌ها</span>
-          </div>
-        </div>
-      {% endif %}
+        {% endif %}
+      </div>
     </div>
 
   </div>
