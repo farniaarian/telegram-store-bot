@@ -144,35 +144,9 @@
       </a>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
       {% for product in featured_products[:8] %}
-      <div class="bg-white border border-[#A3B18A]/20 rounded-2xl p-4 hover:shadow-md transition-all flex flex-col justify-between group relative">
-        {% if product.discount_percent %}
-          <span class="absolute top-3 right-3 bg-[#E76F51] text-white text-[10px] font-black px-2 py-0.5 rounded-lg z-10">
-            {{ product.discount_percent }}٪ تخفیف
-          </span>
-        {% endif %}
-
-        <a href="/product/{{ product.id }}" class="block aspect-square bg-[#F7F5F0] rounded-xl p-3 mb-3 flex items-center justify-center overflow-hidden">
-          {% if product.image_url %}
-            <img src="{{ product.image_url }}" alt="{{ product.title }}" class="w-full h-full object-contain group-hover:scale-105 transition-transform">
-          {% else %}
-            <span class="text-4xl text-[#A3B18A]">🦴</span>
-          {% endif %}
-        </a>
-
-        <div>
-          <a href="/product/{{ product.id }}">
-            <h3 class="font-bold text-xs sm:text-sm text-[#344E41] line-clamp-2 leading-relaxed mb-2">{{ product.title }}</h3>
-          </a>
-          <div class="flex items-center justify-between pt-2 border-t border-[#A3B18A]/10">
-            <span class="text-xs sm:text-sm font-black text-[#E76F51]">{% if product.current_price_irr %}{{ "{:,.0f}".format(product.current_price_irr // 10) }} تومان{% else %}استعلام قیمت{% endif %}</span>
-            <a href="/product/{{ product.id }}" class="w-8 h-8 rounded-lg bg-[#E8F0EB] text-[#344E41] flex items-center justify-center hover:bg-[#344E41] hover:text-white transition-colors" title="مشاهده کالا">
-              <i class="ri-shopping-bag-line text-sm"></i>
-            </a>
-          </div>
-        </div>
-      </div>
+        {% include "store/components/product_card.html" %}
       {% endfor %}
     </div>
   </div>
