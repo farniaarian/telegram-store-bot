@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>{{ store_name or 'فروشگاه اینترنتی' }}</title>
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <!-- Vazirmatn Persian Font -->
+  <!-- Inter Persian Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <style>
     :root {
@@ -28,7 +28,7 @@
       --text-dim: #64748b;
       --radius: 16px;
       --radius-sm: 10px;
-      --font: 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     * {
@@ -1070,21 +1070,21 @@
       <div class="store-brand">
         <div class="brand-icon-box">{{ store_brand_icon or '🛍️' }}</div>
         <div class="brand-text-col">
-          <span id="store-title" class="brand-title">{{ store_name or 'فروشگاه آنلاین' }}</span>
-          <span class="brand-sub"><span class="status-dot"></span>{{ store_slogan or 'فروشگاه آنلاین' }}</span>
+          <span id="store-title" class="brand-title">{{ store_name or 'Online Store' }}</span>
+          <span class="brand-sub"><span class="status-dot"></span>{{ store_slogan or 'Online Store' }}</span>
         </div>
       </div>
 
       <!-- Currency Switcher -->
       <div class="currency-switcher">
-        <button type="button" class="curr-btn active" data-curr="IRT" onclick="setCurrency('IRT')">تومان</button>
+        <button type="button" class="curr-btn active" data-curr="IRT" onclick="setCurrency('IRT')">IRR</button>
         <button type="button" class="curr-btn" data-curr="USD" onclick="setCurrency('USD')">$</button>
         <button type="button" class="curr-btn" data-curr="EUR" onclick="setCurrency('EUR')">€</button>
       </div>
     </div>
 
     <!-- Navigation Switcher (Shop / Orders / Profile) -->
-    <nav class="header-nav-bar" aria-label="بخش‌های اصلی فروشگاه">
+    <nav class="header-nav-bar" aria-label="Main Sections فروشگاه">
       <div class="nav-segmented-tabs">
         <button type="button" class="nav-tab-btn active" id="tab-btn-shop" onclick="switchMainTab('shop')">
           <span class="tab-icon">🛍️</span>
@@ -1096,7 +1096,7 @@
         </button>
         <button type="button" class="nav-tab-btn" id="tab-btn-tickets" onclick="switchMainTab('tickets')">
           <span class="tab-icon">🎫</span>
-          <span class="tab-label">پشتیبانی</span>
+          <span class="tab-label">Support</span>
         </button>
         <button type="button" class="nav-tab-btn" id="tab-btn-profile" onclick="switchMainTab('profile')">
           <span class="tab-icon">👤</span>
@@ -1178,7 +1178,7 @@
   <!-- User Orders View (Tracking) -->
   <section class="orders-container" id="view-orders" style="display: none;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-      <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin: 0;">📦 پیگیری سفارشات شما</h3>
+      <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin: 0;">📦 Track Orders You</h3>
       <button type="button" class="btn-clear-filters" onclick="fetchUserOrders()" style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.72rem; padding: 0.25rem 0.6rem;">
         <span>🔄</span>
         <span>بروزرسانی</span>
@@ -1195,7 +1195,7 @@
   <section class="orders-container" id="view-tickets" style="display: none;">
     <div style="padding: 1rem;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-        <h2 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0;">تیکت‌های پشتیبانی</h2>
+        <h2 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0;">تیکت‌های Support</h2>
         <button class="btn-checkout" style="padding: 0.5rem 1rem;" onclick="openNewTicketModal()">
           <span>➕ تیکت جدید</span>
         </button>
@@ -1236,7 +1236,7 @@
           <span style="font-size: 1.2rem;">💰</span>
           <span style="font-size: 0.85rem; font-weight: 700; color: #34d399;">موجودی کیف پول</span>
         </div>
-        <div id="profile-wallet-balance-card" style="font-size: 1.1rem; font-weight: 800; color: #fff;">0 <span style="font-size: 0.7rem; color: var(--text-dim);">تومان</span></div>
+        <div id="profile-wallet-balance-card" style="font-size: 1.1rem; font-weight: 800; color: #fff;">0 <span style="font-size: 0.7rem; color: var(--text-dim);">IRR</span></div>
       </div>
       <button id="btn-redeem-points" onclick="redeemLoyaltyPoints()" class="btn-checkout" style="width: 100%; justify-content: center; background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.4); color: #fbbf24; margin-top: 0.5rem;">
         <span id="btn-redeem-text">تبدیل امتیاز به شارژ کیف پول</span>
@@ -1259,8 +1259,8 @@
     <div class="profile-card wallet-banner-card">
       <div style="display: flex; justify-content: space-between; align-items: flex-start;">
         <div>
-          <div style="font-size: 0.8rem; font-weight: 700; color: #10b981; margin-bottom: 0.2rem;">💰 موجودی کیف پول شما:</div>
-          <div style="font-size: 1.35rem; font-weight: 900; color: #34d399;" id="profile-wallet-balance">۰ تومان</div>
+          <div style="font-size: 0.8rem; font-weight: 700; color: #10b981; margin-bottom: 0.2rem;">💰 موجودی کیف پول You:</div>
+          <div style="font-size: 1.35rem; font-weight: 900; color: #34d399;" id="profile-wallet-balance">۰ IRR</div>
         </div>
         <span style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700;">فعال</span>
       </div>
@@ -1276,7 +1276,7 @@
       <div class="currency-select-group">
         <div class="currency-option-btn selected" data-curr="IRT" onclick="setCurrency('IRT')">
           <div style="font-size: 1.1rem;">🇮🇷</div>
-          <div>تومان (IRT)</div>
+          <div>IRR (IRT)</div>
         </div>
         <div class="currency-option-btn" data-curr="USD" onclick="setCurrency('USD')">
           <div style="font-size: 1.1rem;">💵</div>
@@ -1292,7 +1292,7 @@
     <!-- User Contact & Shipping Information Form -->
     <div class="profile-card">
       <div style="font-size: 0.88rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">📍 مشخصات گیرنده و نشانی ارسال:</div>
-      <div style="font-size: 0.74rem; color: var(--text-dim); margin-bottom: 0.85rem;">این مشخصات در سرور ذخیره شده و در تسویه سبد خرید به صورت خودکار پر می‌شود:</div>
+      <div style="font-size: 0.74rem; color: var(--text-dim); margin-bottom: 0.85rem;">این مشخصات در سرور ذخیره شده و در تسویه Cart به صورت خودکار پر می‌شود:</div>
 
       <div class="form-group" style="margin-bottom: 0.75rem;">
         <label class="form-label" for="profile-full-name" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">👤 نام و نام خانوادگی:</label>
@@ -1300,7 +1300,7 @@
       </div>
 
       <div class="form-group" style="margin-bottom: 0.75rem;">
-        <label class="form-label" for="profile-phone" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">📱 شماره تلفن همراه:</label>
+        <label class="form-label" for="profile-phone" style="font-size: 0.78rem; margin-bottom: 0.25rem; display: block;">📱 Youره تلفن همراه:</label>
         <input type="tel" id="profile-phone" class="form-input" placeholder="مثال: 09123456789" dir="ltr" style="text-align: right;">
       </div>
 
@@ -1324,7 +1324,7 @@
   <!-- Floating Cart Bar -->
   <div class="cart-bar hidden" id="cart-bar">
     <div class="cart-bar-info">
-      <span class="cart-bar-count" id="cart-item-count">۰ قلم کالا</span>
+      <span class="cart-bar-count" id="cart-item-count">۰ items</span>
       <span class="cart-bar-total" id="cart-total-price">۰</span>
     </div>
     <button class="btn-checkout" onclick="openCartDrawer()">
@@ -1338,7 +1338,7 @@
     <div class="drawer-content">
       <div class="drawer-handle"></div>
       <div class="drawer-title">
-        <span>🛒 سبد خرید و ثبت مشخصات</span>
+        <span>🛒 Cart و ثبت مشخصات</span>
         <button class="drawer-close" onclick="closeCartDrawer()">&times;</button>
       </div>
 
@@ -1347,7 +1347,7 @@
 
       <!-- Coupon Code Section (Item 10) -->
       <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 0.75rem; margin-bottom: 1rem;">
-        <label class="form-label" style="margin-bottom: 0.35rem;">🎟 کد تخفیف دارید؟</label>
+        <label class="form-label" style="margin-bottom: 0.35rem;">🎟 کد discount دارید؟</label>
         <div style="display: flex; gap: 0.5rem;">
           <input type="text" id="coupon-input" class="form-input" placeholder="مثال: OFF50" style="margin-bottom: 0; text-transform: uppercase;">
           <button type="button" class="btn-checkout" style="padding: 0.5rem 0.85rem; font-size: 0.78rem;" onclick="applyCoupon()">اعمال</button>
@@ -1359,8 +1359,8 @@
       <div id="wallet-box" style="display: none; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: var(--radius-sm); padding: 0.75rem; margin-bottom: 1rem;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-size: 0.82rem; font-weight: 700; color: #10b981;">💰 موجودی کیف پول شما:</div>
-            <div style="font-size: 0.95rem; font-weight: 800; color: #34d399;" id="wallet-balance-display">۰ تومان</div>
+            <div style="font-size: 0.82rem; font-weight: 700; color: #10b981;">💰 موجودی کیف پول You:</div>
+            <div style="font-size: 0.95rem; font-weight: 800; color: #34d399;" id="wallet-balance-display">۰ IRR</div>
           </div>
           <label style="display: flex; align-items: center; gap: 0.4rem; cursor: pointer; background: rgba(16, 185, 129, 0.15); padding: 0.35rem 0.65rem; border-radius: 8px;">
             <input type="checkbox" id="chk-use-wallet" onchange="toggleWalletUsage(this.checked)" style="accent-color: #10b981; width: 16px; height: 16px;">
@@ -1406,7 +1406,7 @@
         <label class="form-label">👤 نام و نام خانوادگی تحویل‌گیرنده</label>
         <input type="text" id="cust-name" class="form-input" placeholder="مثال: علی احمدی">
 
-        <label class="form-label">📞 شماره تماس در دسترس</label>
+        <label class="form-label">📞 Youره تماس در دسترس</label>
         <input type="tel" id="cust-phone" class="form-input" placeholder="09123456789">
 
         <label class="form-label">📍 نشانی دقیق پستی</label>
@@ -1423,7 +1423,7 @@
           <span id="summary-items-total">۰</span>
         </div>
         <div id="summary-discount-row" style="display: none; justify-content: space-between; margin-bottom: 0.35rem; color: #4ade80;">
-          <span>تخفیف کوپن:</span>
+          <span>discount کوپن:</span>
           <span id="summary-discount-val">۰</span>
         </div>
         <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; color: var(--text-muted);">
@@ -1441,7 +1441,7 @@
       </div>
 
       <button id="btn-submit-order" class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;" onclick="submitOrder()">
-        <span>ثبت سفارش و دریافت اطلاعات پرداخت</span>
+        <span>Submit order and get payment info</span>
       </button>
     </div>
   </div>
@@ -1471,7 +1471,7 @@
       </div>
 
       <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.4;">
-        سفارش شما با موفقیت ثبت گردید. لطفاً مبلغ زیر را واریز نموده و عکس فیش را بارگذاری فرمایید:
+        سفارش You با موفقیت ثبت گردید. لطفاً مبلغ زیر را واریز نموده و عکس فیش را بارگذاری فرمایید:
       </p>
 
       <div class="bank-card-box">
@@ -1489,7 +1489,7 @@
         <input type="hidden" id="upload-order-id" name="order_id" value="">
         <div style="margin-bottom: 1rem;">
           <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
-            <span>📸 تصویر فیش واریزی:</span>
+            <span>📸 Receipt Image واریزی:</span>
             <span style="font-size: 0.72rem; color: var(--text-dim);">گالری یا عکس دوربین</span>
           </label>
           <input type="file" id="receipt-file-input" name="receipt" class="form-input" accept="image/*,.heic,.heif,.jpg,.jpeg,.png" required onchange="handleReceiptFileSelected(event)">
@@ -1500,7 +1500,7 @@
           </div>
         </div>
         <button type="submit" id="btn-upload-receipt" class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;">
-          <span>ارسال رسید و تکمیل نهایی سفارش</span>
+          <span>Send receipt and finalize order</span>
         </button>
       </form>
     </div>
@@ -1513,14 +1513,14 @@
       <div style="font-size: 3rem; margin: 0.5rem 0;">🎉</div>
       <h3 style="font-size: 1.15rem; color: #10b981; margin-bottom: 0.5rem;">سفارش با موفقیت ثبت شد!</h3>
       <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;" id="wallet-success-msg">
-        کل هزینه فاکتور از موجودی کیف پول شما کسر گردید و نیازی به بارگذاری فیش نمی‌باشد.
+        کل هزینه فاکتور از موجودی کیف پول You کسر گردید و نیازی به بارگذاری فیش نمی‌باشد.
       </p>
       <div style="background: rgba(255,255,255,0.04); padding: 0.85rem; border-radius: 12px; margin-bottom: 1.25rem;">
-        <span style="font-size: 0.8rem; color: var(--text-dim);">شماره سفارش:</span>
+        <span style="font-size: 0.8rem; color: var(--text-dim);">Youره سفارش:</span>
         <strong style="font-size: 1rem; color: #38bdf8; display: block; margin-top: 0.25rem;" id="wallet-success-ordnum">ORD-0000</strong>
       </div>
       <button class="btn-checkout" style="width: 100%; justify-content: center; padding: 0.75rem;" onclick="finishWalletOrder()">
-        <span>بستن و بازگشت</span>
+        <span>بستن و Openگشت</span>
       </button>
     </div>
   </div>
@@ -1543,7 +1543,7 @@
           <textarea id="ticket-initial-message" class="styled-input" rows="4" placeholder="توضیحات خود را اینجا بنویسید..." required></textarea>
         </div>
         <button type="submit" id="btn-submit-ticket" class="btn-checkout" style="width: 100%; margin-top: 1.5rem; justify-content: center; padding: 0.75rem;">
-          <span>ارسال تیکت</span>
+          <span>Submit Ticket</span>
         </button>
       </form>
     </div>
@@ -1554,7 +1554,7 @@
     <div class="drawer-content" style="height: 85vh; display: flex; flex-direction: column;">
       <div class="drawer-handle"></div>
       <div class="drawer-title">
-        <span>💬 گفتگو با پشتیبانی</span>
+        <span>💬 گفتگو با Support</span>
         <button class="drawer-close" onclick="closeModal('ticket-chat-modal')">&times;</button>
       </div>
       
@@ -1563,7 +1563,7 @@
       </div>
       
       <form id="ticket-reply-form" onsubmit="sendTicketReply(event)" style="display: flex; gap: 0.5rem; align-items: stretch; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem;">
-        <input type="text" id="ticket-reply-input" class="styled-input" style="flex: 1; margin: 0; background: rgba(255,255,255,0.05);" placeholder="پاسخ شما..." required>
+        <input type="text" id="ticket-reply-input" class="styled-input" style="flex: 1; margin: 0; background: rgba(255,255,255,0.05);" placeholder="پاسخ You..." required>
         <button type="submit" class="btn-checkout" style="padding: 0 1rem; margin: 0; border-radius: var(--radius-sm);">
           <span>ارسال</span>
         </button>
@@ -1588,7 +1588,7 @@
       </div>
       
       <div id="reviews-list-container" style="flex: 1; overflow-y: auto; padding: 0.5rem 0; margin-bottom: 1rem;">
-        <div style="text-align: center; color: var(--text-dim); padding: 2rem;">در حال بارگذاری...</div>
+        <div style="text-align: center; color: var(--text-dim); padding: 2rem;">Loading...</div>
       </div>
       
       <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem;">
@@ -1737,7 +1737,7 @@
           cache: 'no-store',
           headers: { 'Authorization': `tma ${initData}` }
         });
-        if (!res.ok) throw new Error(`پاسخ ناموفق از سرور (${res.status})`);
+        if (!res.ok) throw new Error(`Unsuccessful response from server (${res.status})`);
         const data = await res.json();
         userOrdersList = data.orders || [];
         renderUserOrders(userOrdersList);
@@ -1763,11 +1763,11 @@
             <div style="font-size: 3rem; margin-bottom: 0.5rem;">📦</div>
             <div style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">هنوز سفارشی ثبت نکرده‌اید!</div>
             <p style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 1.25rem;">
-              پس از خرید کالاها، وضعیت سفارش و کدرهگیری پستی شما در این قسمت نمایش داده می‌شود.
+              پس از خرید کالاها، وضعیت سفارش و کدرهگیری پستی You در این قسمت نمایش داده می‌شود.
             </p>
             <button type="button" class="btn-checkout" style="padding: 0.6rem 1.5rem; margin: 0 auto; display: inline-flex;" onclick="switchMainTab('shop')">
               <span>🛍️</span>
-              <span>مشاهده محصولات و شروع خرید</span>
+              <span>View Products و شروع خرید</span>
             </button>
           </div>
         `;
@@ -1783,7 +1783,7 @@
             const varTxt = it.variation_title ? ` <small style="color: var(--text-dim);">(${it.variation_title})</small>` : '';
             return `<div style="display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 0.2rem;">
               <span>• ${it.product_title}${varTxt}</span>
-              <span>${it.quantity} × ${Number(it.unit_price_irr).toLocaleString()} تومان</span>
+              <span>${it.quantity} × ${Number(it.unit_price_irr).toLocaleString()} IRR</span>
             </div>`;
           }).join('');
         }
@@ -1794,7 +1794,7 @@
             <div class="pending-payment-box">
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <span style="font-size: 0.78rem; font-weight: 700; color: #f59e0b;">⚠️ فیش پرداخت ارسال نشده است</span>
-                <span style="font-size: 0.88rem; font-weight: 800; color: #fbbf24;">${Number(ord.total_amount_irr).toLocaleString()} تومان</span>
+                <span style="font-size: 0.88rem; font-weight: 800; color: #fbbf24;">${Number(ord.total_amount_irr).toLocaleString()} IRR</span>
               </div>
               <button type="button" class="btn-checkout" style="width: 100%; margin-top: 0.6rem; justify-content: center; padding: 0.65rem;" onclick="openPaymentForOrder(${ord.id})">
                 <span>💳 پرداخت و ارسال فیش واریزی</span>
@@ -1805,13 +1805,13 @@
         } else if (ord.status === 'PENDING_APPROVAL') {
           extraActionHtml = `
             <div style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.75rem; color: #38bdf8;">
-              🧾 <b>رسید دریافت شد:</b> فیش پرداخت شما برای بررسی به بخش مالی ارسال گردیده است.
+              🧾 <b>رسید دریافت شد:</b> فیش پرداخت You برای بررسی به بخش مالی ارسال گردیده است.
             </div>
           `;
         } else if (ord.status === 'PROCESSING') {
           extraActionHtml = `
             <div style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.75rem; color: #c084fc;">
-              📦 <b>در حال پردازش:</b> اقلام سفارش شما توسط انبارداری در حال بسته‌بندی و آماده‌سازی برای ارسال است.
+              📦 <b>در حال پردازش:</b> اقلام سفارش You توسط انبارداری در حال بسته‌بندی و آماده‌سازی برای ارسال است.
             </div>
           `;
         } else if (ord.status === 'SHIPPED') {
@@ -1862,7 +1862,7 @@
           } else {
             extraActionHtml = `
               <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.75rem; color: #34d399;">
-                🚚 <b>مرسوله ارسال شد:</b> سفارش شما تحویل اداره پست / شرکت حمل‌ونقل گردید.
+                🚚 <b>مرسوله ارسال شد:</b> سفارش You تحویل اداره پست / شرکت حمل‌ونقل گردید.
                 ${ord.shipping_note ? `<div style="font-size: 0.74rem; color: var(--text-dim); margin-top: 0.35rem;">📝 توضیحات: ${ord.shipping_note}</div>` : ''}
               </div>
             `;
@@ -1870,7 +1870,7 @@
         } else if (ord.status === 'REJECTED') {
           extraActionHtml = `
             <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.75rem; color: #f87171;">
-              ❌ <b>فیش رد شد:</b> ${ord.reject_reason || 'فیش ارسالی نامعتبر است. لطفاً با پشتیبانی هماهنگ فرمایید.'}
+              ❌ <b>فیش رد شد:</b> ${ord.reject_reason || 'فیش ارسالی نامعتبر است. لطفاً با Support هماهنگ فرمایید.'}
             </div>
           `;
         }
@@ -1897,7 +1897,7 @@
 
             <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.5rem;">
               <span style="font-size: 0.8rem; color: var(--text-muted);">مبلغ کل سفارش:</span>
-              <strong style="font-size: 0.95rem; color: #38bdf8;">${Number(ord.total_amount_irr).toLocaleString()} تومان</strong>
+              <strong style="font-size: 0.95rem; color: #38bdf8;">${Number(ord.total_amount_irr).toLocaleString()} IRR</strong>
             </div>
 
             ${extraActionHtml}
@@ -1938,9 +1938,9 @@
         if (ownerName) ownerName.textContent = card.cardholder_name || '';
         if (bankName) bankName.textContent = card.bank_name || '';
         if (cardNum) cardNum.textContent = card.card_number || '';
-        if (iban) iban.textContent = card.iban ? `شماره شبا: ${card.iban}` : '';
+        if (iban) iban.textContent = card.iban ? `Youره شبا: ${card.iban}` : '';
         if (instructions) instructions.textContent = card.instructions || '';
-        if (finalAmt) finalAmt.textContent = `${Number(order.total_amount_irr).toLocaleString()} تومان`;
+        if (finalAmt) finalAmt.textContent = `${Number(order.total_amount_irr).toLocaleString()} IRR`;
       }
 
       document.getElementById('payment-modal').classList.add('active');
@@ -1950,11 +1950,11 @@
     function copyTrackingCode(code) {
       if (navigator.clipboard) {
         navigator.clipboard.writeText(code).then(() => {
-          showToast('کد رهگیری پستی کپی شد 📋', '✅');
+          showToast('کد رهگیری پستی Copied 📋', '✅');
           haptic('light');
         });
       } else {
-        showToast('کپی شد', '✅');
+        showToast('Copied', '✅');
       }
     }
 
@@ -2044,7 +2044,7 @@
         const val = (tomanPrice / (eurRate || 1));
         return `€${Number(val).toFixed(2)}`;
       } else {
-        return `${Math.round(tomanPrice).toLocaleString()} تومان`;
+        return `${Math.round(tomanPrice).toLocaleString()} IRR`;
       }
     }
 
@@ -2054,7 +2054,7 @@
       } else if (selectedCurrency === 'EUR') {
         return `€${(tomanTotal / (eurRate || 1)).toFixed(2)}`;
       } else {
-        return `${Math.round(tomanTotal).toLocaleString()} تومان`;
+        return `${Math.round(tomanTotal).toLocaleString()} IRR`;
       }
     }
 
@@ -2103,7 +2103,7 @@
         if (ct.includes('application/json')) {
           data = await res.json();
         } else {
-          throw new Error(`خطا در ارتباط با سرور (${res.status})`);
+          throw new Error(`Error communicating with server (${res.status})`);
         }
 
         if (!res.ok || !data.success) {
@@ -2124,7 +2124,7 @@
         if (pDispName && fullName) pDispName.textContent = fullName;
 
         haptic('success');
-        showToast('اطلاعات حساب کاربری شما ذخیره شد ✅', '💾');
+        showToast('اطلاعات حساب کاربری You ذخیره شد ✅', '💾');
       } catch (err) {
         haptic('error');
         showToast(err.message, '❌');
@@ -2143,7 +2143,7 @@
 
       if (!userLoyaltyPoints || userLoyaltyPoints <= 0) {
         haptic('warning');
-        showToast('شما در حال حاضر امتیاز وفاداری برای تبدیل ندارید', 'ℹ️');
+        showToast('You در حال حاضر امتیاز وفاداری برای تبدیل ندارید', 'ℹ️');
         return;
       }
 
@@ -2157,7 +2157,7 @@
       const rate = (loyaltyConfig && loyaltyConfig.point_value_irr) ? loyaltyConfig.point_value_irr : 1000;
       const totalToman = userLoyaltyPoints * rate;
 
-      const confirmMsg = `آیا مایلید تمام ${userLoyaltyPoints.toLocaleString()} امتیاز وفاداری خود را به مبلغ ${totalToman.toLocaleString()} تومان شارژ کیف پول تبدیل کنید؟`;
+      const confirmMsg = `آیا مایلید تمام ${userLoyaltyPoints.toLocaleString()} امتیاز وفاداری خود را به مبلغ ${totalToman.toLocaleString()} IRR شارژ کیف پول تبدیل کنید؟`;
 
       const executeRedeem = async () => {
         const btn = document.getElementById('btn-redeem-points');
@@ -2193,9 +2193,9 @@
           const pPoints = document.getElementById('profile-loyalty-points');
           if (pPoints) pPoints.innerHTML = `${userLoyaltyPoints.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">امتیاز</span>`;
           const pBal = document.getElementById('profile-wallet-balance');
-          if (pBal) pBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
+          if (pBal) pBal.textContent = `${userWalletBalance.toLocaleString()} IRR`;
           const pBalCard = document.getElementById('profile-wallet-balance-card');
-          if (pBalCard) pBalCard.innerHTML = `${userWalletBalance.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">تومان</span>`;
+          if (pBalCard) pBalCard.innerHTML = `${userWalletBalance.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">IRR</span>`;
 
           haptic('success');
           showToast('تبدیل امتیاز با موفقیت انجام شد و کیف پول شارژ شد! 🎉', '✨');
@@ -2235,7 +2235,7 @@
           headers: { 'Authorization': `tma ${initData}` }
         });
         if (!res.ok) {
-          throw new Error(`پاسخ ناموفق از سرور (${res.status})`);
+          throw new Error(`Unsuccessful response from server (${res.status})`);
         }
         const data = await res.json();
 
@@ -2251,7 +2251,7 @@
           loyaltyConfig = data.loyalty_config;
           const redeemText = document.getElementById('btn-redeem-text');
           if (redeemText && loyaltyConfig.point_value_irr) {
-            redeemText.textContent = `تبدیل امتیاز به شارژ کیف پول (هر امتیاز ${loyaltyConfig.point_value_irr.toLocaleString()} تومان)`;
+            redeemText.textContent = `تبدیل امتیاز به شارژ کیف پول (هر امتیاز ${loyaltyConfig.point_value_irr.toLocaleString()} IRR)`;
           }
           const loyaltyCard = document.getElementById('loyalty-card-container');
           if (loyaltyCard && loyaltyConfig.enabled === false) {
@@ -2269,7 +2269,7 @@
           const pPoints = document.getElementById('profile-loyalty-points');
           if (pPoints) pPoints.innerHTML = `${userLoyaltyPoints.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">امتیاز</span>`;
           const pBalCard = document.getElementById('profile-wallet-balance-card');
-          if (pBalCard) pBalCard.innerHTML = `${userWalletBalance.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">تومان</span>`;
+          if (pBalCard) pBalCard.innerHTML = `${userWalletBalance.toLocaleString()} <span style="font-size: 0.7rem; color: var(--text-dim);">IRR</span>`;
 
           // Populate Profile Tab
           const pName = document.getElementById('profile-full-name');
@@ -2289,15 +2289,15 @@
           if (pPhone) pPhone.value = data.user.phone_number || '';
           if (pAddr) pAddr.value = data.user.address || '';
           if (pPost) pPost.value = data.user.postal_code || '';
-          if (pBal) pBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
+          if (pBal) pBal.textContent = `${userWalletBalance.toLocaleString()} IRR`;
           if (pDispName) pDispName.textContent = resolvedName || (tgUser?.username ? `@${tgUser.username}` : 'کاربر گرامی');
           if (pDispTgId) pDispTgId.textContent = tgUser?.id ? `شناسه تلگرام: ${tgUser.id}` : (data.user.telegram_id ? `شناسه تلگرام: ${data.user.telegram_id}` : '');
 
           if (pBadge) {
             if (isUserWholesale) {
               pBadge.className = 'customer-badge wholesale';
-              pBadge.innerHTML = '<span>💼 مشتری همکار / عمده</span>';
-              if (pRoleHint) pRoleHint.textContent = '🎉 تخفیف‌ها و نرخ‌های همکاری برای حساب شما فعال است.';
+              pBadge.innerHTML = '<span>💼 مشتری همکار / Wholesale</span>';
+              if (pRoleHint) pRoleHint.textContent = '🎉 discount‌ها و نرخ‌های همکاری برای حساب You فعال است.';
             } else {
               pBadge.className = 'customer-badge retail';
               pBadge.innerHTML = '<span>👤 مشتری عادی</span>';
@@ -2323,7 +2323,7 @@
             const wBox = document.getElementById('wallet-box');
             if (wBox) wBox.style.display = 'block';
             const wBal = document.getElementById('wallet-balance-display');
-            if (wBal) wBal.textContent = `${userWalletBalance.toLocaleString()} تومان`;
+            if (wBal) wBal.textContent = `${userWalletBalance.toLocaleString()} IRR`;
           }
         }
 
@@ -2411,7 +2411,7 @@
 
       const tagsToRender = (allTags && allTags.length > 0)
         ? allTags
-        : ['پرفروش', 'جدید', 'تخفیف_ویژه', 'پیشنهادی', 'محبوب'];
+        : ['پرفروش', 'جدید', 'discount_ویژه', 'پیشنهادی', 'محبوب'];
 
       container.innerHTML = `<div class="tag-pill ${selectedTag === '' ? 'active' : ''}" onclick="filterTag('')">همه برچسب‌ها</div>`;
       tagsToRender.forEach(t => {
@@ -2506,7 +2506,7 @@
         // Wholesale badge info
         let wholesaleHtml = '';
         if (p.wholesale_price_irr && p.wholesale_price_irr > 0) {
-          wholesaleHtml = `<span class="prod-wholesale-badge">عمده: ${formatPrice(p.wholesale_price_irr, p.wholesale_price_usd)} (حداقل ${p.min_wholesale_quantity || 5} عدد)</span>`;
+          wholesaleHtml = `<span class="prod-wholesale-badge">Wholesale: ${formatPrice(p.wholesale_price_irr, p.wholesale_price_usd)} (حداقل ${p.min_wholesale_quantity || 5} عدد)</span>`;
         }
 
         // Variable Product handling
@@ -2627,7 +2627,7 @@
       const key = `${prodId}_0`;
       const current = cart[key] ? cart[key].quantity : 0;
       if (current >= prod.stock_quantity) {
-        showToast('حداکثر موجودی انتخاب شده است', '⚠️');
+        showToast('Maximum stock selected', '⚠️');
         return;
       }
       cart[key] = {
@@ -2736,7 +2736,7 @@
           const priceStr = prod.is_catalog
             ? '<span style="color: #60a5fa; font-weight: 600;">📞 استعلام قیمت</span>'
             : formatPrice(v.current_price_irr, v.base_price_usd);
-          const wsStr = (!prod.is_catalog && v.wholesale_price_irr) ? `<small style="color:#f59e0b; display:block;">عمده: ${formatPrice(v.wholesale_price_irr, v.wholesale_price_usd)}</small>` : '';
+          const wsStr = (!prod.is_catalog && v.wholesale_price_irr) ? `<small style="color:#f59e0b; display:block;">Wholesale: ${formatPrice(v.wholesale_price_irr, v.wholesale_price_usd)}</small>` : '';
           
           let actionBtn = '';
           if (prod.is_catalog) {
@@ -2807,11 +2807,11 @@
       const effectivePhone = (userProfile && userProfile.phone_number) ? userProfile.phone_number : null;
 
       if (!effectiveTgId) {
-        showToast('لطفاً برنامه را از طریق ربات تلگرام باز کنید', '⚠️');
+        showToast('لطفاً برنامه را از طریق ربات تلگرام Open کنید', '⚠️');
         return;
       }
 
-      const confirmMsg = `آیا مایل به ثبت استعلام قیمت برای «${itemName}» هستید؟\nپس از ثبت، تیکت پشتیبانی و سفارش استعلامی برای شما باز خواهد شد.`;
+      const confirmMsg = `آیا مایل به ثبت استعلام قیمت برای «${itemName}» هستید؟\nپس از ثبت، تیکت Support و سفارش استعلامی برای You Open خواهد شد.`;
       if (!confirm(confirmMsg)) {
         return;
       }
@@ -2854,19 +2854,19 @@
         setTimeout(() => {
           if (tg && tg.showPopup) {
             tg.showPopup({
-              title: 'ثبت استعلام کاتالوگ',
-              message: `درخواست استعلام شما با شماره پیگیری ${data.order_number} ثبت شد.\nیک تیکت پشتیبانی باز شده است و کارشناسان ما به زودی قیمت و شرایط سفارش را به شما اعلام می‌کنند.`,
-              buttons: [{ type: 'ok', text: 'متوجه شدم' }]
+              title: 'Submit Catalog Inquiry',
+              message: `Your inquiry request with tracking number ${data.order_number} has been submitted.\nA support ticket has been opened and our experts will soon notify you of the price and order conditions.`,
+              buttons: [{ type: 'ok', text: 'Understood' }]
             });
           } else {
-            alert(`درخواست استعلام شما با شماره پیگیری ${data.order_number} ثبت شد.\nیک تیکت پشتیبانی باز شده است و قیمت از طریق پشتیبانی به شما اعلام می‌شود.`);
+            alert(`Your inquiry request with tracking number ${data.order_number} has been submitted.\nA support ticket has been opened and the price will be announced to you via support.`);
           }
         }, 300);
 
       } catch (err) {
         console.error('Inquiry error:', err);
         haptic('error');
-        showToast(err.message || 'خطا در ارتباط با سرور', '❌');
+        showToast(err.message || 'Error communicating with server', '❌');
       }
     }
 
@@ -2883,7 +2883,7 @@
       const key = `${prodId}_${varId}`;
       const current = cart[key] ? cart[key].quantity : 0;
       if (current >= v.stock_quantity) {
-        showToast('حداکثر موجودی انتخاب شده است', '⚠️');
+        showToast('Maximum stock selected', '⚠️');
         return;
       }
 
@@ -2902,7 +2902,7 @@
       haptic('light');
       updateCartUI();
       openVariationPicker(prodId); // refresh count
-      showToast(`«${v.title}» به سبد اضافه شد`, '✅');
+      showToast(`«${v.title}» added to cart`, '✅');
     }
 
     function changeCartKeyQty(key, delta) {
@@ -2910,7 +2910,7 @@
       const item = cart[key];
       if (delta > 0) {
         if (item.quantity >= item.stock) {
-          showToast('حداکثر موجودی انتخاب شده است', '⚠️');
+          showToast('Maximum stock selected', '⚠️');
           return;
         }
         item.quantity += 1;
@@ -2939,7 +2939,7 @@
       const code = codeInput.value.trim().toUpperCase();
       const feedback = document.getElementById('coupon-feedback');
       if (!code) {
-        feedback.innerHTML = '<span style="color: #f87171;">لطفاً کد تخفیف را وارد کنید</span>';
+        feedback.innerHTML = '<span style="color: #f87171;">Please enter discount code</span>';
         return;
       }
 
@@ -2960,7 +2960,7 @@
             discount_amount: data.discount_amount,
             title: data.title
           };
-          feedback.innerHTML = `<span style="color: #4ade80;">✅ کد تخفیف با موفقیت اعمال شد (${data.discount_amount.toLocaleString()} تومان تخفیف)</span>`;
+          feedback.innerHTML = `<span style="color: #4ade80;">✅ Discount code successfully applied (${data.discount_amount.toLocaleString()} IRR discount)</span>`;
           haptic('success');
           renderDrawerCart();
         } else {
@@ -2970,7 +2970,7 @@
           renderDrawerCart();
         }
       } catch (err) {
-        feedback.innerHTML = '<span style="color: #f87171;">خطا در بررسی کد تخفیف</span>';
+        feedback.innerHTML = '<span style="color: #f87171;">خطا در بررسی کد discount</span>';
       }
     }
 
@@ -2988,7 +2988,7 @@
       const cartBar = document.getElementById('cart-bar');
       if (totalQty > 0) {
         cartBar.classList.remove('hidden');
-        document.getElementById('cart-item-count').textContent = `${totalQty} قلم کالا`;
+        document.getElementById('cart-item-count').textContent = `${totalQty} items`;
         document.getElementById('cart-total-price').textContent = formatAmount(totalToman);
       } else {
         cartBar.classList.add('hidden');
@@ -3001,7 +3001,7 @@
       const container = document.getElementById('shipping-methods-container');
       container.innerHTML = shippingMethods.map(sm => {
         const isSelected = sm.id === selectedShippingId;
-        const costBadge = sm.cost_irr === 0 ? '🎁 رایگان' : formatAmount(sm.cost_irr);
+        const costBadge = sm.cost_irr === 0 ? '🎁 Free' : formatAmount(sm.cost_irr);
         return `
           <div class="option-card ${isSelected ? 'selected' : ''}" onclick="selectShippingMethod(${sm.id})">
             <div>
@@ -3046,7 +3046,7 @@
           <div class="cart-item-row">
             <div class="cart-item-info">
               <strong>${item.title}</strong>
-              <span>${item.quantity} × ${formatPrice(unitPrice, item.unitPriceUsd)} ${isWs ? '<b style="color:#f59e0b;">(عمده)</b>' : ''}</span>
+              <span>${item.quantity} × ${formatPrice(unitPrice, item.unitPriceUsd)} ${isWs ? '<b style="color:#f59e0b;">(Wholesale)</b>' : ''}</span>
             </div>
             <div class="qty-stepper" style="width: 80px;">
               <button class="stepper-btn" onclick="changeCartKeyQty('${key}', 1)">+</button>
@@ -3057,7 +3057,7 @@
         `;
       }
 
-      list.innerHTML = itemsHtml || '<p style="color: var(--text-dim); text-align: center;">سبد خرید خالی است.</p>';
+      list.innerHTML = itemsHtml || '<p style="color: var(--text-dim); text-align: center;">Cart is empty.</p>';
 
       const chosenMethod = shippingMethods.find(s => s.id === selectedShippingId);
       const shippingCostToman = chosenMethod ? chosenMethod.cost_irr : 0;
@@ -3086,17 +3086,17 @@
       const remainingToPay = fullBillToman - walletDeductToman;
 
       document.getElementById('summary-items-total').textContent = formatAmount(itemsTotalToman);
-      document.getElementById('summary-shipping-cost').textContent = shippingCostToman === 0 ? 'رایگان' : formatAmount(shippingCostToman);
+      document.getElementById('summary-shipping-cost').textContent = shippingCostToman === 0 ? 'Free' : formatAmount(shippingCostToman);
       
       const submitBtn = document.getElementById('btn-submit-order');
       if (remainingToPay === 0 && walletDeductToman > 0) {
-        document.getElementById('summary-final-title').textContent = 'پرداخت کامل با کیف پول:';
-        document.getElementById('summary-grand-total').textContent = '۰ تومان (تکمیل شده)';
-        submitBtn.innerHTML = '<span>✅ پرداخت و ثبت نهایی از کیف پول</span>';
+        document.getElementById('summary-final-title').textContent = 'Full payment with wallet:';
+        document.getElementById('summary-grand-total').textContent = '۰ IRR (Completed)';
+        submitBtn.innerHTML = '<span>✅ Pay and finalize from wallet</span>';
       } else {
-        document.getElementById('summary-final-title').textContent = 'مبلغ قابل پرداخت:';
+        document.getElementById('summary-final-title').textContent = 'Payable amount:';
         document.getElementById('summary-grand-total').textContent = formatAmount(remainingToPay);
-        submitBtn.innerHTML = '<span>ثبت سفارش و دریافت اطلاعات پرداخت</span>';
+        submitBtn.innerHTML = '<span>Submit order and get payment info</span>';
       }
     }
 
@@ -3108,15 +3108,15 @@
       const custPostal = document.getElementById('cust-postal').value.trim();
 
       if (!custName || custName.length < 3) {
-        showToast('لطفاً نام تحویل‌گیرنده را وارد کنید', '⚠️');
+        showToast('Please enter recipient name', '⚠️');
         return;
       }
       if (!custPhone || custPhone.length < 10) {
-        showToast('شماره تماس نامعتبر است', '⚠️');
+        showToast('Invalid contact number', '⚠️');
         return;
       }
       if (!custAddress || custAddress.length < 8) {
-        showToast('نشانی پستی را کامل بنویسید', '⚠️');
+        showToast('Please enter full postal address', '⚠️');
         return;
       }
 
@@ -3130,13 +3130,13 @@
       }
 
       if (items.length === 0) {
-        showToast('سبد خرید شما خالی است', '⚠️');
+        showToast('Your cart is empty', '⚠️');
         return;
       }
 
       const submitBtn = document.getElementById('btn-submit-order');
       submitBtn.disabled = true;
-      submitBtn.textContent = 'در حال ثبت سفارش...';
+      submitBtn.textContent = 'Submitting order...';
 
       try {
         const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user || null;
@@ -3196,11 +3196,11 @@
           data = await res.json();
         } else {
           const rawText = await res.text().catch(() => '');
-          throw new Error(rawText || `پاسخ ناموفق از سرور (${res.status})`);
+          throw new Error(rawText || `Unsuccessful response from server (${res.status})`);
         }
 
         if (!res.ok || !data.success) {
-          throw new Error(data.detail || data.message || `خطا در ثبت سفارش (${res.status})`);
+          throw new Error(data.detail || data.message || `Error submitting order (${res.status})`);
         }
 
         currentOrderId = data.order_id;
@@ -3230,15 +3230,15 @@
         document.getElementById('pay-bank-name').textContent = card.bank_name || '';
         document.getElementById('pay-owner-name').textContent = card.cardholder_name;
         document.getElementById('pay-card-num').textContent = card.card_number;
-        document.getElementById('pay-iban').textContent = card.iban ? `شبا / سوئیفت: ${card.iban}` : '';
-        document.getElementById('pay-instructions').textContent = card.instructions ? `راهنما: ${card.instructions}` : '';
+        document.getElementById('pay-iban').textContent = card.iban ? `IBAN / Swift: ${card.iban}` : '';
+        document.getElementById('pay-instructions').textContent = card.instructions ? `Guide: ${card.instructions}` : '';
 
         if (data.currency === 'USD') {
           document.getElementById('pay-final-amount').textContent = `$${data.currency_amount.toFixed(2)} USD`;
         } else if (data.currency === 'EUR') {
           document.getElementById('pay-final-amount').textContent = `€${data.currency_amount.toFixed(2)} EUR`;
         } else {
-          document.getElementById('pay-final-amount').textContent = `${Number(data.remaining_to_pay).toLocaleString()} تومان`;
+          document.getElementById('pay-final-amount').textContent = `${Number(data.remaining_to_pay).toLocaleString()} IRR`;
         }
 
         cart = {};
@@ -3247,7 +3247,7 @@
 
         document.getElementById('payment-modal').classList.add('active');
         haptic('success');
-        showToast('سفارش ثبت شد! لطفاً واریز را انجام دهید', '✅');
+        showToast('Order submitted! Please make the deposit', '✅');
 
       } catch (err) {
         showToast(err.message, '❌');
@@ -3267,11 +3267,11 @@
       const cardNum = document.getElementById('pay-card-num').textContent.replace(/\s+/g, '');
       if (navigator.clipboard) {
         navigator.clipboard.writeText(cardNum).then(() => {
-          showToast('شماره کارت کپی شد! 📋', '✅');
+          showToast('Card number copied! 📋', '✅');
           haptic('light');
         });
       } else {
-        showToast('کپی شد', '✅');
+        showToast('Copied', '✅');
       }
     }
 
@@ -3286,7 +3286,7 @@
       const previewImg = document.getElementById('receipt-preview-img');
       const previewName = document.getElementById('receipt-preview-name');
       if (file) {
-        if (previewName) previewName.textContent = `${file.name || 'تصویر فیش'} (${Math.round(file.size / 1024)} KB)`;
+        if (previewName) previewName.textContent = `${file.name || 'Receipt Image'} (${Math.round(file.size / 1024)} KB)`;
         if (file.type && file.type.startsWith('image/')) {
           const reader = new FileReader();
           reader.onload = function(evt) {
@@ -3309,19 +3309,19 @@
       e.preventDefault();
       const fileInput = document.getElementById('receipt-file-input');
       if (!fileInput.files || fileInput.files.length === 0) {
-        showToast('لطفاً عکس فیش را انتخاب کنید', '⚠️');
+        showToast('Please select receipt image', '⚠️');
         return;
       }
 
       const effectiveOrderId = currentOrderId || document.getElementById('upload-order-id')?.value || localStorage.getItem('tma_pending_order_id');
       if (!effectiveOrderId) {
-        showToast('شماره سفارش نامعتبر است. لطفاً از تب سفارشات مجدداً تلاش فرمایید.', '❌');
+        showToast('Invalid order number. Please try again from the orders tab.', '❌');
         return;
       }
 
       const uploadBtn = document.getElementById('btn-upload-receipt');
       uploadBtn.disabled = true;
-      uploadBtn.textContent = 'در حال ارسال تصویر فیش...';
+      uploadBtn.textContent = 'در حال ارسال Receipt Image...';
 
       const formData = new FormData();
       formData.append('order_id', effectiveOrderId);
@@ -3343,11 +3343,11 @@
           data = await res.json();
         } else {
           const rawText = await res.text().catch(() => '');
-          throw new Error(rawText || `پاسخ ناموفق از سرور (${res.status})`);
+          throw new Error(rawText || `Unsuccessful response from server (${res.status})`);
         }
 
         if (!res.ok || !data.success) {
-          throw new Error(data.detail || data.message || `خطا در ارسال فیش (${res.status})`);
+          throw new Error(data.detail || data.message || `Error sending receipt (${res.status})`);
         }
 
         haptic('success');
@@ -3358,7 +3358,7 @@
         } catch (e) {}
         closePaymentModal();
 
-        alert(`🎉 سفارش شما به شماره ${data.order_number} با موفقیت ثبت شد و رسید پرداخت به بخش مالی ارسال گردید.\n\nبه محض تایید، سفارش بسته‌بندی و ارسال خواهد شد.`);
+        alert(`🎉 Your order number ${data.order_number} was successfully submitted and the payment receipt was sent to the finance department.\n\nOnce approved, the order will be packaged and shipped.`);
         if (tg?.close) {
           tg.close();
         }
@@ -3367,7 +3367,7 @@
         haptic('error');
       } finally {
         uploadBtn.disabled = false;
-        uploadBtn.textContent = 'ارسال رسید و تکمیل نهایی سفارش';
+        uploadBtn.textContent = 'Send receipt and finalize order';
       }
     }
 
@@ -3395,7 +3395,7 @@
         if (userOrdersList && userOrdersList.some(o => o.id === idNum)) {
           openPaymentForOrder(idNum);
         } else {
-          showToast('در حال دریافت اطلاعات سفارش...', '⏳');
+          showToast('Retrieving order information...', '⏳');
           await fetchUserOrders();
           openPaymentForOrder(idNum);
         }
@@ -3423,7 +3423,7 @@
       container.innerHTML = `
         <div style="text-align: center; color: var(--text-dim); padding: 2rem 1rem;">
           <div style="font-size: 1.8rem; margin-bottom: 0.5rem;">⏳</div>
-          <p style="font-size: 0.85rem;">در حال دریافت تیکت‌ها...</p>
+          <p style="font-size: 0.85rem;">Retrieving tickets...</p>
         </div>
       `;
 
@@ -3431,14 +3431,14 @@
         const res = await fetch('/api/webapp/tickets', {
           headers: { 'Authorization': `tma ${initData}` }
         });
-        if (!res.ok) throw new Error('خطا در دریافت تیکت‌ها');
+        if (!res.ok) throw new Error('Error retrieving tickets');
         const tickets = await res.json();
         
         if (tickets.length === 0) {
           container.innerHTML = `
             <div style="text-align: center; color: var(--text-dim); padding: 2rem 1rem;">
               <div style="font-size: 3rem; margin-bottom: 0.5rem;">🎫</div>
-              <p style="font-size: 0.85rem; line-height: 1.6;">هیچ تیکت پشتیبانی ثبت نکرده‌اید.</p>
+              <p style="font-size: 0.85rem; line-height: 1.6;">You have not submitted any support tickets.</p>
             </div>
           `;
           return;
@@ -3447,8 +3447,8 @@
         let html = '<div style="display: flex; flex-direction: column; gap: 0.75rem;">';
         for (const t of tickets) {
           const statusBadge = t.status === 'OPEN' 
-            ? '<span style="background: rgba(251, 191, 36, 0.2); color: #fbbf24; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem;">باز</span>'
-            : '<span style="background: rgba(156, 163, 175, 0.2); color: #9ca3af; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem;">بسته شده</span>';
+            ? '<span style="background: rgba(251, 191, 36, 0.2); color: #fbbf24; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem;">Open</span>'
+            : '<span style="background: rgba(156, 163, 175, 0.2); color: #9ca3af; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem;">Closed</span>';
             
           html += `
             <div class="glass-card" style="padding: 1rem; cursor: pointer;" onclick="viewTicket(${t.id})">
@@ -3457,7 +3457,7 @@
                 ${statusBadge}
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-dim);">
-                <span>کد: #${t.id}</span>
+                <span>Code: #${t.id}</span>
                 <span>${t.updated_at}</span>
               </div>
             </div>
@@ -3467,7 +3467,7 @@
         container.innerHTML = html;
         
       } catch (err) {
-        container.innerHTML = `<div style="color: #f87171; text-align: center;">خطا در دریافت تیکت‌ها</div>`;
+        container.innerHTML = `<div style="color: #f87171; text-align: center;">Error retrieving tickets</div>`;
       }
     }
 
@@ -3475,14 +3475,14 @@
       currentOpenTicketId = ticketId;
       document.getElementById('ticket-chat-modal').classList.add('active');
       const container = document.getElementById('ticket-chat-messages');
-      container.innerHTML = '<div style="text-align: center; color: var(--text-dim);">در حال بارگذاری...</div>';
+      container.innerHTML = '<div style="text-align: center; color: var(--text-dim);">Loading...</div>';
       
       try {
         const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
         const res = await fetch(`/api/webapp/tickets/${ticketId}`, {
           headers: { 'Authorization': `tma ${initData}` }
         });
-        if (!res.ok) throw new Error('خطا در دریافت جزئیات تیکت');
+        if (!res.ok) throw new Error('Error retrieving ticket details');
         const data = await res.json();
         
         let html = '';
@@ -3490,7 +3490,7 @@
           if (msg.sender_type === 'USER') {
             html += `
               <div style="align-self: flex-start; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); padding: 0.75rem; border-radius: 12px 12px 12px 0; max-width: 85%;">
-                <div style="font-size: 0.7rem; color: #7dd3fc; margin-bottom: 0.25rem;">شما</div>
+                <div style="font-size: 0.7rem; color: #7dd3fc; margin-bottom: 0.25rem;">You</div>
                 <div style="font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap;">${msg.message}</div>
                 <div style="font-size: 0.65rem; color: rgba(255,255,255,0.4); margin-top: 0.35rem; text-align: left;">${msg.created_at}</div>
               </div>
@@ -3498,7 +3498,7 @@
           } else {
             html += `
               <div style="align-self: flex-end; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); padding: 0.75rem; border-radius: 12px 12px 0 12px; max-width: 85%;">
-                <div style="font-size: 0.7rem; color: #34d399; margin-bottom: 0.25rem;">پشتیبانی (${msg.sender_name})</div>
+                <div style="font-size: 0.7rem; color: #34d399; margin-bottom: 0.25rem;">Support (${msg.sender_name})</div>
                 <div style="font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap;">${msg.message}</div>
                 <div style="font-size: 0.65rem; color: rgba(255,255,255,0.4); margin-top: 0.35rem; text-align: left;">${msg.created_at}</div>
               </div>
@@ -3517,7 +3517,7 @@
         }
         
       } catch (err) {
-        container.innerHTML = '<div style="color: #f87171; text-align: center;">خطا در بارگذاری پیام‌ها</div>';
+        container.innerHTML = '<div style="color: #f87171; text-align: center;">Error loading messages</div>';
       }
     }
 
@@ -3543,7 +3543,7 @@
           body: fd
         });
         
-        if (!res.ok) throw new Error('خطا در ارسال پیام');
+        if (!res.ok) throw new Error('Error sending message');
         
         input.value = '';
         viewTicket(currentOpenTicketId); // refresh
@@ -3572,7 +3572,7 @@
       const btn = document.getElementById('btn-submit-ticket');
       
       btn.disabled = true;
-      btn.textContent = 'در حال ارسال...';
+      btn.textContent = 'Sending...';
       
       try {
         const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
@@ -3586,19 +3586,19 @@
           body: fd
         });
         
-        if (!res.ok) throw new Error('خطا در ایجاد تیکت');
+        if (!res.ok) throw new Error('Error creating ticket');
         
         closeModal('new-ticket-modal');
         document.getElementById('ticket-subject').value = '';
         document.getElementById('ticket-initial-message').value = '';
         fetchUserTickets();
-        showToast('تیکت با موفقیت ایجاد شد', '✅');
+        showToast('Ticket successfully created', '✅');
         
       } catch (err) {
         showToast(err.message, '❌');
       } finally {
         btn.disabled = false;
-        btn.textContent = 'ارسال تیکت';
+        btn.textContent = 'Submit Ticket';
       }
     }
 
