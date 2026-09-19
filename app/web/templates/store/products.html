@@ -5,48 +5,48 @@
 
 {% block content %}
 <!-- Breadcrumbs -->
-<nav aria-label="Breadcrumb" style="margin-bottom: 1.25rem; font-size: 0.82rem; color: var(--text-dim);">
-  <a href="/" style="color: var(--text-muted);">Home</a>
-  <span style="margin: 0 0.4rem;">/</span>
+<nav aria-label="Breadcrumb" class="mb-6 text-xs sm:text-sm font-medium text-gray-500 flex flex-wrap items-center gap-2 text-left">
+  <a href="/" class="hover:text-black transition-colors">Home</a>
+  <span>/</span>
   {% if current_category %}
-    <a href="/products" style="color: var(--text-muted);">Products</a>
-    <span style="margin: 0 0.4rem;">/</span>
-    <span style="color: var(--primary);">{{ current_category.name }}</span>
+    <a href="/products" class="hover:text-black transition-colors">Products</a>
+    <span>/</span>
+    <span class="text-gray-900 font-semibold">{{ current_category.name }}</span>
   {% elif current_brand %}
-    <a href="/products" style="color: var(--text-muted);">Products</a>
-    <span style="margin: 0 0.4rem;">/</span>
-    <span style="color: var(--primary);">Brand {{ current_brand }}</span>
+    <a href="/products" class="hover:text-black transition-colors">Products</a>
+    <span>/</span>
+    <span class="text-gray-900 font-semibold">{{ current_brand }}</span>
   {% else %}
-    <span style="color: var(--primary);">All Products</span>
+    <span class="text-gray-900 font-semibold">All Products</span>
   {% endif %}
 </nav>
 
 <!-- Page Header Banner -->
-<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; background: var(--bg-surface); padding: 1.25rem 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass);">
+<div class="bg-white border border-gray-200/90 rounded-2xl p-5 sm:p-6 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs text-left">
   <div>
-    <h1 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">
+    <h1 class="text-xl sm:text-2xl font-black text-gray-950 tracking-tight mb-1">
       {% if search_query %}
-        Search results for: "<span style="color: var(--primary);">{{ search_query }}</span>"
+        Search results for: "<span class="text-black">{{ search_query }}</span>"
       {% elif current_category %}
         {{ current_category.name }}
       {% elif current_brand %}
         {{ current_brand }} Products
       {% else %}
-        Product Catalog
+        All Products & Catalog
       {% endif %}
     </h1>
-    <span style="font-size: 0.82rem; color: var(--text-dim);">{{ total_count }} products available</span>
+    <p class="text-xs sm:text-sm text-gray-500 font-medium">{{ total_count }} items available</p>
   </div>
 
   <!-- Sorting Controls -->
-  <form method="GET" action="{{ request_path }}" id="filter-sort-form" style="display: flex; align-items: center; gap: 0.6rem;">
+  <form method="GET" action="{{ request_path }}" id="filter-sort-form" class="flex items-center gap-2 self-start sm:self-auto">
     {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
     {% if active_cat_id %}<input type="hidden" name="category_id" value="{{ active_cat_id }}">{% endif %}
     {% if active_brand %}<input type="hidden" name="brand" value="{{ active_brand }}">{% endif %}
     {% if in_stock_only %}<input type="hidden" name="in_stock" value="1">{% endif %}
 
-    <label for="sort-select" style="font-size: 0.82rem; color: var(--text-muted);">Sort By:</label>
-    <select id="sort-select" name="sort" onchange="this.form.submit()" style="background: var(--bg-card); color: #fff; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.45rem 0.85rem; font-size: 0.84rem; cursor: pointer;">
+    <label for="sort-select" class="text-xs sm:text-sm font-semibold text-gray-500 shrink-0">Sort By:</label>
+    <select id="sort-select" name="sort" onchange="this.form.submit()" class="bg-gray-50 border border-gray-200 text-gray-900 font-medium rounded-xl px-3 py-2 text-xs sm:text-sm outline-none focus:border-black cursor-pointer">
       <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>✨ Newest</option>
       <option value="popular" {% if sort_by == 'popular' %}selected{% endif %}>🔥 Best Sellers</option>
       <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>💰 Price: Low to High</option>
@@ -55,141 +55,184 @@
   </form>
 </div>
 
-<!-- Mobile Filter Button Bar (<= 900px) -->
-<div class="mobile-filter-bar">
-  <button type="button" class="mobile-filter-btn" onclick="toggleCatalogFilters()">
-    <span>⚙️ Filters & Categories</span>
+<!-- Mobile Filter Button Bar (phones & tablets) -->
+<div class="lg:hidden flex items-center justify-between mb-6 bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs">
+  <button type="button" class="inline-flex items-center gap-2 bg-black text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs" onclick="toggleCatalogFilters()">
+    <i class="ri-filter-3-line text-sm"></i>
+    <span>Filters & Categories</span>
     {% if active_cat_id or active_brand or in_stock_only %}
-      <span style="background: var(--primary); color: #000; font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 999px; font-weight: 900;">Active</span>
+      <span class="w-2 h-2 rounded-full bg-rose-500"></span>
     {% endif %}
   </button>
-  <span style="font-size: 0.8rem; color: var(--text-dim);">{{ total_count }} items</span>
+  <span class="text-xs font-bold text-gray-500">{{ total_count }} items</span>
 </div>
 
-<!-- Mobile Filter Backdrop -->
-<div class="catalog-filter-backdrop" id="catalog-filter-backdrop" onclick="toggleCatalogFilters()"></div>
+<!-- Mobile Filter Backdrop & Drawer -->
+<div class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 hidden opacity-0 transition-opacity duration-300" id="catalog-filter-backdrop" onclick="toggleCatalogFilters()"></div>
 
 <!-- Layout: Sidebar Filters + Products Grid -->
-<div class="catalog-layout">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start text-left">
 
-  <!-- Sidebar Filters -->
-  <aside class="catalog-sidebar">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-glass);">
-      <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin: 0;">⚙️ Filters</h3>
-      <div style="display: flex; align-items: center; gap: 0.6rem;">
-        {% if active_cat_id or active_brand or in_stock_only or search_query %}
-          <a href="/products" style="font-size: 0.76rem; color: #ef4444; font-weight: 700;">Reset All ✕</a>
-        {% endif %}
-        <button type="button" class="catalog-sidebar-close" onclick="toggleCatalogFilters()" aria-label="Close filters">&times;</button>
+  <!-- Sidebar Filters (3 cols on desktop) -->
+  <aside id="catalog-sidebar-drawer" class="fixed inset-y-0 left-0 z-50 w-80 bg-white p-6 shadow-2xl overflow-y-auto transform -translate-x-full transition-transform duration-300 lg:static lg:w-auto lg:p-0 lg:bg-transparent lg:shadow-none lg:translate-x-0 lg:col-span-4 xl:col-span-3 space-y-6">
+    <div class="bg-white border border-gray-200/90 rounded-3xl p-5 sm:p-6 shadow-xs space-y-6">
+      <div class="flex justify-between items-center pb-3 border-b border-gray-100">
+        <h3 class="text-sm sm:text-base font-bold text-gray-950 flex items-center gap-2">
+          <i class="ri-equalizer-line text-gray-500"></i>
+          <span>Filter Products</span>
+        </h3>
+        <div class="flex items-center gap-2">
+          {% if active_cat_id or active_brand or in_stock_only or search_query %}
+            <a href="/products" class="text-xs text-rose-600 hover:text-rose-700 font-semibold">Reset ✕</a>
+          {% endif %}
+          <button type="button" class="lg:hidden w-8 h-8 rounded-lg bg-gray-100 text-gray-600 flex items-center justify-center text-lg" onclick="toggleCatalogFilters()" aria-label="Close">&times;</button>
+        </div>
       </div>
-    </div>
 
-    <!-- In-Stock Toggle -->
-    <div style="margin-bottom: 1.5rem; background: rgba(255,255,255,0.02); padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-      <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 0.85rem; color: #f1f5f9; margin: 0;">
-        <span>In-Stock Only</span>
-        <input type="checkbox" id="in-stock-filter" {% if in_stock_only %}checked{% endif %}
-               onchange="window.location.href = updateQueryParam('in_stock', this.checked ? '1' : null)"
-               style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;">
-      </label>
-    </div>
-
-    <!-- Categories Filter -->
-    <div style="margin-bottom: 1.5rem;">
-      <h4 style="font-size: 0.85rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem;">Categories</h4>
-      <div style="display: flex; flex-direction: column; gap: 0.35rem; max-height: 240px; overflow-y: auto;">
-        <a href="{{ remove_query_param('category_id') }}"
-           style="font-size: 0.82rem; padding: 0.45rem 0.6rem; border-radius: 6px; display: flex; justify-content: space-between; text-decoration: none; {% if not active_cat_id %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
-          <span>All Categories</span>
-        </a>
-        {% for cat in all_categories %}
-        <a href="{{ set_query_param('category_id', cat.id) }}"
-           style="font-size: 0.82rem; padding: 0.45rem 0.6rem; border-radius: 6px; display: flex; justify-content: space-between; text-decoration: none; {% if active_cat_id == cat.id %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
-          <span>✦ {{ cat.name }}</span>
-        </a>
-        {% endfor %}
+      <!-- In-Stock Toggle -->
+      <div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-100">
+        <label class="flex items-center justify-between cursor-pointer text-xs sm:text-sm font-semibold text-gray-800">
+          <span>In Stock Only</span>
+          <input type="checkbox" id="in-stock-filter" {% if in_stock_only %}checked{% endif %}
+                 onchange="window.location.href = updateQueryParam('in_stock', this.checked ? '1' : null)"
+                 class="w-5 h-5 accent-black cursor-pointer">
+        </label>
       </div>
-    </div>
 
-    <!-- Brands Filter -->
-    {% if all_brands %}
-    <div>
-      <h4 style="font-size: 0.85rem; font-weight: 800; color: var(--text-muted); margin-bottom: 0.75rem;">Brands</h4>
-      <div style="display: flex; flex-direction: column; gap: 0.35rem; max-height: 240px; overflow-y: auto;">
-        <a href="{{ remove_query_param('brand') }}"
-           style="font-size: 0.82rem; padding: 0.45rem 0.6rem; border-radius: 6px; display: flex; justify-content: space-between; text-decoration: none; {% if not active_brand %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
-          <span>All Brands</span>
-        </a>
-        {% for b in all_brands %}
-        <a href="{{ set_query_param('brand', b.name) }}"
-           style="font-size: 0.82rem; padding: 0.45rem 0.6rem; border-radius: 6px; display: flex; justify-content: space-between; text-decoration: none; {% if active_brand == b.name %}background: rgba(245, 158, 11, 0.15); color: var(--primary); font-weight: 700;{% else %}color: var(--text-muted);{% endif %}">
-          <span>✦ {{ b.name }}</span>
-        </a>
-        {% endfor %}
+      <!-- Categories Filter -->
+      <div>
+        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+          <i class="ri-apps-2-line"></i>
+          <span>Categories</span>
+        </h4>
+        <div class="flex flex-col gap-1.5 max-h-60 overflow-y-auto pl-1">
+          <a href="{{ remove_query_param('category_id') }}"
+             class="text-xs font-semibold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if not active_cat_id %}bg-black text-white shadow-xs{% else %}text-gray-700 hover:bg-gray-50{% endif %}">
+            <span>All Categories</span>
+          </a>
+          {% for cat in all_categories %}
+          <a href="{{ set_query_param('category_id', cat.id) }}"
+             class="text-xs font-semibold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if active_cat_id == cat.id %}bg-black text-white shadow-xs{% else %}text-gray-700 hover:bg-gray-50{% endif %}">
+            <span>{{ cat.name }}</span>
+            <i class="ri-arrow-right-s-line text-xs opacity-50"></i>
+          </a>
+          {% endfor %}
+        </div>
       </div>
-    </div>
-    {% endif %}
 
-    <!-- Mobile Apply Button -->
-    <div style="margin-top: 1.5rem; display: flex; gap: 0.5rem;" class="catalog-sidebar-close">
-      <button type="button" onclick="toggleCatalogFilters()" style="flex: 1; background: var(--primary); color: #000; border: none; padding: 0.65rem; border-radius: var(--radius-sm); font-weight: 800; font-size: 0.85rem; cursor: pointer;">
-        View Results
-      </button>
+      <!-- Brands Filter -->
+      {% if all_brands %}
+      <div class="pt-4 border-t border-gray-100">
+        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-1.5">
+          <i class="ri-shield-star-line"></i>
+          <span>Brands</span>
+        </h4>
+        <div class="flex flex-col gap-1.5 max-h-52 overflow-y-auto pl-1">
+          <a href="{{ remove_query_param('brand') }}"
+             class="text-xs font-semibold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if not active_brand %}bg-black text-white shadow-xs{% else %}text-gray-700 hover:bg-gray-50{% endif %}">
+            <span>All Brands</span>
+          </a>
+          {% for b in all_brands %}
+          <a href="{{ set_query_param('brand', b) }}"
+             class="text-xs font-semibold px-3 py-2 rounded-xl flex justify-between items-center transition-all {% if active_brand == b %}bg-black text-white shadow-xs{% else %}text-gray-700 hover:bg-gray-50{% endif %}">
+            <span>{{ b }}</span>
+            <i class="ri-arrow-right-s-line text-xs opacity-50"></i>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
     </div>
   </aside>
 
-  <!-- Products Grid Section -->
-  <section>
+  <!-- Products Main Grid Area (8 or 9 cols on desktop) -->
+  <main class="lg:col-span-8 xl:col-span-9 w-full">
     {% if products %}
-      <div class="catalog-products-grid">
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
         {% for product in products %}
           {% include "store/components/product_card.html" %}
         {% endfor %}
       </div>
 
       <!-- Pagination -->
-      {% if total_pages > 1 %}
-      <div style="display: flex; justify-content: center; align-items: center; gap: 0.4rem; margin-top: 2rem; flex-wrap: wrap;">
+      {% if total_pages and total_pages > 1 %}
+      <div class="flex items-center justify-center gap-1.5 mt-12 py-4">
         {% if current_page > 1 %}
-          <a href="{{ set_query_param('page', current_page - 1) }}" rel="prev" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.45rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.84rem; text-decoration: none;">← Prev</a>
+          <a href="{{ set_query_param('page', current_page - 1) }}"
+             class="w-10 h-10 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-bold flex items-center justify-center transition-colors shadow-2xs">
+            <i class="ri-arrow-left-s-line text-lg"></i>
+          </a>
         {% endif %}
 
         {% for p in range(1, total_pages + 1) %}
           {% if p == current_page %}
-            <span style="background: var(--primary); color: #000; font-weight: 800; padding: 0.45rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.84rem;">{{ p }}</span>
-          {% elif p <= 3 or p >= total_pages - 1 or (p >= current_page - 1 and p <= current_page + 1) %}
-            <a href="{{ set_query_param('page', p) }}" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: var(--text-muted); padding: 0.45rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.84rem; text-decoration: none;">{{ p }}</a>
-          {% elif p == 4 or p == total_pages - 2 %}
-            <span style="color: var(--text-dim); padding: 0.45rem;">...</span>
+            <span class="w-10 h-10 rounded-xl bg-black text-white font-bold flex items-center justify-center shadow-xs">
+              {{ p }}
+            </span>
+          {% elif p <= 3 or p >= total_pages - 2 or (p >= current_page - 1 and p <= current_page + 1) %}
+            <a href="{{ set_query_param('page', p) }}"
+               class="w-10 h-10 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-bold flex items-center justify-center transition-colors shadow-2xs">
+              {{ p }}
+            </a>
+          {% elif p == 4 or p == total_pages - 3 %}
+            <span class="w-8 text-center text-gray-400 font-bold">...</span>
           {% endif %}
         {% endfor %}
 
         {% if current_page < total_pages %}
-          <a href="{{ set_query_param('page', current_page + 1) }}" rel="next" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.45rem 0.8rem; border-radius: var(--radius-sm); font-size: 0.84rem; text-decoration: none;">Next →</a>
+          <a href="{{ set_query_param('page', current_page + 1) }}"
+             class="w-10 h-10 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-bold flex items-center justify-center transition-colors shadow-2xs">
+            <i class="ri-arrow-right-s-line text-lg"></i>
+          </a>
         {% endif %}
       </div>
       {% endif %}
 
     {% else %}
-      <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 3.5rem 1.5rem; text-align: center; color: var(--text-dim);">
-        <span style="font-size: 3.2rem; display: block; margin-bottom: 0.75rem;">🔍</span>
-        <h3 style="font-size: 1.2rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">No products match your criteria</h3>
-        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.5rem;">Try adjusting search keywords or clearing active filters.</p>
-        <a href="/products" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.65rem 1.5rem; border-radius: var(--radius-sm); font-size: 0.88rem; display: inline-block; text-decoration: none;">Browse All Products</a>
+      <!-- Empty State -->
+      <div class="bg-white border border-gray-200/90 rounded-3xl p-12 text-center my-6 shadow-xs">
+        <div class="w-16 h-16 rounded-2xl bg-gray-50 border border-gray-200 flex items-center justify-center text-3xl mx-auto mb-4">
+          🔍
+        </div>
+        <h3 class="text-lg sm:text-xl font-bold text-gray-950 mb-2">No Products Found</h3>
+        <p class="text-xs sm:text-sm text-gray-500 max-w-md mx-auto mb-6">
+          We couldn't find any products matching your selected filters. Try clearing your filters or search for another item.
+        </p>
+        <a href="/products" class="inline-flex items-center gap-2 bg-black hover:bg-gray-800 text-white px-5 py-2.5 rounded-xl font-semibold text-xs transition-all shadow-xs">
+          <i class="ri-refresh-line"></i>
+          <span>View All Products</span>
+        </a>
       </div>
     {% endif %}
-  </section>
+  </main>
 </div>
 
 <script>
-  function updateQueryParam(param, value) {
-    const url = new URL(window.location.href);
-    if (value === null || value === undefined) {
-      url.searchParams.delete(param);
+  function toggleCatalogFilters() {
+    const drawer = document.getElementById('catalog-sidebar-drawer');
+    const backdrop = document.getElementById('catalog-filter-backdrop');
+    if (!drawer || !backdrop) return;
+
+    if (drawer.classList.contains('-translate-x-full')) {
+      drawer.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+      setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
     } else {
-      url.searchParams.set(param, value);
+      drawer.classList.add('-translate-x-full');
+      backdrop.classList.add('opacity-0');
+      setTimeout(() => backdrop.classList.add('hidden'), 300);
     }
-    url.searchParams.delete('page'); // Reset to page 1 on filter change
+  }
+
+  function updateQueryParam(key, value) {
+    const url = new URL(window.location.href);
+    if (value) {
+      url.searchParams.set(key, value);
+    } else {
+      url.searchParams.delete(key);
+    }
+    url.searchParams.delete('page');
     return url.pathname + url.search;
   }
 </script>

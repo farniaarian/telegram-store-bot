@@ -24,284 +24,307 @@
 
 {% block content %}
 <!-- Breadcrumbs -->
-<nav aria-label="Breadcrumb" style="margin-bottom: 1.5rem; font-size: 0.82rem; color: var(--text-dim);">
-  <a href="/" style="color: var(--text-muted);">Home</a>
-  <span style="margin: 0 0.4rem;">/</span>
-  <a href="/products" style="color: var(--text-muted);">Products</a>
+<nav aria-label="Breadcrumb" class="mb-6 text-xs sm:text-sm font-medium text-gray-500 flex flex-wrap items-center gap-2">
+  <a href="/" class="hover:text-black transition-colors">Home</a>
+  <span>/</span>
+  <a href="/products" class="hover:text-black transition-colors">Products</a>
   {% if product.category %}
-    <span style="margin: 0 0.4rem;">/</span>
-    <a href="/category/{{ product.category.id }}{% if product.category_slug %}-{{ product.category_slug }}{% endif %}" style="color: var(--text-muted);">{{ product.category.name }}</a>
+    <span>/</span>
+    <a href="/products?category_id={{ product.category.id }}" class="hover:text-black transition-colors">{{ product.category.name }}</a>
   {% endif %}
-  <span style="margin: 0 0.4rem;">/</span>
-  <span style="color: var(--primary);">{{ product.title }}</span>
+  <span>/</span>
+  <span class="text-gray-900 font-semibold">{{ product.title }}</span>
 </nav>
 
 <!-- Main Product Details Container -->
-<div style="display: grid; grid-template-columns: 1fr 1.25fr; gap: 2.5rem; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 2rem; margin-bottom: 3rem;">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 bg-white border border-gray-200/90 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-sm mb-10 items-start">
 
-  <!-- Left: Image Gallery -->
-  <div style="display: flex; flex-direction: column; gap: 1rem;">
-    <div style="position: relative; width: 100%; padding-top: 100%; border-radius: var(--radius-md); overflow: hidden; background: #0b0f19; border: 1px solid var(--border-glass);">
+  <!-- Left in LTR: Image Gallery (5 cols) -->
+  <div class="lg:col-span-5 flex flex-col gap-4">
+    <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-gray-50 border border-gray-200/80 p-6 flex items-center justify-center">
       <img id="main-product-img"
            src="{{ product.image_url or '/static/images/default-product.png' }}"
            alt="{{ product.title }}"
-           style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; padding: 1rem;"
+           class="max-h-[380px] w-full h-full object-contain mix-blend-multiply transition-transform duration-300 hover:scale-105"
            onerror="this.src='/static/images/default-product.png'">
 
-      {% if not product.is_in_stock %}
-        <span class="product-badge-tag" style="background: rgba(239, 68, 68, 0.95); color: #fff; font-size: 0.82rem; padding: 0.35rem 0.85rem;">Out of Stock</span>
-      {% elif product.is_variable %}
-        <span class="product-badge-tag" style="background: rgba(56, 189, 248, 0.95); color: #000; font-size: 0.82rem; padding: 0.35rem 0.85rem;">Options Available</span>
-      {% endif %}
+      <div class="absolute top-3 left-3 flex flex-col gap-1.5 items-start z-10">
+        {% if product.discount_percent %}
+          <span class="bg-black text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-xs">
+            -{{ product.discount_percent }}% OFF
+          </span>
+        {% endif %}
+        {% if not product.is_in_stock %}
+          <span class="bg-rose-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-xs">Out of Stock</span>
+        {% elif product.is_variable %}
+          <span class="bg-gray-900 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-xs">Options Available</span>
+        {% endif %}
+      </div>
     </div>
 
     <!-- Trust Badges Under Image -->
-    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; text-align: center; margin-top: 0.5rem;">
-      <div style="background: var(--bg-card); padding: 0.65rem 0.4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-        <span style="font-size: 1.2rem; display: block;">🛡️</span>
-        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Authentic</span>
+    <div class="grid grid-cols-3 gap-2.5 text-center mt-1">
+      <div class="bg-gray-50 border border-gray-200/70 rounded-xl p-3 flex flex-col items-center justify-center">
+        <span class="text-xl mb-1">🛡️</span>
+        <span class="text-[11px] font-bold text-gray-800">100% Authentic</span>
       </div>
-      <div style="background: var(--bg-card); padding: 0.65rem 0.4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-        <span style="font-size: 1.2rem; display: block;">📦</span>
-        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Safe Packaging</span>
+      <div class="bg-gray-50 border border-gray-200/70 rounded-xl p-3 flex flex-col items-center justify-center">
+        <span class="text-xl mb-1">📦</span>
+        <span class="text-[11px] font-bold text-gray-800">Safe Packaging</span>
       </div>
-      <div style="background: var(--bg-card); padding: 0.65rem 0.4rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-        <span style="font-size: 1.2rem; display: block;">🚚</span>
-        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Fast Shipping</span>
+      <div class="bg-gray-50 border border-gray-200/70 rounded-xl p-3 flex flex-col items-center justify-center">
+        <span class="text-xl mb-1">🚚</span>
+        <span class="text-[11px] font-bold text-gray-800">Fast Shipping</span>
       </div>
     </div>
   </div>
 
-  <!-- Right: Product Information & Purchase Area -->
-  <div style="display: flex; flex-direction: column;">
-    <!-- Brand & Meta -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+  <!-- Right in LTR: Product Information & Purchase Area (7 cols) -->
+  <div class="lg:col-span-7 flex flex-col text-left">
+    <!-- Brand & SKU -->
+    <div class="flex items-center justify-between gap-4 mb-2 pb-2 border-b border-gray-100">
       {% if product.brand %}
-        <a href="/brand/{{ product.brand_slug or product.brand }}" style="font-size: 0.88rem; color: var(--secondary); font-weight: 800; display: inline-flex; align-items: center; gap: 0.3rem;">
+        <a href="/brand/{{ product.brand_slug or product.brand }}" class="text-xs sm:text-sm font-bold text-gray-500 hover:text-black transition-colors flex items-center gap-1.5 uppercase tracking-wider">
           <span>Brand:</span>
-          <span>{{ product.brand }}</span>
+          <span class="text-black underline decoration-gray-300">{{ product.brand }}</span>
         </a>
       {% else %}
         <span></span>
       {% endif %}
 
-      <span style="font-size: 0.78rem; color: var(--text-dim); font-family: monospace;">SKU: PRD-{{ product.id }}</span>
+      <span class="text-xs font-mono text-gray-400 bg-gray-100 px-2.5 py-1 rounded-md">SKU: PRD-{{ product.id }}</span>
     </div>
 
     <!-- Product Title -->
-    <h1 style="font-size: clamp(1.25rem, 2.5vw, 1.65rem); font-weight: 900; color: #fff; line-height: 1.45; margin-bottom: 1rem;">
+    <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-gray-950 tracking-tight leading-tight mb-3">
       {{ product.title }}
     </h1>
 
     <!-- Rating Summary -->
-    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-glass);">
-      <div style="color: #fbbf24; font-size: 0.95rem; display: flex; align-items: center; gap: 0.2rem;">
+    <div class="flex items-center gap-3 mb-6 pb-4 border-b border-gray-100">
+      <div class="flex items-center gap-1 text-amber-500 font-bold text-sm">
         <span>★</span>
-        <strong style="color: #fff;">{{ "%.1f"|format(avg_rating or 5.0) }}</strong>
+        <strong class="text-gray-900">{{ "%.1f"|format(avg_rating or 5.0) }}</strong>
       </div>
-      <span style="color: var(--text-dim); font-size: 0.8rem;">(Based on {{ reviews_count or 0 }} customer reviews)</span>
+      <span class="text-xs text-gray-500 font-medium">(Based on {{ reviews_count or 0 }} verified customer reviews)</span>
     </div>
 
     <!-- Variation Selector (If variable product) -->
     {% if product.is_variable and product.variations %}
-    <div style="margin-bottom: 1.5rem; background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-      <label style="display: block; font-size: 0.85rem; font-weight: 800; color: #fff; margin-bottom: 0.75rem;">
-        Select Option / Variation:
+    <div class="mb-6 p-4 rounded-2xl bg-gray-50 border border-gray-200/80">
+      <label class="block text-xs sm:text-sm font-bold text-gray-900 mb-2.5">
+        Select Model / Variation:
       </label>
-      <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;" id="variation-buttons-box">
+      <div class="flex gap-2 flex-wrap" id="variation-buttons-box">
         {% for v in product.variations %}
           {% if v.is_active %}
-          <button type="button"
-                  class="var-btn {% if loop.first %}active{% endif %}"
-                  data-var-id="{{ v.id }}"
-                  data-price="{{ v.price_usd or 0 }}"
-                  data-price-eur="{{ v.price_eur or 0 }}"
-                  data-stock="{{ v.stock_quantity or 0 }}"
-                  data-title="{{ v.title }}"
-                  onclick="selectVariation(this)"
-                  style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); font-size: 0.84rem; font-weight: 700; cursor: pointer; transition: var(--transition);">
-            <span>{{ v.title }}</span>
-          </button>
+            <button type="button"
+                    class="var-btn {% if loop.first %}active{% endif %}"
+                    data-var-id="{{ v.id }}"
+                    data-title="{{ v.title }}"
+                    data-price="{{ v.price_usd or (v.price_irr / 650000) or product.price_usd or (product.current_price_irr / 650000) or 49 }}"
+                    data-stock="{{ v.stock_quantity or 0 }}"
+                    onclick="selectVariation(this)">
+              {{ v.title }}
+            </button>
           {% endif %}
         {% endfor %}
       </div>
     </div>
     {% endif %}
 
-    <!-- Price and Stock Area -->
-    <div style="background: rgba(245, 158, 11, 0.06); border: 1px solid var(--border-accent); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.75rem;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-        <span style="font-size: 0.88rem; color: var(--text-muted);">Retail Price:</span>
-        <div style="text-align: right;">
+    <!-- Price Section -->
+    <div class="bg-gray-50 border border-gray-200/80 rounded-2xl p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <span class="text-xs font-semibold text-gray-500 block mb-1">Price:</span>
+        <div class="flex items-baseline gap-2">
           {% if product.is_catalog %}
-            <strong id="display-price-usd" style="font-size: 1.5rem; font-weight: 800; color: #60a5fa;">
-              📞 Price Inquiry / On Request
-            </strong>
+            <span class="text-xl sm:text-2xl font-bold text-indigo-600">📞 Inquiry Required</span>
           {% else %}
-            <strong id="display-price-usd" style="font-size: 1.7rem; font-weight: 900; color: var(--primary);">
-              ${{ "%.2f"|format(initial_price or product.price_usd or 0.0) }}
-            </strong>
-            <span id="display-price-eur" style="font-size: 0.9rem; color: var(--text-dim); margin-left: 0.45rem;">
-              (€{{ "%.2f"|format((initial_price or product.price_usd or 0.0) * 0.92) }})
+            <span class="text-xs sm:text-sm font-bold text-gray-500">$</span>
+            <span id="display-price" class="text-2xl sm:text-3xl font-black text-gray-950">
+              {{ "{:,.2f}".format(product.price_usd or product.base_price_usd or (product.current_price_irr / 650000) or 49) }}
             </span>
+            <span class="text-xs sm:text-sm font-bold text-gray-500">USD</span>
           {% endif %}
         </div>
       </div>
 
-      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
-        <span style="color: var(--text-dim);">Availability:</span>
-        <span id="display-stock-status">
-          {% if product.is_catalog %}
-            <span style="color: #818cf8; font-weight: 700;">📖 Catalog Mode (Inquiry Only)</span>
-          {% elif product.is_in_stock %}
-            <span style="color: #34d399; font-weight: 700;">🟢 In Stock (Ships within 24h)</span>
-          {% else %}
-            <span style="color: #ef4444; font-weight: 700;">🔴 Out of Stock</span>
-          {% endif %}
-        </span>
+      <!-- Stock Status Badge -->
+      <div id="display-stock-status">
+        {% if product.is_catalog %}
+          <span class="text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-xl inline-block">Catalog Mode (Inquire via Telegram)</span>
+        {% elif product.is_in_stock %}
+          <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl inline-block">🟢 In Stock (Ready to Ship)</span>
+        {% else %}
+          <span class="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl inline-block">🔴 Out of Stock</span>
+        {% endif %}
       </div>
     </div>
 
-    <!-- Action Buttons & Quantity Picker -->
-    {% if product.is_catalog %}
-    <div style="margin-bottom: 1.5rem;">
+    <!-- Purchase Actions Area -->
+    <div class="space-y-4">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <!-- Quantity Selector -->
+        {% if not product.is_catalog and product.is_in_stock %}
+        <div class="flex items-center justify-between border border-gray-200 rounded-xl bg-white px-2 py-1 h-12 w-full sm:w-32 shrink-0">
+          <button type="button" onclick="changeQty(-1)" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center font-bold text-gray-600 transition-colors">-</button>
+          <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_quantity or 99 }}" class="w-12 text-center font-bold text-gray-900 bg-transparent outline-none">
+          <button type="button" onclick="changeQty(1)" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center font-bold text-gray-600 transition-colors">+</button>
+        </div>
+        {% endif %}
+
+        <!-- Add to Cart / Inquiry Button -->
+        {% if product.is_catalog %}
+          <a href="https://t.me/{{ telegram_bot_username }}?start=inquire_{{ product.id }}" target="_blank" rel="noopener"
+             class="flex-1 h-12 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 transition-all shadow-xs">
+            <i class="ri-telegram-fill text-lg"></i>
+            <span>Inquire on Telegram</span>
+          </a>
+        {% elif product.is_in_stock %}
+          <button type="button"
+                  id="btn-add-to-cart-detail"
+                  onclick="addToCartFromDetail()"
+                  class="flex-1 h-12 bg-black hover:bg-gray-800 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer active:scale-98">
+            <i class="ri-shopping-bag-3-line text-lg"></i>
+            <span>Add to Cart</span>
+          </button>
+        {% else %}
+          <button disabled class="flex-1 h-12 bg-gray-100 text-gray-400 font-bold rounded-xl text-sm flex items-center justify-center gap-2 cursor-not-allowed">
+            <span>Item Currently Out of Stock</span>
+          </button>
+        {% endif %}
+
+        <!-- Wishlist Button -->
+        <button type="button"
+                onclick="toggleWishlist({{ product.id }}, this)"
+                class="product-wishlist-btn h-12 px-4 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                data-product-id="{{ product.id }}">
+          <i class="ri-heart-line text-base text-rose-500"></i>
+          <span>Save</span>
+        </button>
+      </div>
+
+      <!-- Telegram Bot Link Support -->
       {% if telegram_bot_username %}
-      <a href="https://t.me/{{ telegram_bot_username }}?start=prod_{{ product.id }}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; gap: 0.6rem; background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%); color: #fff; padding: 0.95rem 1.5rem; border-radius: var(--radius-sm); border: none; font-size: 1rem; font-weight: 800; text-decoration: none; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35); transition: var(--transition);" class="hover-lift">
-        <span>📩</span>
-        <span>Submit Price Inquiry via Telegram Bot</span>
+      <a href="https://t.me/{{ telegram_bot_username }}?start=prd_{{ product.id }}" target="_blank" rel="noopener"
+         class="block w-full py-2.5 px-4 text-center rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-700 text-xs font-semibold border border-gray-200 transition-colors">
+        <i class="ri-telegram-line text-sm inline-block mr-1"></i>
+        <span>View and purchase via Telegram Bot</span>
       </a>
       {% endif %}
-      <div style="font-size: 0.8rem; color: var(--text-dim); text-align: center; margin-top: 0.6rem;">
-        This item is currently displayed in catalog mode. Submit an inquiry to get pricing and delivery estimates.
-      </div>
     </div>
-    {% elif product.is_in_stock %}
-    <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;">
-      <!-- Quantity Selector -->
-      <div style="display: flex; align-items: center; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.25rem 0.5rem;">
-        <button onclick="changeQty(-1)" style="background: none; border: none; color: #fff; width: 32px; height: 36px; font-size: 1.2rem; cursor: pointer;">-</button>
-        <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_quantity or 99 }}" style="width: 45px; text-align: center; background: none; border: none; color: #fff; font-weight: 800; font-size: 1rem;" readonly>
-        <button onclick="changeQty(1)" style="background: none; border: none; color: #fff; width: 32px; height: 36px; font-size: 1.2rem; cursor: pointer;">+</button>
-      </div>
 
-      <!-- Add to Cart CTA -->
-      <button onclick="addToCartFromDetail()" style="flex: 1; background: var(--primary); color: #000; padding: 0.85rem 1.5rem; border-radius: var(--radius-sm); border: none; font-size: 1rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.6rem; transition: var(--transition);" class="hover-lift">
-        <span>🛒</span>
-        <span>Add to Cart</span>
-      </button>
-    </div>
-    {% endif %}
-
-    <!-- Telegram Direct Purchase Button -->
-    {% if telegram_bot_username %}
-    <a href="https://t.me/{{ telegram_bot_username }}?start=prod_{{ product.id }}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.88rem; font-weight: 700; transition: var(--transition);">
-      <span>✈️</span>
-      <span>Order this item via Telegram Bot</span>
-    </a>
-    {% endif %}
   </div>
 </div>
 
-<!-- Tabs: Description, Specs, Reviews -->
-<section style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 2rem; margin-bottom: 3.5rem;">
-  <div style="display: flex; gap: 1rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem; margin-bottom: 1.5rem; overflow-x: auto;">
-    <button class="tab-btn active" onclick="switchDetailTab('desc', this)">📝 Description</button>
-    <button class="tab-btn" onclick="switchDetailTab('specs', this)">📋 Specifications</button>
-    <button class="tab-btn" onclick="switchDetailTab('reviews', this)">💬 Reviews ({{ reviews_count or 0 }})</button>
+<!-- Tabs Container: Description / Specs / Reviews -->
+<section class="bg-white border border-gray-200/90 rounded-3xl p-6 sm:p-8 lg:p-10 mb-12 shadow-sm text-left">
+  <!-- Tab Headers -->
+  <div class="flex items-center gap-2 border-b border-gray-100 pb-4 mb-6 overflow-x-auto">
+    <button type="button" class="tab-btn active" onclick="switchDetailTab('desc', this)">
+      Product Overview
+    </button>
+    <button type="button" class="tab-btn" onclick="switchDetailTab('specs', this)">
+      Specifications
+    </button>
+    <button type="button" class="tab-btn" onclick="switchDetailTab('reviews', this)">
+      Customer Reviews ({{ reviews_count or 0 }})
+    </button>
   </div>
 
   <!-- Tab 1: Description -->
-  <div id="tab-pane-desc" class="tab-pane">
-    <div style="line-height: 1.9; color: #cbd5e1; font-size: 0.95rem;">
+  <div id="tab-pane-desc" class="tab-pane block">
+    <div class="prose max-w-none text-gray-700 leading-relaxed text-sm sm:text-base">
       {% if product.description %}
-        {{ product.description | safe }}
+        {{ product.description | replace('\n', '<br>') | safe }}
       {% else %}
-        <p>Detailed description for this product will be available soon.</p>
+        <p class="text-gray-400">No extended description provided for this product.</p>
       {% endif %}
     </div>
   </div>
 
   <!-- Tab 2: Specs -->
-  <div id="tab-pane-specs" class="tab-pane" style="display: none;">
-    <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
-      <tbody>
-        <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); width: 200px; background: rgba(255,255,255,0.02);">Product Name</td>
-          <td style="padding: 0.75rem; color: #fff;">{{ product.title }}</td>
-        </tr>
-        {% if product.brand %}
-        <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">Brand</td>
-          <td style="padding: 0.75rem; color: #fff;">{{ product.brand }}</td>
-        </tr>
-        {% endif %}
-        {% if product.category %}
-        <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">Category</td>
-          <td style="padding: 0.75rem; color: #fff;">{{ product.category.name }}</td>
-        </tr>
-        {% endif %}
-        {% if product.tags %}
-        <tr style="border-bottom: 1px solid var(--border-glass);">
-          <td style="padding: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.02);">Tags & Features</td>
-          <td style="padding: 0.75rem; color: #fff;">{{ product.tags }}</td>
-        </tr>
-        {% endif %}
-      </tbody>
-    </table>
+  <div id="tab-pane-specs" class="tab-pane hidden">
+    <div class="max-w-xl">
+      <table class="w-full text-xs sm:text-sm">
+        <tbody class="divide-y divide-gray-100">
+          {% if product.brand %}
+          <tr>
+            <td class="py-3 font-semibold text-gray-500 w-1/3">Brand</td>
+            <td class="py-3 font-medium text-gray-900">{{ product.brand }}</td>
+          </tr>
+          {% endif %}
+          {% if product.category %}
+          <tr>
+            <td class="py-3 font-semibold text-gray-500 w-1/3">Category</td>
+            <td class="py-3 font-medium text-gray-900">{{ product.category.name }}</td>
+          </tr>
+          {% endif %}
+          <tr>
+            <td class="py-3 font-semibold text-gray-500 w-1/3">SKU</td>
+            <td class="py-3 font-mono text-gray-900">PRD-{{ product.id }}</td>
+          </tr>
+          <tr>
+            <td class="py-3 font-semibold text-gray-500 w-1/3">Condition</td>
+            <td class="py-3 font-medium text-gray-900">100% Brand New & Verified</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <!-- Tab 3: Reviews -->
-  <div id="tab-pane-reviews" class="tab-pane" style="display: none;">
-    <!-- Review Form -->
-    <div style="background: var(--bg-card); padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass); margin-bottom: 2rem;">
-      <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">✍️ Write a Review</h3>
-      <form onsubmit="submitReview(event)">
+  <div id="tab-pane-reviews" class="tab-pane hidden">
+    <!-- Submit Review Form -->
+    <div class="bg-gray-50 p-5 sm:p-6 rounded-2xl border border-gray-200/80 mb-8">
+      <h3 class="text-sm sm:text-base font-bold text-gray-900 mb-3">Write a Customer Review</h3>
+      <form onsubmit="submitReview(event)" id="review-form">
         <input type="hidden" id="rev-product-id" value="{{ product.id }}">
         
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <div>
-            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">Rating:</label>
-            <select id="rev-rating" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required>
-              <option value="5">⭐⭐⭐⭐⭐ 5 Stars - Excellent</option>
-              <option value="4">⭐⭐⭐⭐ 4 Stars - Good</option>
-              <option value="3">⭐⭐⭐ 3 Stars - Average</option>
-              <option value="2">⭐⭐ 2 Stars - Fair</option>
-              <option value="1">⭐ 1 Star - Poor</option>
+            <label class="block text-xs font-semibold text-gray-700 mb-1.5">Your Name:</label>
+            <input type="text" id="rev-name" placeholder="e.g. Alex Johnson" class="w-full bg-white border border-gray-200 text-gray-900 rounded-xl p-2.5 text-xs sm:text-sm outline-none focus:border-black" required>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1.5">Rating:</label>
+            <select id="rev-rating" class="w-full bg-white border border-gray-200 text-gray-900 rounded-xl p-2.5 text-xs sm:text-sm outline-none focus:border-black cursor-pointer">
+              <option value="5">⭐⭐⭐⭐⭐ Excellent (5 of 5)</option>
+              <option value="4">⭐⭐⭐⭐ Good (4 of 5)</option>
+              <option value="3">⭐⭐⭐ Average (3 of 5)</option>
+              <option value="2">⭐⭐ Fair (2 of 5)</option>
+              <option value="1">⭐ Poor (1 of 5)</option>
             </select>
           </div>
-          <div>
-            <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">Your Name:</label>
-            <input type="text" id="rev-name" placeholder="e.g. Alex Smith" style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required>
-          </div>
         </div>
 
-        <div style="margin-bottom: 1rem;">
-          <label style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">Your Feedback:</label>
-          <textarea id="rev-comment" rows="3" placeholder="Share your experience and thoughts about this item..." style="width: 100%; background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm);" required></textarea>
+        <div class="mb-4">
+          <label class="block text-xs font-semibold text-gray-700 mb-1.5">Your Feedback:</label>
+          <textarea id="rev-comment" rows="3" placeholder="Share your experience regarding quality, packaging, and delivery..." class="w-full bg-white border border-gray-200 text-gray-900 rounded-xl p-2.5 text-xs sm:text-sm outline-none focus:border-black" required></textarea>
         </div>
 
-        <button type="submit" id="btn-submit-rev" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.65rem 1.5rem; border: none; border-radius: var(--radius-sm); cursor: pointer;">
-          Submit Review
+        <button type="submit" id="btn-submit-rev" class="bg-black hover:bg-gray-800 text-white font-bold px-6 py-2.5 rounded-xl text-xs sm:text-sm transition-all shadow-xs cursor-pointer">
+          Post Review
         </button>
       </form>
     </div>
 
     <!-- Reviews List -->
-    <div id="reviews-list">
+    <div id="reviews-list" class="space-y-3">
       {% if reviews %}
         {% for r in reviews %}
-        <div style="background: var(--bg-card); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); margin-bottom: 0.75rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-            <strong style="color: #fff; font-size: 0.9rem;">{{ r.author_name or 'Verified Customer' }}</strong>
-            <span style="color: #fbbf24; font-size: 0.85rem;">{{ '★' * (r.rating or 5) }}</span>
+        <div class="bg-gray-50/70 p-4 rounded-2xl border border-gray-200/60">
+          <div class="flex justify-between items-center mb-1.5">
+            <strong class="text-gray-900 text-xs sm:text-sm font-bold">{{ r.author_name or 'Verified Customer' }}</strong>
+            <span class="text-amber-500 text-xs">{{ '★' * (r.rating or 5) }}</span>
           </div>
-          <p style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.6;">{{ r.comment }}</p>
+          <p class="text-gray-600 text-xs sm:text-sm leading-relaxed">{{ r.comment }}</p>
         </div>
         {% endfor %}
       {% else %}
-        <div style="text-align: center; color: var(--text-dim); padding: 2rem;">
-          No reviews yet for this product. Be the first to share your review!
+        <div class="text-center text-gray-400 py-8 text-xs sm:text-sm font-medium">
+          No reviews recorded yet for this product. Be the first to share your thoughts!
         </div>
       {% endif %}
     </div>
@@ -310,72 +333,67 @@
 
 <!-- Related Products Section -->
 {% if related_products %}
-<section style="margin-bottom: 3.5rem; position: relative;">
-  <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem;">
-    <div>
-      <h2 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin-bottom: 0.25rem;">✨ Related & Recommended Items</h2>
-      <p style="font-size: 0.82rem; color: var(--text-dim);">Customers who viewed this item also appreciated</p>
-    </div>
+<section class="mb-14 text-left">
+  <div class="mb-6">
+    <h2 class="text-xl sm:text-2xl font-black text-gray-950 tracking-tight mb-1">✨ You May Also Like</h2>
+    <p class="text-xs sm:text-sm text-gray-500">Curated selections frequently purchased together</p>
   </div>
 
-  <div class="product-slider-wrapper">
-    <button type="button" class="slider-arrow slider-arrow-prev" onclick="scrollSlider('slider-related', -1)" aria-label="Previous" title="Previous">‹</button>
-    <div class="product-slider-track" id="slider-related">
-      {% for product in related_products %}
-      <div class="product-slider-item">
-        {% include "store/components/product_card.html" %}
-      </div>
-      {% endfor %}
-    </div>
-    <button type="button" class="slider-arrow slider-arrow-next" onclick="scrollSlider('slider-related', 1)" aria-label="Next" title="Next">›</button>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+    {% for product in related_products %}
+      {% include "store/components/product_card.html" %}
+    {% endfor %}
   </div>
 </section>
 {% endif %}
 
 <style>
   .tab-btn {
-    background: none;
+    background: transparent;
     border: none;
-    color: var(--text-muted);
-    font-weight: 700;
-    font-size: 0.92rem;
-    padding: 0.5rem 0.85rem;
+    color: #71717a;
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.6rem 1.2rem;
     cursor: pointer;
-    border-radius: var(--radius-sm);
-    transition: var(--transition);
+    border-radius: 0.75rem;
+    transition: all 0.2s ease;
   }
   .tab-btn:hover {
-    color: #fff;
+    background-color: #f4f4f5;
+    color: #000000;
   }
   .tab-btn.active {
-    background: rgba(245, 158, 11, 0.15);
-    color: var(--primary);
+    background-color: #000000;
+    color: #ffffff;
+  }
+  .var-btn {
+    background: #ffffff;
+    border: 1px solid #e4e4e7;
+    color: #18181b;
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.825rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .var-btn:hover {
+    border-color: #000000;
   }
   .var-btn.active {
-    border-color: var(--primary) !important;
-    background: rgba(245, 158, 11, 0.2) !important;
-    color: var(--primary) !important;
-  }
-  @media (max-width: 800px) {
-    div[style*="grid-template-columns: 1fr 1.25fr"] {
-      grid-template-columns: 1fr !important;
-    }
+    border-color: #000000 !important;
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
   }
 </style>
 
 <script>
   let selectedVariationId = null;
   let selectedVariationTitle = '';
-  let activePrice = {{ initial_price or product.price_usd or 0.0 }};
+  let activePrice = {{ product.price_usd or product.base_price_usd or (product.current_price_irr / 650000) or 49 }};
   let activeMaxStock = {{ product.stock_quantity or 99 }};
-
-  function formatUsd(val) {
-    return '$' + Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  function formatEur(val) {
-    return '(€' + (Number(val || 0) * 0.92).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ')';
-  }
 
   function selectVariation(btn) {
     document.querySelectorAll('.var-btn').forEach(b => b.classList.remove('active'));
@@ -388,16 +406,15 @@
 
     const isCatalogMode = {{ 'true' if product.is_catalog else 'false' }};
     if (!isCatalogMode) {
-      document.getElementById('display-price-usd').textContent = formatUsd(activePrice);
-      document.getElementById('display-price-eur').textContent = formatEur(activePrice);
+      document.getElementById('display-price').textContent = activePrice.toFixed(2);
     }
     const stockEl = document.getElementById('display-stock-status');
     if (isCatalogMode) {
-      stockEl.innerHTML = '<span style="color: #818cf8; font-weight: 700;">📖 Catalog Mode (Inquiry Only)</span>';
+      stockEl.innerHTML = '<span class="text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-xl inline-block">📖 Catalog Mode (Inquire via Telegram)</span>';
     } else if (activeMaxStock > 0) {
-      stockEl.innerHTML = '<span style="color: #34d399; font-weight: 700;">🟢 In Stock (Ready to ship)</span>';
+      stockEl.innerHTML = '<span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl inline-block">🟢 In Stock (Ready to Ship)</span>';
     } else {
-      stockEl.innerHTML = '<span style="color: #ef4444; font-weight: 700;">🔴 Out of Stock for this option</span>';
+      stockEl.innerHTML = '<span class="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl inline-block">🔴 Out of Stock</span>';
     }
 
     const qtyInput = document.getElementById('purchase-qty');
@@ -427,7 +444,7 @@
   function addToCartFromDetail() {
     const isCatalogMode = {{ 'true' if product.is_catalog else 'false' }};
     if (isCatalogMode) {
-      alert('این محصول در حالت کاتالوگ است و باید از طریق ربات تلگرام استعلام شود.');
+      alert('This product is in catalog mode and requires inquiry via Telegram.');
       return;
     }
     const qty = parseInt(document.getElementById('purchase-qty').value) || 1;
@@ -474,14 +491,14 @@
         throw new Error(data.detail || 'Failed to submit review');
       }
 
-      showToast('Your review has been submitted successfully! Thank you. ✅', '⭐');
+      showToast('Thank you! Your review has been submitted successfully. ✅', '⭐');
       document.getElementById('rev-comment').value = '';
       setTimeout(() => location.reload(), 1500);
     } catch (err) {
       showToast(err.message, '❌');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Submit Review';
+      btn.textContent = 'Post Review';
     }
   }
 </script>

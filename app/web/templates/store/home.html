@@ -144,52 +144,7 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
       {% for product in featured_products[:8] %}
-      <div class="group relative bg-white border border-gray-200 rounded-2xl p-4 flex flex-col justify-between hover:border-black/30 hover:shadow-sm transition-all">
-        <!-- Image Container -->
-        <a href="/product/{{ product.id }}" class="block relative aspect-[4/3] bg-gray-50 rounded-xl overflow-hidden mb-3 flex items-center justify-center">
-          {% if product.discount_percent %}
-            <div class="absolute top-2 left-2 z-10 bg-black text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-              -{{ product.discount_percent }}%
-            </div>
-          {% endif %}
-
-          {% if product.image_url %}
-            <img src="{{ product.image_url }}" alt="{{ product.title }}" class="w-full h-full object-contain p-2 mix-blend-multiply group-hover:scale-105 transition-transform duration-500">
-          {% else %}
-            <div class="w-full h-full flex items-center justify-center text-gray-300">
-              <i class="ri-image-line text-3xl"></i>
-            </div>
-          {% endif %}
-        </a>
-
-        <!-- Details -->
-        <div>
-          <p class="text-[10px] font-semibold text-gray-400 mb-1 tracking-wider uppercase">{{ product.category.name if product.category else 'General' }}</p>
-          <h3 class="font-bold text-xs sm:text-sm text-gray-900 leading-snug mb-2 line-clamp-2">
-            <a href="/product/{{ product.id }}">{{ product.title }}</a>
-          </h3>
-          <div class="flex items-center justify-between pt-2 border-t border-gray-100 mt-2">
-            <div>
-              {% if product.is_catalog %}
-                <span class="font-bold text-xs text-gray-900">Inquiry Required</span>
-              {% else %}
-                <span class="font-black text-xs sm:text-sm text-gray-900">
-                  {% if product.base_price_usd %}
-                    ${{ "{:,.2f}".format(product.base_price_usd) }} USD
-                  {% elif product.current_price_irr %}
-                    ${{ "{:,.2f}".format(product.current_price_irr / 650000) }} USD
-                  {% else %}
-                    $49.00 USD
-                  {% endif %}
-                </span>
-              {% endif %}
-            </div>
-            <a href="/product/{{ product.id }}" class="bg-black text-white px-3 py-1 rounded-full text-[11px] font-bold hover:bg-gray-800 transition-colors">
-              View
-            </a>
-          </div>
-        </div>
-      </div>
+        {% include "store/components/product_card.html" %}
       {% endfor %}
     </div>
   </div>
