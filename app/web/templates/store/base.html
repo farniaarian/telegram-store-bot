@@ -153,7 +153,7 @@
   {% endif %}
 
   <!-- Header -->
-  <header class="bg-white border-b-4 border-black sticky top-0 z-50">
+  <header class="bg-white border-b-4 border-black sticky top-0 z-[60]">
       <!-- Main Row: Logo, Wide Search, and Action Buttons -->
       <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 py-3.5 flex items-center justify-between gap-4 md:gap-8">
           <!-- Right: Logo & Store Name -->
@@ -224,7 +224,7 @@
               </a>
 
               <!-- Dropdown Menu -->
-              <div class="absolute right-0 top-full pt-1 w-64 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 transform translate-y-1 group-hover:translate-y-0">
+              <div class="absolute right-0 top-full pt-1 w-64 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[70] transform translate-y-1 group-hover:translate-y-0">
                 <div class="bg-white border-3 border-black shadow-[6px_6px_0px_#000] p-2 space-y-1 text-right">
                   {% if all_categories %}
                     {% for cat in all_categories %}
