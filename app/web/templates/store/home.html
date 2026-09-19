@@ -22,64 +22,33 @@
             {{ hero_subtitle or sf.hero_subtitle or store_description }}
           </p>
 
-          <div class="flex flex-wrap items-center gap-3.5 sm:gap-4">
+          <div class="flex items-center gap-3.5 sm:gap-4">
             <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}" class="brutal-btn px-7 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base font-black uppercase inline-flex items-center gap-3 shadow-[5px_5px_0px_#000]">
               <span>{{ hero_cta_primary_text or sf.hero_cta_primary_text or 'همین الان بخر' }}</span>
               <i class="ri-arrow-left-line text-lg"></i>
             </a>
-            <a href="{{ hero_cta_secondary_link or sf.hero_cta_secondary_link or '/order-tracking' }}" class="bg-white border-3 border-black text-black px-6 sm:px-7 py-3.5 sm:py-4 text-sm sm:text-base font-black inline-flex items-center gap-2.5 hover:bg-black hover:text-white transition-all shadow-[5px_5px_0px_#000]">
-              <i class="ri-truck-line text-lg"></i>
-              <span>{{ hero_cta_secondary_text or sf.hero_cta_secondary_text or 'پیگیری آنلاین سفارش' }}</span>
-            </a>
           </div>
         </div>
 
-        <!-- Hero Visual (Left 5 cols in RTL) -->
+        <!-- Hero Image Area (Left 5 cols in RTL - Uploadable from Web Admin Panel) -->
         <div class="lg:col-span-5 flex justify-center lg:justify-start w-full">
-          {% if sf.hero_image_url %}
-            <div class="relative w-full aspect-[4/3] border-4 border-black bg-white shadow-[10px_10px_0px_#000] overflow-hidden">
-              <img src="{{ sf.hero_image_url }}" alt="{{ store_name }}" class="w-full h-full object-cover">
-            </div>
-          {% else %}
-            <!-- Tactical Brutalist Telemetry Display -->
-            <div class="relative w-full bg-black text-white border-4 border-black shadow-[10px_10px_0px_#000] p-6 sm:p-8 flex flex-col justify-between min-h-[340px] sm:min-h-[380px]">
-              <!-- Terminal Header -->
-              <div class="flex items-center justify-between border-b-2 border-white/20 pb-3.5">
-                <div class="flex items-center gap-2 font-mono text-xs sm:text-sm font-black text-brutalYellow">
-                  <span class="w-2.5 h-2.5 bg-[#4AF626] inline-block animate-pulse"></span>
-                  <span>[ SYSTEM // ONLINE ]</span>
+          <div class="relative w-full aspect-[4/3] border-4 border-black bg-black shadow-[10px_10px_0px_#000] overflow-hidden flex items-center justify-center group">
+            {% if sf.hero_image_url %}
+              <img src="{{ sf.hero_image_url }}" alt="{{ store_name }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+            {% else %}
+              <!-- Brutalist Banner Frame / Image Placeholder -->
+              <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center relative overflow-hidden bg-black text-white">
+                <div class="w-24 h-24 sm:w-28 sm:h-28 border-3 border-brutalYellow bg-white/10 flex items-center justify-center text-5xl mb-3 shadow-[4px_4px_0px_#FFE600] group-hover:scale-105 transition-transform">
+                  ⚡
                 </div>
-                <span class="bg-brutalYellow text-black font-black text-[11px] px-2.5 py-0.5 border border-black uppercase">AUTHENTIC ONLY</span>
-              </div>
-
-              <!-- Telemetry Data Matrix -->
-              <div class="my-5 space-y-3 font-mono">
-                <div class="border-2 border-white/20 bg-white/5 p-4 space-y-2">
-                  <div class="flex justify-between text-xs sm:text-sm font-black text-white">
-                    <span>ORIGINAL VAPE & PODS</span>
-                    <span class="text-brutalYellow">100% VERIFIED</span>
-                  </div>
-                  <div class="flex justify-between text-xs text-gray-300">
-                    <span>EXPRESS DISPATCH</span>
-                    <span>TEHRAN & ALL IRAN</span>
-                  </div>
-                  <div class="text-[11px] text-gray-400 pt-1 border-t border-white/10">
-                    PREMIUM E-LIQUID & ACCESSORIES
-                  </div>
+                <div class="inline-flex items-center gap-1.5 px-3.5 py-1 bg-brutalYellow text-black border-2 border-black text-xs font-black uppercase shadow-[3px_3px_0px_#fff]">
+                  <i class="ri-image-line"></i>
+                  <span>قاب تصویر بنر هیرو</span>
                 </div>
-                <div class="flex justify-between items-center text-xs text-gray-400">
-                  <span>BATCH: #2026-DK</span>
-                  <span>STATUS: READY TO SHIP</span>
-                </div>
+                <p class="text-[11px] font-mono text-gray-300 mt-2">قابل بارگذاری مستقیم از پنل وب</p>
               </div>
-
-              <!-- Terminal Footer -->
-              <div class="pt-3.5 border-t-2 border-white/20 flex items-center justify-between font-mono text-xs text-white">
-                <span class="text-brutalYellow font-black">>>> RAPID COURIER</span>
-                <span>GRADE-A QUALITY</span>
-              </div>
-            </div>
-          {% endif %}
+            {% endif %}
+          </div>
         </div>
       </div>
     </section>
