@@ -126,78 +126,99 @@
   {% endif %}
 
   <!-- Header -->
-  <header class="bg-white border-b-3 border-black py-3 px-4 sm:px-6 md:px-10 sticky top-0 z-50">
-      <div class="w-full max-w-[1440px] mx-auto flex items-center justify-between gap-3 md:gap-6">
+  <header class="bg-white border-b-4 border-black sticky top-0 z-50">
+      <!-- Main Row: Logo, Wide Search, and Action Buttons -->
+      <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 py-3.5 flex items-center justify-between gap-4 md:gap-8">
           <!-- Right: Logo & Store Name -->
           <a href="/" class="text-xl sm:text-2xl font-black tracking-tighter uppercase flex items-center gap-2.5 text-black shrink-0">
               {% if sf.store_logo_url %}
-              <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-9 w-9 sm:h-10 sm:w-10 object-contain border-3 border-black bg-brutalYellow shadow-[2px_2px_0px_#111]">
+              <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-10 w-10 object-contain border-3 border-black bg-brutalYellow shadow-[3px_3px_0px_#111]">
               {% else %}
-              <span class="w-9 h-9 sm:h-10 sm:w-10 border-3 border-black bg-brutalYellow flex items-center justify-center font-black text-base sm:text-lg shadow-[2px_2px_0px_#111]">⚡</span>
+              <span class="w-10 h-10 border-3 border-black bg-brutalYellow flex items-center justify-center font-black text-xl shadow-[3px_3px_0px_#111]">⚡</span>
               {% endif %}
-              <span>{{ store_name }}</span>
+              <span class="tracking-tight">{{ store_name }}</span>
           </a>
 
-          <!-- Center: Search Input Bar (Desktop & Tablet) -->
-          <div class="hidden md:flex flex-1 max-w-sm lg:max-w-md mx-2 lg:mx-4">
+          <!-- Center: Prominent Search Input Bar -->
+          <div class="hidden md:flex flex-1 max-w-xl mx-4">
             <form action="/products" method="GET" class="relative w-full">
               <input type="text" name="q" id="store-main-search-input" value="{{ search_query or '' }}"
-                     placeholder="جستجوی محصول، ویپ، پاد، جویس..."
-                     class="w-full bg-white border-3 border-black text-xs sm:text-sm text-black font-bold placeholder-black/50 py-2 pr-9 pl-8 outline-none shadow-[3px_3px_0px_#111] focus:bg-brutalYellow/10 transition-colors">
-              <button type="submit" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-black font-black text-sm flex items-center" aria-label="جستجو">
+                     placeholder="جستجوی محصول، ویپ، پاد، جویس و سالت..."
+                     class="w-full bg-white border-3 border-black text-sm text-black font-black placeholder-black/50 py-2.5 pr-10 pl-9 outline-none shadow-[4px_4px_0px_#111] focus:bg-brutalYellow/15 transition-colors">
+              <button type="submit" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-black font-black text-base flex items-center" aria-label="جستجو">
                 <i class="ri-search-line"></i>
               </button>
-              <button type="button" id="search-clear-btn" onclick="clearSearchInput()" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-black/50 hover:text-black text-xs hidden items-center" aria-label="پاک کردن">
+              <button type="button" id="search-clear-btn" onclick="clearSearchInput()" class="absolute left-3 top-1/2 -translate-y-1/2 text-black/50 hover:text-black text-sm hidden items-center" aria-label="پاک کردن">
                 <i class="ri-close-line"></i>
               </button>
             </form>
           </div>
 
-          <!-- Center-Left: Desktop Navigation Links -->
-          <nav class="hidden xl:flex items-center gap-4 font-black text-xs sm:text-sm">
-              <a href="/products" class="hover:bg-brutalYellow px-2.5 py-1.5 border-2 border-transparent hover:border-black transition-colors">فروشگاه و محصولات</a>
-              <a href="#categories" class="hover:bg-brutalYellow px-2.5 py-1.5 border-2 border-transparent hover:border-black transition-colors flex items-center gap-1.5">
-                <i class="ri-apps-2-line text-sm"></i>
-                <span>دسته‌بندی‌ها</span>
-              </a>
-              <a href="/products?sort=popular" class="hover:bg-brutalYellow px-2.5 py-1.5 border-2 border-transparent hover:border-black transition-colors">پرفروش‌ها 🔥</a>
-          </nav>
-
-          <!-- Left: Action Buttons & Badges -->
-          <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-              <!-- Wishlist Icon -->
-              <a href="/wishlist" class="h-10 px-2.5 sm:px-3 border-3 border-black bg-white flex items-center gap-1.5 font-bold hover:bg-brutalYellow transition-all shadow-[3px_3px_0px_#111] hover:translate-x-[-1px] hover:translate-y-[-1px] relative text-black text-xs sm:text-sm" title="ویشلیست و کالاهای موردعلاقه">
-                  <i class="ri-heart-3-line text-base sm:text-lg text-red-500"></i>
-                  <span class="hidden lg:inline font-black">ویشلیست</span>
-                  <span id="header-wishlist-badge" class="absolute -top-2 -left-2 bg-red-500 text-white w-5 h-5 border-2 border-black flex items-center justify-center text-[10px] font-black">0</span>
+          <!-- Left: Action Buttons (Wishlist, Cart, Profile) -->
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+              <!-- Wishlist -->
+              <a href="/wishlist" class="h-10 px-3 border-3 border-black bg-white flex items-center gap-1.5 font-black hover:bg-brutalYellow transition-all shadow-[3px_3px_0px_#111] relative text-black text-xs sm:text-sm" title="ویشلیست">
+                  <i class="ri-heart-3-line text-lg text-red-500"></i>
+                  <span class="hidden lg:inline">ویشلیست</span>
+                  <span id="header-wishlist-badge" class="bg-red-500 text-white w-4 h-4 rounded-full border-2 border-black flex items-center justify-center text-[10px] font-black">0</span>
               </a>
 
-              <!-- Shopping Cart Icon -->
-              <button onclick="toggleCartDrawer()" class="w-10 h-10 border-3 border-black bg-white flex items-center justify-center font-bold hover:bg-brutalYellow transition-all shadow-[3px_3px_0px_#111] hover:translate-x-[-1px] hover:translate-y-[-1px] relative" title="سبد خرید">
-                  <i class="ri-shopping-cart-2-line text-lg sm:text-xl text-black"></i>
-                  <span id="header-cart-badge" class="absolute -top-2 -left-2 bg-black text-brutalYellow w-5 h-5 border-2 border-black flex items-center justify-center text-[10px] font-black">0</span>
+              <!-- Shopping Cart -->
+              <button onclick="toggleCartDrawer()" class="h-10 px-3.5 border-3 border-black bg-white flex items-center gap-1.5 font-black hover:bg-brutalYellow transition-all shadow-[3px_3px_0px_#111] text-xs sm:text-sm" title="سبد خرید">
+                  <i class="ri-shopping-cart-2-line text-lg text-black"></i>
+                  <span class="hidden lg:inline">سبد خرید</span>
+                  <span id="header-cart-badge" class="bg-black text-brutalYellow w-4 h-4 rounded-full border-2 border-black flex items-center justify-center text-[10px] font-black">0</span>
               </button>
 
-              <!-- User Profile / Login -->
-              <a href="/my-account" class="h-10 px-3 border-3 border-black bg-white flex items-center gap-1.5 font-black hover:bg-brutalYellow transition-all shadow-[3px_3px_0px_#111] text-xs sm:text-sm text-black" title="پروفایل کاربری">
-                  <i class="ri-user-3-line text-base sm:text-lg"></i>
+              <!-- Profile -->
+              <a href="/my-account" class="h-10 px-3.5 border-3 border-black bg-brutalYellow hover:bg-black hover:text-white transition-all shadow-[3px_3px_0px_#111] font-black text-xs sm:text-sm text-black flex items-center gap-1.5" title="پروفایل">
+                  <i class="ri-user-3-line text-base"></i>
                   <span>پروفایل</span>
               </a>
 
-              <!-- Mobile Hamburger Toggle -->
-              <button onclick="toggleMobileMenu()" class="xl:hidden w-10 h-10 border-3 border-black bg-white flex items-center justify-center font-black hover:bg-brutalYellow shadow-[3px_3px_0px_#111] text-xl text-black" aria-label="منوی اصلی">
+              <!-- Mobile Toggle -->
+              <button onclick="toggleMobileMenu()" class="md:hidden w-10 h-10 border-3 border-black bg-white flex items-center justify-center font-black hover:bg-brutalYellow shadow-[3px_3px_0px_#111] text-xl text-black" aria-label="منو">
                   <i class="ri-menu-line"></i>
               </button>
           </div>
       </div>
 
+      <!-- Secondary Brutalist Nav Bar (Desktop & Tablet) -->
+      <div class="hidden md:block border-t-3 border-black bg-brutalYellow/30">
+        <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 flex items-center justify-between text-xs sm:text-sm font-black text-black py-2">
+          <nav class="flex items-center gap-6">
+            <a href="/" class="hover:bg-brutalYellow px-2 py-1 border-2 border-transparent hover:border-black transition-colors flex items-center gap-1.5">
+              <i class="ri-home-4-line text-sm"></i>
+              <span>صفحه اصلی</span>
+            </a>
+            <a href="#categories" class="hover:bg-brutalYellow px-2 py-1 border-2 border-transparent hover:border-black transition-colors flex items-center gap-1.5">
+              <i class="ri-apps-2-line text-sm"></i>
+              <span>دسته‌بندی‌ها</span>
+            </a>
+            <a href="/products" class="hover:bg-brutalYellow px-2 py-1 border-2 border-transparent hover:border-black transition-colors flex items-center gap-1.5">
+              <i class="ri-store-2-line text-sm"></i>
+              <span>فروشگاه و محصولات</span>
+            </a>
+            <a href="/products?sort=popular" class="hover:bg-brutalYellow px-2 py-1 border-2 border-transparent hover:border-black transition-colors flex items-center gap-1">
+              <span>پرفروش‌ها 🔥</span>
+            </a>
+          </nav>
+          <div class="flex items-center gap-4 text-xs font-black">
+            <a href="/order-tracking" class="hover:underline flex items-center gap-1">
+              <i class="ri-truck-line text-sm"></i>
+              <span>پیگیری سفارش</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
       <!-- Mobile Search Row (phones) -->
-      <div class="md:hidden mt-2.5 pt-2 border-t-2 border-black/20">
+      <div class="md:hidden px-4 pb-3 pt-1 border-t-2 border-black/20">
         <form action="/products" method="GET" class="relative w-full">
           <input type="text" name="q" value="{{ search_query or '' }}"
                  placeholder="جستجوی محصولات، ویپ، پاد..."
-                 class="w-full bg-white border-2 border-black text-xs text-black font-bold placeholder-black/50 py-1.5 pr-8 pl-3 outline-none shadow-[2px_2px_0px_#111]">
-          <button type="submit" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-black font-black text-xs">
+                 class="w-full bg-white border-2 border-black text-xs text-black font-bold placeholder-black/50 py-2 pr-9 pl-3 outline-none shadow-[2px_2px_0px_#111]">
+          <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-black font-black text-sm">
             <i class="ri-search-line"></i>
           </button>
         </form>

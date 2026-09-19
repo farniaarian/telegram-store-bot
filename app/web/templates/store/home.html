@@ -4,73 +4,142 @@
 {% block meta_desc %}{{ store_description }}{% endblock %}
 
 {% block content %}
-    <!-- Compact Brutalist Hero Section -->
-    <section class="w-full border-b-3 border-black bg-brutalYellow overflow-hidden">
-      <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-8 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+    <!-- Industrial Brutalist Hero Section (Spacious & High-Impact) -->
+    <section class="w-full border-b-4 border-black bg-brutalYellow py-10 sm:py-14 lg:py-18 overflow-hidden">
+      <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         <!-- Hero Text (Right 7 cols in RTL) -->
         <div class="lg:col-span-7 flex flex-col items-start text-right">
-          <div class="inline-flex items-center gap-1.5 bg-black text-brutalYellow px-3 py-1 font-black text-xs uppercase border-2 border-black mb-3 shadow-[2px_2px_0px_rgba(0,0,0,0.3)]">
+          <div class="inline-flex items-center gap-1.5 bg-black text-brutalYellow px-4 py-1.5 font-black text-xs sm:text-sm uppercase border-2 border-black mb-4 shadow-[3px_3px_0px_#111]">
             <span>⚡</span>
             <span>{{ hero_badge or sf.hero_badge or 'دودکده | مرجع تخصصی و اورجینال' }}</span>
           </div>
 
-          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black uppercase text-black leading-tight mb-2.5 tracking-tight">
+          <h1 class="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase text-black leading-tight mb-4 tracking-tight">
             {{ hero_title or sf.hero_title or 'قوانین رو بشکن!' }}
           </h1>
 
-          <p class="text-xs sm:text-sm font-bold text-black/80 max-w-xl mb-4 line-clamp-2 sm:line-clamp-none leading-relaxed">
+          <p class="text-sm sm:text-base lg:text-lg font-bold text-black/90 max-w-xl mb-8 leading-relaxed">
             {{ hero_subtitle or sf.hero_subtitle or store_description }}
           </p>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}" class="brutal-btn px-5 py-2.5 text-xs sm:text-sm font-black uppercase inline-flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-3.5 sm:gap-4">
+            <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}" class="brutal-btn px-7 sm:px-8 py-3.5 sm:py-4 text-sm sm:text-base font-black uppercase inline-flex items-center gap-3 shadow-[5px_5px_0px_#000]">
               <span>{{ hero_cta_primary_text or sf.hero_cta_primary_text or 'همین الان بخر' }}</span>
-              <i class="ri-arrow-left-line text-base"></i>
+              <i class="ri-arrow-left-line text-lg"></i>
             </a>
-            <a href="{{ hero_cta_secondary_link or sf.hero_cta_secondary_link or '/webapp' }}" class="bg-white border-3 border-black text-black px-4 py-2.5 text-xs sm:text-sm font-black inline-flex items-center gap-2 hover:bg-black hover:text-white transition-colors shadow-[3px_3px_0px_#111]">
-              <i class="ri-telegram-fill text-base text-[#0047FF]"></i>
-              <span>{{ hero_cta_secondary_text or sf.hero_cta_secondary_text or 'مینی‌اپ تلگرام' }}</span>
+            <a href="{{ hero_cta_secondary_link or sf.hero_cta_secondary_link or '/order-tracking' }}" class="bg-white border-3 border-black text-black px-6 sm:px-7 py-3.5 sm:py-4 text-sm sm:text-base font-black inline-flex items-center gap-2.5 hover:bg-black hover:text-white transition-all shadow-[5px_5px_0px_#000]">
+              <i class="ri-truck-line text-lg"></i>
+              <span>{{ hero_cta_secondary_text or sf.hero_cta_secondary_text or 'پیگیری آنلاین سفارش' }}</span>
             </a>
           </div>
         </div>
 
         <!-- Hero Visual (Left 5 cols in RTL) -->
-        <div class="lg:col-span-5 flex justify-center lg:justify-start">
-          <div class="relative w-full max-w-sm sm:max-w-md h-44 sm:h-52 lg:h-56 bg-white border-3 border-black shadow-[6px_6px_0px_#111] p-4 sm:p-5 flex flex-col justify-between">
-            <span class="bg-brutalBlue text-white font-black px-2.5 py-0.5 text-xs absolute -top-3 -left-3 border-2 border-black rotate-[-6deg] shadow-[2px_2px_0px_#111]">HOT 🔥</span>
-            {% if sf.hero_image_url %}
-            <img src="{{ sf.hero_image_url }}" alt="{{ store_name }}" class="w-full h-full object-cover border-2 border-black">
-            {% else %}
-            <div class="flex items-center justify-between border-b-2 border-black pb-2">
-              <span class="font-black text-xs sm:text-sm text-black">تضمین ۱۰۰٪ اصالت کالا</span>
-              <span class="bg-brutalYellow border-2 border-black px-2 py-0.5 text-[10px] font-black">ORIGINAL</span>
+        <div class="lg:col-span-5 flex justify-center lg:justify-start w-full">
+          {% if sf.hero_image_url %}
+            <div class="relative w-full aspect-[4/3] border-4 border-black bg-white shadow-[10px_10px_0px_#000] overflow-hidden">
+              <img src="{{ sf.hero_image_url }}" alt="{{ store_name }}" class="w-full h-full object-cover">
             </div>
-            <div class="my-auto text-center py-2">
-              <span class="text-2xl sm:text-3xl font-black text-black tracking-widest block">DOODKADE</span>
-              <span class="text-xs font-bold text-gray-700 mt-1 block">تنوع بی‌نظیر ویپ، پاد، جویس و سالت</span>
+          {% else %}
+            <!-- Tactical Brutalist Telemetry Display -->
+            <div class="relative w-full bg-black text-white border-4 border-black shadow-[10px_10px_0px_#000] p-6 sm:p-8 flex flex-col justify-between min-h-[340px] sm:min-h-[380px]">
+              <!-- Terminal Header -->
+              <div class="flex items-center justify-between border-b-2 border-white/20 pb-3.5">
+                <div class="flex items-center gap-2 font-mono text-xs sm:text-sm font-black text-brutalYellow">
+                  <span class="w-2.5 h-2.5 bg-[#4AF626] inline-block animate-pulse"></span>
+                  <span>[ SYSTEM // ONLINE ]</span>
+                </div>
+                <span class="bg-brutalYellow text-black font-black text-[11px] px-2.5 py-0.5 border border-black uppercase">AUTHENTIC ONLY</span>
+              </div>
+
+              <!-- Telemetry Data Matrix -->
+              <div class="my-5 space-y-3 font-mono">
+                <div class="border-2 border-white/20 bg-white/5 p-4 space-y-2">
+                  <div class="flex justify-between text-xs sm:text-sm font-black text-white">
+                    <span>ORIGINAL VAPE & PODS</span>
+                    <span class="text-brutalYellow">100% VERIFIED</span>
+                  </div>
+                  <div class="flex justify-between text-xs text-gray-300">
+                    <span>EXPRESS DISPATCH</span>
+                    <span>TEHRAN & ALL IRAN</span>
+                  </div>
+                  <div class="text-[11px] text-gray-400 pt-1 border-t border-white/10">
+                    PREMIUM E-LIQUID & ACCESSORIES
+                  </div>
+                </div>
+                <div class="flex justify-between items-center text-xs text-gray-400">
+                  <span>BATCH: #2026-DK</span>
+                  <span>STATUS: READY TO SHIP</span>
+                </div>
+              </div>
+
+              <!-- Terminal Footer -->
+              <div class="pt-3.5 border-t-2 border-white/20 flex items-center justify-between font-mono text-xs text-white">
+                <span class="text-brutalYellow font-black">>>> RAPID COURIER</span>
+                <span>GRADE-A QUALITY</span>
+              </div>
             </div>
-            {% endif %}
-            <div class="flex justify-between items-center pt-2 border-t-2 border-black">
-              <span class="font-black text-xs text-black">ارسال فوری به سراسر کشور 🚀</span>
-              <a href="/products" class="bg-brutalYellow border-2 border-black px-3 py-1 text-xs font-black hover:bg-black hover:text-white transition-colors flex items-center gap-1">
-                <span>خرید</span>
-                <i class="ri-arrow-left-line"></i>
-              </a>
-            </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <!-- Brutalist Trust Pillars Bar -->
+    <section class="w-full bg-white border-b-4 border-black py-6">
+      <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div class="border-3 border-black p-3.5 bg-brutalYellow/20 shadow-[3px_3px_0px_#000] flex items-center gap-3">
+          <span class="text-2xl">⚡</span>
+          <div>
+            <h4 class="font-black text-xs sm:text-sm text-black">ارسال فوق‌سریع</h4>
+            <p class="text-[11px] font-bold text-gray-700">تحویل فوری سراسر ایران</p>
+          </div>
+        </div>
+        <div class="border-3 border-black p-3.5 bg-brutalYellow/20 shadow-[3px_3px_0px_#000] flex items-center gap-3">
+          <span class="text-2xl">🛡️</span>
+          <div>
+            <h4 class="font-black text-xs sm:text-sm text-black">ضمانت اصالت ۱۰۰٪</h4>
+            <p class="text-[11px] font-bold text-gray-700">تضمین اورجینال بودن کالا</p>
+          </div>
+        </div>
+        <div class="border-3 border-black p-3.5 bg-brutalYellow/20 shadow-[3px_3px_0px_#000] flex items-center gap-3">
+          <span class="text-2xl">💳</span>
+          <div>
+            <h4 class="font-black text-xs sm:text-sm text-black">پرداخت امن آنلاین</h4>
+            <p class="text-[11px] font-bold text-gray-700">اتصال شاپرکی معتبر</p>
+          </div>
+        </div>
+        <div class="border-3 border-black p-3.5 bg-brutalYellow/20 shadow-[3px_3px_0px_#000] flex items-center gap-3">
+          <span class="text-2xl">📞</span>
+          <div>
+            <h4 class="font-black text-xs sm:text-sm text-black">مشاوره تخصصی</h4>
+            <p class="text-[11px] font-bold text-gray-700">راهنمایی انتخاب طعم و پاد</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Categories / Trust -->
+    <!-- Categories / Tiles -->
     {% if categories %}
-    <section class="w-full py-6 sm:py-8 border-b-3 border-black bg-brutalGray">
+    <section id="categories" class="w-full py-8 sm:py-12 border-b-4 border-black bg-brutalGray">
       <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
-        <h2 class="text-xl sm:text-2xl font-black uppercase mb-4 text-black">دسته‌بندی‌ها</h2>
-        <div class="flex flex-wrap gap-2.5 sm:gap-3">
+        <div class="flex justify-between items-end mb-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black uppercase text-black">دسته‌بندی‌ها</h2>
+            <p class="text-xs sm:text-sm font-bold text-black/70 mt-1">تنوع کامل دستگاه‌ها، پاد، جویس، سالت و کویل</p>
+          </div>
+          <a href="/products" class="font-black text-xs sm:text-sm text-black hover:bg-brutalYellow px-3 py-1 border-2 border-black transition-colors shadow-[2px_2px_0px_#000]">
+            مشاهده همه ←
+          </a>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
             {% for cat in categories %}
-            <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="bg-white border-3 border-black px-4 py-2 font-black text-xs sm:text-sm hover:bg-brutalBlue hover:text-white transition-colors brutal-border">
-                {{ cat.name }}
+            <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="bg-white border-3 border-black p-4 text-center transition-all shadow-[4px_4px_0px_#000] hover:translate-x-1 hover:translate-y-1 hover:shadow-none hover:bg-brutalYellow flex flex-col items-center justify-center group">
+                <div class="w-12 h-12 border-2 border-black bg-brutalYellow group-hover:bg-white flex items-center justify-center text-2xl mb-2.5 transition-colors">
+                  ⚡
+                </div>
+                <h3 class="font-black text-xs sm:text-sm text-black uppercase mb-1">{{ cat.name }}</h3>
+                <span class="text-[11px] font-bold text-black/70">مشاهده ←</span>
             </a>
             {% endfor %}
         </div>
