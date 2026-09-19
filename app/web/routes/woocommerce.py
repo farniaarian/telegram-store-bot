@@ -99,10 +99,22 @@ async def receive_wc_webhook(
             status_code=403,
         )
 
-    # Check HMAC signature if webhook secret is configured
+    # Check HMAC signature — secret MUST be configured; reject if missing
     secret = (
         wc_config.get("webhook_secret") or settings.WOOCOMMERCE_WEBHOOK_SECRET or ""
     ).strip()
+    if not secret:
+        logger.warning(
+            "WooCommerce webhook rejected: WOOCOMMERCE_WEBHOOK_SECRET is not configured. "
+            "Set a strong secret in the admin panel or .env to enable webhook processing."
+        )
+        return JSONResponse(
+            content={
+                "received": False,
+                "error": "Webhook secret not configured — contact administrator",
+            },
+            status_code=403,
+        )
     if secret:
         if not x_wc_webhook_signature:
             logger.warning("WooCommerce webhook missing signature.")
