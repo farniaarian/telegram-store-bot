@@ -201,35 +201,55 @@ def sanitize_html_rich(html_content: Optional[str]) -> str:
     """
     Sanitize rich HTML descriptions by stripping scripts, objects, iframes, and dangerous event handlers
     while allowing safe formatting tags (p, br, b, i, ul, li, strong, em, table, h1-h6).
+
+    Security hardening:
+    - Handles spaces around '=' in event handlers (e.g., onerror ="...")
+    - Strips javascript: and data: URIs from ALL attributes, not just href
+    - Strips unquoted event handler values
+    - Removes SVG/MathML animation event handlers (onbegin, onend, etc.)
     """
     if not html_content:
         return ""
     content = str(html_content)
-    # Remove dangerous elements: script, iframe, object, embed, style, form, input, button, meta, link
+
+    # Remove dangerous block elements entirely (including nested content)
     content = re.sub(
         r"<(script|iframe|object|embed|style|form|input|button|meta|link)[^>]*?>.*?</\1>",
         "",
         content,
         flags=re.IGNORECASE | re.DOTALL,
     )
+    # Remove self-closing / unclosed dangerous tags
     content = re.sub(
-        r"<(script|iframe|object|embed|style|form|input|button|meta|link)[^>]*?>",
+        r"<(script|iframe|object|embed|style|form|input|button|meta|link)(\s[^>]*)?\/?>" ,
         "",
         content,
         flags=re.IGNORECASE,
     )
-    # Remove inline javascript event handlers (onload=, onclick=, onerror=, etc.)
+
+    # Remove ALL inline event handlers: on<word> with optional spaces around '='
+    # Covers: onclick="...", onerror ='...', onload=func(), onbegin=alert(1), etc.
     content = re.sub(
-        r"\son\w+\s*=\s*([\"'][^\"']*[\"']|[^\s>]+)",
+        r"\s+on[a-z]\w*\s*=\s*(?:[\"'][^\"']*[\"']|[^\s>]*)",
         "",
         content,
         flags=re.IGNORECASE,
     )
-    # Remove javascript: and data: URIs in links
+
+    # Remove javascript: and data: URIs from ANY attribute value (not just href)
     content = re.sub(
-        r"href\s*=\s*[\"']\s*(javascript|data):[^\"']*[\"']",
-        'href="#"',
+        r"(\w[\w-]*\s*=\s*)[\"']?\s*(javascript|data):[^\"'\s>]*[\"']?",
+        r'\1"#"',
         content,
         flags=re.IGNORECASE,
     )
+
+    # Remove SVG 'on*' attribute without '=' (e.g., <svg onload>)
+    content = re.sub(
+        r"\s+on[a-z]\w*(?=\s|>|\/)",
+        "",
+        content,
+        flags=re.IGNORECASE,
+    )
+
     return content.strip()
