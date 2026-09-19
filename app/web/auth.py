@@ -1,4 +1,5 @@
 import os
+import time
 import hmac
 import hashlib
 from datetime import datetime, timedelta, timezone
@@ -167,6 +168,17 @@ def validate_webapp_init_data(init_data: str, bot_token: str) -> Optional[dict]:
         ).hexdigest()
 
         if hmac.compare_digest(calculated_hash, hash_val):
+            # Verify auth_date freshness (maximum 24 hours, and reject future timestamps)
+            auth_date_str = parsed_data.get("auth_date")
+            if auth_date_str:
+                try:
+                    auth_ts = int(auth_date_str)
+                    now_ts = time.time()
+                    if (now_ts - auth_ts > 86400) or (auth_ts - now_ts > 300):
+                        return None
+                except (ValueError, TypeError):
+                    return None
+
             import json
 
             if "user" in parsed_data:

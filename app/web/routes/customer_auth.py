@@ -42,6 +42,21 @@ CUSTOMER_COOKIE_NAME = "store_customer_session"
 SESSION_MAX_AGE = 30 * 24 * 3600  # 30 days in seconds
 
 
+def is_safe_redirect_url(url: Optional[str]) -> bool:
+    """Ensure redirect URL is strictly a relative internal path, blocking protocol-relative and external schemes."""
+    if not url:
+        return False
+    clean = url.strip()
+    if (
+        not clean.startswith("/")
+        or clean.startswith("//")
+        or "\\" in clean
+        or "://" in clean
+    ):
+        return False
+    return True
+
+
 def generate_customer_session_token(user_id: int) -> str:
     """Generate tamper-proof signed customer session token"""
     ts = int(time.time())
@@ -326,7 +341,7 @@ async def telegram_login_callback(
 
     token = generate_customer_session_token(user.id)
     dest_url = next or "/my-account"
-    if not dest_url.startswith("/"):
+    if not is_safe_redirect_url(dest_url):
         dest_url = "/my-account"
 
     response = RedirectResponse(url=dest_url, status_code=302)
@@ -425,7 +440,7 @@ async def telegram_oidc_login_callback(
 
     token = generate_customer_session_token(user.id)
     dest_url = payload.get("next") or "/my-account"
-    if not dest_url.startswith("/"):
+    if not is_safe_redirect_url(dest_url):
         dest_url = "/my-account"
 
     response = JSONResponse(

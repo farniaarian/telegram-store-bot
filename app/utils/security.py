@@ -195,3 +195,41 @@ async def check_rate_limit(
 def clear_rate_limits():
     """Helper for unit tests to reset in-memory rate limits."""
     _memory_rate_limit_store.clear()
+
+
+def sanitize_html_rich(html_content: Optional[str]) -> str:
+    """
+    Sanitize rich HTML descriptions by stripping scripts, objects, iframes, and dangerous event handlers
+    while allowing safe formatting tags (p, br, b, i, ul, li, strong, em, table, h1-h6).
+    """
+    if not html_content:
+        return ""
+    content = str(html_content)
+    # Remove dangerous elements: script, iframe, object, embed, style, form, input, button, meta, link
+    content = re.sub(
+        r"<(script|iframe|object|embed|style|form|input|button|meta|link)[^>]*?>.*?</\1>",
+        "",
+        content,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    content = re.sub(
+        r"<(script|iframe|object|embed|style|form|input|button|meta|link)[^>]*?>",
+        "",
+        content,
+        flags=re.IGNORECASE,
+    )
+    # Remove inline javascript event handlers (onload=, onclick=, onerror=, etc.)
+    content = re.sub(
+        r"\son\w+\s*=\s*([\"'][^\"']*[\"']|[^\s>]+)",
+        "",
+        content,
+        flags=re.IGNORECASE,
+    )
+    # Remove javascript: and data: URIs in links
+    content = re.sub(
+        r"href\s*=\s*[\"']\s*(javascript|data):[^\"']*[\"']",
+        'href="#"',
+        content,
+        flags=re.IGNORECASE,
+    )
+    return content.strip()

@@ -28,6 +28,7 @@ from pydantic import BaseModel
 from app.config import settings
 from app.database import get_db
 from app.models.product import Product, Category, ProductVariation
+from app.utils.security import sanitize_html_rich
 from app.web.auth import require_admin, require_permission
 from app.models.admin_user import AdminUser
 from datetime import datetime
@@ -257,7 +258,7 @@ async def add_product(
         min_wholesale_quantity=max(1, min_wholesale_quantity),
         stock_quantity=max(0, stock_quantity),
         low_stock_threshold=max(1, low_stock_threshold),
-        description=description,
+        description=sanitize_html_rich(description),
         image_url=image_url,
         is_active=True,
         is_catalog=is_catalog_bool,
@@ -1078,7 +1079,9 @@ async def edit_product(
     prod.min_wholesale_quantity = max(1, min_wholesale_quantity)
     prod.stock_quantity = max(0, stock_quantity)
     prod.low_stock_threshold = max(1, low_stock_threshold)
-    prod.description = description
+    from app.utils.security import sanitize_html_rich
+
+    prod.description = sanitize_html_rich(description)
     prod.is_active = str(is_active).lower() in ["true", "1", "on"]
     prod.is_catalog = str(is_catalog).lower() in ["true", "1", "on"]
 
