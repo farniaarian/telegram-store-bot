@@ -4,52 +4,69 @@
 {% block meta_desc %}{{ store_description }}{% endblock %}
 
 {% block content %}
-<!-- Friendly Pet Organic Hero Section -->
-<section class="bg-[#F7F5F0] overflow-hidden">
-  <div class="max-w-7xl mx-auto px-6 py-16 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-    
+<!-- Friendly Pet Organic Hero Section (Compact & Full-Width) -->
+<section class="w-full bg-[#F4F1EB] border-b border-[#A3B18A]/20 overflow-hidden">
+  <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-8 lg:py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+
     <!-- Hero Text (Right 7 cols in RTL) -->
     <div class="lg:col-span-7 flex flex-col items-start text-right">
-      <div class="inline-flex items-center gap-2 bg-[#E8F0EB] text-[#344E41] px-4 py-1.5 rounded-full mb-6 text-xs font-black shadow-2xs">
+      <div class="inline-flex items-center gap-2 bg-[#E8F0EB] text-[#344E41] px-3.5 py-1 rounded-full mb-3 text-xs font-bold shadow-2xs border border-[#A3B18A]/20">
         <span>🐾</span>
         <span>{{ hero_badge or sf.hero_badge or 'پت‌شاپ تخصصی و ارگانیک مانلی' }}</span>
       </div>
-      
-      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-[#344E41] leading-tight mb-6 tracking-tight">
-        {{ hero_title or sf.hero_title or 'تغذیه سالم، اصیل و باکیفیت برای دوست باوفای شما' }}
+
+      <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#344E41] leading-snug mb-2.5 tracking-tight font-serif">
+        {{ hero_title or sf.hero_title or 'بهترین انتخاب‌ها با بالاترین کیفیت و ضمانت' }}
       </h1>
-      
-      <p class="text-base sm:text-lg text-[#588157] font-medium leading-relaxed max-w-xl mb-10">
+
+      <p class="text-xs sm:text-sm text-[#588157] font-medium leading-relaxed max-w-xl mb-4 line-clamp-2 sm:line-clamp-none">
         {{ hero_subtitle or sf.hero_subtitle or 'ارائه‌دهنده بهترین برندهای غذای خشک، کنسرو، تشویقی و مکمل‌های درمانی سگ و گربه با تضمین ۱۰۰٪ اصالت کالا.' }}
       </p>
-      
-      <div class="flex flex-wrap items-center gap-4">
-        <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}" 
-           class="bg-[#344E41] hover:bg-[#2D4A3E] text-white px-8 py-4 rounded-2xl font-black text-sm transition-all shadow-md flex items-center gap-2">
+
+      <div class="flex flex-wrap items-center gap-3">
+        <a href="{{ hero_cta_primary_link or sf.hero_cta_primary_link or '/products' }}"
+           class="bg-[#344E41] hover:bg-[#2D4A3E] text-white px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm flex items-center gap-2">
           <span>{{ hero_cta_primary_text or sf.hero_cta_primary_text or 'مشاهده و خرید محصولات' }}</span>
-          <i class="ri-arrow-left-line text-lg"></i>
+          <i class="ri-arrow-left-line text-base"></i>
         </a>
-        <a href="/webapp" 
-           class="bg-white border border-[#A3B18A]/40 text-[#344E41] hover:bg-[#E8F0EB] px-6 py-4 rounded-2xl font-black text-sm transition-colors shadow-2xs flex items-center gap-2">
-          <i class="ri-telegram-line text-lg text-[#229ED9]"></i>
-          <span>ورود به مینی‌اپ تلگرام</span>
+        <a href="{{ hero_cta_secondary_link or sf.hero_cta_secondary_link or '/webapp' }}"
+           class="bg-white border border-[#A3B18A]/40 text-[#344E41] hover:bg-[#E8F0EB] px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-colors shadow-2xs flex items-center gap-2">
+          <i class="ri-telegram-line text-base text-[#229ED9]"></i>
+          <span>{{ hero_cta_secondary_text or sf.hero_cta_secondary_text or 'ورود به مینی‌اپ تلگرام' }}</span>
         </a>
       </div>
     </div>
-    
-    <!-- Hero Image / Illustration (Left 5 cols in RTL) -->
-    <div class="lg:col-span-5 flex justify-center">
-      <div class="relative w-full max-w-md aspect-square rounded-full bg-white border-8 border-[#E8F0EB] shadow-2xl overflow-hidden p-6 flex items-center justify-center">
+
+    <!-- Hero Visual Banner (Left 5 cols in RTL) -->
+    <div class="lg:col-span-5 flex justify-center lg:justify-start">
+      <div class="relative w-full max-w-sm sm:max-w-md h-44 sm:h-52 lg:h-56 rounded-2xl bg-gradient-to-bl from-white via-[#F7F5F0] to-[#E8F0EB]/70 border border-[#A3B18A]/30 shadow-sm overflow-hidden p-4 sm:p-5 flex flex-col justify-between">
         {% if sf.hero_image_url %}
-          <img src="{{ sf.hero_image_url }}" alt="پت شاپ مانلی" class="w-full h-full object-cover rounded-full">
+          <img src="{{ sf.hero_image_url }}" alt="پت شاپ مانلی" class="w-full h-full object-cover rounded-xl">
         {% else %}
-          <img src="https://picsum.photos/seed/maneli-pet/800/800" alt="پت شاپ مانلی" class="w-full h-full object-cover rounded-full">
+          <div class="flex items-center justify-between">
+            <span class="bg-[#E8F0EB] text-[#344E41] text-[11px] font-extrabold px-3 py-1 rounded-full border border-[#A3B18A]/20 flex items-center gap-1">
+              <span>🌿</span>
+              <span>تغذیه ۱۰۰٪ ارگانیک</span>
+            </span>
+            <div class="flex items-center gap-1.5 text-2xl sm:text-3xl">
+              <span>🐶</span>
+              <span>🐱</span>
+              <span>🐰</span>
+            </div>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm sm:text-base text-[#344E41] mb-0.5">سلامت و شادابی با مانلی پت</h3>
+            <p class="text-[11px] sm:text-xs text-[#588157]">تنوع گسترده غذاهای خشک، تر، کنسرو و مکمل‌های تقویتی</p>
+          </div>
         {% endif %}
-        
-        <!-- Floating Pet Badge -->
-        <div class="absolute bottom-6 right-6 bg-white px-4 py-2 rounded-2xl shadow-lg border border-[#A3B18A]/30 flex items-center gap-2 text-xs font-black text-[#344E41]">
-          <span class="text-base">✨</span>
-          <span>تضمین سلامت و اصالت کالا</span>
+
+        <!-- Floating Pet Guarantee Badge -->
+        <div class="bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-xl shadow-2xs border border-[#A3B18A]/20 flex items-center justify-between text-[11px] sm:text-xs font-bold text-[#344E41]">
+          <div class="flex items-center gap-1.5">
+            <i class="ri-shield-check-fill text-[#588157] text-sm"></i>
+            <span>تضمین سلامت و اصالت سفارش‌ها</span>
+          </div>
+          <span class="text-[#E76F51] font-black">ارسال فوری 🚀</span>
         </div>
       </div>
     </div>
@@ -59,27 +76,27 @@
 
 <!-- Circular Categories Section -->
 {% if categories %}
-<section class="bg-white border-y border-[#A3B18A]/20 py-16">
-  <div class="max-w-7xl mx-auto px-6">
-    <div class="flex items-center justify-between mb-10">
+<section class="w-full bg-white border-b border-[#A3B18A]/20 py-8 sm:py-10">
+  <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+    <div class="flex items-center justify-between mb-6">
       <div>
-        <h2 class="text-2xl sm:text-3xl font-black text-[#344E41]">دسته‌بندی‌های محبوب حیوانات</h2>
-        <p class="text-xs text-[#588157] mt-1">تغذیه و وسایل مخصوص هر حیوان خانگی</p>
+        <h2 class="text-xl sm:text-2xl font-black text-[#344E41]">دسته‌بندی‌ها و ملزومات حیوانات</h2>
+        <p class="text-xs text-[#588157] mt-0.5">تغذیه و وسایل مخصوص هر حیوان خانگی</p>
       </div>
       <a href="/products" class="text-xs font-bold text-[#588157] hover:text-[#344E41] flex items-center gap-1">
-        <span>مشاهده همه</span>
-        <i class="ri-arrow-left-s-line"></i>
+        <span>مشاهده همه محصولات</span>
+        <i class="ri-arrow-left-s-line text-sm"></i>
       </a>
     </div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-6">
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
       {% for cat in categories %}
-      <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" 
-         class="group bg-[#F7F5F0] hover:bg-[#E8F0EB] border border-[#A3B18A]/20 rounded-3xl p-6 flex flex-col items-center text-center transition-all shadow-2xs hover:shadow-md">
-        <div class="w-16 h-16 rounded-2xl bg-white shadow-2xs flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition-transform">
+      <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}"
+         class="group bg-[#F7F5F0] hover:bg-[#E8F0EB] border border-[#A3B18A]/20 rounded-2xl p-4 flex flex-col items-center text-center transition-all shadow-2xs hover:shadow-md">
+        <div class="w-12 h-12 rounded-xl bg-white shadow-2xs flex items-center justify-center text-2xl mb-2 group-hover:scale-110 transition-transform">
           🐾
         </div>
-        <h3 class="font-black text-sm text-[#344E41]">{{ cat.name }}</h3>
+        <h3 class="font-black text-xs sm:text-sm text-[#344E41]">{{ cat.name }}</h3>
       </a>
       {% endfor %}
     </div>
@@ -89,23 +106,29 @@
 
 <!-- Best Sellers & Nutrition Grid -->
 {% if featured_products %}
-<section class="bg-[#F7F5F0] py-20">
-  <div class="max-w-7xl mx-auto px-6">
-    <div class="text-center max-w-xl mx-auto mb-14">
-      <h2 class="text-3xl font-black text-[#344E41] mb-2">محبوب‌ترین محصولات پت‌شاپ</h2>
-      <p class="text-xs text-[#588157]">انتخاب اول صاحبان دلسوز سگ و گربه در سراسر کشور</p>
+<section class="w-full bg-[#F7F5F0] py-10 sm:py-12">
+  <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-black text-[#344E41]">محبوب‌ترین محصولات پت‌شاپ</h2>
+        <p class="text-xs text-[#588157] mt-0.5">انتخاب اول صاحبان دلسوز سگ و گربه در سراسر کشور</p>
+      </div>
+      <a href="/products?sort=popular" class="text-xs font-bold text-[#588157] hover:text-[#344E41] flex items-center gap-1">
+        <span>مشاهده همه پرفروش‌ها</span>
+        <i class="ri-arrow-left-s-line text-sm"></i>
+      </a>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
       {% for product in featured_products[:8] %}
-      <div class="bg-white border border-[#A3B18A]/20 rounded-3xl p-5 hover:shadow-lg transition-all flex flex-col justify-between group relative">
+      <div class="bg-white border border-[#A3B18A]/20 rounded-2xl p-4 hover:shadow-md transition-all flex flex-col justify-between group relative">
         {% if product.discount_percent %}
-          <span class="absolute top-4 right-4 bg-[#E76F51] text-white text-[11px] font-black px-2.5 py-1 rounded-xl z-10">
+          <span class="absolute top-3 right-3 bg-[#E76F51] text-white text-[10px] font-black px-2 py-0.5 rounded-lg z-10">
             {{ product.discount_percent }}٪ تخفیف
           </span>
         {% endif %}
-        
-        <a href="/product/{{ product.id }}" class="block aspect-square bg-[#F7F5F0] rounded-2xl p-4 mb-4 flex items-center justify-center overflow-hidden">
+
+        <a href="/product/{{ product.id }}" class="block aspect-square bg-[#F7F5F0] rounded-xl p-3 mb-3 flex items-center justify-center overflow-hidden">
           {% if product.image_url %}
             <img src="{{ product.image_url }}" alt="{{ product.title }}" class="w-full h-full object-contain group-hover:scale-105 transition-transform">
           {% else %}
@@ -115,11 +138,11 @@
 
         <div>
           <a href="/product/{{ product.id }}">
-            <h3 class="font-bold text-sm text-[#344E41] line-clamp-2 leading-relaxed mb-2">{{ product.title }}</h3>
+            <h3 class="font-bold text-xs sm:text-sm text-[#344E41] line-clamp-2 leading-relaxed mb-2">{{ product.title }}</h3>
           </a>
           <div class="flex items-center justify-between pt-2 border-t border-[#A3B18A]/10">
-            <span class="text-sm font-black text-[#E76F51]">{% if product.current_price_irr %}{{ "{:,.0f}".format(product.current_price_irr // 10) }} تومان{% else %}استعلام قیمت{% endif %}</span>
-            <a href="/product/{{ product.id }}" class="w-8 h-8 rounded-xl bg-[#E8F0EB] text-[#344E41] flex items-center justify-center hover:bg-[#344E41] hover:text-white transition-colors">
+            <span class="text-xs sm:text-sm font-black text-[#E76F51]">{% if product.current_price_irr %}{{ "{:,.0f}".format(product.current_price_irr // 10) }} تومان{% else %}استعلام قیمت{% endif %}</span>
+            <a href="/product/{{ product.id }}" class="w-8 h-8 rounded-lg bg-[#E8F0EB] text-[#344E41] flex items-center justify-center hover:bg-[#344E41] hover:text-white transition-colors" title="مشاهده کالا">
               <i class="ri-shopping-bag-line text-sm"></i>
             </a>
           </div>

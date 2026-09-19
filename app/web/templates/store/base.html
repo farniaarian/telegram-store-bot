@@ -33,15 +33,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-  <!-- Core Store CSS Tokens & Layout -->
-
-
-
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- Remix Icon CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
 
   <!-- Tailwind CSS & Organic Theme -->
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.0.0/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
       tailwind.config = {
@@ -63,6 +60,9 @@
       }
   </script>
   <style>
+      :root {
+          --primary: {{ sf.store_theme_color or '#A3B18A' }};
+      }
       body {
           font-family: 'Vazirmatn', sans-serif;
           background-color: #F7F5F0;
@@ -107,56 +107,117 @@
 </head>
 <body>
 
-
-
-  <!-- Header -->
-
-
-  <!-- Top Notice -->
-  <div class="bg-orgDarkGreen text-orgBeige text-center py-2 text-sm font-medium">
-      {{ announcement_text or 'بهترین تغذیه ارگانیک برای حیوانات خانگی شما' }}
+  <!-- Single Top Announcement Notice -->
+  {% if announcement_enabled and announcement_text %}
+  <div class="bg-orgDarkGreen text-orgBeige text-center py-2 px-4 text-xs sm:text-sm font-medium flex items-center justify-center gap-2">
+      <span>✨</span>
+      {% if announcement_link %}
+      <a href="{{ announcement_link }}" class="hover:underline transition-all">{{ announcement_text }}</a>
+      {% else %}
+      <span>{{ announcement_text }}</span>
+      {% endif %}
   </div>
+  {% elif announcement_text %}
+  <div class="bg-orgDarkGreen text-orgBeige text-center py-2 px-4 text-xs sm:text-sm font-medium flex items-center justify-center gap-2">
+      <span>✨</span>
+      {% if announcement_link %}
+      <a href="{{ announcement_link }}" class="hover:underline transition-all">{{ announcement_text }}</a>
+      {% else %}
+      <span>{{ announcement_text }}</span>
+      {% endif %}
+  </div>
+  {% endif %}
 
   <!-- Header -->
-  <header class="bg-orgBeige border-b border-orgGreen/20 py-4 px-6 md:px-12 flex items-center justify-between sticky top-0 z-50">
-      <a href="/" class="text-2xl md:text-3xl font-bold tracking-tight text-orgDarkGreen flex items-center gap-3 font-serif">
-          {% if sf.store_logo_url %}
-          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" style="height: 40px; width: auto; object-fit: contain; border-radius: 50%;">
-          {% else %}
-          <i class="ri-leaf-line text-orgGreen"></i>
-          {% endif %}
-          {{ store_name }}
-      </a>
-
-      <nav class="hidden md:flex gap-8 text-orgDarkGreen font-medium text-sm tracking-wide">
-          <a href="/" class="hover:text-orgGreen transition-colors">SHOP ALL</a>
-          <a href="/products" class="hover:text-orgGreen transition-colors">DOG</a>
-          <a href="/products" class="hover:text-orgGreen transition-colors">CAT</a>
-          <a href="/order-track" class="hover:text-orgGreen transition-colors">TRACK ORDER</a>
-      </nav>
-
-      <div class="flex items-center gap-6 text-orgDarkGreen">
-          <button class="hover:text-orgGreen transition-colors hidden md:block">
-              <i class="ri-search-line text-xl"></i>
-          </button>
-          {% if current_customer %}
-          <a href="/my-account" class="hover:text-orgGreen transition-colors flex items-center gap-1 text-sm font-medium">
-              <i class="ri-user-line text-xl"></i> <span class="hidden md:inline">Account</span>
+  <header class="bg-orgBeige border-b border-orgGreen/20 py-3.5 px-4 sm:px-6 md:px-10 sticky top-0 z-50 shadow-2xs">
+      <div class="w-full max-w-[1440px] mx-auto flex items-center justify-between gap-3 md:gap-6">
+          <!-- Right: Store Logo & Brand Name -->
+          <a href="/" class="text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-orgDarkGreen flex items-center gap-2.5 font-serif shrink-0">
+              {% if sf.store_logo_url %}
+              <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-9 w-9 sm:h-10 sm:w-10 rounded-full object-cover border border-orgGreen/30 shadow-2xs">
+              {% else %}
+              <span class="w-9 h-9 sm:h-10 sm:w-10 rounded-full bg-orgGreen/20 flex items-center justify-center text-orgDarkGreen text-base sm:text-lg">🐾</span>
+              {% endif %}
+              <span class="tracking-tight">{{ store_name }}</span>
           </a>
-          {% else %}
-          <a href="/auth/login" class="hover:text-orgGreen transition-colors flex items-center gap-1 text-sm font-medium">
-              <i class="ri-user-line text-xl"></i> <span class="hidden md:inline">Login</span>
-          </a>
-          {% endif %}
 
-          <button onclick="toggleCartDrawer()" class="hover:text-orgGreen transition-colors relative flex items-center gap-1">
-              <i class="ri-shopping-cart-2-line text-xl"></i>
-              <span id="header-cart-badge" class="absolute -top-2 -right-2 bg-orgGreen text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold">0</span>
+          <!-- Center: Search Input Bar (Desktop & Tablet) -->
+          <div class="hidden md:flex flex-1 max-w-sm lg:max-w-md mx-2 lg:mx-4">
+            <form action="/products" method="GET" class="relative w-full">
+              <input type="text" name="q" id="store-main-search-input" value="{{ search_query or '' }}"
+                     placeholder="جستجوی غذا، تشویقی، ملزومات حیوانات..."
+                     class="w-full bg-white border border-orgGreen/30 focus:border-orgDarkGreen text-xs sm:text-sm text-orgDarkGreen placeholder-orgDarkGreen/50 rounded-full py-2 pr-9 pl-8 outline-none transition-all shadow-2xs">
+              <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-orgDarkGreen/60 hover:text-orgDarkGreen text-sm flex items-center" aria-label="جستجو">
+                <i class="ri-search-line"></i>
+              </button>
+              <button type="button" id="search-clear-btn" onclick="clearSearchInput()" class="absolute left-3 top-1/2 -translate-y-1/2 text-orgDarkGreen/40 hover:text-orgDarkGreen text-xs hidden items-center" aria-label="پاک کردن">
+                <i class="ri-close-line"></i>
+              </button>
+            </form>
+          </div>
+
+          <!-- Center-Left: Desktop Navigation Links -->
+          <nav class="hidden xl:flex items-center gap-5 text-orgDarkGreen font-bold text-xs sm:text-sm tracking-normal">
+              <a href="/products" class="hover:text-orgGreen transition-colors flex items-center gap-1">
+                <span>فروشگاه و محصولات</span>
+              </a>
+              <a href="/products?q=سگ" class="hover:text-orgGreen transition-colors flex items-center gap-1">
+                <span>سگ 🐶</span>
+              </a>
+              <a href="/products?q=گربه" class="hover:text-orgGreen transition-colors flex items-center gap-1">
+                <span>گربه 🐱</span>
+              </a>
+              <a href="/order-track" class="hover:text-orgGreen transition-colors flex items-center gap-1">
+                <span>پیگیری سفارش</span>
+              </a>
+          </nav>
+
+          <!-- Left: Action Icons & Badges -->
+          <div class="flex items-center gap-1.5 sm:gap-2.5 text-orgDarkGreen shrink-0">
+              <!-- Wishlist Icon -->
+              <a href="/wishlist" class="relative hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 flex items-center justify-center text-xl" title="علاقه‌مندی‌ها">
+                  <i class="ri-heart-3-line"></i>
+                  <span id="header-wishlist-badge" class="absolute -top-1 -left-1 bg-[#E76F51] text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs">0</span>
+              </a>
+
+              <!-- Shopping Cart Icon -->
+              <button onclick="toggleCartDrawer()" class="relative hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 flex items-center justify-center text-xl" title="سبد خرید">
+                  <i class="ri-shopping-cart-2-line"></i>
+                  <span id="header-cart-badge" class="absolute -top-1 -left-1 bg-orgDarkGreen text-orgBeige w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs">0</span>
+              </button>
+
+              <!-- User Profile / Login -->
+              {% if current_customer %}
+              <a href="/my-account" class="hover:text-orgGreen transition-colors flex items-center gap-1.5 text-xs sm:text-sm font-bold text-orgDarkGreen p-2 rounded-xl hover:bg-orgGreen/10" title="حساب کاربری">
+                  <i class="ri-user-line text-xl"></i>
+                  <span class="hidden sm:inline">حساب من</span>
+              </a>
+              {% else %}
+              <a href="/auth/login" class="hover:text-orgGreen transition-colors flex items-center gap-1 text-xs sm:text-sm font-bold text-orgDarkGreen border border-orgGreen/30 hover:border-orgGreen px-3 py-1.5 rounded-full hover:bg-orgGreen/10" title="ورود به حساب">
+                  <i class="ri-user-line text-sm"></i>
+                  <span>ورود</span>
+              </a>
+              {% endif %}
+
+              <!-- Mobile Hamburger Toggle -->
+              <button onclick="toggleMobileMenu()" class="xl:hidden hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 text-2xl flex items-center justify-center" aria-label="منوی اصلی">
+                  <i class="ri-menu-line"></i>
+              </button>
+          </div>
+      </div>
+
+      <!-- Mobile Search Row (phones) -->
+      <div class="md:hidden mt-2.5 pt-2 border-t border-orgGreen/15">
+        <form action="/products" method="GET" class="relative w-full">
+          <input type="text" name="q" value="{{ search_query or '' }}"
+                 placeholder="جستجوی غذا، تشویقی و ملزومات..."
+                 class="w-full bg-white border border-orgGreen/30 focus:border-orgDarkGreen text-xs text-orgDarkGreen placeholder-orgDarkGreen/50 rounded-full py-1.5 pr-8 pl-3 outline-none">
+          <button type="submit" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-orgDarkGreen/60 text-xs">
+            <i class="ri-search-line"></i>
           </button>
+        </form>
       </div>
   </header>
-
-
 
   <!-- Mobile Navigation Slide-Out Drawer -->
   <div class="fixed inset-0 bg-orgDarkGreen/50 backdrop-blur-sm z-[100] hidden opacity-0 transition-opacity duration-300" id="mobile-menu-backdrop" onclick="toggleMobileMenu()">
@@ -173,22 +234,25 @@
         <button onclick="toggleMobileMenu()" class="text-3xl text-orgDarkGreen/60 hover:text-orgDarkGreen">&times;</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-6 flex flex-col gap-8">
+      <div class="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
         <form action="/products" method="GET" class="relative">
-          <input type="text" name="q" placeholder="Search..." value="{{ search_query or '' }}" class="w-full bg-white border border-orgGreen/30 rounded-full py-3 px-10 text-orgDarkGreen focus:outline-none focus:border-orgGreen">
-          <button type="submit" class="absolute left-4 top-1/2 -translate-y-1/2 text-orgGreen"><i class="ri-search-line"></i></button>
+          <input type="text" name="q" placeholder="جستجوی محصولات..." value="{{ search_query or '' }}" class="w-full bg-white border border-orgGreen/30 rounded-full py-2.5 px-9 text-xs text-orgDarkGreen focus:outline-none focus:border-orgGreen">
+          <button type="submit" class="absolute left-3 top-1/2 -translate-y-1/2 text-orgGreen"><i class="ri-search-line"></i></button>
         </form>
 
-        <div class="flex flex-col gap-4">
-          <a href="/" class="flex items-center gap-3 text-orgDarkGreen font-medium hover:text-orgGreen"><i class="ri-home-4-line text-xl"></i> Home</a>
-          <a href="/products" class="flex items-center gap-3 text-orgDarkGreen font-medium hover:text-orgGreen"><i class="ri-store-2-line text-xl"></i> Shop All</a>
-          <a href="/wishlist" class="flex items-center gap-3 text-orgDarkGreen font-medium hover:text-orgGreen"><i class="ri-heart-3-line text-xl"></i> Wishlist</a>
-          <a href="/order-track" class="flex items-center gap-3 text-orgDarkGreen font-medium hover:text-orgGreen"><i class="ri-truck-line text-xl"></i> Track Order</a>
+        <div class="flex flex-col gap-3">
+          <a href="/" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-home-4-line text-lg"></i> صفحه اصلی</a>
+          <a href="/products" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-store-2-line text-lg"></i> همه محصولات</a>
+          <a href="/products?q=سگ" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-guide-line text-lg"></i> محصولات سگ 🐶</a>
+          <a href="/products?q=گربه" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-guide-line text-lg"></i> محصولات گربه 🐱</a>
+          <a href="/wishlist" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-heart-3-line text-lg"></i> علاقه‌مندی‌ها</a>
+          <a href="/order-track" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-truck-line text-lg"></i> پیگیری سفارش</a>
+          <a href="/webapp" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-telegram-line text-lg text-[#229ED9]"></i> مینی‌اپ تلگرام</a>
           {% if current_customer %}
-          <a href="/my-account" class="flex items-center gap-3 text-orgDarkGreen font-medium hover:text-orgGreen"><i class="ri-user-line text-xl"></i> Account</a>
-          <a href="/api/auth/logout" class="flex items-center gap-3 text-red-700 font-medium"><i class="ri-logout-box-r-line text-xl"></i> Logout</a>
+          <a href="/my-account" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-user-line text-lg"></i> حساب کاربری</a>
+          <a href="/api/auth/logout" class="flex items-center gap-3 text-red-700 font-bold text-sm py-1.5"><i class="ri-logout-box-r-line text-lg"></i> خروج از حساب</a>
           {% else %}
-          <a href="/auth/login" class="flex items-center gap-3 text-orgDarkGreen font-medium hover:text-orgGreen"><i class="ri-login-box-line text-xl"></i> Login</a>
+          <a href="/auth/login" class="flex items-center gap-3 text-orgDarkGreen font-bold text-sm hover:text-orgGreen py-1.5"><i class="ri-login-box-line text-lg"></i> ورود به حساب</a>
           {% endif %}
         </div>
       </div>
@@ -206,8 +270,8 @@
       <div class="flex items-center justify-between p-6 border-b border-orgGreen/10 bg-orgBeige">
         <div class="flex items-center gap-3 text-orgDarkGreen font-serif">
           <i class="ri-shopping-cart-2-line text-2xl"></i>
-          <h3 class="text-xl font-bold">Your Cart</h3>
-          <span id="drawer-cart-count" class="bg-orgGreen text-white text-xs px-2 py-0.5 rounded-full">0</span>
+          <h3 class="text-xl font-bold">سبد خرید شما</h3>
+          <span id="drawer-cart-count" class="bg-orgGreen text-white text-xs px-2 py-0.5 rounded-full font-bold">0</span>
         </div>
         <button onclick="toggleCartDrawer()" class="text-3xl text-orgDarkGreen/60 hover:text-orgDarkGreen">&times;</button>
       </div>
@@ -218,14 +282,14 @@
 
       <div class="border-t border-orgGreen/20 p-6 bg-orgBeige">
         <div class="flex justify-between items-center mb-6">
-          <span class="text-orgDarkGreen/70 font-medium">Subtotal:</span>
-          <strong id="drawer-cart-subtotal" class="text-xl text-orgDarkGreen font-bold font-serif">0 IRR</strong>
+          <span class="text-orgDarkGreen/70 font-bold text-sm">مبلغ کل:</span>
+          <strong id="drawer-cart-subtotal" class="text-xl text-orgDarkGreen font-bold font-serif">0 تومان</strong>
         </div>
-        <a href="/checkout" class="bg-orgGreen hover:bg-[#8A9A6F] text-white w-full py-4 rounded-sm font-bold text-center flex items-center justify-center gap-2 transition-colors">
-          <i class="ri-secure-payment-line text-lg"></i> Checkout
+        <a href="/checkout" class="bg-orgDarkGreen hover:bg-[#2D4A3E] text-white w-full py-3.5 rounded-xl font-bold text-center flex items-center justify-center gap-2 transition-colors shadow-sm">
+          <i class="ri-secure-payment-line text-lg"></i> تکمیل خرید و تسویه
         </a>
         <div class="text-center mt-4">
-          <a href="/cart" class="text-sm text-orgDarkGreen/60 underline hover:text-orgGreen">View Full Cart</a>
+          <a href="/cart" class="text-xs text-orgDarkGreen/70 underline hover:text-orgGreen font-bold">مشاهده کامل سبد خرید</a>
         </div>
       </div>
     </aside>
@@ -238,81 +302,93 @@
   </div>
 
   <!-- Mobile Bottom Bar -->
-  <nav class="fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-md border-t border-gray-200 flex justify-around items-center py-2 z-50 md:hidden" aria-label="دسترسی سریع موبایل">
-    <a href="/" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center {% if current_route == 'home' %}active{% endif %}">
-      <span class="text-xl">🏠</span>
+  <nav class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-orgGreen/20 flex justify-around items-center py-2 z-50 md:hidden" aria-label="دسترسی سریع موبایل">
+    <a href="/" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center {% if current_route == 'home' %}text-orgDarkGreen font-black{% endif %}">
+      <span class="text-lg">🏠</span>
       <span>خانه</span>
     </a>
-    <a href="/products" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center {% if current_route == 'products' %}active{% endif %}">
-      <span class="text-xl">🛍</span>
+    <a href="/products" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center {% if current_route == 'products' %}text-orgDarkGreen font-black{% endif %}">
+      <span class="text-lg">🛍️</span>
       <span>فروشگاه</span>
     </a>
-    <div class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center" onclick="toggleCartDrawer()" style="cursor: pointer;">
-      <span class="text-xl">🛒</span>
+    <div class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center" onclick="toggleCartDrawer()" style="cursor: pointer;">
+      <span class="text-lg">🛒</span>
       <span>سبد خرید</span>
-      <span class="absolute -top-1 right-2 bg-red-500 text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-bold" id="mobile-cart-badge" style="position: absolute; top: -4px; right: 8px;">0</span>
+      <span class="absolute -top-1 right-2 bg-[#E76F51] text-white text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-bold" id="mobile-cart-badge">0</span>
     </div>
-    <a href="/order-track" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center {% if current_route == 'track' %}active{% endif %}">
-      <span class="text-xl">📦</span>
+    <a href="/order-track" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center {% if current_route == 'track' %}text-orgDarkGreen font-black{% endif %}">
+      <span class="text-lg">📦</span>
       <span>پیگیری</span>
     </a>
     {% if current_customer %}
-    <a href="/my-account" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center {% if current_route == 'my_account' %}active{% endif %}">
-      <span class="text-xl">{% if is_visitor %}🤝{% else %}👤{% endif %}</span>
+    <a href="/my-account" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center {% if current_route == 'my_account' %}text-orgDarkGreen font-black{% endif %}">
+      <span class="text-lg">👤</span>
       <span>حساب من</span>
     </a>
     {% else %}
-    <a href="/auth/login" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-gray-500 hover:text-black relative w-full text-center {% if current_route == 'login' %}active{% endif %}">
-      <span class="text-xl">✈️</span>
+    <a href="/auth/login" class="flex flex-col items-center gap-1 text-[0.65rem] font-bold text-orgDarkGreen/70 hover:text-orgDarkGreen relative w-full text-center {% if current_route == 'login' %}text-orgDarkGreen font-black{% endif %}">
+      <span class="text-lg">🔑</span>
       <span>ورود</span>
     </a>
     {% endif %}
   </nav>
 
-  <!-- Footer -->
-
-
-  <!-- Organic Footer -->
-  <footer class="bg-orgBeige border-t border-orgGreen/20 pt-16 pb-8 px-6 md:px-12 mt-20">
-      <div class="container mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 border-b border-orgGreen/20 pb-12 mb-8">
-          <div class="col-span-1 md:col-span-2">
-              <h3 class="text-2xl font-bold font-serif text-orgDarkGreen mb-4 flex items-center gap-2">
-                  <i class="ri-leaf-fill text-orgGreen"></i> {{ store_name }}
-              </h3>
-              <p class="text-orgDarkGreen/80 text-sm leading-relaxed max-w-md mb-6">{{ sf.footer_about_text or store_description }}</p>
-              <div class="flex gap-3">
-                  {% if sf.instagram_id %}
-                  <a href="https://instagram.com/{{ sf.instagram_id|replace('@', '') }}" class="w-10 h-10 rounded-full bg-white border border-orgGreen/30 flex items-center justify-center text-orgDarkGreen hover:bg-orgGreen hover:text-white transition-colors"><i class="ri-instagram-line"></i></a>
-                  {% endif %}
-                  {% if telegram_bot_username %}
-                  <a href="https://t.me/{{ telegram_bot_username }}" class="w-10 h-10 rounded-full bg-white border border-orgGreen/30 flex items-center justify-center text-orgDarkGreen hover:bg-orgGreen hover:text-white transition-colors"><i class="ri-telegram-fill"></i></a>
-                  {% endif %}
-              </div>
-          </div>
-          <div>
-              <h4 class="text-orgDarkGreen font-bold mb-6 text-sm tracking-widest uppercase">Shop</h4>
-              <ul class="space-y-3 text-sm text-orgDarkGreen/80">
-                  <li><a href="/products" class="hover:text-orgGreen transition-colors">All Products</a></li>
-                  <li><a href="/products?sort=popular" class="hover:text-orgGreen transition-colors">Best Sellers</a></li>
-                  <li><a href="/order-track" class="hover:text-orgGreen transition-colors">Track Order</a></li>
-              </ul>
-          </div>
-          <div>
-              <h4 class="text-orgDarkGreen font-bold mb-6 text-sm tracking-widest uppercase">Contact</h4>
-              <ul class="space-y-3 text-sm text-orgDarkGreen/80">
-                  <li>{{ sf.store_address or store_address }}</li>
-                  <li dir="ltr">{{ sf.store_phone or store_phone }}</li>
-              </ul>
-          </div>
+  <!-- Minimal Organic Footer -->
+  <footer class="bg-[#EFECE6] border-t border-orgGreen/20 py-8 px-4 sm:px-6 md:px-10 mt-12 mb-14 md:mb-0">
+    <div class="w-full max-w-[1440px] mx-auto flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-orgGreen/20 text-center md:text-right">
+      <!-- Right: Brand & Slogan -->
+      <div class="flex flex-col sm:flex-row items-center gap-3">
+        <a href="/" class="flex items-center gap-2 text-orgDarkGreen font-bold text-lg font-serif">
+          {% if sf.store_logo_url %}
+          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-8 w-8 rounded-full object-cover">
+          {% else %}
+          <span class="text-xl">🐾</span>
+          {% endif %}
+          <span>{{ store_name }}</span>
+        </a>
+        <span class="hidden sm:inline text-orgGreen/40">|</span>
+        <p class="text-xs text-orgDarkGreen/70 max-w-sm">
+          {{ sf.footer_about_text or store_description or 'مرجع تخصصی تغذیه سالم و ملزومات باکیفیت حیوانات خانگی' }}
+        </p>
       </div>
-      <div class="container mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-orgDarkGreen/60">
-          <div>
-              Premium Health & Organic Pet Foods
-          </div>
-          <div>
-              {{ sf.footer_copyright or ('© ' ~ (current_year or 2026) ~ ' ' ~ store_name ~ '. All rights reserved.') }}
-          </div>
+
+      <!-- Center: Minimal Quick Links -->
+      <nav class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs font-bold text-orgDarkGreen/80">
+        <a href="/" class="hover:text-orgGreen transition-colors">خانه</a>
+        <a href="/products" class="hover:text-orgGreen transition-colors">فروشگاه</a>
+        <a href="/wishlist" class="hover:text-orgGreen transition-colors">علاقه‌مندی‌ها</a>
+        <a href="/order-track" class="hover:text-orgGreen transition-colors">پیگیری سفارش</a>
+        {% if sf.store_phone or store_phone %}
+        <a href="tel:{{ sf.store_phone or store_phone }}" class="hover:text-orgGreen transition-colors" dir="ltr">📞 {{ sf.store_phone or store_phone }}</a>
+        {% endif %}
+      </nav>
+
+      <!-- Left: Social Channels -->
+      <div class="flex items-center gap-3">
+        {% if sf.instagram_id %}
+        <a href="https://instagram.com/{{ sf.instagram_id|replace('@', '') }}" target="_blank" rel="noopener" class="w-8 h-8 rounded-full bg-white/80 border border-orgGreen/30 flex items-center justify-center text-orgDarkGreen hover:bg-orgGreen hover:text-white transition-colors text-sm shadow-2xs" title="اینستاگرام">
+          <i class="ri-instagram-line"></i>
+        </a>
+        {% endif %}
+        {% if telegram_bot_username %}
+        <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="w-8 h-8 rounded-full bg-white/80 border border-orgGreen/30 flex items-center justify-center text-orgDarkGreen hover:bg-orgGreen hover:text-white transition-colors text-sm shadow-2xs" title="کانال و بات تلگرام">
+          <i class="ri-telegram-fill"></i>
+        </a>
+        {% endif %}
       </div>
+    </div>
+
+    <!-- Bottom sub-bar -->
+    <div class="w-full max-w-[1440px] mx-auto pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-orgDarkGreen/60 text-center sm:text-right">
+      <div>
+        {{ sf.footer_copyright or ('© ' ~ (current_year or 2026) ~ ' ' ~ store_name ~ '. تمامی حقوق محفوظ است.') }}
+      </div>
+      <div class="flex items-center gap-2">
+        <span>تضمین سلامت و اصالت کالا</span>
+        <span>•</span>
+        <span>ارسال سریع و مطمئن 🌿</span>
+      </div>
+    </div>
   </footer>
 
 
