@@ -7,17 +7,39 @@
 
   <!-- SEO & Meta Tags -->
   <meta name="description" content="{% block meta_desc %}{{ store_description }}{% endblock %}">
-  <link rel="canonical" href="{% block canonical %}{{ canonical_url }}{% endblock %}">
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:url" content="{% block og_url %}{{ canonical_url }}{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{{ store_name }} | {{ store_description }}{% endblock %}">
+  <meta property="og:description" content="{% block og_desc %}{{ store_description }}{% endblock %}">
+  <meta property="og:image" content="{% block og_image %}{{ base_url }}/static/images/og-store.jpg{% endblock %}">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="{{ store_name }}">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{% block tw_title %}{{ store_name }}{% endblock %}">
+  <meta name="twitter:description" content="{% block tw_desc %}{{ store_description }}{% endblock %}">
+  <meta name="twitter:image" content="{% block tw_image %}{{ base_url }}/static/images/og-store.jpg{% endblock %}">
 
   <link rel="icon" href="{{ sf.store_favicon_url or '/static/images/default-favicon.png' }}">
+
+  <!-- Structured Data / JSON-LD -->
+  <script type="application/ld+json">
+    {{ website_schema | tojson if website_schema else "{}" }}
+  </script>
+  <script type="application/ld+json">
+    {{ org_schema | tojson if org_schema else "{}" }}
+  </script>
+  {% block schema_json %}{% endblock %}
 
   <!-- Typography: Geist -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  
-  <!-- Icons: RemixIcon (clean line icons) -->
-  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+  <!-- Icons: RemixIcon -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -49,9 +71,10 @@
 
   <style>
     :root {
-      --transition-smooth: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      --primary: {{ sf.store_theme_color or '#000000' }};
+      --transition-smooth: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    
+
     body {
       background-color: #fafafa;
       color: #18181b;
@@ -80,10 +103,10 @@
 
     /* Glass Header */
     .glass-nav {
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.9);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(0,0,0,0.05);
+      border-bottom: 1px solid rgba(0,0,0,0.06);
     }
 
     /* Utilities */
@@ -109,12 +132,28 @@
 </head>
 <body class="selection:bg-black selection:text-white relative">
 
+  <!-- Top Announcement Bar (Single, clean banner) -->
+  {% if announcement_enabled or sf.announcement_enabled %}
+  <aside class="w-full bg-black text-white text-xs font-medium py-2 px-4 text-center transition-all z-50 border-b border-gray-800">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-center gap-2">
+      {% if announcement_link or sf.announcement_link %}
+        <a href="{{ announcement_link or sf.announcement_link }}" class="hover:underline flex items-center gap-1.5">
+          <span>{{ announcement_text or sf.announcement_text or 'Special Offer: Free shipping on orders over $50' }}</span>
+          <i class="ri-arrow-right-line text-[10px]"></i>
+        </a>
+      {% else %}
+        <span>{{ announcement_text or sf.announcement_text or 'Special Offer: Free shipping on orders over $50' }}</span>
+      {% endif %}
+    </div>
+  </aside>
+  {% endif %}
+
   <!-- Header -->
-  <header class="glass-nav fixed top-0 w-full z-50 transition-transform duration-300" id="site-header">
-    <div class="max-w-[1400px] mx-auto px-6 h-20 flex items-center justify-between">
-      
-      <!-- Brand -->
-      <a href="/" class="flex items-center gap-3 z-10">
+  <header class="glass-nav sticky top-0 w-full z-40 transition-transform duration-300" id="site-header">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+
+      <!-- Left: Brand -->
+      <a href="/" class="flex items-center gap-3 shrink-0">
         {% if sf.store_logo_url %}
           <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-8 object-contain">
         {% else %}
@@ -122,159 +161,268 @@
             {{ store_name[:1].upper() if store_name else 'S' }}
           </div>
         {% endif %}
-        <span class="font-bold text-lg tracking-tight hidden md:block">{{ store_name }}</span>
+        <span class="font-bold text-lg tracking-tight hidden sm:block">{{ store_name }}</span>
       </a>
 
-      <!-- Desktop Nav -->
-      <nav class="hidden md:flex items-center gap-8 absolute left-1/2 -translate-x-1/2">
-        <a href="/" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Home</a>
-        <a href="/products" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Catalog</a>
-        <a href="/order-tracking" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Track Orders</a>
-      </nav>
+      <!-- Center: Nav & Desktop Search -->
+      <div class="hidden md:flex items-center gap-8">
+        <nav class="flex items-center gap-6">
+          <a href="/" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Home</a>
+          <a href="/products" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Catalog</a>
+          <a href="/order-tracking" class="text-sm font-medium text-gray-500 hover:text-black transition-colors link-hover">Track Orders</a>
+        </nav>
 
-      <!-- Right Actions -->
-      <div class="flex items-center gap-5 z-10">
-        <a href="/cart" class="relative text-gray-900 hover:text-black transition-colors flex items-center gap-2">
-          <i class="ri-shopping-bag-3-line text-xl"></i>
-          <span id="header-cart-count" class="absolute -top-1.5 -right-2 bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
+        <!-- Desktop Search Input -->
+        <div class="relative w-64 lg:w-72">
+          <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input
+            type="text"
+            id="store-main-search-input"
+            placeholder="Search products..."
+            class="w-full pl-9 pr-8 py-1.5 text-xs bg-gray-100 hover:bg-gray-200/70 focus:bg-white border border-transparent focus:border-black rounded-full transition-all outline-none"
+            autocomplete="off"
+          >
+          <button type="button" id="store-search-clear-btn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 hidden text-xs">
+            <i class="ri-close-circle-fill"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Actions -->
+      <div class="flex items-center gap-3 sm:gap-4 shrink-0">
+        <!-- Wishlist Icon with Badge -->
+        <a href="/wishlist" class="relative text-gray-700 hover:text-black p-1.5 transition-colors" title="Wishlist">
+          <i class="ri-heart-line text-xl"></i>
+          <span id="header-wishlist-badge" class="absolute -top-1 -right-1 bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
         </a>
-        
-        <div class="h-4 w-px bg-gray-200 hidden md:block"></div>
-        
+
+        <!-- Cart Icon with Badge -->
+        <a href="/cart" class="relative text-gray-700 hover:text-black p-1.5 transition-colors" title="Shopping Cart">
+          <i class="ri-shopping-bag-3-line text-xl"></i>
+          <span id="header-cart-badge" class="absolute -top-1 -right-1 bg-black text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
+          <span id="header-cart-count" class="hidden">0</span>
+        </a>
+
+        <div class="h-4 w-px bg-gray-200 hidden sm:block"></div>
+
+        <!-- User / Login -->
         {% if current_user %}
-          <a href="/my-account" class="hidden md:flex items-center gap-2 text-sm font-medium text-gray-900 hover:text-black transition-colors">
+          <a href="/my-account" class="hidden sm:flex items-center gap-2 text-sm font-medium text-gray-900 hover:text-black transition-colors" title="My Account">
             <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center border border-gray-200">
               <i class="ri-user-3-line"></i>
             </div>
           </a>
         {% else %}
-          <a href="/login" class="hidden md:block text-sm font-bold text-black border border-black px-4 py-1.5 rounded-full hover:bg-black hover:text-white transition-colors">
+          <a href="/login" class="hidden sm:block text-xs font-bold text-black border border-black px-4 py-1.5 rounded-full hover:bg-black hover:text-white transition-colors">
             Login
           </a>
         {% endif %}
 
         <!-- Mobile Menu Toggle -->
-        <button id="mobile-menu-btn" class="md:hidden text-gray-900">
+        <button id="mobile-menu-btn" class="md:hidden text-gray-900 p-1.5 focus:outline-none" aria-label="Toggle menu">
           <i class="ri-menu-4-line text-2xl"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Search Bar (Directly below header) -->
+    <div class="md:hidden w-full px-4 py-2 bg-white/95 border-t border-gray-100">
+      <div class="relative w-full">
+        <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+        <input
+          type="text"
+          id="store-mobile-search-input"
+          placeholder="Search products..."
+          class="w-full pl-9 pr-8 py-2 text-xs bg-gray-100 focus:bg-white border border-transparent focus:border-black rounded-full outline-none transition-all"
+          autocomplete="off"
+        >
+        <button type="button" id="store-mobile-clear-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 hidden text-xs">
+          <i class="ri-close-circle-fill"></i>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Mobile Nav Overlay -->
-  <div id="mobile-nav" class="fixed inset-0 bg-white z-40 transform translate-x-full transition-transform duration-500 ease-in-out flex flex-col pt-24 pb-8 px-6 md:hidden">
-    <nav class="flex flex-col gap-6 text-2xl font-bold tracking-tight">
-      <a href="/" class="text-gray-400 hover:text-black">Home</a>
-      <a href="/products" class="text-gray-400 hover:text-black">Catalog</a>
-      <a href="/order-tracking" class="text-gray-400 hover:text-black">Track Orders</a>
+  <div id="mobile-nav" class="fixed inset-0 bg-white z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col pt-20 pb-8 px-6 md:hidden">
+    <div class="flex justify-between items-center pb-4 border-b border-gray-100 mb-6">
+      <span class="font-bold text-lg">{{ store_name }}</span>
+      <button id="mobile-nav-close-btn" class="p-1 text-gray-500 hover:text-black">
+        <i class="ri-close-line text-2xl"></i>
+      </button>
+    </div>
+    <nav class="flex flex-col gap-5 text-xl font-bold tracking-tight">
+      <a href="/" class="text-gray-800 hover:text-black flex items-center gap-3">
+        <i class="ri-home-5-line text-lg text-gray-400"></i> Home
+      </a>
+      <a href="/products" class="text-gray-800 hover:text-black flex items-center gap-3">
+        <i class="ri-store-2-line text-lg text-gray-400"></i> Catalog
+      </a>
+      <a href="/order-tracking" class="text-gray-800 hover:text-black flex items-center gap-3">
+        <i class="ri-truck-line text-lg text-gray-400"></i> Track Orders
+      </a>
+      <a href="/wishlist" class="text-gray-800 hover:text-black flex items-center gap-3">
+        <i class="ri-heart-line text-lg text-gray-400"></i> Wishlist
+      </a>
+      <a href="/cart" class="text-gray-800 hover:text-black flex items-center gap-3">
+        <i class="ri-shopping-bag-3-line text-lg text-gray-400"></i> Shopping Cart
+      </a>
     </nav>
-    <div class="mt-auto pt-8 border-t border-gray-100">
+    <div class="mt-auto pt-6 border-t border-gray-100 flex flex-col gap-3">
       {% if current_user %}
-        <a href="/my-account" class="flex items-center gap-4 text-xl font-medium">
-          <i class="ri-user-3-line"></i> My Account
+        <a href="/my-account" class="flex items-center gap-3 text-base font-semibold text-gray-800">
+          <i class="ri-user-3-line text-xl"></i> My Account
         </a>
       {% else %}
-        <a href="/login" class="flex items-center gap-4 text-xl font-medium">
-          <i class="ri-login-box-line"></i> Login
+        <a href="/login" class="w-full bg-black text-white text-center py-3 rounded-full text-sm font-bold">
+          Login / Register
         </a>
       {% endif %}
     </div>
   </div>
 
   <!-- Main Content -->
-  <main class="flex-1 pt-20">
+  <main class="flex-1 w-full">
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Minimal Footer -->
-  <footer class="border-t border-gray-200 bg-white mt-24">
-    <div class="max-w-[1400px] mx-auto px-6 py-16">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-12">
-        <div class="md:col-span-2">
-          <h3 class="font-bold text-lg mb-4">{{ store_name }}</h3>
-          <p class="text-gray-500 text-sm leading-relaxed max-w-sm">{{ store_description }}</p>
+  <!-- Minimalist 1-Row Clean Footer -->
+  <footer class="border-t border-gray-200 bg-white mt-12 sm:mt-16">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-8 sm:py-10">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+
+        <!-- Brand & Contact -->
+        <div class="flex flex-col sm:flex-row items-center gap-3 sm:gap-6 text-center sm:text-left">
+          <span class="font-bold text-base text-gray-900">{{ store_name }}</span>
+          {% if store_phone or sf.store_phone %}
+            <span class="text-xs text-gray-500 flex items-center gap-1">
+              <i class="ri-phone-line"></i> {{ store_phone or sf.store_phone }}
+            </span>
+          {% endif %}
+          {% if store_address or sf.store_address %}
+            <span class="text-xs text-gray-400 hidden lg:inline">
+              {{ store_address or sf.store_address }}
+            </span>
+          {% endif %}
         </div>
-        <div>
-          <h4 class="font-medium text-sm mb-4 text-gray-900 uppercase tracking-widest">Shop</h4>
-          <ul class="space-y-3">
-            <li><a href="/products" class="text-sm text-gray-500 hover:text-black">All Products</a></li>
-            <li><a href="/category/new" class="text-sm text-gray-500 hover:text-black">New Arrivals</a></li>
-          </ul>
+
+        <!-- Minimal Nav Links -->
+        <div class="flex items-center gap-6 text-xs text-gray-500 font-medium">
+          <a href="/products" class="hover:text-black transition-colors">Catalog</a>
+          <a href="/order-tracking" class="hover:text-black transition-colors">Track Order</a>
+          <a href="/webapp" class="hover:text-black transition-colors flex items-center gap-1">
+            Telegram MiniApp <i class="ri-telegram-line text-sm"></i>
+          </a>
         </div>
-        <div>
-          <h4 class="font-medium text-sm mb-4 text-gray-900 uppercase tracking-widest">Support</h4>
-          <ul class="space-y-3">
-            <li><a href="/order-tracking" class="text-sm text-gray-500 hover:text-black">Track Order</a></li>
-            <li><a href="/webapp" class="text-sm text-gray-500 hover:text-black flex items-center gap-1">Telegram App <i class="ri-telegram-line"></i></a></li>
-          </ul>
+
+        <!-- Copyright & Socials -->
+        <div class="flex items-center gap-4 text-xs text-gray-400">
+          <p>{{ sf.footer_copyright or ('© 2026 ' ~ store_name ~ '. All rights reserved.') }}</p>
+          <div class="flex items-center gap-3 text-gray-400 text-sm">
+            <a href="https://t.me/{{ telegram_bot_username or 'StoreBot' }}" target="_blank" class="hover:text-black transition-colors" title="Telegram">
+              <i class="ri-telegram-fill"></i>
+            </a>
+          </div>
         </div>
-      </div>
-      <div class="mt-16 pt-8 border-t border-gray-100 flex flex-col md:flex-row items-center justify-between gap-4">
-        <p class="text-xs text-gray-400">© 2026 {{ store_name }}. All rights reserved.</p>
-        <div class="flex items-center gap-4 text-gray-400">
-          <i class="ri-twitter-x-line hover:text-black cursor-pointer"></i>
-          <i class="ri-instagram-line hover:text-black cursor-pointer"></i>
-        </div>
+
       </div>
     </div>
   </footer>
 
-  <!-- Scripts -->
+  <!-- Search & Cart Badge Scripts -->
   <script>
-    // Header Hide/Show on Scroll
-    let lastScroll = 0;
-    const header = document.getElementById('site-header');
-    window.addEventListener('scroll', () => {
-      const currentScroll = window.pageYOffset;
-      if (currentScroll <= 0) {
-        header.style.transform = 'translateY(0)';
-        return;
-      }
-      if (currentScroll > lastScroll && currentScroll > 80) {
-        header.style.transform = 'translateY(-100%)';
-      } else {
-        header.style.transform = 'translateY(0)';
-      }
-      lastScroll = currentScroll;
-    });
+    // Search input redirect functionality
+    function setupSearchInput(inputId, clearBtnId) {
+      const input = document.getElementById(inputId);
+      const clearBtn = document.getElementById(clearBtnId);
+      if (!input) return;
 
-    // Mobile Menu
+      input.addEventListener('input', function() {
+        if (clearBtn) {
+          if (this.value.trim().length > 0) clearBtn.classList.remove('hidden');
+          else clearBtn.classList.add('hidden');
+        }
+      });
+
+      input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && this.value.trim().length > 0) {
+          e.preventDefault();
+          window.location.href = '/products?q=' + encodeURIComponent(this.value.trim());
+        }
+      });
+
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function() {
+          input.value = '';
+          clearBtn.classList.add('hidden');
+          input.focus();
+        });
+      }
+    }
+
+    setupSearchInput('store-main-search-input', 'store-search-clear-btn');
+    setupSearchInput('store-mobile-search-input', 'store-mobile-clear-btn');
+
+    // Mobile Menu Toggle
     const menuBtn = document.getElementById('mobile-menu-btn');
     const mobileNav = document.getElementById('mobile-nav');
-    let isMenuOpen = false;
+    const closeBtn = document.getElementById('mobile-nav-close-btn');
 
-    menuBtn.addEventListener('click', () => {
-      isMenuOpen = !isMenuOpen;
-      if (isMenuOpen) {
+    if (menuBtn && mobileNav) {
+      menuBtn.addEventListener('click', () => {
         mobileNav.style.transform = 'translateX(0)';
-        menuBtn.innerHTML = '<i class="ri-close-line text-2xl"></i>';
         document.body.style.overflow = 'hidden';
-      } else {
-        mobileNav.style.transform = 'translateX(100%)';
-        menuBtn.innerHTML = '<i class="ri-menu-4-line text-2xl"></i>';
-        document.body.style.overflow = '';
-      }
-    });
+      });
+    }
 
-    // Basic Cart Count (from localStorage or similar if needed)
-    function updateCartCount() {
+    if (closeBtn && mobileNav) {
+      closeBtn.addEventListener('click', () => {
+        mobileNav.style.transform = 'translateX(100%)';
+        document.body.style.overflow = '';
+      });
+    }
+
+    // Wishlist & Cart Badges
+    function updateHeaderBadges() {
+      // Cart badge
       const cartStr = localStorage.getItem('cart_items');
-      let count = 0;
+      let cartCount = 0;
       if (cartStr) {
         try {
           const items = JSON.parse(cartStr);
-          count = items.reduce((acc, i) => acc + i.quantity, 0);
+          cartCount = items.reduce((acc, i) => acc + (i.quantity || 1), 0);
         } catch (e) {}
       }
-      const badge = document.getElementById('header-cart-count');
-      if (badge) {
-        badge.textContent = count;
-        if (count > 0) badge.classList.remove('hidden');
-        else badge.classList.add('hidden');
+      const cartBadge = document.getElementById('header-cart-badge');
+      const cartCountEl = document.getElementById('header-cart-count');
+      if (cartBadge) {
+        cartBadge.textContent = cartCount;
+        if (cartCount > 0) cartBadge.classList.remove('hidden');
+        else cartBadge.classList.add('hidden');
+      }
+      if (cartCountEl) {
+        cartCountEl.textContent = cartCount;
+      }
+
+      // Wishlist badge
+      const wishStr = localStorage.getItem('wishlist_items');
+      let wishCount = 0;
+      if (wishStr) {
+        try {
+          const items = JSON.parse(wishStr);
+          wishCount = Array.isArray(items) ? items.length : 0;
+        } catch (e) {}
+      }
+      const wishBadge = document.getElementById('header-wishlist-badge');
+      if (wishBadge) {
+        wishBadge.textContent = wishCount;
+        if (wishCount > 0) wishBadge.classList.remove('hidden');
+        else wishBadge.classList.add('hidden');
       }
     }
-    updateCartCount();
-    window.addEventListener('storage', updateCartCount);
+
+    updateHeaderBadges();
+    window.addEventListener('storage', updateHeaderBadges);
   </script>
 
   {% block extra_js %}{% endblock %}
