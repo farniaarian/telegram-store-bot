@@ -267,3 +267,30 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("عدم دسترسی", upload_res.json()["detail"])
             finally:
                 app.dependency_overrides.pop(get_current_webapp_user, None)
+
+    def test_webapp_bootstrap_with_redis_cache_hit_returns_200(self):
+        """Verify /api/webapp/bootstrap returns 200 and valid JSON when cached in Redis without UnboundLocalError."""
+        from unittest.mock import patch, AsyncMock
+        mock_cached = {
+            "categories": [{"id": 1, "name": "دسته‌بندی تست", "description": ""}],
+            "products": [],
+            "brands": ["برند الف"],
+            "tags": ["تست"],
+            "shipping_methods": [],
+            "usd_rate": 65000.0,
+            "margin_percent": 15.0,
+            "fixed_fee": 0.0,
+            "eur_rate": 70000.0,
+            "active_gateways": ["IRANIAN_CARD"],
+        }
+        with patch("app.web.routes.webapp.cache_get", AsyncMock(return_value=mock_cached)):
+            with TestClient(app) as client:
+                res = client.get("/api/webapp/bootstrap")
+                self.assertEqual(res.status_code, 200)
+                data = res.json()
+                self.assertIn("categories", data)
+                self.assertEqual(len(data["categories"]), 1)
+                self.assertEqual(data["categories"][0]["name"], "دسته‌بندی تست")
+                self.assertIn("brands", data)
+                self.assertIn("products", data)
+

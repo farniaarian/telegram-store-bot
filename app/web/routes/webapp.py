@@ -119,8 +119,19 @@ async def webapp_bootstrap(
             clean_tg_id = None
 
     cached_global = await cache_get("webapp_bootstrap_global")
-    if cached_global:
-        base_data = cached_global
+    if cached_global and isinstance(cached_global, dict):
+        categories = cached_global.get("categories", [])
+        products = cached_global.get("products", [])
+        brands_set = set(cached_global.get("brands", []))
+        tags_set = set(cached_global.get("tags", []))
+        shipping_methods = cached_global.get("shipping_methods", [])
+        usd_rate = cached_global.get("usd_rate", float(settings.DEFAULT_USD_RATE))
+        margin_percent = cached_global.get(
+            "margin_percent", float(settings.DEFAULT_MARGIN_PERCENT)
+        )
+        fixed_fee = cached_global.get("fixed_fee", float(settings.DEFAULT_FIXED_FEE))
+        eur_rate = cached_global.get("eur_rate", round(usd_rate * 1.08))
+        active_gateways = cached_global.get("active_gateways", ["IRANIAN_CARD"])
     else:
         # 1. Categories
         cat_res = await db.execute(
@@ -656,6 +667,9 @@ async def webapp_create_order(
             raise HTTPException(status_code=400, detail=err_msg)
 
         # Find or create User
+        # Security: telegram_id is ONLY trusted when cryptographically verified by
+        # Telegram initData (tg_user). Accepting payload.telegram_id without initData
+        # would allow any caller to create orders attributed to any Telegram user.
         effective_tg_id = (
             tg_user["id"]
             if isinstance(tg_user, dict) and "id" in tg_user
