@@ -164,17 +164,25 @@
   <header class="glass-nav sticky top-0 w-full z-[60] transition-transform duration-300" id="site-header">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-4 md:gap-8">
       
-      <!-- Right in RTL: Logo & Store Name -->
-      <a href="/" class="flex items-center gap-2.5 shrink-0 group">
-        {% if sf.store_logo_url %}
-          <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-10 w-10 rounded-full object-cover border border-[#E5E5EA] shadow-2xs group-hover:scale-105 transition-transform">
-        {% else %}
-          <div class="w-10 h-10 rounded-2xl bg-[#1D1D1F] text-white flex items-center justify-center font-black text-base shadow-xs group-hover:scale-105 transition-transform">
-            {{ store_name[:1] if store_name else 'S' }}
-          </div>
-        {% endif %}
-        <span class="font-bold text-lg text-[#1D1D1F] tracking-tight">{{ store_name }}</span>
-      </a>
+      <!-- Right in RTL: Mobile Menu Toggle & Logo & Store Name -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Mobile Menu Toggle Button (on the RIGHT in RTL) -->
+        <button id="mobile-menu-btn" onclick="toggleMobileNav()" class="md:hidden w-10 h-10 text-[#1D1D1F] rounded-full hover:bg-[#F5F5F7] flex items-center justify-center text-2xl focus:outline-none cursor-pointer" aria-label="منوی اصلی سایت">
+          <i class="ri-menu-4-line"></i>
+        </button>
+
+        <!-- Logo & Store Name -->
+        <a href="/" class="flex items-center gap-2.5 shrink-0 group">
+          {% if sf.store_logo_url %}
+            <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-10 w-10 rounded-full object-cover border border-[#E5E5EA] shadow-2xs group-hover:scale-105 transition-transform">
+          {% else %}
+            <div class="w-10 h-10 rounded-2xl bg-[#1D1D1F] text-white flex items-center justify-center font-black text-base shadow-xs group-hover:scale-105 transition-transform">
+              {{ store_name[:1] if store_name else 'S' }}
+            </div>
+          {% endif %}
+          <span class="font-bold text-lg text-[#1D1D1F] tracking-tight">{{ store_name }}</span>
+        </a>
+      </div>
 
       <!-- Center: Universal Search Input -->
       <div class="hidden md:flex flex-1 max-w-xl mx-4">
@@ -214,11 +222,6 @@
         <a href="/my-account" class="w-10 h-10 bg-[#1D1D1F] hover:bg-black text-white rounded-full transition-all flex items-center justify-center shadow-xs hover:-translate-y-0.5" title="حساب کاربری" aria-label="پروفایل">
           <i class="ri-user-3-line text-base"></i>
         </a>
-
-        <!-- Mobile Menu Toggle -->
-        <button id="mobile-menu-btn" onclick="toggleMobileNav()" class="md:hidden w-10 h-10 text-[#1D1D1F] rounded-full hover:bg-[#F5F5F7] flex items-center justify-center text-2xl focus:outline-none" aria-label="منو">
-          <i class="ri-menu-4-line"></i>
-        </button>
       </div>
 
     </div>
@@ -300,12 +303,12 @@
   </header>
 
   <!-- Mobile Drawer Menu -->
-  <div id="mobile-nav-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 hidden opacity-0 transition-opacity duration-300" onclick="toggleMobileNav()"></div>
-  <aside id="mobile-nav-drawer" class="fixed inset-y-0 right-0 z-50 w-72 bg-white p-6 shadow-2xl overflow-y-auto transform translate-x-full transition-transform duration-300 text-right flex flex-col justify-between">
+  <div id="mobile-nav-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-[100] hidden opacity-0 transition-opacity duration-300" onclick="toggleMobileNav()"></div>
+  <aside id="mobile-nav-drawer" class="fixed inset-y-0 right-0 z-[105] w-72 bg-white p-6 shadow-2xl overflow-y-auto transform translate-x-full transition-transform duration-300 text-right flex flex-col justify-between">
     <div>
       <div class="flex items-center justify-between pb-4 border-b border-[#E5E5EA] mb-6">
         <span class="font-black text-base text-[#1D1D1F]">{{ store_name }}</span>
-        <button type="button" onclick="toggleMobileNav()" class="w-8 h-8 rounded-full bg-[#F5F5F7] text-gray-700 flex items-center justify-center text-lg">&times;</button>
+        <button type="button" onclick="toggleMobileNav()" class="w-8 h-8 rounded-full bg-[#F5F5F7] text-gray-700 flex items-center justify-center text-lg cursor-pointer" aria-label="بستن منو">&times;</button>
       </div>
       <nav class="flex flex-col gap-3">
         <a href="/" class="p-2.5 rounded-xl font-bold text-sm text-[#1D1D1F] hover:bg-[#F5F5F7] flex items-center gap-2">
@@ -358,8 +361,8 @@
   </aside>
 
   <!-- Cart Drawer -->
-  <div id="cart-drawer-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 hidden opacity-0 transition-opacity duration-300" onclick="toggleCartDrawer()"></div>
-  <aside id="cart-drawer" class="fixed inset-y-0 left-0 z-50 w-full sm:w-96 bg-white p-6 shadow-2xl overflow-y-auto transform -translate-x-full transition-transform duration-300 flex flex-col justify-between text-right">
+  <div id="cart-drawer-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-[100] hidden opacity-0 transition-opacity duration-300" onclick="toggleCartDrawer()"></div>
+  <aside id="cart-drawer" class="fixed inset-y-0 left-0 z-[105] w-full sm:w-96 bg-white p-6 shadow-2xl overflow-y-auto transform -translate-x-full transition-transform duration-300 flex flex-col justify-between text-right">
     <div>
       <div class="flex items-center justify-between pb-4 border-b border-[#E5E5EA] mb-4">
         <div class="flex items-center gap-2">
@@ -478,10 +481,12 @@
       if (drawer.classList.contains('translate-x-full')) {
         drawer.classList.remove('translate-x-full');
         backdrop.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
         setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
       } else {
         drawer.classList.add('translate-x-full');
         backdrop.classList.add('opacity-0');
+        document.body.style.overflow = '';
         setTimeout(() => backdrop.classList.add('hidden'), 300);
       }
     }
@@ -494,10 +499,12 @@
         CartManager.renderDrawer();
         drawer.classList.remove('-translate-x-full');
         backdrop.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
         setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
       } else {
         drawer.classList.add('-translate-x-full');
         backdrop.classList.add('opacity-0');
+        document.body.style.overflow = '';
         setTimeout(() => backdrop.classList.add('hidden'), 300);
       }
     }
