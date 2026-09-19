@@ -159,15 +159,22 @@
   <header class="bg-orgBeige border-b border-orgGreen/20 sticky top-0 z-[60] shadow-2xs">
       <!-- Main Row: Logo, Wide Search, and Action Buttons -->
       <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 py-3.5 flex items-center justify-between gap-4 md:gap-8">
-          <!-- Right: Store Logo & Brand Name -->
-          <a href="/" class="text-xl sm:text-2xl font-bold tracking-tight text-orgDarkGreen flex items-center gap-2.5 font-serif shrink-0">
-              {% if sf.store_logo_url %}
-              <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-10 w-10 rounded-full object-cover border border-orgGreen/30 shadow-2xs">
-              {% else %}
-              <span class="w-10 h-10 rounded-full bg-orgGreen/20 flex items-center justify-center text-orgDarkGreen text-xl">🐾</span>
-              {% endif %}
-              <span class="tracking-tight">{{ store_name }}</span>
-          </a>
+          <!-- Right: Mobile Menu Toggle & Logo & Brand Name -->
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+              <!-- Mobile Toggle (on the RIGHT in RTL) -->
+              <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="md:hidden w-10 h-10 rounded-xl text-orgDarkGreen hover:bg-orgGreen/10 flex items-center justify-center text-2xl focus:outline-none cursor-pointer" aria-label="منوی اصلی سایت">
+                  <i class="ri-menu-line"></i>
+              </button>
+
+              <a href="/" class="text-xl sm:text-2xl font-bold tracking-tight text-orgDarkGreen flex items-center gap-2.5 font-serif shrink-0">
+                  {% if sf.store_logo_url %}
+                  <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-10 w-10 rounded-full object-cover border border-orgGreen/30 shadow-2xs">
+                  {% else %}
+                  <span class="w-10 h-10 rounded-full bg-orgGreen/20 flex items-center justify-center text-orgDarkGreen text-xl">🐾</span>
+                  {% endif %}
+                  <span class="tracking-tight">{{ store_name }}</span>
+              </a>
+          </div>
 
           <!-- Center: Prominent Search Input -->
           <div class="hidden md:flex flex-1 max-w-xl mx-4">
@@ -202,11 +209,6 @@
               <a href="/my-account" class="w-10 h-10 bg-orgDarkGreen hover:bg-[#283e34] text-white rounded-xl flex items-center justify-center transition-all shadow-2xs hover:shadow-xs hover:-translate-y-0.5" title="حساب کاربری و پیگیری سفارشات" aria-label="حساب کاربری">
                   <i class="ri-user-3-line text-lg"></i>
               </a>
-
-              <!-- Mobile Toggle -->
-              <button onclick="toggleMobileMenu()" class="md:hidden w-10 h-10 rounded-xl text-orgDarkGreen hover:bg-orgGreen/10 flex items-center justify-center text-2xl" aria-label="منو">
-                  <i class="ri-menu-line"></i>
-              </button>
           </div>
       </div>
 
@@ -283,24 +285,24 @@
   </header>
 
   <!-- Mobile Navigation Slide-Out Drawer -->
-  <div class="fixed inset-0 bg-orgDarkGreen/50 backdrop-blur-sm z-[100] hidden opacity-0 transition-opacity duration-300" id="mobile-menu-backdrop" onclick="toggleMobileMenu()">
-    <div class="fixed top-0 right-0 h-full w-4/5 max-w-sm bg-orgBeige shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col" id="mobile-menu" onclick="event.stopPropagation()">
+  <div id="mobile-menu-backdrop" class="fixed inset-0 bg-orgDarkGreen/50 backdrop-blur-sm z-[100] hidden opacity-0 transition-opacity duration-300" onclick="toggleMobileMenu()"></div>
+  <aside id="mobile-menu" class="fixed top-0 right-0 z-[105] h-full w-4/5 max-w-sm bg-orgBeige shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col justify-between" onclick="event.stopPropagation()">
       <div class="flex justify-between items-center p-6 border-b border-orgGreen/20">
         <div class="flex items-center gap-2 font-serif font-bold text-lg text-orgDarkGreen">
           {% if sf.store_logo_url %}
           <img src="{{ sf.store_logo_url }}" alt="{{ store_name }}" class="h-8 rounded-sm">
           {% else %}
-          <i class="ri-leaf-line text-orgGreen"></i>
+          <span class="w-8 h-8 rounded-full bg-orgGreen/20 flex items-center justify-center text-orgDarkGreen text-base">🐾</span>
           {% endif %}
           <span>{{ store_name }}</span>
         </div>
-        <button onclick="toggleMobileMenu()" class="text-3xl text-orgDarkGreen/60 hover:text-orgDarkGreen">&times;</button>
+        <button type="button" onclick="toggleMobileMenu()" class="w-8 h-8 rounded-full bg-orgGreen/10 text-orgDarkGreen flex items-center justify-center text-2xl cursor-pointer" aria-label="بستن منو">&times;</button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
         <form action="/products" method="GET" class="relative">
           <input type="text" name="q" placeholder="جستجوی محصولات..." value="{{ search_query or '' }}" class="w-full bg-white border border-orgGreen/30 rounded-full py-2.5 px-9 text-xs text-orgDarkGreen focus:outline-none focus:border-orgGreen">
-          <button type="submit" class="absolute left-3 top-1/2 -translate-y-1/2 text-orgGreen"><i class="ri-search-line"></i></button>
+          <button type="submit" class="absolute left-3 top-1/2 -translate-y-1/2 text-orgGreen" aria-label="جستجو"><i class="ri-search-line"></i></button>
         </form>
 
         <div class="flex flex-col gap-3">
@@ -337,8 +339,7 @@
           {% endif %}
         </div>
       </div>
-    </div>
-  </div>
+  </aside>
 
   <!-- Main Content -->
   <main class="main-content">
@@ -346,15 +347,15 @@
   </main>
 
   <!-- Cart Slide-Over Drawer -->
-  <div class="fixed inset-0 bg-orgDarkGreen/50 backdrop-blur-sm z-[100] hidden opacity-0 transition-opacity duration-300" id="cart-drawer-backdrop" onclick="toggleCartDrawer()">
-    <aside class="fixed top-0 left-0 h-full w-full sm:w-96 bg-white shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col" id="cart-drawer" onclick="event.stopPropagation()">
+  <div id="cart-drawer-backdrop" class="fixed inset-0 bg-orgDarkGreen/50 backdrop-blur-sm z-[100] hidden opacity-0 transition-opacity duration-300" onclick="toggleCartDrawer()"></div>
+  <aside id="cart-drawer" class="fixed top-0 left-0 z-[105] h-full w-full sm:w-96 bg-white shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col justify-between" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between p-6 border-b border-orgGreen/10 bg-orgBeige">
         <div class="flex items-center gap-3 text-orgDarkGreen font-serif">
           <i class="ri-shopping-cart-2-line text-2xl"></i>
           <h3 class="text-xl font-bold">سبد خرید شما</h3>
           <span id="drawer-cart-count" class="bg-orgGreen text-white text-xs px-2 py-0.5 rounded-full font-bold">0</span>
         </div>
-        <button onclick="toggleCartDrawer()" class="text-3xl text-orgDarkGreen/60 hover:text-orgDarkGreen">&times;</button>
+        <button type="button" onclick="toggleCartDrawer()" class="w-8 h-8 rounded-full bg-orgGreen/10 text-orgDarkGreen flex items-center justify-center text-2xl cursor-pointer" aria-label="بستن سبد خرید">&times;</button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-6 space-y-4" id="cart-drawer-items">
@@ -373,8 +374,7 @@
           <a href="/cart" class="text-xs text-orgDarkGreen/70 underline hover:text-orgGreen font-bold">مشاهده کامل سبد خرید</a>
         </div>
       </div>
-    </aside>
-  </div>
+  </aside>
 
   <!-- Toast Notification -->
   <div class="store-toast" id="store-toast" style="display: none;" aria-live="polite">
@@ -609,26 +609,36 @@
     };
 
     function toggleCartDrawer() {
-      const el = document.getElementById('cart-drawer-backdrop');
-      if (el) {
-        const isOpen = el.classList.toggle('open');
-        if (isOpen) {
-          document.body.classList.add('cart-drawer-open');
-        } else {
-          document.body.classList.remove('cart-drawer-open');
-        }
+      const backdrop = document.getElementById('cart-drawer-backdrop');
+      const drawer = document.getElementById('cart-drawer');
+      if (!backdrop || !drawer) return;
+      if (drawer.classList.contains('-translate-x-full')) {
+        drawer.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
+      } else {
+        drawer.classList.add('-translate-x-full');
+        backdrop.classList.add('opacity-0');
+        document.body.style.overflow = '';
+        setTimeout(() => backdrop.classList.add('hidden'), 300);
       }
     }
 
     function toggleMobileMenu() {
-      const el = document.getElementById('mobile-menu-backdrop');
-      if (el) {
-        const isOpen = el.classList.toggle('open');
-        if (isOpen) {
-          document.body.classList.add('mobile-menu-open');
-        } else {
-          document.body.classList.remove('mobile-menu-open');
-        }
+      const backdrop = document.getElementById('mobile-menu-backdrop');
+      const drawer = document.getElementById('mobile-menu');
+      if (!backdrop || !drawer) return;
+      if (drawer.classList.contains('translate-x-full')) {
+        drawer.classList.remove('translate-x-full');
+        backdrop.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
+      } else {
+        drawer.classList.add('translate-x-full');
+        backdrop.classList.add('opacity-0');
+        document.body.style.overflow = '';
+        setTimeout(() => backdrop.classList.add('hidden'), 300);
       }
     }
 
