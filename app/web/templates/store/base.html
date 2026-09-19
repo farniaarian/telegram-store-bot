@@ -157,47 +157,39 @@
           </div>
 
           <!-- Center-Left: Desktop Navigation Links -->
-          <nav class="hidden xl:flex items-center gap-5 text-orgDarkGreen font-bold text-xs sm:text-sm tracking-normal">
+          <nav class="hidden xl:flex items-center gap-6 text-orgDarkGreen font-bold text-xs sm:text-sm tracking-normal">
+              <a href="/" class="hover:text-orgGreen transition-colors flex items-center gap-1">
+                <span>صفحه اصلی</span>
+              </a>
+              <a href="#categories" class="hover:text-orgGreen transition-colors flex items-center gap-1.5">
+                <i class="ri-apps-2-line text-sm"></i>
+                <span>دسته‌بندی‌ها</span>
+              </a>
               <a href="/products" class="hover:text-orgGreen transition-colors flex items-center gap-1">
                 <span>فروشگاه و محصولات</span>
-              </a>
-              <a href="/products?q=سگ" class="hover:text-orgGreen transition-colors flex items-center gap-1">
-                <span>سگ 🐶</span>
-              </a>
-              <a href="/products?q=گربه" class="hover:text-orgGreen transition-colors flex items-center gap-1">
-                <span>گربه 🐱</span>
-              </a>
-              <a href="/order-track" class="hover:text-orgGreen transition-colors flex items-center gap-1">
-                <span>پیگیری سفارش</span>
               </a>
           </nav>
 
           <!-- Left: Action Icons & Badges -->
-          <div class="flex items-center gap-1.5 sm:gap-2.5 text-orgDarkGreen shrink-0">
+          <div class="flex items-center gap-2 sm:gap-3 text-orgDarkGreen shrink-0">
               <!-- Wishlist Icon -->
-              <a href="/wishlist" class="relative hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 flex items-center justify-center text-xl" title="علاقه‌مندی‌ها">
-                  <i class="ri-heart-3-line"></i>
-                  <span id="header-wishlist-badge" class="absolute -top-1 -left-1 bg-[#E76F51] text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs">0</span>
+              <a href="/wishlist" class="relative hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 flex items-center gap-1.5 text-xs font-bold" title="ویشلیست و علاقه‌مندی‌ها">
+                  <i class="ri-heart-3-line text-xl text-[#E76F51]"></i>
+                  <span class="hidden lg:inline">ویشلیست</span>
+                  <span id="header-wishlist-badge" class="bg-[#E76F51] text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs">0</span>
               </a>
 
               <!-- Shopping Cart Icon -->
-              <button onclick="toggleCartDrawer()" class="relative hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 flex items-center justify-center text-xl" title="سبد خرید">
-                  <i class="ri-shopping-cart-2-line"></i>
-                  <span id="header-cart-badge" class="absolute -top-1 -left-1 bg-orgDarkGreen text-orgBeige w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs">0</span>
+              <button onclick="toggleCartDrawer()" class="relative hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 flex items-center gap-1 text-xs font-bold" title="سبد خرید">
+                  <i class="ri-shopping-cart-2-line text-xl"></i>
+                  <span id="header-cart-badge" class="bg-orgDarkGreen text-orgBeige w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold shadow-2xs">0</span>
               </button>
 
               <!-- User Profile / Login -->
-              {% if current_customer %}
-              <a href="/my-account" class="hover:text-orgGreen transition-colors flex items-center gap-1.5 text-xs sm:text-sm font-bold text-orgDarkGreen p-2 rounded-xl hover:bg-orgGreen/10" title="حساب کاربری">
-                  <i class="ri-user-line text-xl"></i>
-                  <span class="hidden sm:inline">حساب من</span>
+              <a href="/my-account" class="hover:text-orgGreen transition-colors flex items-center gap-1.5 text-xs sm:text-sm font-bold text-orgDarkGreen border border-orgGreen/30 hover:border-orgGreen px-3 py-1.5 rounded-full hover:bg-orgGreen/10" title="پروفایل کاربری">
+                  <i class="ri-user-3-line text-base"></i>
+                  <span>پروفایل</span>
               </a>
-              {% else %}
-              <a href="/auth/login" class="hover:text-orgGreen transition-colors flex items-center gap-1 text-xs sm:text-sm font-bold text-orgDarkGreen border border-orgGreen/30 hover:border-orgGreen px-3 py-1.5 rounded-full hover:bg-orgGreen/10" title="ورود به حساب">
-                  <i class="ri-user-line text-sm"></i>
-                  <span>ورود</span>
-              </a>
-              {% endif %}
 
               <!-- Mobile Hamburger Toggle -->
               <button onclick="toggleMobileMenu()" class="xl:hidden hover:text-orgGreen transition-colors p-2 rounded-xl hover:bg-orgGreen/10 text-2xl flex items-center justify-center" aria-label="منوی اصلی">
