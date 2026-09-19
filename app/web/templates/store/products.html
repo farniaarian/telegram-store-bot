@@ -68,13 +68,13 @@
 </div>
 
 <!-- Mobile Filter Backdrop & Drawer -->
-<div class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 hidden opacity-0 transition-opacity duration-300" id="catalog-filter-backdrop" onclick="toggleCatalogFilters()"></div>
+<div class="fixed inset-0 bg-black/40 backdrop-blur-xs z-[80] hidden opacity-0 transition-opacity duration-300 lg:hidden" id="catalog-filter-backdrop" onclick="toggleCatalogFilters()"></div>
 
 <!-- Layout: Sidebar Filters + Products Grid -->
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start text-right">
 
   <!-- Sidebar Filters (3 cols on desktop) -->
-  <aside id="catalog-sidebar-drawer" class="fixed inset-y-0 right-0 z-50 w-80 bg-white p-6 shadow-2xl overflow-y-auto transform translate-x-full transition-transform duration-300 lg:static lg:w-auto lg:p-0 lg:bg-transparent lg:shadow-none lg:translate-x-0 lg:col-span-4 xl:col-span-3 space-y-6">
+  <aside id="catalog-sidebar-drawer" class="fixed inset-y-0 right-0 z-[90] w-80 bg-white p-6 shadow-2xl overflow-y-auto transform translate-x-full transition-transform duration-300 lg:static lg:w-auto lg:p-0 lg:bg-transparent lg:shadow-none lg:translate-x-0 lg:transform-none lg:z-auto lg:col-span-4 xl:col-span-3 space-y-6">
     <div class="bg-white border border-[#E5E5EA] rounded-3xl p-5 sm:p-6 shadow-2xs space-y-6">
       <div class="flex justify-between items-center pb-3 border-b border-[#E5E5EA]">
         <h3 class="text-sm sm:text-base font-bold text-[#1D1D1F] flex items-center gap-2">
