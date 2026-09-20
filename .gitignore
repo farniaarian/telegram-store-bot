@@ -50,3 +50,7 @@ uploads/branding/*
 
 # Docker
 .docker/
+
+# Security and local artifacts
+strix_runs/
+.source-aware/

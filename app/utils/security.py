@@ -212,25 +212,29 @@ def sanitize_html_rich(html_content: Optional[str]) -> str:
         return ""
     content = str(html_content)
 
+    dangerous_tags = (
+        r"script|iframe|object|embed|style|form|input|button|meta|link|"
+        r"svg|math|base|applet|audio|video|source|body|head|html|details|keygen|template"
+    )
+
     # Remove dangerous block elements entirely (including nested content)
     content = re.sub(
-        r"<(script|iframe|object|embed|style|form|input|button|meta|link)[^>]*?>.*?</\1>",
+        rf"<({dangerous_tags})(?=[\s\/>]).*?</\1>",
         "",
         content,
         flags=re.IGNORECASE | re.DOTALL,
     )
     # Remove self-closing / unclosed dangerous tags
     content = re.sub(
-        r"<(script|iframe|object|embed|style|form|input|button|meta|link)(\s[^>]*)?\/?>" ,
+        rf"<({dangerous_tags})(?=[\s\/>])[^>]*\/?>",
         "",
         content,
         flags=re.IGNORECASE,
     )
 
-    # Remove ALL inline event handlers: on<word> with optional spaces around '='
-    # Covers: onclick="...", onerror ='...', onload=func(), onbegin=alert(1), etc.
+    # Remove ALL inline event handlers preceded by whitespace or forward slash
     content = re.sub(
-        r"\s+on[a-z]\w*\s*=\s*(?:[\"'][^\"']*[\"']|[^\s>]*)",
+        r"[\s\/]+on[a-z]\w*\s*=\s*(?:[\"'][^\"']*[\"']|[^\s>]*)",
         "",
         content,
         flags=re.IGNORECASE,
@@ -244,9 +248,9 @@ def sanitize_html_rich(html_content: Optional[str]) -> str:
         flags=re.IGNORECASE,
     )
 
-    # Remove SVG 'on*' attribute without '=' (e.g., <svg onload>)
+    # Remove event handler attributes without '=' (e.g., <img onload>)
     content = re.sub(
-        r"\s+on[a-z]\w*(?=\s|>|\/)",
+        r"[\s\/]+on[a-z]\w*(?=[\s\/>]|$)",
         "",
         content,
         flags=re.IGNORECASE,

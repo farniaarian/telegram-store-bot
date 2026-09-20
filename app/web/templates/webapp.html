@@ -131,10 +131,10 @@
       <!-- Search Input -->
       <div class="relative mb-3">
         <i class="ri-search-line absolute right-3.5 top-1/2 -translate-y-1/2 text-[#588157] text-base"></i>
-        <input 
-          type="text" 
-          id="search-input" 
-          placeholder="جستجوی غذا، تشویقی، خاک، اسباب بازی..." 
+        <input
+          type="text"
+          id="search-input"
+          placeholder="جستجوی غذا، تشویقی، خاک، اسباب بازی..."
           oninput="handleSearch(this.value)"
           class="w-full pr-10 pl-4 py-2.5 bg-white border border-[#A3B18A]/30 rounded-2xl text-xs placeholder:text-[#588157]/50 focus:outline-none focus:border-[#344E41] transition-colors shadow-xs"
         >
@@ -149,6 +149,8 @@
       </div>
       <!-- Hidden hook for backwards-compat -->
       <div id="cat-pills" class="hidden"></div>
+      <div id="user-status-strip" class="hidden"></div>
+      <div id="brand-filter-container" class="hidden"></div>
 
       <!-- Products Grid -->
       <div id="products-grid" class="grid grid-cols-2 gap-3">
@@ -171,7 +173,7 @@
       <!-- Order Summary Card -->
       <div id="cart-summary-box" class="bg-white border border-[#A3B18A]/20 rounded-3xl p-4 shadow-xs space-y-3 mb-4 hidden">
         <h3 class="font-black text-xs text-[#344E41]">خلاصه سفارش</h3>
-        
+
         <!-- Shipping Method Selector -->
         <div>
           <label class="block text-[11px] font-bold text-[#588157] mb-1.5">روش ارسال</label>
@@ -490,7 +492,7 @@
         list = list.filter(p => p.category_id === selectedCategoryId);
       }
       if (searchQuery) {
-        list = list.filter(p => 
+        list = list.filter(p =>
           (p.title || '').toLowerCase().includes(searchQuery) ||
           (p.description || '').toLowerCase().includes(searchQuery) ||
           (p.brand || '').toLowerCase().includes(searchQuery)
@@ -524,7 +526,7 @@
                 <h3 class="font-bold text-xs text-[#344E41] line-clamp-2 leading-snug mb-1">${p.title}</h3>
                 <div class="text-xs font-black text-[#E76F51] mb-2">${formatToman(price)}</div>
               </div>
-              
+
               <div>
                 ${qty > 0 ? `
                   <div class="flex items-center justify-between bg-[#E8F0EB] rounded-xl p-1">
@@ -582,7 +584,7 @@
       const totalCount = Object.values(cart).reduce((a, b) => a + b, 0);
       const hBadge = document.getElementById('header-cart-badge');
       const nBadge = document.getElementById('nav-cart-badge');
-      
+
       [hBadge, nBadge].forEach(b => {
         if (!b) return;
         b.textContent = totalCount;

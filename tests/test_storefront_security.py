@@ -237,7 +237,9 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
         jpeg_bytes = b"\xff\xd8\xff\xe0\x00\x10JFIF"
         files = {"receipt_image": ("receipt.jpg", jpeg_bytes, "image/jpeg")}
         res_shipped = self.client.post(
-            "/api/store/upload-receipt", data={"order_id": order_id}, files=files
+            "/api/store/upload-receipt",
+            data={"order_id": order_id, "order_number": "ORD-SEC-RCPT-01"},
+            files=files,
         )
         self.assertEqual(res_shipped.status_code, 400)
         self.assertIn("وضعیت سفارش نامعتبر است", res_shipped.json()["detail"])
@@ -261,7 +263,7 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
         }
         res_mal = self.client.post(
             "/api/store/upload-receipt",
-            data={"order_id": pending_order_id},
+            data={"order_id": pending_order_id, "order_number": "ORD-SEC-RCPT-02"},
             files=files_malicious,
         )
         self.assertEqual(res_mal.status_code, 400)

@@ -38,10 +38,11 @@ def verify_sms_webhook_token(
 ):
     """Ensure incoming webhook request has valid secret token configured in settings"""
     expected = (settings.BANK_SMS_WEBHOOK_SECRET or "").strip()
-    if not expected:
-        # If secret not configured in .env, reject for safety
+    insecure_defaults = ["sms-secret-token-change-in-production", "change-me", "secret"]
+    if not expected or expected.lower() in insecure_defaults:
+        # If secret not configured in .env or using insecure default, reject for safety
         logger.warning(
-            "Bank SMS Webhook rejected: BANK_SMS_WEBHOOK_SECRET is empty in settings"
+            "Bank SMS Webhook rejected: BANK_SMS_WEBHOOK_SECRET is empty or using insecure default"
         )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -141,6 +142,7 @@ async def test_sms_simulator(
         sender=payload.sender or "",
         db=db,
         bot=None,  # Do not send Telegram alert during simulation
+        dry_run=True,
     )
 
     return {"success": True, "parsed": parsed.to_dict(), "match_result": match_result}

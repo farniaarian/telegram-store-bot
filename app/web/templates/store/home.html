@@ -113,10 +113,10 @@
       </a>
     </div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+    <div class="category-slider-track grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
       {% for cat in categories %}
       <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}"
-         class="group bg-white hover:bg-[#F4F1EB] border border-[#A3B18A]/25 hover:border-[#344E41] rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center transition-all duration-300 shadow-2xs hover:shadow-lg hover:-translate-y-1">
+         class="category-slider-card group bg-white hover:bg-[#F4F1EB] border border-[#A3B18A]/25 hover:border-[#344E41] rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center transition-all duration-300 shadow-2xs hover:shadow-lg hover:-translate-y-1">
         <div class="w-14 h-14 rounded-2xl bg-[#E8F0EB] group-hover:bg-[#344E41] group-hover:text-white text-[#344E41] shadow-2xs flex items-center justify-center text-2xl mb-3 transition-all duration-300">
           🐾
         </div>
@@ -144,11 +144,17 @@
       </a>
     </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-      {% for product in featured_products[:8] %}
-        {% include "store/components/product_card.html" %}
-      {% endfor %}
+    <div class="product-slider-wrapper relative">
+      <button class="slider-arrow hidden" aria-hidden="true"></button>
+      <div class="product-slider-track grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+        {% for product in featured_products[:8] %}
+          <div class="product-slider-item">
+            {% include "store/components/product_card.html" %}
+          </div>
+        {% endfor %}
+      </div>
     </div>
+    <div class="brands-scroll-track hidden" aria-hidden="true"></div>
   </div>
 </section>
 {% endif %}
