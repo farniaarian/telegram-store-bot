@@ -824,7 +824,7 @@ async def import_products_excel(
                 min_wholesale_quantity=max(1, min_ws_qty or 1),
                 stock_quantity=max(0, stock_qty or 0),
                 low_stock_threshold=max(1, low_stock or 3),
-                description=description,
+                description=sanitize_html_rich(description) if description else None,
                 is_active=True,
             )
             db.add(prod)

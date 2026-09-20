@@ -63,6 +63,18 @@ def _auto_fit_columns(ws, max_limit: int = 45):
         ws.column_dimensions[col_letter].width = min(max(max_len + 3.5, 11), max_limit)
 
 
+def _sanitize_cell_value(val: Any) -> Any:
+    """Neutralize formula injection by escaping leading formula trigger characters."""
+    if isinstance(val, str) and val and val[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + val
+    return val
+
+
+def _append_safe_row(ws, row: List[Any]):
+    """Appends row with all values sanitized against Excel/CSV formula injection."""
+    ws.append([_sanitize_cell_value(c) for c in row])
+
+
 def export_products_to_excel(products: List[Product]) -> bytes:
     """
     Generate comprehensive Excel workbook for all products and their variations.
@@ -109,7 +121,8 @@ def export_products_to_excel(products: List[Product]) -> bytes:
         cat_name = p.category.name if p.category else "عمومی"
         created_str = p.created_at.strftime("%Y/%m/%d %H:%M") if p.created_at else ""
 
-        ws.append(
+        _append_safe_row(
+            ws,
             [
                 p.id,
                 p.title,
@@ -135,7 +148,7 @@ def export_products_to_excel(products: List[Product]) -> bytes:
                 p.wc_product_id or "—",
                 p.description or "",
                 created_str,
-            ]
+            ],
         )
 
         # Style main product row
@@ -154,7 +167,8 @@ def export_products_to_excel(products: List[Product]) -> bytes:
         if p.is_variable and p.variations:
             for v in p.variations:
                 v_active = "فعال" if v.is_active else "غیرفعال"
-                ws.append(
+                _append_safe_row(
+                    ws,
                     [
                         f"V-{v.id}",
                         f"↳ تنوع: {v.title}",
@@ -180,7 +194,7 @@ def export_products_to_excel(products: List[Product]) -> bytes:
                         v.wc_variation_id or "—",
                         "",
                         created_str,
-                    ]
+                    ],
                 )
 
                 ws.row_dimensions[current_row].height = 20
@@ -295,7 +309,8 @@ def export_orders_to_excel(orders: List[Order]) -> bytes:
         created_str = o.created_at.strftime("%Y/%m/%d %H:%M") if o.created_at else ""
         shipped_str = o.shipped_at.strftime("%Y/%m/%d %H:%M") if o.shipped_at else "—"
 
-        ws.append(
+        _append_safe_row(
+            ws,
             [
                 o.order_number,
                 status_fa,
@@ -322,7 +337,7 @@ def export_orders_to_excel(orders: List[Order]) -> bytes:
                 o.admin_notes or (o.shipping_note or "—"),
                 created_str,
                 shipped_str,
-            ]
+            ],
         )
 
         ws.row_dimensions[current_row].height = max(24, len(items_summary) * 16)
@@ -382,7 +397,8 @@ def export_users_to_excel(users_data: List[Dict[str, Any]]) -> bytes:
         tg_user = f"@{u.username}" if u.username else "—"
         created_str = u.created_at.strftime("%Y/%m/%d %H:%M") if u.created_at else ""
 
-        ws.append(
+        _append_safe_row(
+            ws,
             [
                 u.id,
                 u.telegram_id,
@@ -401,7 +417,7 @@ def export_users_to_excel(users_data: List[Dict[str, Any]]) -> bytes:
                 u.referrer_id or "—",
                 status_label,
                 created_str,
-            ]
+            ],
         )
 
         ws.row_dimensions[current_row].height = 22
@@ -450,7 +466,8 @@ def export_cards_to_excel(cards: List[BankCard]) -> bytes:
         active_label = "فعال در چرخه" if c.is_active else "غیرفعال"
         last_used = c.last_used_at.strftime("%Y/%m/%d %H:%M") if c.last_used_at else "—"
 
-        ws.append(
+        _append_safe_row(
+            ws,
             [
                 c.id,
                 c.gateway_title_fa
@@ -466,7 +483,7 @@ def export_cards_to_excel(cards: List[BankCard]) -> bytes:
                 active_label,
                 c.instructions or "—",
                 last_used,
-            ]
+            ],
         )
 
         ws.row_dimensions[current_row].height = 22

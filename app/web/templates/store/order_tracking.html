@@ -100,7 +100,7 @@
           <div class="flex items-center gap-2">
             <span class="text-xs text-orgDarkGreen/70">مبلغ کل فاکتور:</span>
             <span class="text-base sm:text-lg font-black text-orgDarkGreen font-serif">
-              {{ "{:,.0f}".format(o.total_amount_irr) }} تومان
+              {{ "{:,.0f}".format(o.total_amount_irr) if o.total_amount_irr else '-' }} تومان
             </span>
           </div>
         </div>
@@ -156,7 +156,7 @@
         {% endif %}
 
         <!-- Pending Payment Action -->
-        {% if o.status in ['PENDING_PAYMENT', 'PENDING_APPROVAL'] %}
+        {% if o.status in ['PENDING_PAYMENT', 'PENDING_APPROVAL'] and (is_customer_recent or o.is_exact_order) %}
         <div class="mt-4 pt-4 border-t border-orgGreen/15 flex items-center justify-between">
           <span class="text-xs text-amber-700 font-medium">در انتظار تایید پرداخت یا واریز</span>
           <a href="/order/success/{{ o.order_number }}" class="text-xs font-bold text-orgDarkGreen hover:text-orgGreen flex items-center gap-1">

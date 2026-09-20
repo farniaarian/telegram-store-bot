@@ -181,6 +181,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           order_id: parseInt(document.getElementById('txid-order-id').value),
+          order_number: '{{ order.order_number }}',
           txid: txid
         })
       });
