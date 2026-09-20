@@ -5,13 +5,13 @@ from sqlalchemy import delete
 
 from main import app
 from app.database import init_db, get_session_context
-from app.models.product import Product, Category
+from app.models.product import Product
 from app.models.shipping import ShippingMethod
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.card import BankCard
 from app.models.review import Review
 from app.services.inventory import deduct_order_inventory
-from app.utils.security import clear_rate_limits, is_valid_image, validate_iranian_phone, sanitize_text
+from app.utils.security import clear_rate_limits, validate_iranian_phone
 
 
 class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
@@ -31,16 +31,22 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
             await session.execute(delete(Review))
 
             # Ensure Shipping Method
-            s_res = await session.execute(select(ShippingMethod).where(ShippingMethod.is_active == True))
+            s_res = await session.execute(
+                select(ShippingMethod).where(ShippingMethod.is_active == True)
+            )
             ship = s_res.scalars().first()
             if not ship:
-                ship = ShippingMethod(title="ارسال امن تستی", cost_irr=30000, is_active=True)
+                ship = ShippingMethod(
+                    title="ارسال امن تستی", cost_irr=30000, is_active=True
+                )
                 session.add(ship)
                 await session.flush()
             self.shipping_id = ship.id
 
             # Ensure Bank Card
-            c_res = await session.execute(select(BankCard).where(BankCard.is_active == True))
+            c_res = await session.execute(
+                select(BankCard).where(BankCard.is_active == True)
+            )
             card = c_res.scalars().first()
             if not card:
                 card = BankCard(
@@ -48,21 +54,23 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
                     card_number="6037991800001111",
                     cardholder_name="امنیت تست",
                     bank_name="ملی",
-                    is_active=True
+                    is_active=True,
                 )
                 session.add(card)
                 await session.flush()
             self.card_id = card.id
 
             # Ensure Product
-            p_res = await session.execute(select(Product).where(Product.title == "محصول امنیتی وب‌سایت"))
+            p_res = await session.execute(
+                select(Product).where(Product.title == "محصول امنیتی وب‌سایت")
+            )
             prod = p_res.scalars().first()
             if not prod:
                 prod = Product(
                     title="محصول امنیتی وب‌سایت",
                     current_price_irr=100000,
                     stock_quantity=20,
-                    is_active=True
+                    is_active=True,
                 )
                 session.add(prod)
                 await session.flush()
@@ -84,15 +92,21 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res_store.status_code, 200)
         self.assertEqual(res_store.headers.get("X-Content-Type-Options"), "nosniff")
         self.assertEqual(res_store.headers.get("X-XSS-Protection"), "1; mode=block")
-        self.assertEqual(res_store.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin")
+        self.assertEqual(
+            res_store.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin"
+        )
         self.assertEqual(res_store.headers.get("X-Frame-Options"), "SAMEORIGIN")
         self.assertIn("camera=()", res_store.headers.get("Permissions-Policy", ""))
 
         # 2. Telegram Mini App route (/webapp) must allow Telegram iframe embedding
         res_webapp = self.client.get("/webapp")
         self.assertEqual(res_webapp.status_code, 200)
-        self.assertIn("frame-ancestors", res_webapp.headers.get("Content-Security-Policy", ""))
-        self.assertIn("telegram.org", res_webapp.headers.get("Content-Security-Policy", ""))
+        self.assertIn(
+            "frame-ancestors", res_webapp.headers.get("Content-Security-Policy", "")
+        )
+        self.assertIn(
+            "telegram.org", res_webapp.headers.get("Content-Security-Policy", "")
+        )
         self.assertIsNone(res_webapp.headers.get("X-Frame-Options"))
 
     def test_phone_validation_utility_and_endpoint(self):
@@ -114,7 +128,7 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
             "phone": "02188776655",  # Landline instead of mobile
             "address": "تهران",
             "shipping_method_id": self.shipping_id,
-            "items": [{"product_id": self.product_id, "quantity": 1}]
+            "items": [{"product_id": self.product_id, "quantity": 1}],
         }
         res = self.client.post("/api/store/order", json=bad_payload)
         self.assertEqual(res.status_code, 400)
@@ -123,33 +137,42 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
     def test_checkout_quantity_validation(self):
         """SEC-WEB-03: Checkout rejects zero, negative, or unreasonable quantities"""
         # Zero quantity
-        res_zero = self.client.post("/api/store/order", json={
-            "customer_name": "تستر",
-            "phone": "09120001122",
-            "address": "تهران",
-            "shipping_method_id": self.shipping_id,
-            "items": [{"product_id": self.product_id, "quantity": 0}]
-        })
+        res_zero = self.client.post(
+            "/api/store/order",
+            json={
+                "customer_name": "تستر",
+                "phone": "09120001122",
+                "address": "تهران",
+                "shipping_method_id": self.shipping_id,
+                "items": [{"product_id": self.product_id, "quantity": 0}],
+            },
+        )
         self.assertEqual(res_zero.status_code, 400)
 
         # Negative quantity
-        res_neg = self.client.post("/api/store/order", json={
-            "customer_name": "تستر",
-            "phone": "09120001122",
-            "address": "تهران",
-            "shipping_method_id": self.shipping_id,
-            "items": [{"product_id": self.product_id, "quantity": -2}]
-        })
+        res_neg = self.client.post(
+            "/api/store/order",
+            json={
+                "customer_name": "تستر",
+                "phone": "09120001122",
+                "address": "تهران",
+                "shipping_method_id": self.shipping_id,
+                "items": [{"product_id": self.product_id, "quantity": -2}],
+            },
+        )
         self.assertEqual(res_neg.status_code, 400)
 
         # Exceeding 100 units limit
-        res_over = self.client.post("/api/store/order", json={
-            "customer_name": "تستر",
-            "phone": "09120001122",
-            "address": "تهران",
-            "shipping_method_id": self.shipping_id,
-            "items": [{"product_id": self.product_id, "quantity": 101}]
-        })
+        res_over = self.client.post(
+            "/api/store/order",
+            json={
+                "customer_name": "تستر",
+                "phone": "09120001122",
+                "address": "تهران",
+                "shipping_method_id": self.shipping_id,
+                "items": [{"product_id": self.product_id, "quantity": 101}],
+            },
+        )
         self.assertEqual(res_over.status_code, 400)
 
     def test_stored_xss_sanitization_on_checkout_and_reviews(self):
@@ -160,7 +183,7 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
             "address": "تهران، خیابان ولیعصر <img src=x onerror=alert(1)>",
             "customer_notes": "<iframe src='evil.com'></iframe>لطفاً زنگ نزنید",
             "shipping_method_id": self.shipping_id,
-            "items": [{"product_id": self.product_id, "quantity": 1}]
+            "items": [{"product_id": self.product_id, "quantity": 1}],
         }
         res = self.client.post("/api/store/order", json=xss_payload)
         self.assertEqual(res.status_code, 200)
@@ -180,7 +203,7 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
             "product_id": self.product_id,
             "author_name": "کاربر وب منتقد",
             "rating": 5,
-            "comment": "غذای بسیار باکیفیتی بود و حیوان خانگی‌ام خیلی دوست داشت."
+            "comment": "غذای بسیار باکیفیتی بود و حیوان خانگی‌ام خیلی دوست داشت.",
         }
         res = self.client.post("/api/store/review", json=review_payload)
         self.assertEqual(res.status_code, 200)
@@ -203,7 +226,7 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
                 order_number="ORD-SEC-RCPT-01",
                 user_id=1,
                 total_amount_irr=100000,
-                status=OrderStatus.SHIPPED.value  # Already shipped
+                status=OrderStatus.SHIPPED.value,  # Already shipped
             )
             session.add(order)
             await session.commit()
@@ -213,7 +236,11 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
         # 1. Reject receipt upload for completed/shipped order
         jpeg_bytes = b"\xff\xd8\xff\xe0\x00\x10JFIF"
         files = {"receipt_image": ("receipt.jpg", jpeg_bytes, "image/jpeg")}
-        res_shipped = self.client.post("/api/store/upload-receipt", data={"order_id": order_id}, files=files)
+        res_shipped = self.client.post(
+            "/api/store/upload-receipt",
+            data={"order_id": order_id, "order_number": "ORD-SEC-RCPT-01"},
+            files=files,
+        )
         self.assertEqual(res_shipped.status_code, 400)
         self.assertIn("وضعیت سفارش نامعتبر است", res_shipped.json()["detail"])
 
@@ -223,7 +250,7 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
                 order_number="ORD-SEC-RCPT-02",
                 user_id=1,
                 total_amount_irr=100000,
-                status=OrderStatus.PENDING_PAYMENT.value
+                status=OrderStatus.PENDING_PAYMENT.value,
             )
             session.add(o_pending)
             await session.commit()
@@ -231,8 +258,14 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
             pending_order_id = o_pending.id
 
         malicious_bytes = b"<?php system($_GET['cmd']); ?>"
-        files_malicious = {"receipt_image": ("evil.php", malicious_bytes, "application/x-php")}
-        res_mal = self.client.post("/api/store/upload-receipt", data={"order_id": pending_order_id}, files=files_malicious)
+        files_malicious = {
+            "receipt_image": ("evil.php", malicious_bytes, "application/x-php")
+        }
+        res_mal = self.client.post(
+            "/api/store/upload-receipt",
+            data={"order_id": pending_order_id, "order_number": "ORD-SEC-RCPT-02"},
+            files=files_malicious,
+        )
         self.assertEqual(res_mal.status_code, 400)
         self.assertIn("تصویر معتبر", res_mal.json()["detail"])
 
@@ -243,7 +276,7 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
             "phone": "09124445566",
             "address": "تهران",
             "shipping_method_id": self.shipping_id,
-            "items": [{"product_id": self.product_id, "quantity": 3}]
+            "items": [{"product_id": self.product_id, "quantity": 3}],
         }
         res = self.client.post("/api/store/order", json=order_payload)
         self.assertEqual(res.status_code, 200)
@@ -272,7 +305,7 @@ class TestStorefrontSecurity(unittest.IsolatedAsyncioTestCase):
             "phone": "09129990011",
             "address": "تهران",
             "shipping_method_id": self.shipping_id,
-            "items": [{"product_id": self.product_id, "quantity": 1}]
+            "items": [{"product_id": self.product_id, "quantity": 1}],
         }
         # Send 10 orders (limit is 10 per minute)
         for _ in range(10):

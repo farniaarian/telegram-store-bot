@@ -22,6 +22,7 @@ from app.models.product import Product, Category, ProductVariation
 from app.web.auth import require_admin, require_permission
 from app.models.admin_user import AdminUser
 from datetime import datetime
+from app.utils.security import sanitize_html_rich
 from app.services.currency import get_pricing_config, compute_toman_price, get_setting_value, get_extended_pricing_config
 from app.services.excel_exporter import export_products_to_excel
 from app.utils.security import is_valid_image
@@ -639,7 +640,7 @@ async def import_products_excel(
                 min_wholesale_quantity=max(1, min_ws_qty or 1),
                 stock_quantity=max(0, stock_qty or 0),
                 low_stock_threshold=max(1, low_stock or 3),
-                description=description,
+                description=sanitize_html_rich(description) if description else None,
                 is_active=True
             )
             db.add(prod)

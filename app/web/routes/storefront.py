@@ -18,7 +18,7 @@ from fastapi import (
     HTTPException,
     Query,
 )
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, Response, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from sqlalchemy import func, desc, asc, or_
@@ -672,6 +672,32 @@ async def storefront_order_success(
     if not order:
         raise HTTPException(status_code=404, detail="سفارش مورد نظر یافت نشد")
 
+    current_cust = ctx.get("current_customer")
+    is_owner = bool(current_cust and order.user_id == current_cust.id)
+    guest_order_num = request.cookies.get("last_order_num")
+    if guest_order_num == order.order_number:
+        is_owner = True
+
+    if not is_owner:
+        if order.shipping_full_name:
+            parts = order.shipping_full_name.strip().split()
+            order.shipping_full_name = (
+                f"{parts[0]} {parts[1][0]}."
+                if len(parts) > 1
+                else (parts[0][:3] + "***")
+            )
+        if order.shipping_phone and len(order.shipping_phone) >= 8:
+            order.shipping_phone = (
+                order.shipping_phone[:4] + "***" + order.shipping_phone[-4:]
+            )
+        if order.shipping_address:
+            order.shipping_address = (
+                order.shipping_address[:8] + "..."
+                if len(order.shipping_address) > 8
+                else "***"
+            )
+        order.customer_notes = None
+
     ctx["order"] = order
     ctx["status_title"] = (
         OrderStatus(order.status).fa_title
@@ -772,7 +798,7 @@ async def storefront_order_tracking(
                     "id": o.id,
                     "order_number": o.order_number,
                     "customer_name": display_name,
-                    "total_amount_irr": o.total_amount_irr,
+                    "total_amount_irr": o.total_amount_irr if is_exact_order else None,
                     "status": o.status,
                     "status_title": OrderStatus(o.status).fa_title
                     if o.status in OrderStatus._value2member_map_
@@ -785,6 +811,7 @@ async def storefront_order_tracking(
                     if o.created_at
                     else "-",
                     "order_items": order_items,
+                    "is_exact_order": is_exact_order,
                 }
             )
 
@@ -1138,7 +1165,7 @@ async def store_create_order(
             f"Could not dispatch Telegram alert for web order {order.id}: {e}"
         )
 
-    return {
+    resp_data = {
         "success": True,
         "order_number": order.order_number,
         "order_id": order.id,
@@ -1151,12 +1178,22 @@ async def store_create_order(
         "instructions": assigned_card.instructions if assigned_card else None,
         "crypto_pay_url": crypto_pay_url,
     }
+    resp = JSONResponse(content=resp_data)
+    resp.set_cookie(
+        "last_order_num",
+        order.order_number,
+        max_age=86400,
+        httponly=True,
+        samesite="lax",
+    )
+    return resp
 
 
 @router.post("/api/store/upload-receipt")
 async def store_upload_receipt(
     request: Request,
     order_id: int = Form(...),
+    order_number: Optional[str] = Form(None),
     receipt_image: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ):
@@ -1175,6 +1212,10 @@ async def store_upload_receipt(
     order = await db.get(Order, order_id)
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+
+    # Verify order ownership: order_number is strictly required
+    if not order_number or order_number.strip() != order.order_number:
+        raise HTTPException(status_code=403, detail="شماره سفارش نامعتبر است.")
 
     # SEC-06: Only allow uploading receipt if order is in valid pending state
     if order.status not in [
@@ -1231,6 +1272,7 @@ async def store_upload_receipt(
 class SubmitTxidRequest(BaseModel):
     order_id: int
     txid: str
+    order_number: str
 
 
 @router.post("/api/store/submit-txid")
@@ -1241,6 +1283,10 @@ async def store_submit_txid(
     order = await db.get(Order, payload.order_id)
     if not order:
         raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+
+    # Verify order ownership: order_number is strictly required
+    if not payload.order_number or payload.order_number.strip() != order.order_number:
+        raise HTTPException(status_code=403, detail="شماره سفارش نامعتبر است.")
 
     if order.status not in [
         OrderStatus.PENDING_PAYMENT.value,
