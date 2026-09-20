@@ -40,8 +40,8 @@ class TestWebAdminAPI(unittest.TestCase):
                 "/admin/dashboard", cookies={"store_admin_session": cookie_val}
             )
             self.assertEqual(dash_res.status_code, 200)
-            self.assertIn("داشبورد تحلیلی فروشگاه", dash_res.text)
-            self.assertIn("نرخ جاری دلار / تتر", dash_res.text)
+            self.assertIn("خلاصه وضعیت فروشگاه", dash_res.text)
+            self.assertIn("نرخ دلار", dash_res.text)
 
             # 5. Test Mini App page renders
             webapp_res = client.get("/webapp")

@@ -116,7 +116,7 @@ class Settings(BaseSettings):
 
     # Bank SMS Auto-Verification (Iranian Shetab Card-to-Card)
     BANK_SMS_AUTO_VERIFY_ENABLED: bool = True
-    BANK_SMS_WEBHOOK_SECRET: str = "sms-secret-token-change-in-production"
+    BANK_SMS_WEBHOOK_SECRET: str = ""
     BANK_SMS_MATCH_WINDOW_MINUTES: int = 60
 
     # Paths

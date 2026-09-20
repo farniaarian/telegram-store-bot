@@ -17,8 +17,8 @@ from fastapi import (
 )
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel
-from sqlalchemy import desc
+from pydantic import BaseModel, Field
+from sqlalchemy import desc, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
@@ -53,7 +53,7 @@ templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 class WebAppCartItem(BaseModel):
     product_id: int
     variation_id: Optional[int] = None
-    quantity: int
+    quantity: int = Field(..., ge=1, le=100)
 
 
 class WebAppOrderCreateRequest(BaseModel):
@@ -657,6 +657,13 @@ async def webapp_create_order(
     if not payload.items:
         raise HTTPException(status_code=400, detail="سبد خرید خالی است")
 
+    for it in payload.items:
+        if not isinstance(it.quantity, int) or it.quantity < 1 or it.quantity > 100:
+            raise HTTPException(
+                status_code=400,
+                detail="تعداد سفارش هر کالا باید عددی بین ۱ تا ۱۰۰ باشد.",
+            )
+
     try:
         # Validate stock
         cart_tuples = [
@@ -687,7 +694,7 @@ async def webapp_create_order(
             u_res = await db.execute(
                 select(User).where(User.phone_number == clean_phone)
             )
-            user = u_res.scalar_one_or_none()
+            user = u_res.scalars().first()
             if (
                 user
                 and effective_tg_id > 0
@@ -747,16 +754,22 @@ async def webapp_create_order(
             db.add(user)
             await db.flush()
         else:
-            if payload.customer_name:
-                user.full_name = payload.customer_name
-            if clean_phone:
-                user.phone_number = clean_phone
-            if payload.address:
-                user.address = payload.address
-            if payload.postal_code:
-                user.postal_code = payload.postal_code
-            if payload.currency:
-                user.preferred_currency = payload.currency.upper()
+            # Only update existing user profile if authenticated via Telegram initData
+            if (
+                isinstance(tg_user, dict)
+                and "id" in tg_user
+                and user.telegram_id == int(tg_user["id"])
+            ):
+                if payload.customer_name:
+                    user.full_name = payload.customer_name
+                if clean_phone:
+                    user.phone_number = clean_phone
+                if payload.address:
+                    user.address = payload.address
+                if payload.postal_code:
+                    user.postal_code = payload.postal_code
+                if payload.currency:
+                    user.preferred_currency = payload.currency.upper()
             if user.customer_type is None:
                 user.customer_type = CustomerType.RETAIL.value
             if user.wallet_balance_irr is None:
@@ -872,14 +885,33 @@ async def webapp_create_order(
         wallet_paid = 0
         current_wallet = user.wallet_balance_irr or 0
         if payload.use_wallet and current_wallet > 0:
-            # Cryptographic validation of Telegram identity is strictly required to spend wallet balance
             if not tg_user or "id" not in tg_user or user.telegram_id != tg_user["id"]:
                 raise HTTPException(
                     status_code=401,
                     detail="برای استفاده از موجودی کیف پول، ورود از طریق مینی‌اپ تلگرام الزامی است.",
                 )
-            wallet_paid = min(current_wallet, final_bill_irr)
-            user.wallet_balance_irr = current_wallet - wallet_paid
+            full_stmt = (
+                update(User)
+                .where(User.id == user.id, User.wallet_balance_irr >= final_bill_irr)
+                .values(wallet_balance_irr=User.wallet_balance_irr - final_bill_irr)
+            )
+            full_res = await db.execute(full_stmt)
+            if full_res.rowcount > 0:
+                wallet_paid = final_bill_irr
+                user.wallet_balance_irr = (user.wallet_balance_irr or 0) - wallet_paid
+            else:
+                u_fresh = await db.get(User, user.id)
+                curr_bal = (u_fresh.wallet_balance_irr or 0) if u_fresh else 0
+                if 0 < curr_bal < final_bill_irr:
+                    part_stmt = (
+                        update(User)
+                        .where(User.id == user.id, User.wallet_balance_irr == curr_bal)
+                        .values(wallet_balance_irr=0)
+                    )
+                    part_res = await db.execute(part_stmt)
+                    if part_res.rowcount > 0:
+                        wallet_paid = curr_bal
+                        user.wallet_balance_irr = 0
 
         remaining_to_pay_irr = final_bill_irr - wallet_paid
         is_fully_paid_by_wallet = remaining_to_pay_irr == 0 and wallet_paid > 0

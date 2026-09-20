@@ -210,7 +210,7 @@
       </div>
 
       <!-- Secondary Brutalist Nav Bar (Desktop & Tablet) -->
-      <div class="hidden md:block border-t-3 border-black bg-brutalYellow/30">
+      <div class="search-subheader-section hidden md:block border-t-3 border-black bg-brutalYellow/30">
         <div class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 md:px-10 flex items-center justify-between text-xs sm:text-sm font-black text-black py-2">
           <nav class="flex items-center gap-6">
             <a href="/" class="hover:bg-brutalYellow px-2 py-1 border-2 border-transparent hover:border-black transition-colors flex items-center gap-1.5">
@@ -339,7 +339,7 @@
 
   <!-- Cart Slide-Over Drawer -->
   <div id="cart-drawer-backdrop" class="fixed inset-0 bg-black/60 z-[100] hidden opacity-0 transition-opacity duration-200" onclick="toggleCartDrawer()"></div>
-  <aside id="cart-drawer" class="fixed top-0 left-0 z-[105] h-full w-full sm:w-96 bg-white border-r-4 border-black shadow-[8px_0_0_0_#000] transform -translate-x-full transition-transform duration-300 flex flex-col justify-between" onclick="event.stopPropagation()">
+  <aside id="cart-drawer" class="fixed top-0 left-0 z-[105] h-full w-full sm:w-96 bg-white border-r-4 border-black shadow-[8px_0_0_0_#000] transform -translate-x-full transition-transform duration-300 flex flex-col justify-between" style="z-index: 2101; height: 100dvh;" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between p-6 border-b-4 border-black bg-brutalYellow">
         <div class="flex items-center gap-3">
           <i class="ri-shopping-cart-2-line text-2xl text-black"></i>
@@ -358,8 +358,8 @@
           <span class="font-black text-base text-black">مبلغ کل:</span>
           <strong id="drawer-cart-subtotal" class="text-xl font-black text-black">0 تومان</strong>
         </div>
-        <a href="/checkout" class="brutal-btn w-full py-3.5 font-black uppercase text-center flex items-center justify-center gap-2 text-sm">
-          <i class="ri-secure-payment-line text-lg"></i> تکمیل خرید و تسویه
+        <a href="/checkout" class="drawer-checkout-btn brutal-btn w-full py-3.5 font-black uppercase text-center flex items-center justify-center gap-2 text-sm">
+          <i class="ri-secure-payment-line text-lg"></i> تکمیل و ثبت نهایی سفارش
         </a>
         <div class="text-center mt-3">
           <a href="/cart" class="text-xs font-black underline hover:text-brutalBlue text-black">مشاهده کامل سبد خرید</a>
@@ -374,7 +374,7 @@
   </div>
 
   <!-- Mobile Bottom Bar -->
-  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t-3 border-black flex justify-around items-center py-2 z-50 md:hidden" aria-label="دسترسی سریع موبایل">
+  <nav class="mobile-bottom-bar fixed bottom-0 left-0 right-0 bg-white border-t-3 border-black flex justify-around items-center py-2 z-50 md:hidden" aria-label="دسترسی سریع موبایل">
     <a href="/" class="flex flex-col items-center gap-1 text-[0.65rem] font-black text-black relative w-full text-center">
       <span class="text-lg">🏠</span>
       <span>خانه</span>
@@ -449,6 +449,35 @@
         {% endif %}
       </div>
     </div>
+
+    <!-- Trust Badges & Certifications -->
+    {% if sf.trust_badges_enabled != 'false' and sf.trust_badges_enabled != '0' %}
+    <div class="w-full max-w-[1440px] mx-auto py-4 border-b-3 border-black flex flex-col md:flex-row items-center justify-between gap-4">
+      <h4 class="text-xs font-black text-black uppercase">{{ sf.trust_badges_title or 'نمادها و افتخارات رسمی' }}</h4>
+      <div class="flex items-center gap-3 flex-wrap justify-center">
+        {% if sf.enamad_code %}
+          <div class="trust-badge-slot">{{ sf.enamad_code | safe }}</div>
+        {% endif %}
+        {% if sf.samandehi_code %}
+          <div class="trust-badge-slot">{{ sf.samandehi_code | safe }}</div>
+        {% endif %}
+        {% if sf.custom_trust_html %}
+          <div class="trust-badge-slot">{{ sf.custom_trust_html | safe }}</div>
+        {% endif %}
+        {% if not sf.enamad_code and not sf.samandehi_code and not sf.custom_trust_html %}
+          <div class="w-14 h-16 border-2 border-dashed border-black bg-white flex items-center justify-center text-[10px] font-black text-black text-center">
+            اینماد<br>مجوز
+          </div>
+          <div class="w-14 h-16 border-2 border-dashed border-black bg-white flex items-center justify-center text-[10px] font-black text-black text-center">
+            ساماندهی<br>اصالت
+          </div>
+        {% endif %}
+      </div>
+      <p class="text-xs font-bold text-black/80">
+        {{ sf.trust_security_text or 'خرید امن با درگاه شاپرک و ضمانت اصالت' }}
+      </p>
+    </div>
+    {% endif %}
 
     <!-- Bottom sub-bar -->
     <div class="w-full max-w-[1440px] mx-auto pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-black text-black text-center sm:text-right">
@@ -607,11 +636,13 @@
         drawer.classList.remove('-translate-x-full');
         backdrop.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
+        document.body.classList.add('cart-drawer-open');
         setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
       } else {
         drawer.classList.add('-translate-x-full');
         backdrop.classList.add('opacity-0');
         document.body.style.overflow = '';
+        document.body.classList.remove('cart-drawer-open');
         setTimeout(() => backdrop.classList.add('hidden'), 300);
       }
     }

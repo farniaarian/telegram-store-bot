@@ -1,5 +1,9 @@
 import unittest
 import httpx
+import hmac
+import hashlib
+import base64
+import json
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from sqlalchemy.future import select
@@ -196,6 +200,7 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
             self.assertIn("Consumer Key", wc_page.text)
 
             # 3. Post WooCommerce settings
+            test_secret = "test_webhook_secret_value_123"
             save_res = client.post(
                 "/admin/woocommerce/settings",
                 data={
@@ -203,6 +208,7 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
                     "wc_url": "https://mystore.example.com",
                     "wc_consumer_key": "ck_new_123",
                     "wc_consumer_secret": "cs_new_123",
+                    "wc_webhook_secret": test_secret,
                     "wc_sync_prices_to_wc": "true",
                     "wc_usd_meta_key": "_usd_price",
                 },
@@ -212,10 +218,20 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(save_res.status_code, 302)
 
             # 4. Public Webhook endpoint
+            payload_data = {"id": 9999, "name": "کالای وب‌هوک تستی", "stock_quantity": 3}
+            raw_body = json.dumps(payload_data).encode("utf-8")
+            valid_sig = base64.b64encode(
+                hmac.new(test_secret.encode("utf-8"), raw_body, hashlib.sha256).digest()
+            ).decode("utf-8")
+
             wh_res = client.post(
                 "/api/woocommerce/webhook",
-                headers={"X-WC-Webhook-Topic": "product.updated"},
-                json={"id": 9999, "name": "کالای وب‌هوک تستی", "stock_quantity": 3},
+                headers={
+                    "X-WC-Webhook-Topic": "product.updated",
+                    "X-WC-Webhook-Signature": valid_sig,
+                    "Content-Type": "application/json",
+                },
+                content=raw_body,
             )
             self.assertEqual(wh_res.status_code, 200)
             self.assertTrue(wh_res.json().get("received"))

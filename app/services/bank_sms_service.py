@@ -35,6 +35,7 @@ class BankSMSService:
         sender: str = "",
         db: Optional[AsyncSession] = None,
         bot: Optional[Bot] = None,
+        dry_run: bool = False,
     ) -> Dict[str, Any]:
         """
         Parse raw incoming SMS and attempt to match and auto-approve a pending order.
@@ -144,6 +145,18 @@ class BankSMSService:
 
         # If order matched, auto-approve it!
         if matched_order:
+            if dry_run:
+                logger.info(
+                    f"Dry-run simulated match for order {matched_order.order_number} without committing."
+                )
+                return {
+                    "success": True,
+                    "matched": True,
+                    "dry_run": True,
+                    "order_number": matched_order.order_number,
+                    "order_id": matched_order.id,
+                    "parsed": parsed.to_dict(),
+                }
             admin_tag = f"پیامک خودکار {parsed.bank_name or 'بانک'}"
             matched_order.status = OrderStatus.APPROVED.value
             matched_order.approved_by = admin_tag

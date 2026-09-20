@@ -1,5 +1,6 @@
 import re
 import os
+import html
 import logging
 from pathlib import Path
 from datetime import datetime, timezone
@@ -139,7 +140,8 @@ def format_channel_product_post(
     """
     # 1. Title
     brand_icon = getattr(settings, "STORE_BRAND_ICON", "🛍️") or "🛍️"
-    title = f"{brand_icon} <b>{product.title}</b>"
+    safe_title = html.escape(product.title or "")
+    title = f"{brand_icon} <b>{safe_title}</b>"
 
     # 2. Description
     desc_clean = clean_caption_text(product.description or "", max_length=420)

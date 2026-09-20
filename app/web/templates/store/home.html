@@ -101,9 +101,9 @@
           </a>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div class="category-slider-track grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
             {% for cat in categories %}
-            <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="bg-white border-3 border-black p-4 text-center transition-all shadow-[4px_4px_0px_#000] hover:translate-x-1 hover:translate-y-1 hover:shadow-none hover:bg-brutalYellow flex flex-col items-center justify-center group">
+            <a href="/category/{{ cat.id }}{% if cat.slug %}-{{ cat.slug }}{% endif %}" class="category-slider-card bg-white border-3 border-black p-4 text-center transition-all shadow-[4px_4px_0px_#000] hover:translate-x-1 hover:translate-y-1 hover:shadow-none hover:bg-brutalYellow flex flex-col items-center justify-center group">
                 <div class="w-12 h-12 border-2 border-black bg-brutalYellow group-hover:bg-white flex items-center justify-center text-2xl mb-2.5 transition-colors">
                   ⚡
                 </div>
@@ -128,11 +128,17 @@
             </a>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {% for product in featured_products[:8] %}
-              {% include "store/components/product_card.html" %}
-            {% endfor %}
+        <div class="product-slider-wrapper relative">
+          <button class="slider-arrow hidden" aria-hidden="true"></button>
+          <div class="product-slider-track grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {% for product in featured_products[:8] %}
+                <div class="product-slider-item">
+                  {% include "store/components/product_card.html" %}
+                </div>
+              {% endfor %}
+          </div>
         </div>
+        <div class="brands-scroll-track hidden" aria-hidden="true"></div>
       </div>
     </section>
     {% endif %}
