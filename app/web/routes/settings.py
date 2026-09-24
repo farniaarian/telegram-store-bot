@@ -11,8 +11,6 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-
-logger = logging.getLogger("store_bot.web.settings")
 from app.database import get_db
 from app.web.auth import require_developer
 from app.models.admin_user import AdminUser
@@ -27,6 +25,8 @@ from app.services.currency import (
 )
 from app.services.reporting import get_supergroup_config, ensure_supergroup_topics
 from app.services.gamification import get_loyalty_config, set_loyalty_config
+
+logger = logging.getLogger("store_bot.web.settings")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -357,4 +357,7 @@ async def settings_save_storefront(
     settings.STOREFRONT_DOMAIN = storefront_domain.strip()
     settings.STOREFRONT_URL = storefront_url.strip()
 
-    return RedirectResponse(url="/admin/settings", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse(
+        url="/admin/storefront?msg=تنظیمات+وب‌سایت+با+موفقیت+ذخیره+شد",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )

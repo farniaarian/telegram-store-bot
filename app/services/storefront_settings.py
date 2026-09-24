@@ -129,6 +129,21 @@ async def update_storefront_settings(db: AsyncSession, data: Dict[str, Any]) -> 
     await db.commit()
     _memory_sf_cache = None
     await cache_delete(CACHE_KEY_STOREFRONT)
+
+    # Sync runtime settings attributes for immediate effect across services
+    if "storefront_domain" in data:
+        settings.STOREFRONT_DOMAIN = str(data["storefront_domain"]).strip()
+    if "storefront_url" in data:
+        settings.STOREFRONT_URL = str(data["storefront_url"]).strip()
+    if "store_name" in data:
+        settings.STORE_NAME = str(data["store_name"]).strip()
+    if "store_description" in data:
+        settings.STORE_DESCRIPTION = str(data["store_description"]).strip()
+    if "store_phone" in data:
+        settings.STORE_PHONE = str(data["store_phone"]).strip()
+    if "store_address" in data:
+        settings.STORE_ADDRESS = str(data["store_address"]).strip()
+
     return await get_storefront_settings(db)
 
 
