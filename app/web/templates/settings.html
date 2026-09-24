@@ -436,70 +436,19 @@
     </form>
   </div>
 
-  <!-- Storefront & SEO Settings Card -->
-  <div class="glass-card" style="border-color: #cbd5e1;">
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
-      <div style="display: flex; align-items: center; gap: 0.75rem;">
-        <span style="font-size: 1.5rem;">🌐</span>
-        <div>
-          <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">تنظیمات وب‌سایت فروشگاهی، سئو و دامنه مجزا</h3>
-          <p style="font-size: 0.8rem; color: #475569; font-weight: 500;">پیکربندی هویت سایت، متای سئو برای گوگل، و ساب‌دامنه مستقل</p>
-        </div>
+  <!-- Notice: Storefront Settings Moved to Storefront Manager -->
+  <div class="glass-card" style="border-color: #e2e8f0; background: #f8fafc; padding: 1.25rem 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <span style="font-size: 1.5rem;">🏪</span>
+      <div>
+        <h4 style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin-bottom: 0.2rem;">تنظیمات و شخصی‌سازی وب‌سایت فروشگاهی</h4>
+        <p style="font-size: 0.8rem; color: #64748b; margin: 0;">پیکربندی هویت سایت، دامنه‌ها، متای سئو گوگل و بنرها به تب اختصاصی در بخش «مدیریت وب‌سایت» منتقل شدند.</p>
       </div>
-      <a href="/" target="_blank" class="btn btn-secondary btn-sm" style="border-color: #0284c7; color: #0284c7; font-weight: 700;">
-        <span>مشاهده سایت</span>
-        <span>↗</span>
-      </a>
     </div>
-
-    <form method="POST" action="/admin/settings/storefront">
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
-        <div class="form-group">
-          <label class="form-label" style="font-weight: 700; color: #0f172a;">نام فروشگاه اینترنتی (عنوان سایت)</label>
-          <input type="text" name="store_name" class="form-control" value="{{ store_name or 'فروشگاه آنلاین' }}" required>
-          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">در هدر سایت، فاکتورها، و تگ‌های سئوی عنوان گوگل قرار می‌گیرد</small>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" style="font-weight: 700; color: #0f172a;">تلفن تماس پشتیبانی سایت</label>
-          <input type="text" name="store_phone" class="form-control" value="{{ store_phone or '' }}" placeholder="021-12345678" style="direction: ltr; text-align: right;">
-          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">در فوتر سایت و اسکیما استراکچردیتای گوگل درج می‌شود</small>
-        </div>
-      </div>
-
-      <div class="form-group" style="margin-bottom: 1rem;">
-        <label class="form-label" style="font-weight: 700; color: #0f172a;">توضیحات متای سئو (Meta Description برای گوگل)</label>
-        <textarea name="store_description" class="form-control" rows="2" placeholder="توضیح کوتاه و جذاب ۱۶۰ کاراکتری جهت نمایش در نتایج جستجوی گوگل...">{{ store_desc or '' }}</textarea>
-        <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">این متن به عنوان چکیده و معرفی فروشگاه در صفحه اول گوگل و شبکه‌های اجتماعی نمایش داده می‌شود</small>
-      </div>
-
-      <div class="form-group" style="margin-bottom: 1rem;">
-        <label class="form-label" style="font-weight: 700; color: #0f172a;">نشانی و آدرس فروشگاه</label>
-        <input type="text" name="store_address" class="form-control" value="{{ store_address or '' }}" placeholder="تهران، خیابان ولیعصر...">
-      </div>
-
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
-        <div class="form-group">
-          <label class="form-label" style="font-weight: 700; color: #0f172a;">دامنه یا ساب‌دامنه اختصاصی سایت (اختیاری)</label>
-          <input type="text" name="storefront_domain" class="form-control" value="{{ storefront_domain or '' }}" placeholder="مثال: shop.yourdomain.com" style="direction: ltr; text-align: right;">
-          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">در صورت تفکیک از دامنه ربات (مثلاً bot.yourdomain.com)، دامنه سایت را اینجا وارد فرمایید</small>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" style="font-weight: 700; color: #0f172a;">آدرس کامل اینترنتی سایت (URL)</label>
-          <input type="text" name="storefront_url" class="form-control" value="{{ storefront_url or '' }}" placeholder="مثال: https://shop.yourdomain.com" style="direction: ltr; text-align: right;">
-          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">جهت تولید آدرس‌های کنونیکال و لینک‌های نقشه سایت sitemap.xml</small>
-        </div>
-      </div>
-
-      <div style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 0.85rem; border-radius: var(--radius-sm); margin-bottom: 1rem; font-size: 0.82rem; color: #0369a1; line-height: 1.6; font-weight: 500;">
-        💡 <strong>لینک‌های سئو و سرچ کنسول:</strong> نقشه سایت شما به صورت زنده در آدرس <a href="/sitemap.xml" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 700;">/sitemap.xml</a> و فایل راهنمای موتورهای جستجو در <a href="/robots.txt" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 700;">/robots.txt</a> تولید و در دسترس است.
-      </div>
-
-      <button type="submit" class="btn btn-primary" style="width: 100%; background: linear-gradient(135deg, #0284c7, #0369a1); border-color: #0284c7;">
-        ذخیره تنظیمات وب‌سایت و سئو
-      </button>
-    </form>
+    <a href="/admin/storefront" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700; color: #4f46e5; border-color: #cbd5e1;">
+      <span>ورود به مدیریت وب‌سایت</span>
+      <span>←</span>
+    </a>
   </div>
 
 </div>
