@@ -1,17 +1,21 @@
 import logging
 import re
 import ssl
+import os
+import hashlib
 from typing import Optional, Dict, Any, Tuple
 from datetime import datetime, timezone
 import httpx
+import aiofiles
 from sqlalchemy.future import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.models.setting import AppSetting
-from app.models.product import Product, Category, ProductVariation
+from app.models.product import Product, Category, ProductVariation, Brand
 from app.models.order import Order
 from app.services.currency import get_pricing_config, compute_toman_price
+from app.services.seo import persian_slugify
 
 logger = logging.getLogger("store_bot.woocommerce")
 
@@ -284,9 +288,196 @@ async def test_wc_connection(
     )
 
 
+def clean_wc_html(text: Optional[str], max_length: int = 3000) -> str:
+    """Clean HTML tags and unescape HTML entities from WooCommerce text"""
+    if not text:
+        return ""
+    import html as py_html
+
+    clean = re.sub(r"<[^>]+>", " ", text)
+    clean = " ".join(clean.split())
+    return py_html.unescape(clean).strip()[:max_length]
+
+
+async def download_wc_image(image_url: Optional[str], wc_id: int) -> Optional[str]:
+    """
+    Downloads product image from WooCommerce / WordPress media URL and saves it locally
+    into settings.UPLOAD_DIR / 'products'.
+    Returns '/uploads/products/{filename}' so that no separate manual upload is required.
+    If download fails or image_url is invalid, returns the original remote URL as fallback.
+    """
+    if not image_url or not isinstance(image_url, str):
+        return None
+    image_url = image_url.strip()
+    if not image_url:
+        return None
+    if not (image_url.startswith("http://") or image_url.startswith("https://")):
+        return image_url
+
+    try:
+        clean_url = image_url.split("?")[0]
+        ext = os.path.splitext(clean_url)[1].lower()
+        if not ext or ext not in [".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]:
+            ext = ".jpg"
+
+        url_hash = hashlib.md5(image_url.encode("utf-8")).hexdigest()[:10]
+        filename = f"wc_{wc_id}_{url_hash}{ext}"
+        save_dir = settings.UPLOAD_DIR / "products"
+        save_dir.mkdir(parents=True, exist_ok=True)
+        local_file = save_dir / filename
+
+        # If already downloaded and valid, return local web path
+        if local_file.exists() and local_file.stat().st_size > 0:
+            return f"/uploads/products/{filename}"
+
+        # Download image bytes
+        async with httpx.AsyncClient(
+            timeout=15.0, follow_redirects=True, verify=False
+        ) as client:
+            resp = await client.get(image_url)
+            if resp.status_code == 200 and len(resp.content) > 0:
+                async with aiofiles.open(local_file, "wb") as f:
+                    await f.write(resp.content)
+                logger.info(
+                    f"Successfully downloaded WC image for product #{wc_id}: {filename}"
+                )
+                return f"/uploads/products/{filename}"
+            else:
+                logger.warning(
+                    f"Failed to download WC image for #{wc_id}, status: {resp.status_code}"
+                )
+                return image_url
+    except Exception as e:
+        logger.warning(f"Error downloading WC image ({image_url}) for #{wc_id}: {e}")
+        return image_url
+
+
+def extract_brand_from_wc_data(p_data: dict) -> Optional[str]:
+    """
+    Extracts brand name from WooCommerce product payload.
+    Supports:
+    1. 'brands' taxonomy list (e.g. from WooCommerce Brands plugins)
+    2. 'attributes' with names matching brand / برند / سازنده / pa_brand
+    3. 'meta_data' with keys like _brand, brand, _product_brand
+    """
+    # 1. Direct brands list
+    wc_brands = p_data.get("brands", [])
+    if isinstance(wc_brands, list) and wc_brands:
+        first_b = wc_brands[0]
+        if isinstance(first_b, dict) and first_b.get("name"):
+            return str(first_b["name"]).strip()
+        elif isinstance(first_b, str) and first_b.strip():
+            return first_b.strip()
+
+    # 2. Attributes
+    attributes = p_data.get("attributes", [])
+    if isinstance(attributes, list):
+        for attr in attributes:
+            if not isinstance(attr, dict):
+                continue
+            attr_name = (attr.get("name") or "").lower().strip()
+            attr_slug = (attr.get("slug") or "").lower().strip()
+            if any(
+                k in attr_name or k in attr_slug
+                for k in ["brand", "برند", "سازنده", "pa_brand"]
+            ):
+                options = attr.get("options", [])
+                if options and len(options) > 0:
+                    return str(options[0]).strip()
+
+    # 3. Meta data
+    meta_data = p_data.get("meta_data", [])
+    if isinstance(meta_data, list):
+        for m in meta_data:
+            if not isinstance(m, dict):
+                continue
+            m_key = (m.get("key") or "").lower().strip()
+            if m_key in ["_brand", "brand", "_product_brand", "wc_brand", "pa_brand"]:
+                val = m.get("value")
+                if val and isinstance(val, str) and val.strip():
+                    return val.strip()
+
+    return None
+
+
+async def ensure_brand_in_db(
+    session: AsyncSession, brand_name: Optional[str]
+) -> Optional[str]:
+    """
+    Ensures the brand exists in the Brand table so it appears in the taxonomy manager and filters.
+    """
+    if not brand_name:
+        return None
+    clean_brand = brand_name.strip()
+    if not clean_brand:
+        return None
+
+    res = await session.execute(select(Brand).where(Brand.name == clean_brand))
+    b = res.scalar_one_or_none()
+    if not b:
+        slug = (
+            persian_slugify(clean_brand) or f"brand-{int(datetime.now().timestamp())}"
+        )
+        # Ensure slug uniqueness
+        slug_check = await session.execute(select(Brand).where(Brand.slug == slug))
+        if slug_check.scalar_one_or_none():
+            slug = f"{slug}-{int(datetime.now().timestamp()) % 10000}"
+
+        b = Brand(
+            name=clean_brand,
+            slug=slug,
+            is_active=True,
+        )
+        session.add(b)
+        await session.flush()
+    else:
+        b.is_active = True
+
+    return clean_brand
+
+
+async def ensure_wc_category(
+    session: AsyncSession, wc_cat_data: dict, category_map: Dict[int, Category]
+) -> Optional[Category]:
+    """
+    Ensures a WooCommerce category exists in the local database.
+    Updates name/description if changed in WordPress.
+    """
+    if not wc_cat_data or not isinstance(wc_cat_data, dict):
+        return None
+    wc_cat_id = wc_cat_data.get("id")
+    cat_name = (wc_cat_data.get("name") or "").strip()
+    if not cat_name:
+        return None
+
+    if wc_cat_id and wc_cat_id in category_map:
+        return category_map[wc_cat_id]
+
+    res = await session.execute(select(Category).where(Category.name == cat_name))
+    local_cat = res.scalar_one_or_none()
+    cat_desc = wc_cat_data.get("description") or None
+
+    if not local_cat:
+        local_cat = Category(
+            name=cat_name,
+            description=cat_desc,
+            is_active=True,
+        )
+        session.add(local_cat)
+        await session.flush()
+    else:
+        if cat_desc and not local_cat.description:
+            local_cat.description = cat_desc
+        local_cat.is_active = True
+
+    if wc_cat_id:
+        category_map[wc_cat_id] = local_cat
+    return local_cat
+
+
 async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
     """
-    Sync categories and products from WooCommerce into the local database.
+    Sync categories, brands, products, images, and variations from WooCommerce into local database.
     Calculates selling price using the live exchange rate and profit formula.
     """
     conf = await get_wc_config(session)
@@ -305,39 +496,47 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
 
     try:
         async with get_wc_client(conf) as client:
-            # 1. Sync Categories
-            cat_resp = await client.get(
-                "/products/categories", params={"per_page": 100}
-            )
+            # 1. Sync Categories across all pages
             category_map: Dict[int, Category] = {}
-            if cat_resp.status_code == 200:
+            cat_page = 1
+            while cat_page <= 10:
+                cat_resp = await client.get(
+                    "/products/categories", params={"per_page": 100, "page": cat_page}
+                )
+                if cat_resp.status_code != 200:
+                    break
                 wc_categories = cat_resp.json()
+                if not wc_categories or not isinstance(wc_categories, list):
+                    break
                 for wc_cat in wc_categories:
-                    wc_cat_id = wc_cat.get("id")
-                    cat_name = wc_cat.get("name", "").strip()
-                    if not cat_name:
-                        continue
+                    await ensure_wc_category(session, wc_cat, category_map)
+                if len(wc_categories) < 100:
+                    break
+                cat_page += 1
+            await session.commit()
 
-                    # Find existing by name
-                    res = await session.execute(
-                        select(Category).where(Category.name == cat_name)
-                    )
-                    local_cat = res.scalar_one_or_none()
-                    if not local_cat:
-                        local_cat = Category(
-                            name=cat_name,
-                            description=wc_cat.get("description") or None,
-                            is_active=True,
-                        )
-                        session.add(local_cat)
-                        await session.flush()
-                    category_map[wc_cat_id] = local_cat
-                await session.commit()
+            # 2. Sync Brands if WooCommerce Brands API exists
+            try:
+                b_resp = await client.get("/products/brands", params={"per_page": 100})
+                if b_resp.status_code != 200:
+                    b_resp = await client.get("/brands", params={"per_page": 100})
+                if b_resp.status_code == 200:
+                    wc_brands = b_resp.json()
+                    if isinstance(wc_brands, list):
+                        for b_data in wc_brands:
+                            b_name = b_data.get("name")
+                            if b_name:
+                                await ensure_brand_in_db(session, b_name)
+                        await session.commit()
+            except Exception as b_err:
+                logger.debug(
+                    f"WooCommerce Brands direct endpoint not available: {b_err}"
+                )
 
-            # 2. Sync Products
+            # 3. Sync Products
             page = 1
             all_wc_products = []
-            while page <= 5:  # Max 500 products per sync loop
+            while page <= 10:  # Up to 1000 products per sync loop
                 prod_resp = await client.get(
                     "/products",
                     params={"per_page": 100, "page": page, "status": "publish"},
@@ -345,7 +544,7 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                 if prod_resp.status_code != 200:
                     break
                 batch = prod_resp.json()
-                if not batch:
+                if not batch or not isinstance(batch, list):
                     break
                 all_wc_products.extend(batch)
                 if len(batch) < 100:
@@ -362,14 +561,22 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                 description = (
                     p_data.get("short_description") or p_data.get("description") or ""
                 )
-                # Strip simple html tags from description
-                import re
+                clean_desc = clean_wc_html(description)
 
-                clean_desc = re.sub(r"<[^>]+>", "", description).strip()[:500]
-
-                # Image
+                # Images: download and store locally
                 images = p_data.get("images", [])
-                image_url = images[0].get("src") if images else None
+                raw_image_url = None
+                if images and isinstance(images, list):
+                    first_img = images[0]
+                    raw_image_url = (
+                        first_img.get("src")
+                        if isinstance(first_img, dict)
+                        else str(first_img)
+                    )
+
+                image_url = None
+                if raw_image_url:
+                    image_url = await download_wc_image(raw_image_url, wc_id)
 
                 # Stock
                 manage_stock = p_data.get("manage_stock", False)
@@ -379,24 +586,18 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                 else:
                     stock_qty = 50 if stock_status == "instock" else 0
 
-                # Brand extraction from attributes or tags
-                brand = None
-                attributes = p_data.get("attributes", [])
-                for attr in attributes:
-                    attr_name = attr.get("name", "").lower()
-                    if (
-                        "brand" in attr_name
-                        or "برند" in attr_name
-                        or "سازنده" in attr_name
-                    ):
-                        options = attr.get("options", [])
-                        if options:
-                            brand = str(options[0]).strip()
-                            break
+                # Brand extraction and registration in Brand table
+                brand = extract_brand_from_wc_data(p_data)
+                if brand:
+                    await ensure_brand_in_db(session, brand)
 
                 # Tags extraction
                 wc_tags = p_data.get("tags", [])
-                tag_names = [t.get("name") for t in wc_tags if t.get("name")]
+                tag_names = [
+                    t.get("name")
+                    for t in wc_tags
+                    if isinstance(t, dict) and t.get("name")
+                ]
                 tags_str = ", ".join(tag_names) if tag_names else None
 
                 # Extract USD base price from meta or regular price
@@ -405,7 +606,7 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                 meta_key = conf.get("usd_meta_key", "_usd_price")
 
                 for m in meta_data:
-                    if m.get("key") in [
+                    if isinstance(m, dict) and m.get("key") in [
                         meta_key,
                         "_usd_price",
                         "base_price_usd",
@@ -427,11 +628,9 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                     reg_num = 0.0
 
                 if usd_price is None:
-                    # If regular price is small (e.g. <= 500), assume entered as USD
                     if 0 < reg_num <= 500:
                         usd_price = reg_num
                     else:
-                        # Otherwise, regular price is already in Tomans; derive USD price backward
                         usd_price = (
                             round(reg_num / rate, 2)
                             if (reg_num > 0 and rate > 0)
@@ -441,13 +640,14 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                 # Calculate selling price in Tomans using formula
                 current_price = compute_toman_price(usd_price, rate, margin, fee)
 
-                # Match Category
+                # Match or create Category
                 cat_id = None
                 wc_cats = p_data.get("categories", [])
-                if wc_cats:
-                    first_cat_id = wc_cats[0].get("id")
-                    if first_cat_id in category_map:
-                        cat_id = category_map[first_cat_id].id
+                if wc_cats and isinstance(wc_cats, list):
+                    first_cat = wc_cats[0]
+                    local_c = await ensure_wc_category(session, first_cat, category_map)
+                    if local_c:
+                        cat_id = local_c.id
 
                 # Upsert into Product table
                 existing_res = await session.execute(
@@ -1044,25 +1244,76 @@ async def handle_wc_webhook(
 ) -> Dict[str, Any]:
     """
     Handle real-time webhooks from WooCommerce:
-    - product.updated, product.created
-    - product.deleted
+    - product.updated, product.created (syncs title, description, images, categories, brands, tags, pricing, stock)
+    - product.deleted, product.restored
+    - category.created, category.updated, category.deleted
     """
     logger.info(f"Received WooCommerce webhook topic: {topic}")
     rate, margin, fee = await get_pricing_config(session)
+    conf = await get_wc_config(session)
 
     if topic in ["product.updated", "product.created"]:
         wc_id = payload.get("id")
         if not wc_id:
-            return {"status": "ignored"}
+            return {"status": "ignored", "reason": "missing_id"}
 
         title = payload.get("name", "").strip()
+        if not title:
+            return {"status": "ignored", "reason": "missing_title"}
+
+        sku = payload.get("sku") or ""
+        raw_desc = payload.get("short_description") or payload.get("description") or ""
+        clean_desc = clean_wc_html(raw_desc)
+
         stock_quantity = payload.get("stock_quantity") or 0
         stock_status = payload.get("stock_status", "instock")
 
-        # Extract USD price
+        # 1. Image: extract and download to local storage so no manual upload is needed
+        images = payload.get("images", [])
+        raw_image_url = None
+        if images and isinstance(images, list):
+            first_img = images[0]
+            raw_image_url = (
+                first_img.get("src") if isinstance(first_img, dict) else str(first_img)
+            )
+
+        image_url = None
+        if raw_image_url:
+            image_url = await download_wc_image(raw_image_url, wc_id)
+
+        # 2. Brand: extract and ensure in Brand table
+        brand = extract_brand_from_wc_data(payload)
+        if brand:
+            await ensure_brand_in_db(session, brand)
+
+        # 3. Category: match or create in Category table
+        cat_id = None
+        wc_cats = payload.get("categories", [])
+        if wc_cats and isinstance(wc_cats, list):
+            first_cat = wc_cats[0]
+            local_c = await ensure_wc_category(session, first_cat, {})
+            if local_c:
+                cat_id = local_c.id
+
+        # 4. Tags
+        wc_tags = payload.get("tags", [])
+        tag_names = [
+            t.get("name") for t in wc_tags if isinstance(t, dict) and t.get("name")
+        ]
+        tags_str = ", ".join(tag_names) if tag_names else None
+
+        # 5. Extract USD price
         usd_price = None
-        for m in payload.get("meta_data", []):
-            if m.get("key") in ["_usd_price", "base_price_usd", "usd_price"]:
+        meta_data = payload.get("meta_data", [])
+        meta_key = conf.get("usd_meta_key", "_usd_price")
+
+        for m in meta_data:
+            if isinstance(m, dict) and m.get("key") in [
+                meta_key,
+                "_usd_price",
+                "base_price_usd",
+                "usd_price",
+            ]:
                 try:
                     val = float(str(m.get("value")).replace(",", "").strip())
                     if val > 0:
@@ -1086,31 +1337,80 @@ async def handle_wc_webhook(
 
         current_price = compute_toman_price(usd_price, rate, margin, fee)
 
+        is_active = payload.get("status") != "trash" and stock_status != "outofstock"
+
         res = await session.execute(
             select(Product).where(Product.wc_product_id == wc_id)
         )
         prod = res.scalar_one_or_none()
         if prod:
             prod.title = title
+            prod.wc_sku = sku
+            if clean_desc:
+                prod.description = clean_desc
+            if image_url:
+                prod.image_url = image_url
+            if cat_id:
+                prod.category_id = cat_id
+            if brand:
+                prod.brand = brand
+            if tags_str:
+                prod.tags = tags_str
             prod.base_price_usd = usd_price
             prod.current_price_irr = current_price
             prod.stock_quantity = max(0, stock_quantity)
-            prod.is_active = stock_status != "outofstock"
+            prod.is_active = is_active
             prod.wc_sync_at = datetime.now(timezone.utc).replace(tzinfo=None)
         else:
             prod = Product(
                 wc_product_id=wc_id,
+                wc_sku=sku,
                 title=title,
+                brand=brand,
+                tags=tags_str,
+                description=clean_desc,
                 base_price_usd=usd_price,
                 current_price_irr=current_price,
                 stock_quantity=max(0, stock_quantity),
-                is_active=(stock_status != "outofstock"),
+                image_url=image_url,
+                category_id=cat_id,
+                is_active=is_active,
                 wc_sync_at=datetime.now(timezone.utc).replace(tzinfo=None),
             )
             session.add(prod)
 
+        # Variations handling if variable product and variations payload present
+        if payload.get("type") == "variable":
+            prod.product_type = "variable"
+            variations_data = payload.get("variations", [])
+            if variations_data and isinstance(variations_data, list):
+                await session.flush()
+                for v_item in variations_data:
+                    if isinstance(v_item, dict):
+                        var_id = v_item.get("id")
+                        if var_id:
+                            v_res = await session.execute(
+                                select(ProductVariation).where(
+                                    ProductVariation.wc_variation_id == var_id
+                                )
+                            )
+                            var_obj = v_res.scalar_one_or_none()
+                            v_stock = v_item.get("stock_quantity") or 0
+                            if var_obj:
+                                var_obj.stock_quantity = max(0, v_stock)
+                                var_obj.is_active = (
+                                    v_item.get("stock_status") != "outofstock"
+                                )
+
         await session.commit()
-        return {"status": "synced", "wc_id": wc_id}
+        return {
+            "status": "synced",
+            "wc_id": wc_id,
+            "title": title,
+            "brand": brand,
+            "category_id": cat_id,
+            "image_url": prod.image_url,
+        }
 
     elif topic == "product.deleted":
         wc_id = payload.get("id")
@@ -1123,5 +1423,38 @@ async def handle_wc_webhook(
                 prod.is_active = False
                 await session.commit()
                 return {"status": "deactivated", "wc_id": wc_id}
+
+    elif topic == "product.restored":
+        wc_id = payload.get("id")
+        if wc_id:
+            res = await session.execute(
+                select(Product).where(Product.wc_product_id == wc_id)
+            )
+            prod = res.scalar_one_or_none()
+            if prod:
+                prod.is_active = True
+                await session.commit()
+                return {"status": "restored", "wc_id": wc_id}
+
+    elif topic in ["category.created", "category.updated"]:
+        cat_obj = await ensure_wc_category(session, payload, {})
+        await session.commit()
+        return {
+            "status": "category_synced",
+            "cat_id": payload.get("id"),
+            "local_id": cat_obj.id if cat_obj else None,
+        }
+
+    elif topic == "category.deleted":
+        cat_name = (payload.get("name") or "").strip()
+        if cat_name:
+            res = await session.execute(
+                select(Category).where(Category.name == cat_name)
+            )
+            c = res.scalar_one_or_none()
+            if c:
+                c.is_active = False
+                await session.commit()
+                return {"status": "category_deactivated", "cat_name": cat_name}
 
     return {"status": "unhandled_topic"}

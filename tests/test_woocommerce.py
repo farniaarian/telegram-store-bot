@@ -12,13 +12,15 @@ from sqlalchemy import delete
 from main import app
 from app.config import settings
 from app.database import get_session_context, init_db
-from app.models.product import Product
+from app.models.product import Product, Category
 from app.services.woocommerce import (
     get_wc_config,
-    test_wc_connection,
+    test_wc_connection as wc_test_connection,
     sync_products_from_wc,
     handle_wc_webhook,
     push_product_to_wc,
+    download_wc_image,
+    extract_brand_from_wc_data,
 )
 
 
@@ -61,7 +63,7 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
                 transport=mock_transport,
             )
 
-            success, message, info = await test_wc_connection(
+            success, message, info = await wc_test_connection(
                 url="https://mystore.example.com", key="ck_test123", secret="cs_test123"
             )
             self.assertTrue(success)
@@ -292,6 +294,106 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
                     wc_id = await push_product_to_wc(session, p)
                     self.assertEqual(wc_id, 5555)
                     self.assertEqual(p.wc_product_id, 5555)
+
+    async def test_wc_image_download_and_brand_extraction(self):
+        """Test brand extraction from WooCommerce data and image downloading"""
+        # 1. Brand extraction from attributes
+        wc_data_attr = {
+            "attributes": [
+                {"name": "برند", "options": ["Royal Canin"]},
+                {"name": "رنگ", "options": ["قرمز"]},
+            ]
+        }
+        self.assertEqual(extract_brand_from_wc_data(wc_data_attr), "Royal Canin")
+
+        # 2. Brand extraction from brands field
+        wc_data_field = {"brands": [{"name": "Samsung"}]}
+        self.assertEqual(extract_brand_from_wc_data(wc_data_field), "Samsung")
+
+        # 3. Brand extraction from meta_data
+        wc_data_meta = {"meta_data": [{"key": "brand", "value": "Apple"}]}
+        self.assertEqual(extract_brand_from_wc_data(wc_data_meta), "Apple")
+
+        # 4. Image download mock
+        from unittest.mock import AsyncMock, MagicMock
+
+        with patch("httpx.AsyncClient") as mock_client:
+            mock_client_inst = AsyncMock()
+            mock_resp = MagicMock()
+            mock_resp.status_code = 200
+            mock_resp.content = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00FakeImageData"
+            mock_client_inst.get.return_value = mock_resp
+            mock_client.return_value.__aenter__.return_value = mock_client_inst
+
+            local_url = await download_wc_image(
+                "https://example.com/wp-content/uploads/my-product.jpg", "product-1234"
+            )
+            self.assertIsNotNone(local_url)
+            self.assertTrue(local_url.startswith("/uploads/products/"))
+            self.assertIn("wc_product-1234", local_url)
+
+    async def test_wc_webhook_category_and_brand_sync(self):
+        """Test webhook handling for category.created and product.created with category/brand"""
+        async with get_session_context() as session:
+            # 1. Category created webhook
+            cat_payload = {
+                "id": 777,
+                "name": "پت شاپ آنلاین",
+                "description": "دسته‌بندی لوازم حیوانات خانگی",
+            }
+            res_cat = await handle_wc_webhook("category.created", cat_payload, session)
+            self.assertEqual(res_cat.get("status"), "category_synced")
+
+            cat_q = await session.execute(
+                select(Category).where(Category.name == "پت شاپ آنلاین")
+            )
+            cat = cat_q.scalar_one_or_none()
+            self.assertIsNotNone(cat)
+            self.assertEqual(cat.description, "دسته‌بندی لوازم حیوانات خانگی")
+
+            # 2. Product created webhook with category and brand
+            prod_payload = {
+                "id": 8888,
+                "name": "کالای کامل ووکامرس",
+                "regular_price": "50.0",
+                "stock_quantity": 30,
+                "stock_status": "instock",
+                "categories": [{"id": 777, "name": "پت شاپ آنلاین"}],
+                "attributes": [{"name": "brand", "options": ["Happy Dog"]}],
+                "meta_data": [{"key": "_usd_price", "value": "50.0"}],
+            }
+            res_prod = await handle_wc_webhook("product.created", prod_payload, session)
+            self.assertEqual(res_prod.get("status"), "synced")
+
+            prod_q = await session.execute(
+                select(Product).where(Product.wc_product_id == 8888)
+            )
+            prod = prod_q.scalar_one_or_none()
+            self.assertIsNotNone(prod)
+            self.assertEqual(prod.title, "کالای کامل ووکامرس")
+            self.assertEqual(prod.category_id, cat.id)
+            self.assertEqual(prod.brand, "Happy Dog")
+            self.assertEqual(prod.stock_quantity, 30)
+
+            # 3. Product updated webhook - changing brand and stock
+            update_payload = {
+                "id": 8888,
+                "name": "کالای کامل ووکامرس ویرایش‌شده",
+                "regular_price": "60.0",
+                "stock_quantity": 25,
+                "stock_status": "instock",
+                "categories": [{"id": 777, "name": "پت شاپ آنلاین"}],
+                "attributes": [{"name": "brand", "options": ["Josera"]}],
+            }
+            res_update = await handle_wc_webhook(
+                "product.updated", update_payload, session
+            )
+            self.assertEqual(res_update.get("status"), "synced")
+
+            await session.refresh(prod)
+            self.assertEqual(prod.title, "کالای کامل ووکامرس ویرایش‌شده")
+            self.assertEqual(prod.brand, "Josera")
+            self.assertEqual(prod.stock_quantity, 25)
 
 
 if __name__ == "__main__":
