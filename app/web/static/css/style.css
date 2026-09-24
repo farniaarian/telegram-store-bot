@@ -21,7 +21,7 @@
 
   --text-main: #0f172a;
   --text-muted: #334155;
-  --text-dim: #64748b;
+  --text-dim: #475569;
 
   --sidebar-width: 270px;
   --radius-lg: 16px;
@@ -215,6 +215,29 @@ body {
   height: 22px;
   background: var(--accent-primary);
   border-radius: 0 4px 4px 0;
+}
+
+aside.bg-sidebar .nav-link,
+.bg-sidebar .nav-link {
+  color: #e2e8f0;
+}
+aside.bg-sidebar .nav-link i,
+.bg-sidebar .nav-link i {
+  color: #94a3b8;
+}
+aside.bg-sidebar .nav-link:hover,
+.bg-sidebar .nav-link:hover {
+  color: #ffffff;
+  background: #1e293b;
+}
+aside.bg-sidebar .nav-link.active,
+.bg-sidebar .nav-link.active {
+  color: #ffffff;
+  background: linear-gradient(135deg, #4f46e5, #4338ca);
+}
+aside.bg-sidebar .nav-link.active::before,
+.bg-sidebar .nav-link.active::before {
+  display: none;
 }
 
 .nav-badge {
