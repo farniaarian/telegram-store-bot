@@ -41,70 +41,103 @@
         </label>
       </div>
 
+<style>
+.currency-option-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  cursor: pointer;
+  background: #ffffff;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+}
+.currency-option-card:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+}
+.currency-option-card:has(input[type="radio"]:checked),
+.currency-option-card.is-selected {
+  border-color: #4f46e5 !important;
+  background-color: #eef2ff !important;
+  box-shadow: 0 0 0 1.5px #4f46e5, 0 4px 12px rgba(79, 70, 229, 0.15) !important;
+}
+.currency-option-card:has(input[type="radio"]:checked) .currency-name,
+.currency-option-card.is-selected .currency-name {
+  color: #4338ca !important;
+}
+</style>
+
       <!-- 2. Base currency selector -->
       <div class="form-group" style="margin-bottom: 1.25rem;">
-        <label class="form-label" style="font-weight: 700;">ارز پایه محاسبات قیمت کالاها</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">ارز پایه محاسبات قیمت کالاها</label>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-          <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem; border: 2px solid {% if pricing_base_currency == 'USD' %}#4f46e5{% else %}#e2e8f0{% endif %}; border-radius: 10px; cursor: pointer; background: {% if pricing_base_currency == 'USD' %}#eef2ff{% else %}#f8fafc{% endif %}; transition: all 0.2s;">
-            <input type="radio" name="pricing_base_currency" value="USD" {% if pricing_base_currency == 'USD' %}checked{% endif %} style="accent-color: #4f46e5;">
-            <span style="font-size: 1.3rem;">🇺🇸</span>
-            <div>
-              <div style="font-weight: 800; font-size: 0.9rem; color: #0f172a;">دلار آمریکا (USD)</div>
-              <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">کالاها بر مبنای نرخ دلار محاسبه می‌شوند</small>
-            </div>
-          </label>
-          <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem; border: 2px solid {% if pricing_base_currency == 'AED' %}#4f46e5{% else %}#e2e8f0{% endif %}; border-radius: 10px; cursor: pointer; background: {% if pricing_base_currency == 'AED' %}#eef2ff{% else %}#f8fafc{% endif %}; transition: all 0.2s;">
-            <input type="radio" name="pricing_base_currency" value="AED" {% if pricing_base_currency == 'AED' %}checked{% endif %} style="accent-color: #4f46e5;">
-            <span style="font-size: 1.3rem;">🇦🇪</span>
-            <div>
-              <div style="font-weight: 800; font-size: 0.9rem; color: #0f172a;">درهم امارات (AED)</div>
-              <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">کالاها بر مبنای نرخ درهم محاسبه می‌شوند</small>
-            </div>
-          </label>
+          <div class="currency-option-card {% if pricing_base_currency == 'USD' %}is-selected{% endif %}" id="card-currency-usd" onclick="selectCurrency('USD')">
+            <input type="radio" name="pricing_base_currency" value="USD" id="radio-currency-usd" {% if pricing_base_currency == 'USD' %}checked{% endif %} onchange="selectCurrency('USD')" style="accent-color: #4f46e5; width: 1.25rem; height: 1.25rem; cursor: pointer;">
+            <label for="radio-currency-usd" style="cursor: pointer; display: flex; align-items: center; gap: 0.6rem; margin: 0; width: 100%;">
+              <span style="font-size: 1.4rem;">🇺🇸</span>
+              <div>
+                <div class="currency-name" style="font-weight: 800; font-size: 0.92rem; color: #0f172a;">دلار آمریکا (USD)</div>
+                <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">کالاها بر مبنای نرخ دلار محاسبه می‌شوند</small>
+              </div>
+            </label>
+          </div>
+          <div class="currency-option-card {% if pricing_base_currency == 'AED' %}is-selected{% endif %}" id="card-currency-aed" onclick="selectCurrency('AED')">
+            <input type="radio" name="pricing_base_currency" value="AED" id="radio-currency-aed" {% if pricing_base_currency == 'AED' %}checked{% endif %} onchange="selectCurrency('AED')" style="accent-color: #4f46e5; width: 1.25rem; height: 1.25rem; cursor: pointer;">
+            <label for="radio-currency-aed" style="cursor: pointer; display: flex; align-items: center; gap: 0.6rem; margin: 0; width: 100%;">
+              <span style="font-size: 1.4rem;">🇦🇪</span>
+              <div>
+                <div class="currency-name" style="font-weight: 800; font-size: 0.92rem; color: #0f172a;">درهم امارات (AED)</div>
+                <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">کالاها بر مبنای نرخ درهم محاسبه می‌شوند</small>
+              </div>
+            </label>
+          </div>
         </div>
       </div>
 
       <!-- 3. Rates for USD & AED -->
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <div class="form-group">
-          <label class="form-label">نرخ روز دلار (تومان)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">نرخ روز دلار (تومان)</label>
           <input type="number" id="input_usd_rate" name="usd_rate" class="form-control" value="{{ usd_rate|int }}" required oninput="calcAedFromUsd()">
-          <small style="font-size: 0.75rem; color: var(--text-dim);">نرخ مبنای خرید دلاری محصولات</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">نرخ مبنای خرید دلاری محصولات</small>
         </div>
         <div class="form-group">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <label class="form-label">نرخ روز درهم امارات (تومان)</label>
-            <button type="button" onclick="calcAedFromUsd()" style="background: none; border: none; color: #38bdf8; font-size: 0.72rem; cursor: pointer; text-decoration: underline; padding: 0;">محاسبه از دلار (÷ ۳.۶۷)</button>
+            <label class="form-label" style="font-weight: 700; color: #0f172a;">نرخ روز درهم امارات (تومان)</label>
+            <button type="button" onclick="calcAedFromUsd()" style="background: none; border: none; color: #4f46e5; font-weight: 700; font-size: 0.75rem; cursor: pointer; text-decoration: underline; padding: 0;">محاسبه از دلار (÷ ۳.۶۷)</button>
           </div>
           <input type="number" id="input_aed_rate" name="aed_rate" class="form-control" value="{{ aed_rate|int }}" required>
-          <small style="font-size: 0.75rem; color: var(--text-dim);">نرخ مبنا در صورت انتخاب درهم</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">نرخ مبنا در صورت انتخاب درهم</small>
         </div>
       </div>
 
       <!-- 4. Rate change threshold & Daily update hour -->
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <div class="form-group">
-          <label class="form-label">آستانه نوسان نرخ برای آپدیت (تومان)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">آستانه نوسان نرخ برای آپدیت (تومان)</label>
           <input type="number" name="rate_change_threshold" class="form-control" value="{{ rate_change_threshold|int }}" min="0" required>
-          <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً ۱۰: اگر نوسان کمتر از ۱۰ تومان باشد، قیمت‌ها دست‌نخورده می‌ماند (0=بدون آستانه)</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">مثلاً ۱۰: اگر نوسان کمتر از ۱۰ تومان باشد، قیمت‌ها دست‌نخورده می‌ماند (0=بدون آستانه)</small>
         </div>
         <div class="form-group">
-          <label class="form-label">ساعت استعلام خودکار روزانه (صبح)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">ساعت استعلام خودکار روزانه (صبح)</label>
           <input type="number" name="daily_hour" class="form-control" value="{{ daily_hour }}" min="0" max="23" required>
-          <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً عدد ۹ یعنی هر روز ساعت ۰۹:۳۰ صبح نرخ استعلام و قیمت‌ها به‌روزرسانی می‌شوند.</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">مثلاً عدد ۹ یعنی هر روز ساعت ۰۹:۳۰ صبح نرخ استعلام و قیمت‌ها به‌روزرسانی می‌شوند.</small>
         </div>
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <div class="form-group">
-          <label class="form-label">شیوه محاسبه سود</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">شیوه محاسبه سود</label>
           <select name="margin_mode" class="form-control">
             <option value="MARKUP" {% if margin_mode == 'MARKUP' %}selected{% endif %}>افزایش سود بر خرید (Markup)</option>
             <option value="MARGIN" {% if margin_mode == 'MARGIN' %}selected{% endif %}>حاشیه سود از فروش (Gross Margin)</option>
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">محدوده اعمال سود</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">محدوده اعمال سود</label>
           <select name="margin_scope" class="form-control">
             <option value="PER_PRODUCT" {% if margin_scope == 'PER_PRODUCT' %}selected{% endif %}>اختصاصی هر کالا (با پشتیبان عمومی)</option>
             <option value="GLOBAL" {% if margin_scope == 'GLOBAL' %}selected{% endif %}>سراسری یکسان برای تمام کالاها</option>
@@ -114,25 +147,25 @@
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
         <div class="form-group">
-          <label class="form-label">درصد سود پیش‌فرض عمومی (٪)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">درصد سود پیش‌فرض عمومی (٪)</label>
           <input type="number" step="0.5" name="margin_percent" class="form-control" value="{{ margin_percent }}" required>
         </div>
         <div class="form-group">
-          <label class="form-label">کارمزد ثابت بسته‌بندی (تومان)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">کارمزد ثابت بسته‌بندی (تومان)</label>
           <input type="number" name="fixed_fee" class="form-control" value="{{ fixed_fee|int }}" required>
         </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label">لینک اختصاصی وب‌سرویس نرخ ارز (اختیاری)</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">لینک اختصاصی وب‌سرویس نرخ ارز (اختیاری)</label>
         <input type="url" name="custom_usd_api_url" class="form-control" value="{{ custom_usd_api_url }}" placeholder="https://api.myexchange.com/rates">
-        <small style="font-size: 0.75rem; color: var(--text-dim);">در صورت خالی بودن، به ترتیب از نوبیتکس، والکس، رمزینکس و تترلند استعلام می‌شود.</small>
+        <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">در صورت خالی بودن، به ترتیب از نوبیتکس، والکس، رمزینکس و تترلند استعلام می‌شود.</small>
       </div>
 
       <!-- Transparent Breakdown Preview -->
       <div style="background: #f0fdf4; border: 1px dashed #86efac; border-radius: 10px; padding: 1rem; margin-top: 1rem;">
         <div style="font-weight: 800; font-size: 0.85rem; color: #166534; margin-bottom: 0.5rem;">
-          📊 نمونه محاسبه شفاف قیمت (برای کالای {{ sample_foreign_price|int }} {% if pricing_base_currency == 'AED' %}درهمی{% else %}دلاری{% endif %}):
+          📊 نمونه محاسبه شفاف قیمت (برای کالای {{ sample_foreign_price|int }} <span id="sample-currency-label">{% if pricing_base_currency == 'AED' %}درهمی{% else %}دلاری{% endif %}</span>):
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.82rem; color: #1e293b;">
           <div>قیمت خرید خام: <strong>{{ "{:,.0f}".format(sample_breakdown.base_toman) }} ت</strong></div>
@@ -151,46 +184,46 @@
     <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">
       <span style="font-size: 1.5rem;">📢</span>
       <div>
-        <h3 style="font-size: 1.15rem; font-weight: 700;">تنظیمات سوپرگروه و تاپیک‌ها</h3>
-        <p style="font-size: 0.8rem; color: var(--text-dim);">ارسال خودکار فیش‌ها، سفارشات، اعضای جدید و هشدارهای انبار به تاپیک‌ها</p>
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">تنظیمات سوپرگروه و تاپیک‌ها</h3>
+        <p style="font-size: 0.8rem; color: #475569; font-weight: 500;">ارسال خودکار فیش‌ها، سفارشات، اعضای جدید و هشدارهای انبار به تاپیک‌ها</p>
       </div>
     </div>
 
     <form method="POST" action="/admin/settings/supergroup">
       <div class="form-group">
-        <label class="form-label">شناسه سوپرگروه (معمولاً با ۱۰۰- شروع می‌شود)</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">شناسه سوپرگروه (معمولاً با ۱۰۰- شروع می‌شود)</label>
         <input type="text" name="supergroup_id" class="form-control" value="{{ supergroup_id }}" placeholder="-1001234567890">
       </div>
 
       <div class="form-group">
-        <label class="form-label">شناسه تاپیک ۱: سفارشات و گزارش‌ها (Orders Topic ID)</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">شناسه تاپیک ۱: سفارشات و گزارش‌ها (Orders Topic ID)</label>
         <input type="number" name="topic_orders_id" class="form-control" value="{{ topic_orders_id }}">
       </div>
 
       <div class="form-group">
-        <label class="form-label">شناسه تاپیک ۲: فیش‌های پرداختی (Receipts Topic ID)</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">شناسه تاپیک ۲: فیش‌های پرداختی (Receipts Topic ID)</label>
         <input type="number" name="topic_receipts_id" class="form-control" value="{{ topic_receipts_id }}">
       </div>
 
       <div class="form-group">
-        <label class="form-label">شناسه تاپیک ۳: هشدار انبار (Inventory Topic ID)</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">شناسه تاپیک ۳: هشدار انبار (Inventory Topic ID)</label>
         <input type="number" name="topic_inventory_id" class="form-control" value="{{ topic_inventory_id }}">
       </div>
 
       <div class="form-group">
-        <label class="form-label">شناسه تاپیک ۴: سفارش‌های فعال و ارسال (Active Orders Topic ID)</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">شناسه تاپیک ۴: سفارش‌های فعال و ارسال (Active Orders Topic ID)</label>
         <input type="number" name="topic_active_orders_id" class="form-control" value="{{ topic_active_orders_id }}">
       </div>
 
       <div class="form-group">
-        <label class="form-label">شناسه تاپیک ۵: بکاپ‌های پایگاه داده (Database Backups Topic ID)</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">شناسه تاپیک ۵: بکاپ‌های پایگاه داده (Database Backups Topic ID)</label>
         <input type="number" name="topic_backups_id" class="form-control" value="{{ topic_backups_id }}">
       </div>
 
       <div class="form-group">
-        <label class="form-label">شناسه تاپیک ۶: اعضای جدید و مدیریت کاربران (New Users Topic ID)</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">شناسه تاپیک ۶: اعضای جدید و مدیریت کاربران (New Users Topic ID)</label>
         <input type="number" name="topic_users_id" class="form-control" value="{{ topic_users_id }}">
-        <small style="font-size: 0.75rem; color: var(--text-dim);">به محض عضویت کاربر جدید، گزارش کامل همراه با دکمه‌های شارژ کیف پول و ارتقا به عمده‌فروش ارسال می‌شود.</small>
+        <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">به محض عضویت کاربر جدید، گزارش کامل همراه با دکمه‌های شارژ کیف پول و ارتقا به عمده‌فروش ارسال می‌شود.</small>
       </div>
 
       <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
@@ -209,8 +242,8 @@
       <div style="display: flex; align-items: center; gap: 0.75rem;">
         <span style="font-size: 1.5rem;">🛡️</span>
         <div>
-          <h3 style="font-size: 1.15rem; font-weight: 700;">مدیریت نسخه‌های پشتیبان (بکاپ دیتابیس و محتوای برند)</h3>
-          <p style="font-size: 0.8rem; color: var(--text-dim);">تهیه و دانلود نسخه کامل سیستم شامل کلیه محصولات، قیمت‌ها، تنظیمات برند و تمام فایل‌های چندرسانه‌ای</p>
+          <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">مدیریت نسخه‌های پشتیبان (بکاپ دیتابیس و محتوای برند)</h3>
+          <p style="font-size: 0.8rem; color: #475569; font-weight: 500;">تهیه و دانلود نسخه کامل سیستم شامل کلیه محصولات، قیمت‌ها، تنظیمات برند و تمام فایل‌های چندرسانه‌ای</p>
         </div>
       </div>
       <span class="badge badge-success" style="font-size: 0.8rem; padding: 0.35rem 0.75rem;">آرشیو روزانه ۲۳:۵۸ فعال</span>
@@ -293,7 +326,7 @@
         <div style="display: flex; align-items: center; gap: 0.5rem;">
           <input type="checkbox" id="restore-env-checkbox" name="restore_env" value="true" style="width: 1.1rem; height: 1.1rem; cursor: pointer;">
           <label for="restore-env-checkbox" style="font-size: 0.85rem; color: #0f172a; font-weight: 600; cursor: pointer;">
-            بازگردانی فایل تنظیمات سرور (.env) نیز انجام شود <span style="color: #64748b; font-weight: normal;">(اختیاری - در صورت عدم علامت، تنظیمات فعلی سرور حفظ می‌شوند)</span>
+            بازگردانی فایل تنظیمات سرور (.env) نیز انجام شود <span style="color: #475569; font-weight: 500;">(اختیاری - در صورت عدم علامت، تنظیمات فعلی سرور حفظ می‌شوند)</span>
           </label>
         </div>
       </form>
@@ -309,11 +342,11 @@
       <div style="display: flex; align-items: center; gap: 0.75rem;">
         <span style="font-size: 1.5rem;">🌟</span>
         <div>
-          <h3 style="font-size: 1.15rem; font-weight: 700;">باشگاه مشتریان و امتیازات وفاداری (Gamification)</h3>
-          <p style="font-size: 0.8rem; color: var(--text-dim);">طرح کسب امتیاز از خریدها و تبدیل امتیاز به اعتبار نقدی در کیف پول</p>
+          <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">باشگاه مشتریان و امتیازات وفاداری (Gamification)</h3>
+          <p style="font-size: 0.8rem; color: #475569; font-weight: 500;">طرح کسب امتیاز از خریدها و تبدیل امتیاز به اعتبار نقدی در کیف پول</p>
         </div>
       </div>
-      <span class="badge" style="background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); font-size: 0.85rem; padding: 0.35rem 0.75rem;">
+      <span class="badge" style="background: rgba(251, 191, 36, 0.15); color: #d97706; border: 1px solid rgba(251, 191, 36, 0.3); font-size: 0.85rem; padding: 0.35rem 0.75rem; font-weight: 700;">
         {% if loyalty_conf.enabled %}فعال ✅{% else %}غیرفعال ⏸{% endif %}
       </span>
     </div>
@@ -329,27 +362,27 @@
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
         <div class="form-group">
-          <label class="form-label">مبلغ خرید به ازای هر ۱ امتیاز (تومان)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">مبلغ خرید به ازای هر ۱ امتیاز (تومان)</label>
           <input type="number" step="10000" name="spend_per_point_irr" class="form-control" value="{{ loyalty_conf.spend_per_point_irr }}" min="1000" required>
-          <small style="font-size: 0.75rem; color: #64748b;">مثلاً ۱۰۰,۰۰۰ تومان: با خرید ۳۰۰ هزار تومانی، ۳ امتیاز ثبت می‌شود</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">مثلاً ۱۰۰,۰۰۰ تومان: با خرید ۳۰۰ هزار تومانی، ۳ امتیاز ثبت می‌شود</small>
         </div>
 
         <div class="form-group">
-          <label class="form-label">ارزش نقدی هر امتیاز (تومان)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">ارزش نقدی هر امتیاز (تومان)</label>
           <input type="number" step="100" name="point_value_irr" class="form-control" value="{{ loyalty_conf.point_value_irr }}" min="100" required>
-          <small style="font-size: 0.75rem; color: #64748b;">هنگام تبدیل امتیاز در مینی‌اپ، هر امتیاز معادل این مبلغ به کیف پول واریز می‌شود</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">هنگام تبدیل امتیاز در مینی‌اپ، هر امتیاز معادل این مبلغ به کیف پول واریز می‌شود</small>
         </div>
 
         <div class="form-group">
-          <label class="form-label">امتیاز هدیه به معرف (اولین خرید زیرمجموعه)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">امتیاز هدیه به معرف (اولین خرید زیرمجموعه)</label>
           <input type="number" name="referral_bonus_points" class="form-control" value="{{ loyalty_conf.referral_bonus_points }}" min="0" required>
-          <small style="font-size: 0.75rem; color: #64748b;">امتیاز تشویقی که علاوه بر پورسانت به معرف تعلق می‌گیرد</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">امتیاز تشویقی که علاوه بر پورسانت به معرف تعلق می‌گیرد</small>
         </div>
 
         <div class="form-group">
-          <label class="form-label">حداقل امتیاز مجاز برای نقد کردن</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">حداقل امتیاز مجاز برای نقد کردن</label>
           <input type="number" name="min_redeem_points" class="form-control" value="{{ loyalty_conf.min_redeem_points }}" min="1" required>
-          <small style="font-size: 0.75rem; color: #64748b;">حداقل امتیازی که کاربر باید داشته باشد تا بتواند آن را نقد کند</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">حداقل امتیازی که کاربر باید داشته باشد تا بتواند آن را نقد کند</small>
         </div>
       </div>
 
@@ -365,15 +398,15 @@
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
           <div class="form-group">
-            <label class="form-label">مبلغ خرید مبنای زیرمجموعه (تومان)</label>
+            <label class="form-label" style="font-weight: 700; color: #0f172a;">مبلغ خرید مبنای زیرمجموعه (تومان)</label>
             <input type="number" step="10000" name="visitor_spend_per_point_irr" class="form-control" value="{{ loyalty_conf.visitor_spend_per_point_irr }}" min="1000" required>
-            <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً: به ازای هر ۱۰۰,۰۰۰ تومان خرید توسط زیرمجموعه</small>
+            <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">مثلاً: به ازای هر ۱۰۰,۰۰۰ تومان خرید توسط زیرمجموعه</small>
           </div>
 
           <div class="form-group">
-            <label class="form-label">تعداد امتیاز دریافتی ویزیتور</label>
+            <label class="form-label" style="font-weight: 700; color: #0f172a;">تعداد امتیاز دریافتی ویزیتور</label>
             <input type="number" name="visitor_points_per_unit" class="form-control" value="{{ loyalty_conf.visitor_points_per_unit }}" min="1" required>
-            <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً: با انتخاب ۲، به ازای هر ۱۰۰ هزار تومان خرید، ۲ امتیاز داده می‌شود</small>
+            <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">مثلاً: با انتخاب ۲، به ازای هر ۱۰۰ هزار تومان خرید، ۲ امتیاز داده می‌شود</small>
           </div>
         </div>
       </div>
@@ -387,16 +420,16 @@
     <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">
       <span style="font-size: 1.5rem;">👑</span>
       <div>
-        <h3 style="font-size: 1.15rem; font-weight: 700;">ادمین‌های ربات تلگرام</h3>
-        <p style="font-size: 0.8rem; color: var(--text-dim);">شناسه‌های عددی اکانت‌های تلگرام مجاز به دستور /admin و تایید فیش‌ها</p>
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">ادمین‌های ربات تلگرام</h3>
+        <p style="font-size: 0.8rem; color: #475569; font-weight: 500;">شناسه‌های عددی اکانت‌های تلگرام مجاز به دستور /admin و تایید فیش‌ها</p>
       </div>
     </div>
 
     <form method="POST" action="/admin/settings/admins">
       <div class="form-group">
-        <label class="form-label">شناسه‌های عددی تلگرام (با ویرگول جدا کنید)</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">شناسه‌های عددی تلگرام (با ویرگول جدا کنید)</label>
         <input type="text" name="admin_ids" class="form-control" value="{{ admin_ids_str }}" placeholder="12345678,98765432">
-        <small style="font-size: 0.75rem; color: var(--text-dim);">شناسه عددی اکانت خود را می‌توانید از @userinfobot دریافت نمایید.</small>
+        <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">شناسه عددی اکانت خود را می‌توانید از @userinfobot دریافت نمایید.</small>
       </div>
 
       <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">ذخیره شناسه‌های ادمین</button>
@@ -422,40 +455,40 @@
     <form method="POST" action="/admin/settings/storefront">
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
         <div class="form-group">
-          <label class="form-label">نام فروشگاه اینترنتی (عنوان سایت)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">نام فروشگاه اینترنتی (عنوان سایت)</label>
           <input type="text" name="store_name" class="form-control" value="{{ store_name or 'فروشگاه آنلاین' }}" required>
-          <small style="font-size: 0.75rem; color: #64748b;">در هدر سایت، فاکتورها، و تگ‌های سئوی عنوان گوگل قرار می‌گیرد</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">در هدر سایت، فاکتورها، و تگ‌های سئوی عنوان گوگل قرار می‌گیرد</small>
         </div>
 
         <div class="form-group">
-          <label class="form-label">تلفن تماس پشتیبانی سایت</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">تلفن تماس پشتیبانی سایت</label>
           <input type="text" name="store_phone" class="form-control" value="{{ store_phone or '' }}" placeholder="021-12345678" style="direction: ltr; text-align: right;">
-          <small style="font-size: 0.75rem; color: #64748b;">در فوتر سایت و اسکیما استراکچردیتای گوگل درج می‌شود</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">در فوتر سایت و اسکیما استراکچردیتای گوگل درج می‌شود</small>
         </div>
       </div>
 
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label class="form-label">توضیحات متای سئو (Meta Description برای گوگل)</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">توضیحات متای سئو (Meta Description برای گوگل)</label>
         <textarea name="store_description" class="form-control" rows="2" placeholder="توضیح کوتاه و جذاب ۱۶۰ کاراکتری جهت نمایش در نتایج جستجوی گوگل...">{{ store_desc or '' }}</textarea>
-        <small style="font-size: 0.75rem; color: #64748b;">این متن به عنوان چکیده و معرفی فروشگاه در صفحه اول گوگل و شبکه‌های اجتماعی نمایش داده می‌شود</small>
+        <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">این متن به عنوان چکیده و معرفی فروشگاه در صفحه اول گوگل و شبکه‌های اجتماعی نمایش داده می‌شود</small>
       </div>
 
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label class="form-label">نشانی و آدرس فروشگاه</label>
+        <label class="form-label" style="font-weight: 700; color: #0f172a;">نشانی و آدرس فروشگاه</label>
         <input type="text" name="store_address" class="form-control" value="{{ store_address or '' }}" placeholder="تهران، خیابان ولیعصر...">
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
         <div class="form-group">
-          <label class="form-label">دامنه یا ساب‌دامنه اختصاصی سایت (اختیاری)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">دامنه یا ساب‌دامنه اختصاصی سایت (اختیاری)</label>
           <input type="text" name="storefront_domain" class="form-control" value="{{ storefront_domain or '' }}" placeholder="مثال: shop.yourdomain.com" style="direction: ltr; text-align: right;">
-          <small style="font-size: 0.75rem; color: #64748b;">در صورت تفکیک از دامنه ربات (مثلاً bot.yourdomain.com)، دامنه سایت را اینجا وارد فرمایید</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">در صورت تفکیک از دامنه ربات (مثلاً bot.yourdomain.com)، دامنه سایت را اینجا وارد فرمایید</small>
         </div>
 
         <div class="form-group">
-          <label class="form-label">آدرس کامل اینترنتی سایت (URL)</label>
+          <label class="form-label" style="font-weight: 700; color: #0f172a;">آدرس کامل اینترنتی سایت (URL)</label>
           <input type="text" name="storefront_url" class="form-control" value="{{ storefront_url or '' }}" placeholder="مثال: https://shop.yourdomain.com" style="direction: ltr; text-align: right;">
-          <small style="font-size: 0.75rem; color: #64748b;">جهت تولید آدرس‌های کنونیکال و لینک‌های نقشه سایت sitemap.xml</small>
+          <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">جهت تولید آدرس‌های کنونیکال و لینک‌های نقشه سایت sitemap.xml</small>
         </div>
       </div>
 
@@ -472,6 +505,30 @@
 </div>
 
 <script>
+function selectCurrency(curr) {
+  const cardUsd = document.getElementById('card-currency-usd');
+  const cardAed = document.getElementById('card-currency-aed');
+  const radioUsd = document.getElementById('radio-currency-usd');
+  const radioAed = document.getElementById('radio-currency-aed');
+
+  if (curr === 'USD') {
+    if (radioUsd) radioUsd.checked = true;
+    if (radioAed) radioAed.checked = false;
+    if (cardUsd) cardUsd.classList.add('is-selected');
+    if (cardAed) cardAed.classList.remove('is-selected');
+  } else if (curr === 'AED') {
+    if (radioAed) radioAed.checked = true;
+    if (radioUsd) radioUsd.checked = false;
+    if (cardAed) cardAed.classList.add('is-selected');
+    if (cardUsd) cardUsd.classList.remove('is-selected');
+  }
+
+  const sampleLabel = document.getElementById('sample-currency-label');
+  if (sampleLabel) {
+    sampleLabel.textContent = (curr === 'AED') ? 'درهمی' : 'دلاری';
+  }
+}
+
 function calcAedFromUsd() {
   const usdInput = document.getElementById('input_usd_rate');
   const aedInput = document.getElementById('input_aed_rate');
