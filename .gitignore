@@ -54,3 +54,4 @@ uploads/branding/*
 # Security and local artifacts
 strix_runs/
 .source-aware/
+graphify-out/

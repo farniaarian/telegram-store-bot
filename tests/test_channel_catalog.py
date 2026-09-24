@@ -319,7 +319,7 @@ def test_channel_post_tracking_and_no_duplicate_batch():
 
         ids = [int(x) for x in re.findall(r"postProductToChannel\((\d+)", ch_page.text)]
         assert len(ids) >= 2
-        id_a, id_b = ids[0], ids[1]
+        id_a, _ = ids[0], ids[1]
 
         mock_sent_msg = MagicMock(message_id=99901)
         with patch(
@@ -389,3 +389,114 @@ def test_channel_post_tracking_and_no_duplicate_batch():
             # Zero calls to telegram bot send!
             assert mock_msg.call_count == 0
             assert mock_photo.call_count == 0
+
+
+def test_channel_verify_endpoints_and_deletion_detection():
+    """
+    Test verifying if a product post in Telegram channel was deleted:
+    - If Telegram returns 'message to edit not found', product.is_channel_posted should reset to False
+    - Endpoint /admin/channel/verify/{id} returns deleted=True, exists=False
+    - Bulk verify /admin/channel/verify-all resets deleted products
+    """
+    import asyncio
+    from unittest.mock import patch, AsyncMock
+    from aiogram.exceptions import TelegramBadRequest
+    from app.services.channel import verify_product_channel_post
+
+    with TestClient(app) as client:
+        # 1. Login
+        login_res = client.post(
+            "/admin/login",
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
+        )
+        assert login_res.status_code == 302
+        dev_cookie = login_res.cookies["store_admin_session"]
+
+        # 2. Add a product and mark it as posted
+        async def _setup_product():
+            async with get_session_context() as session:
+                prod = Product(
+                    title="کالای تست بررسی حذف تلگرام",
+                    product_type="simple",
+                    fixed_price_irr=150000,
+                    stock_quantity=5,
+                    is_channel_posted=True,
+                    channel_message_id=88888,
+                )
+                session.add(prod)
+                await session.commit()
+                await session.refresh(prod)
+                return prod.id
+
+        prod_id = asyncio.run(_setup_product())
+
+        # 3. Simulate bot raising TelegramBadRequest("message to edit not found")
+        del_error = TelegramBadRequest(
+            method="editMessageReplyMarkup",
+            message="Bad Request: message to edit not found",
+        )
+
+        with patch(
+            "app.bot.bot_instance.bot.edit_message_reply_markup", new_callable=AsyncMock
+        ) as mock_edit:
+            mock_edit.side_effect = del_error
+
+            # Test direct verify function
+            from app.bot.bot_instance import bot
+
+            async def _check():
+                async with get_session_context() as session:
+                    res = await verify_product_channel_post(bot, session, prod_id)
+                    assert res["deleted"] is True
+                    assert res["exists"] is False
+
+                    # Check product in DB was updated
+                    prod = await session.get(Product, prod_id)
+                    assert prod.is_channel_posted is False
+                    assert prod.channel_message_id is None
+
+            asyncio.run(_check())
+
+            # 4. Re-mark product as posted to test the HTTP endpoint
+            async def _repost():
+                async with get_session_context() as session:
+                    prod = await session.get(Product, prod_id)
+                    prod.is_channel_posted = True
+                    prod.channel_message_id = 88889
+                    await session.commit()
+
+            asyncio.run(_repost())
+
+            verify_res = client.post(
+                f"/admin/channel/verify/{prod_id}",
+                cookies={"store_admin_session": dev_cookie},
+                headers={
+                    "X-Requested-With": "XMLHttpRequest",
+                    "Accept": "application/json",
+                },
+            )
+            assert verify_res.status_code == 200
+            data = verify_res.json()
+            assert data["success"] is True
+            assert data["deleted"] is True
+            assert data["exists"] is False
+
+            # Test verify-all endpoint
+            # First set product posted again
+            asyncio.run(_repost())
+            verify_all_res = client.post(
+                "/admin/channel/verify-all",
+                cookies={"store_admin_session": dev_cookie},
+                headers={
+                    "X-Requested-With": "XMLHttpRequest",
+                    "Accept": "application/json",
+                },
+            )
+            assert verify_all_res.status_code == 200
+            all_data = verify_all_res.json()
+            assert all_data["success"] is True
+            assert all_data["deleted_detected"] >= 1

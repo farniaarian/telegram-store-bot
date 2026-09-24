@@ -2,6 +2,7 @@ import re
 import os
 import html
 import logging
+import asyncio
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, Tuple
@@ -10,6 +11,7 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from aiogram import Bot
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
+from aiogram.exceptions import TelegramBadRequest
 
 from app.config import settings
 from app.models.product import Product
@@ -374,3 +376,208 @@ async def auto_post_product_if_enabled(
     except Exception as e:
         logger.warning(f"auto_post_product_if_enabled failed for #{product_id}: {e}")
     return None
+
+
+async def check_channel_message_exists(
+    bot: Bot, channel_id: str, message_id: int, reply_markup=None
+) -> Tuple[Optional[bool], Optional[str]]:
+    """
+    Checks if a message still exists in a Telegram channel.
+    Uses bot.edit_message_reply_markup to test without changing caption or destroying markup.
+    Returns:
+      (True, None) - message is alive in Telegram
+      (False, 'deleted') - message was deleted in Telegram
+      (None, error_detail) - channel access, permissions, or network error
+    """
+    try:
+        await bot.edit_message_reply_markup(
+            chat_id=channel_id,
+            message_id=message_id,
+            reply_markup=reply_markup,
+        )
+        return True, None
+    except TelegramBadRequest as e:
+        err = str(e).lower()
+        if "message is not modified" in err:
+            return True, None
+        if any(
+            k in err
+            for k in [
+                "message to edit not found",
+                "message not found",
+                "message_id_invalid",
+                "message can't be edited",
+            ]
+        ):
+            return False, "deleted"
+        return None, str(e)
+    except Exception as e:
+        logger.warning(
+            f"Error checking channel message #{message_id} in {channel_id}: {e}"
+        )
+        return None, str(e)
+
+
+async def verify_product_channel_post(
+    bot: Bot, session: AsyncSession, product_id: int
+) -> Dict[str, Any]:
+    """
+    Verifies if a product's Telegram channel post is still alive or was deleted in Telegram.
+    If deleted, automatically resets is_channel_posted=False so the panel knows and can re-post.
+    """
+    res = await session.execute(
+        select(Product)
+        .options(selectinload(Product.category), selectinload(Product.variations))
+        .where(Product.id == product_id)
+    )
+    product = res.scalar_one_or_none()
+    if not product:
+        return {"success": False, "error": "محصول مورد نظر یافت نشد."}
+
+    if not product.is_channel_posted or not product.channel_message_id:
+        return {
+            "success": True,
+            "status": "unposted",
+            "is_channel_posted": False,
+            "message": "این کالا در حال حاضر در کانال منتشر نشده است.",
+        }
+
+    conf = await get_channel_config(session)
+    channel_id = conf.get("channel_id")
+    if not channel_id:
+        return {"success": False, "error": "شناسه کانال در تنظیمات مشخص نشده است."}
+
+    bot_user = conf["bot_username"]
+    if not bot_user:
+        try:
+            bot_info = await bot.get_me()
+            bot_user = bot_info.username or ""
+        except Exception:
+            bot_user = ""
+
+    _, keyboard, _ = format_channel_product_post(
+        product=product,
+        bot_username=bot_user,
+        app_short_name=conf["app_short_name"],
+        webapp_url=settings.clean_webapp_url,
+    )
+
+    exists, reason = await check_channel_message_exists(
+        bot=bot,
+        channel_id=channel_id,
+        message_id=product.channel_message_id,
+        reply_markup=keyboard,
+    )
+
+    if exists is True:
+        return {
+            "success": True,
+            "status": "alive",
+            "exists": True,
+            "deleted": False,
+            "is_channel_posted": True,
+            "channel_message_id": product.channel_message_id,
+            "message": "پست این کالا در کانال تلگرام موجود و فعال است.",
+        }
+    elif exists is False:
+        old_id = product.channel_message_id
+        product.is_channel_posted = False
+        product.channel_message_id = None
+        product.channel_posted_at = None
+        await session.commit()
+        logger.info(
+            f"Detected deleted channel post for product #{product.id} ({product.title}, old msg #{old_id}). Reset channel status."
+        )
+        return {
+            "success": True,
+            "status": "deleted_in_telegram",
+            "exists": False,
+            "deleted": True,
+            "is_channel_posted": False,
+            "was_deleted": True,
+            "message": "پست این کالا در تلگرام حذف شده بود! وضعیت آن در پنل اصلاح شد و اکنون آماده ارسال مجدد است.",
+        }
+    else:
+        return {
+            "success": False,
+            "error": f"عدم امکان بررسی پیام در کانال: {reason}",
+        }
+
+
+async def verify_all_channel_posts(bot: Bot, session: AsyncSession) -> Dict[str, Any]:
+    """
+    Scans all products marked as posted to the Telegram channel.
+    Detects if any messages were deleted from the channel and resets their status in the panel.
+    """
+    conf = await get_channel_config(session)
+    channel_id = conf.get("channel_id")
+    if not channel_id:
+        return {"success": False, "error": "شناسه کانال در تنظیمات مشخص نشده است."}
+
+    res = await session.execute(
+        select(Product)
+        .options(selectinload(Product.category), selectinload(Product.variations))
+        .where(
+            Product.is_channel_posted.is_(True),
+            Product.channel_message_id.isnot(None),
+        )
+        .order_by(Product.id.asc())
+    )
+    products = res.scalars().all()
+    if not products:
+        return {
+            "success": True,
+            "total_checked": 0,
+            "alive_count": 0,
+            "deleted_count": 0,
+            "message": "هیچ پست فعالی برای بررسی در کانال وجود ندارد.",
+        }
+
+    bot_user = conf["bot_username"]
+    if not bot_user:
+        try:
+            bot_info = await bot.get_me()
+            bot_user = bot_info.username or ""
+        except Exception:
+            bot_user = ""
+
+    alive_count = 0
+    deleted_count = 0
+    deleted_items = []
+
+    for p in products:
+        _, keyboard, _ = format_channel_product_post(
+            product=p,
+            bot_username=bot_user,
+            app_short_name=conf["app_short_name"],
+            webapp_url=settings.clean_webapp_url,
+        )
+        exists, _ = await check_channel_message_exists(
+            bot=bot,
+            channel_id=channel_id,
+            message_id=p.channel_message_id,
+            reply_markup=keyboard,
+        )
+        if exists is True:
+            alive_count += 1
+        elif exists is False:
+            deleted_count += 1
+            deleted_items.append({"id": p.id, "title": p.title})
+            p.is_channel_posted = False
+            p.channel_message_id = None
+            p.channel_posted_at = None
+
+        await asyncio.sleep(0.35)
+
+    if deleted_count > 0:
+        await session.commit()
+
+    return {
+        "success": True,
+        "total_checked": len(products),
+        "alive_count": alive_count,
+        "deleted_count": deleted_count,
+        "deleted_detected": deleted_count,
+        "deleted_items": deleted_items,
+        "message": f"بررسی پایان یافت: {alive_count} پیام فعال، {deleted_count} پیام حذف‌شده در تلگرام شناسایی و در پنل اصلاح شدند.",
+    }
