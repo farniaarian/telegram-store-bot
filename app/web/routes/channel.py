@@ -22,6 +22,8 @@ from app.services.channel import (
     test_channel_access,
     send_product_to_channel,
     format_channel_product_post,
+    verify_product_channel_post,
+    verify_all_channel_posts,
 )
 
 logger = logging.getLogger("store_bot.routes.channel")
@@ -226,3 +228,26 @@ async def batch_post_active_products(
             "message": f"{success_count} کالای جدید با موفقیت در کانال منتشر شدند. (خطا: {failed_count})",
         }
     )
+
+
+@router.post("/channel/verify/{product_id}")
+async def verify_single_product_channel_status(
+    product_id: int,
+    admin: AdminUser = Depends(require_permission("channel")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Checks whether the product's Telegram message still exists or was deleted."""
+    result = await verify_product_channel_post(
+        bot=bot, session=db, product_id=product_id
+    )
+    return JSONResponse(result)
+
+
+@router.post("/channel/verify-all")
+async def verify_all_channel_status(
+    admin: AdminUser = Depends(require_permission("channel")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Scans all channel posts and detects if any were deleted in Telegram."""
+    result = await verify_all_channel_posts(bot=bot, session=db)
+    return JSONResponse(result)
