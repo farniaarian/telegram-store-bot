@@ -1,195 +1,291 @@
 {% extends "base.html" %}
 
 {% block title %}پیشخوان | پنل مدیریت{% endblock %}
-{% block header_title %}پیشخوان آماری{% endblock %}
+{% block header_title %}پیشخوان آماری فروشگاه{% endblock %}
 
 {% block content %}
-<div class="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+<!-- Top Header & Status -->
+<div class="mb-7 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
     <div>
-        <h2 class="text-2xl font-bold text-gray-900">خلاصه وضعیت فروشگاه</h2>
-        <p class="text-sm text-gray-500 mt-1">آمار امروز و وضعیت فعلی سیستم</p>
+        <div class="flex items-center gap-2 mb-1">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
+            <h2 class="text-2xl font-black text-slate-900 tracking-tight">خلاصه وضعیت فروشگاه</h2>
+        </div>
+        <p class="text-sm font-semibold text-slate-600">نمای لحظه‌ای از تراکنش‌های مالی، سفارشات در انتظار و انبارداری</p>
     </div>
-    <!--
-    <button class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 hover:bg-indigo-700 transition-colors shadow-sm">
-        <i class="ri-download-cloud-2-line"></i> خروجی اکسل
-    </button>
-    -->
+    <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200/90 shadow-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            سیستم آنلاین و همگام
+        </span>
+    </div>
 </div>
 
 <!-- Stats KPI Cards -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-    <!-- KPI 1 -->
-    <div class="dash-card p-5">
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-7">
+    <!-- KPI 1: Today's Revenue -->
+    <div class="dash-card p-5 border border-slate-200/90 hover:border-slate-300 hover:shadow-md transition-all">
         <div class="flex justify-between items-start mb-4">
-            <div class="w-10 h-10 rounded-lg bg-green-100 text-green-600 flex items-center justify-center text-xl">
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200/80 flex items-center justify-center text-2xl shadow-xs">
                 <i class="ri-money-dollar-circle-line"></i>
             </div>
-            <span class="flex items-center gap-1 text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-md">
+            <span class="text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-200/90 px-2.5 py-1 rounded-lg">
                 فروش امروز
             </span>
         </div>
-        <p class="text-sm text-gray-500 font-medium mb-1">فروش کل امروز (تومان)</p>
-        <h3 class="text-2xl font-bold text-gray-900" style="direction: ltr; text-align: right;">{{ "{:,.0f}".format(today_revenue) }}</h3>
+        <p class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">فروش کل امروز</p>
+        <h3 class="text-2xl lg:text-3xl font-black text-slate-950 font-mono tracking-tight" style="direction: ltr; text-align: right;">
+            {{ "{:,.0f}".format(today_revenue) }} <span class="text-xs font-bold text-slate-600 font-sans">تومان</span>
+        </h3>
     </div>
 
-    <!-- KPI 2 -->
-    <div class="dash-card p-5">
+    <!-- KPI 2: Total Revenue -->
+    <div class="dash-card p-5 border border-slate-200/90 hover:border-slate-300 hover:shadow-md transition-all">
         <div class="flex justify-between items-start mb-4">
-            <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-xl">
+            <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 flex items-center justify-center text-2xl shadow-xs">
                 <i class="ri-shopping-bag-3-line"></i>
             </div>
-            <span class="flex items-center gap-1 text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-md">
-                فروش کل سیستم
+            <span class="text-xs font-black text-indigo-800 bg-indigo-50 border border-indigo-200/90 px-2.5 py-1 rounded-lg">
+                مجموع کل
             </span>
         </div>
-        <p class="text-sm text-gray-500 font-medium mb-1">فروش موفق (تومان)</p>
-        <h3 class="text-2xl font-bold text-gray-900" style="direction: ltr; text-align: right;">{{ "{:,.0f}".format(total_revenue) }}</h3>
+        <p class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">فروش موفق سیستم</p>
+        <h3 class="text-2xl lg:text-3xl font-black text-slate-950 font-mono tracking-tight" style="direction: ltr; text-align: right;">
+            {{ "{:,.0f}".format(total_revenue) }} <span class="text-xs font-bold text-slate-600 font-sans">تومان</span>
+        </h3>
     </div>
 
-    <!-- KPI 3 -->
-    <div class="dash-card p-5">
+    <!-- KPI 3: Pending Approvals -->
+    <div class="dash-card p-5 border border-slate-200/90 hover:border-slate-300 hover:shadow-md transition-all">
         <div class="flex justify-between items-start mb-4">
-            <div class="w-10 h-10 rounded-lg bg-yellow-100 text-yellow-600 flex items-center justify-center text-xl">
+            <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 border border-amber-200/80 flex items-center justify-center text-2xl shadow-xs">
                 <i class="ri-time-line"></i>
             </div>
-            <a href="/admin/orders?status=PENDING_APPROVAL" class="flex items-center gap-1 text-xs font-bold text-yellow-600 bg-yellow-50 px-2 py-1 rounded-md hover:bg-yellow-100 transition-colors">
-                بررسی
+            <a href="/admin/orders?status=PENDING_APPROVAL" class="text-xs font-black text-amber-900 bg-amber-50 border border-amber-200/90 hover:bg-amber-100 px-2.5 py-1 rounded-lg flex items-center gap-1 transition-colors">
+                بررسی <i class="ri-arrow-left-s-line"></i>
             </a>
         </div>
-        <p class="text-sm text-gray-500 font-medium mb-1">در انتظار تایید فیش</p>
-        <h3 class="text-2xl font-bold text-gray-900">{{ pending_orders_count }} <span class="text-sm font-normal text-gray-500">سفارش</span></h3>
+        <p class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">در انتظار تایید فیش</p>
+        <h3 class="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
+            {{ pending_orders_count }} <span class="text-sm font-bold text-slate-600">سفارش</span>
+        </h3>
     </div>
 
-    <!-- KPI 4 -->
-    <div class="dash-card p-5">
+    <!-- KPI 4: Low Stock Alert -->
+    <div class="dash-card p-5 border border-slate-200/90 hover:border-slate-300 hover:shadow-md transition-all">
         <div class="flex justify-between items-start mb-4">
-            <div class="w-10 h-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center text-xl">
+            <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-700 border border-rose-200/80 flex items-center justify-center text-2xl shadow-xs">
                 <i class="ri-alert-line"></i>
             </div>
-            <a href="/admin/products?stock=low" class="flex items-center gap-1 text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-md hover:bg-red-100 transition-colors">
-                مشاهده
+            <a href="/admin/products?stock=low" class="text-xs font-black text-rose-900 bg-rose-50 border border-rose-200/90 hover:bg-rose-100 px-2.5 py-1 rounded-lg flex items-center gap-1 transition-colors">
+                مشاهده <i class="ri-arrow-left-s-line"></i>
             </a>
         </div>
-        <p class="text-sm text-gray-500 font-medium mb-1">کالاهای رو به اتمام</p>
-        <h3 class="text-2xl font-bold text-gray-900">{{ low_stock_count }} <span class="text-sm font-normal text-gray-500">مورد</span></h3>
+        <p class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">کالاهای رو به اتمام انبار</p>
+        <h3 class="text-2xl lg:text-3xl font-black text-slate-950 tracking-tight">
+            {{ low_stock_count }} <span class="text-sm font-bold text-slate-600">مورد</span>
+        </h3>
     </div>
 </div>
 
-<!-- Charts Row -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+<!-- Charts Row & Pricing Config -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-7">
     <!-- Main Chart -->
-    <div class="dash-card p-5 lg:col-span-2">
-        <h3 class="font-bold text-gray-900 mb-4">روند فروش (۳۰ روز اخیر)</h3>
+    <div class="dash-card p-6 lg:col-span-2 border border-slate-200/90">
+        <div class="flex justify-between items-center mb-5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 flex items-center justify-center text-lg">
+                    <i class="ri-line-chart-line"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-slate-900 text-base">روند فروش ریالی (۳۰ روز اخیر)</h3>
+                    <p class="text-xs font-semibold text-slate-500">بروزرسانی زنده بر اساس تاریخ ثبت سفارشات</p>
+                </div>
+            </div>
+            <span class="text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200 px-3 py-1 rounded-lg">
+                نمودار روزانه
+            </span>
+        </div>
         <div class="h-64 w-full relative">
             <canvas id="salesChart"></canvas>
         </div>
     </div>
 
     <!-- Pricing Config summary -->
-    <div class="dash-card p-5">
-        <h3 class="font-bold text-gray-900 mb-4">وضعیت قیمت‌گذاری فعلی</h3>
-        <div class="space-y-4">
-            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-100">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex justify-center items-center"><i class="ri-exchange-dollar-line"></i></div>
-                    <span class="text-sm font-bold text-gray-700">نرخ دلار</span>
+    <div class="dash-card p-6 border border-slate-200/90 flex flex-col justify-between">
+        <div>
+            <div class="flex items-center gap-2.5 mb-5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 flex items-center justify-center text-lg">
+                    <i class="ri-scales-3-line"></i>
                 </div>
-                <span class="font-mono font-bold text-gray-900" style="direction: ltr;">{{ "{:,.0f}".format(usd_rate) }} <span class="text-xs">T</span></span>
+                <div>
+                    <h3 class="font-extrabold text-slate-900 text-base">وضعیت نرخ و قیمت‌گذاری</h3>
+                    <p class="text-xs font-semibold text-slate-500">پیکربندی هوشمند قیمت ارز و کارمزد</p>
+                </div>
             </div>
-            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-100">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex justify-center items-center"><i class="ri-exchange-funds-line"></i></div>
-                    <span class="text-sm font-bold text-gray-700">نرخ درهم</span>
+
+            <div class="space-y-3">
+                <div class="flex justify-between items-center p-3 bg-slate-50/90 hover:bg-slate-100/80 rounded-xl border border-slate-200/90 transition-colors">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex justify-center items-center font-bold">
+                            <i class="ri-exchange-dollar-line"></i>
+                        </div>
+                        <span class="text-sm font-bold text-slate-800">نرخ دلار</span>
+                    </div>
+                    <span class="font-mono font-black text-slate-950 text-base" style="direction: ltr;">
+                        {{ "{:,.0f}".format(usd_rate) }} <span class="text-xs font-bold text-slate-600 font-sans">تومان</span>
+                    </span>
                 </div>
-                <span class="font-mono font-bold text-gray-900" style="direction: ltr;">{{ "{:,.0f}".format(aed_rate) }} <span class="text-xs">T</span></span>
-            </div>
-            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-100">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-purple-100 text-purple-600 flex justify-center items-center"><i class="ri-percent-line"></i></div>
-                    <span class="text-sm font-bold text-gray-700">حاشیه سود</span>
+
+                <div class="flex justify-between items-center p-3 bg-slate-50/90 hover:bg-slate-100/80 rounded-xl border border-slate-200/90 transition-colors">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-800 flex justify-center items-center font-bold">
+                            <i class="ri-exchange-funds-line"></i>
+                        </div>
+                        <span class="text-sm font-bold text-slate-800">نرخ درهم</span>
+                    </div>
+                    <span class="font-mono font-black text-slate-950 text-base" style="direction: ltr;">
+                        {{ "{:,.0f}".format(aed_rate) }} <span class="text-xs font-bold text-slate-600 font-sans">تومان</span>
+                    </span>
                 </div>
-                <span class="font-mono font-bold text-gray-900" style="direction: ltr;">{{ margin_percent }}%</span>
-            </div>
-            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-100">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-orange-100 text-orange-600 flex justify-center items-center"><i class="ri-add-line"></i></div>
-                    <span class="text-sm font-bold text-gray-700">کارمزد ثابت</span>
+
+                <div class="flex justify-between items-center p-3 bg-slate-50/90 hover:bg-slate-100/80 rounded-xl border border-slate-200/90 transition-colors">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-800 flex justify-center items-center font-bold">
+                            <i class="ri-percent-line"></i>
+                        </div>
+                        <span class="text-sm font-bold text-slate-800">حاشیه سود</span>
+                    </div>
+                    <span class="font-mono font-black text-slate-950 text-base" style="direction: ltr;">
+                        {{ margin_percent }}%
+                    </span>
                 </div>
-                <span class="font-mono font-bold text-gray-900" style="direction: ltr;">{{ "{:,.0f}".format(fixed_fee) }} <span class="text-xs">T</span></span>
+
+                <div class="flex justify-between items-center p-3 bg-slate-50/90 hover:bg-slate-100/80 rounded-xl border border-slate-200/90 transition-colors">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex justify-center items-center font-bold">
+                            <i class="ri-add-line"></i>
+                        </div>
+                        <span class="text-sm font-bold text-slate-800">کارمزد ثابت</span>
+                    </div>
+                    <span class="font-mono font-black text-slate-950 text-base" style="direction: ltr;">
+                        {{ "{:,.0f}".format(fixed_fee) }} <span class="text-xs font-bold text-slate-600 font-sans">تومان</span>
+                    </span>
+                </div>
             </div>
         </div>
-        <a href="/admin/settings" class="block text-center w-full mt-4 text-sm text-primary font-medium hover:text-indigo-800 bg-indigo-50 py-2 rounded-lg transition-colors">تغییر فرمول قیمت‌گذاری</a>
+
+        <a href="/admin/settings" class="block text-center w-full mt-4 text-xs font-extrabold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/90 py-2.5 rounded-xl transition-colors">
+            ویرایش نرخ‌ها و فرمول قیمت‌گذاری <i class="ri-arrow-left-s-line"></i>
+        </a>
     </div>
 </div>
 
-<!-- Heavy Data Table -->
-<div class="dash-card overflow-hidden mb-6">
-    <div class="p-5 border-b border-gray-200 flex justify-between items-center bg-white">
-        <h3 class="font-bold text-gray-900">آخرین سفارشات ثبت شده</h3>
-        <a href="/admin/orders" class="text-sm text-primary font-medium hover:text-indigo-800">مشاهده همه</a>
+<!-- Heavy Data Table: Recent Orders -->
+<div class="dash-card overflow-hidden mb-6 border border-slate-200/90 shadow-xs">
+    <div class="p-5 border-b border-slate-200 flex justify-between items-center bg-white">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 flex items-center justify-center text-lg">
+                <i class="ri-file-list-3-line"></i>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-slate-900 text-base">آخرین سفارشات ثبت‌شده</h3>
+                <p class="text-xs font-semibold text-slate-500">جدیدترین فاکتورها و تراکنش‌های مشتریان</p>
+            </div>
+        </div>
+        <a href="/admin/orders" class="text-xs font-extrabold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/90 px-3.5 py-1.5 rounded-xl flex items-center gap-1 transition-colors">
+            مشاهده همه سفارشات <i class="ri-arrow-left-s-line"></i>
+        </a>
     </div>
+
     <div class="overflow-x-auto w-full">
         <table class="w-full text-right data-table whitespace-nowrap">
             <thead>
                 <tr>
-                    <th>شماره سفارش</th>
-                    <th>مشتری</th>
-                    <th>تاریخ ثبت</th>
-                    <th>مبلغ کل (تومان)</th>
-                    <th>وضعیت سفارش</th>
-                    <th>رسید</th>
-                    <th>عملیات</th>
+                    <th style="color: #1e293b; font-weight: 800;">شماره سفارش</th>
+                    <th style="color: #1e293b; font-weight: 800;">مشتری و تماس</th>
+                    <th style="color: #1e293b; font-weight: 800;">تاریخ و زمان ثبت</th>
+                    <th style="color: #1e293b; font-weight: 800;">مبلغ کل</th>
+                    <th style="color: #1e293b; font-weight: 800;">وضعیت سفارش</th>
+                    <th style="color: #1e293b; font-weight: 800;">فیش واریزی</th>
+                    <th style="color: #1e293b; font-weight: 800;">عملیات</th>
                 </tr>
             </thead>
             <tbody>
                 {% for order in recent_orders %}
-                <tr>
-                    <td><span class="font-mono text-xs bg-gray-100 px-2 py-1 rounded text-gray-700 font-bold border border-gray-200">{{ order.order_number }}</span></td>
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                    <td>
+                        <span class="font-mono text-xs bg-slate-100 text-slate-900 px-2.5 py-1 rounded-md font-black border border-slate-300">
+                            {{ order.order_number }}
+                        </span>
+                    </td>
                     <td>
                         <div class="flex flex-col">
-                            <span class="font-medium text-gray-900">{{ order.shipping_full_name }}</span>
-                            <span class="text-xs text-gray-500" style="direction: ltr; text-align: right;">{{ order.shipping_phone }}</span>
+                            <span class="font-bold text-slate-900 text-sm">{{ order.shipping_full_name or 'کاربر تلگرام' }}</span>
+                            <span class="text-xs font-mono font-bold text-slate-600 mt-0.5" style="direction: ltr; text-align: right;">{{ order.shipping_phone or '—' }}</span>
                         </div>
                     </td>
                     <td>
-                        <span class="text-xs text-gray-600 dir-ltr inline-block">{{ order.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                        <span class="text-xs font-mono font-bold text-slate-700 dir-ltr inline-block bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200">
+                            {{ order.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </span>
                     </td>
-                    <td><span class="font-bold text-gray-800" style="direction: ltr; display: inline-block;">{{ "{:,.0f}".format(order.total_amount_irr) }}</span></td>
+                    <td>
+                        <span class="font-black text-slate-950 text-sm font-mono" style="direction: ltr; display: inline-block;">
+                            {{ "{:,.0f}".format(order.total_amount_irr) }} <span class="text-xs font-bold text-slate-600 font-sans">تومان</span>
+                        </span>
+                    </td>
                     <td>
                         {% if order.status == 'PENDING_PAYMENT' %}
-                            <span class="bg-gray-100 text-gray-700 text-xs font-bold px-2.5 py-1 rounded-full border border-gray-200">در انتظار واریز</span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-50 text-amber-900 border border-amber-300 shadow-xs">
+                                ⏳ در انتظار پرداخت
+                            </span>
                         {% elif order.status == 'PENDING_APPROVAL' %}
-                            <span class="bg-yellow-100 text-yellow-700 text-xs font-bold px-2.5 py-1 rounded-full border border-yellow-200">در انتظار تایید فیش</span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-sky-50 text-sky-900 border border-sky-300 shadow-xs">
+                                🧾 منتظر تایید فیش
+                            </span>
                         {% elif order.status == 'APPROVED' %}
-                            <span class="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-full border border-blue-200">تایید شده / در حال پردازش</span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-blue-50 text-blue-900 border border-blue-300 shadow-xs">
+                                ✅ تایید شده
+                            </span>
                         {% elif order.status == 'SHIPPED' %}
-                            <span class="bg-green-100 text-green-700 text-xs font-bold px-2.5 py-1 rounded-full border border-green-200">ارسال شده</span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-50 text-emerald-900 border border-emerald-300 shadow-xs">
+                                🚚 ارسال شده
+                            </span>
                         {% elif order.status == 'REJECTED' %}
-                            <span class="bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full border border-red-200">رد شده</span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-rose-50 text-rose-900 border border-rose-300 shadow-xs">
+                                ❌ فیش رد شده
+                            </span>
                         {% elif order.status == 'CANCELLED' %}
-                            <span class="bg-gray-100 text-gray-500 text-xs font-bold px-2.5 py-1 rounded-full border border-gray-200">لغو شده</span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300 shadow-xs">
+                                🚫 لغو شده
+                            </span>
                         {% else %}
-                            <span class="bg-gray-100 text-gray-700 text-xs font-bold px-2.5 py-1 rounded-full">{{ order.status }}</span>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300 shadow-xs">
+                                {{ order.status }}
+                            </span>
                         {% endif %}
                     </td>
                     <td>
                         {% if order.receipt_image_id %}
-                        <button onclick="showReceipt('{{ order.receipt_image_id }}')" class="text-xs bg-indigo-50 text-indigo-600 px-2 py-1 rounded border border-indigo-100 hover:bg-indigo-100 flex items-center gap-1">
-                            <i class="ri-image-line"></i> مشاهده
+                        <button onclick="showReceipt('{{ order.receipt_image_id }}')" class="text-xs font-black bg-indigo-50 text-indigo-700 px-2.5 py-1.5 rounded-lg border border-indigo-200/90 hover:bg-indigo-100 flex items-center gap-1.5 transition-colors">
+                            <i class="ri-image-line text-sm"></i> فیش واریز
                         </button>
                         {% else %}
-                        <span class="text-xs text-gray-400">-</span>
+                        <span class="text-xs font-bold text-slate-400">—</span>
                         {% endif %}
                     </td>
                     <td>
-                        <a href="/admin/orders?search={{ order.order_number }}" class="text-primary hover:text-indigo-900 text-sm font-medium flex items-center gap-1">
-                            <i class="ri-eye-line"></i> بررسی
+                        <a href="/admin/orders?search={{ order.order_number }}" class="text-xs font-black text-slate-700 hover:text-indigo-700 bg-slate-100 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 px-3 py-1.5 rounded-lg flex items-center gap-1 transition-colors">
+                            <i class="ri-eye-line text-sm"></i> جزئیات
                         </a>
                     </td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7" class="text-center py-8 text-gray-500">هیچ سفارشی یافت نشد</td>
+                    <td colspan="7" class="text-center py-10 text-slate-600 font-bold text-sm">
+                        هنوز هیچ سفارشی در سیستم ثبت نشده است.
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -207,6 +303,12 @@ document.addEventListener("DOMContentLoaded", function() {
         .then(response => response.json())
         .then(data => {
             const ctx = document.getElementById('salesChart').getContext('2d');
+            
+            // Create sleek indigo gradient fill
+            const gradient = ctx.createLinearGradient(0, 0, 0, 240);
+            gradient.addColorStop(0, 'rgba(79, 70, 229, 0.22)');
+            gradient.addColorStop(1, 'rgba(79, 70, 229, 0.01)');
+
             new Chart(ctx, {
                 type: 'line',
                 data: {
@@ -215,15 +317,15 @@ document.addEventListener("DOMContentLoaded", function() {
                         label: 'فروش روزانه (تومان)',
                         data: data.sales_data,
                         borderColor: '#4f46e5',
-                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
-                        borderWidth: 2,
-                        tension: 0.4,
+                        backgroundColor: gradient,
+                        borderWidth: 2.5,
+                        tension: 0.35,
                         fill: true,
                         pointBackgroundColor: '#ffffff',
                         pointBorderColor: '#4f46e5',
                         pointBorderWidth: 2,
                         pointRadius: 3,
-                        pointHoverRadius: 5
+                        pointHoverRadius: 6
                     }]
                 },
                 options: {
@@ -232,6 +334,15 @@ document.addEventListener("DOMContentLoaded", function() {
                     plugins: {
                         legend: { display: false },
                         tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleColor: '#ffffff',
+                            bodyColor: '#e2e8f0',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 8,
+                            titleFont: { family: 'Vazirmatn', size: 12, weight: '700' },
+                            bodyFont: { family: 'Vazirmatn', size: 12, weight: '600' },
                             callbacks: {
                                 label: function(context) {
                                     let label = context.dataset.label || '';
@@ -239,7 +350,7 @@ document.addEventListener("DOMContentLoaded", function() {
                                         label += ': ';
                                     }
                                     if (context.parsed.y !== null) {
-                                        label += new Intl.NumberFormat('en-US').format(context.parsed.y);
+                                        label += new Intl.NumberFormat('en-US').format(context.parsed.y) + ' تومان';
                                     }
                                     return label;
                                 }
@@ -249,8 +360,13 @@ document.addEventListener("DOMContentLoaded", function() {
                     scales: {
                         y: {
                             beginAtZero: true,
-                            grid: { borderDash: [4, 4] },
+                            grid: {
+                                color: 'rgba(226, 232, 240, 0.8)',
+                                borderDash: [3, 3]
+                            },
                             ticks: {
+                                color: '#475569',
+                                font: { family: 'Vazirmatn', size: 11, weight: '600' },
                                 callback: function(value, index, values) {
                                     if (value >= 1000000) {
                                         return (value / 1000000) + ' میلیون';
@@ -262,7 +378,14 @@ document.addEventListener("DOMContentLoaded", function() {
                                 }
                             }
                         },
-                        x: { grid: { display: false }, ticks: {maxTicksLimit: 10} }
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: '#475569',
+                                font: { family: 'Vazirmatn', size: 11, weight: '600' },
+                                maxTicksLimit: 10
+                            }
+                        }
                     }
                 }
             });
@@ -277,7 +400,7 @@ function showReceipt(fileId) {
     const title = document.getElementById('receipt-modal-title');
 
     img.src = '/bot/file/' + fileId;
-    title.textContent = 'رسید پرداخت';
+    title.textContent = 'رسید پرداخت سفارش';
     modal.classList.remove('hidden');
 }
 </script>
