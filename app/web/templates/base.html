@@ -30,55 +30,293 @@
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
 
     <!-- Original CSS for compatibility with older pages (with cache-buster) -->
-    <link rel="stylesheet" href="/static/css/style.css?v=2.7">
+    <link rel="stylesheet" href="/static/css/style.css?v=3.0">
 
     <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</text></svg>">
 
     <style>
-        body { font-family: 'Vazirmatn', sans-serif; background-color: #f8fafc; color: #0f172a; }
-        .dash-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04); }
-        .glass-card { background: #ffffff !important; border: 1px solid #e2e8f0 !important; border-radius: 16px !important; color: #0f172a !important; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04) !important; }
-        .glass-card h1, .glass-card h2, .glass-card h3, .glass-card h4, .glass-card h5 { color: #0f172a !important; }
-        .glass-card small { color: #475569 !important; font-weight: 500 !important; }
-        .glass-card p[style*="color: var(--text-dim)"], .glass-card small[style*="color: var(--text-dim)"], .glass-card div[style*="color: var(--text-dim)"], .glass-card span[style*="color: var(--text-dim)"], .glass-card label[style*="color: var(--text-dim)"] { color: #475569 !important; font-weight: 500 !important; }
-        .glass-card h1[style*="color: #fff"], .glass-card h2[style*="color: #fff"], .glass-card h3[style*="color: #fff"], .glass-card h4[style*="color: #fff"], .glass-card strong[style*="color: #fff"], .glass-card span[style*="color: #fff"] { color: #0f172a !important; }
-        .nav-link.active { background-color: rgba(79, 70, 229, 0.12); color: #4338ca; border-right: 3px solid #4f46e5; font-weight: 700; }
-        .data-table th { background-color: #f8fafc; text-transform: uppercase; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; color: #334155; padding: 14px 16px; text-align: right; border-bottom: 1px solid #e2e8f0; }
-        .data-table td { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; font-size: 0.875rem; color: #0f172a; }
-        .data-table tr:hover { background-color: #f8fafc; }
-
-        /* Legacy sub-containers & inputs across templates */
-        .glass-card div[style*="background: rgba(255, 255, 255"],
-        .glass-card div[style*="background: rgba(255,255,255"] {
-            background: #f8fafc !important;
-            border-color: #e2e8f0 !important;
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
         }
-        .form-control, input[type="text"], input[type="number"], input[type="password"], input[type="url"], input[type="tel"], select, textarea {
+
+        /* ==========================================================================
+           1. SIDEBAR (نوار کناری - سمت راست): Ultra High Contrast & Readability
+           ========================================================================== */
+        aside.bg-sidebar {
+            background-color: #0f172a !important; /* Deep dark slate/obsidian */
+            border-left: 1px solid #1e293b !important;
+        }
+        aside.bg-sidebar h1 {
+            color: #ffffff !important;
+            font-weight: 800 !important;
+        }
+        aside.bg-sidebar p {
+            color: #94a3b8 !important; /* High contrast uppercase section labels */
+            font-weight: 700 !important;
+            font-size: 0.72rem !important;
+            letter-spacing: 0.05em !important;
+        }
+        aside.bg-sidebar .nav-link,
+        aside.bg-sidebar a.nav-link {
+            color: #e2e8f0 !important; /* Bright crisp silver-white */
+            font-size: 0.88rem !important;
+            font-weight: 500 !important;
+            border-radius: 8px !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 0.75rem !important;
+            padding: 0.65rem 1.25rem !important;
+            transition: all 0.15s ease !important;
+            text-decoration: none !important;
+        }
+        aside.bg-sidebar .nav-link i,
+        aside.bg-sidebar a.nav-link i {
+            color: #94a3b8 !important;
+            font-size: 1.15rem !important;
+            transition: color 0.15s ease !important;
+        }
+        aside.bg-sidebar .nav-link:hover,
+        aside.bg-sidebar a.nav-link:hover {
+            color: #ffffff !important;
+            background-color: #1e293b !important;
+        }
+        aside.bg-sidebar .nav-link:hover i,
+        aside.bg-sidebar a.nav-link:hover i {
+            color: #38bdf8 !important;
+        }
+        aside.bg-sidebar .nav-link.active,
+        aside.bg-sidebar a.nav-link.active {
+            background: linear-gradient(135deg, #4f46e5, #4338ca) !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35) !important;
+            border-right: none !important;
+        }
+        aside.bg-sidebar .nav-link.active i,
+        aside.bg-sidebar a.nav-link.active i {
+            color: #ffffff !important;
+        }
+        aside.bg-sidebar .nav-link.active span,
+        aside.bg-sidebar a.nav-link.active span {
+            color: #ffffff !important;
+        }
+        aside.bg-sidebar .border-gray-800 {
+            border-color: #1e293b !important;
+        }
+
+        /* ==========================================================================
+           2. GLOBAL CARDS & SURFACES: Pure Crisp White with Soft Elevation
+           ========================================================================== */
+        .dash-card,
+        .glass-card,
+        .card {
+            background: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 16px !important;
+            color: #0f172a !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.02) !important;
+        }
+        .glass-card h1, .glass-card h2, .glass-card h3, .glass-card h4, .glass-card h5,
+        .dash-card h1, .dash-card h2, .dash-card h3, .dash-card h4, .dash-card h5 {
+            color: #0f172a !important;
+            font-weight: 800 !important;
+        }
+        .form-label,
+        .glass-card label,
+        .dash-card label {
+            color: #0f172a !important;
+            font-weight: 700 !important;
+            font-size: 0.88rem !important;
+        }
+
+        /* Catch lingering dark-theme inline colors inside cards */
+        .glass-card [style*="color: #fff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *),
+        .glass-card [style*="color:#fff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *),
+        .glass-card [style*="color: #ffffff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *),
+        .glass-card [style*="color: #e2e8f0"]:not(.tg-bubble *),
+        .glass-card [style*="color:#e2e8f0"]:not(.tg-bubble *),
+        .glass-card [style*="color: #a5b4fc"]:not(.tg-bubble *),
+        .glass-card [style*="color:#a5b4fc"]:not(.tg-bubble *),
+        .glass-card [style*="color: var(--text-dim)"]:not(.tg-bubble *),
+        .glass-card [style*="color:var(--text-dim)"]:not(.tg-bubble *) {
+            color: #0f172a !important;
+        }
+
+        .glass-card small,
+        .glass-card .form-help,
+        .dash-card small,
+        .glass-card p:not([class*="text-"]):not([style*="color: #"]):not([style*="color:#"]) {
+            color: #475569 !important;
+            font-weight: 500 !important;
+        }
+
+        /* ==========================================================================
+           3. FORM INPUTS & CONTROLS: Crisp White, Dark Text, High Contrast
+           ========================================================================== */
+        .form-control,
+        input[type="text"], input[type="number"], input[type="password"],
+        input[type="url"], input[type="tel"], input[type="email"],
+        select, textarea {
             background-color: #ffffff !important;
             color: #0f172a !important;
-            border: 1px solid #cbd5e1 !important;
+            border: 1.5px solid #cbd5e1 !important;
+            border-radius: 10px !important;
+            font-weight: 500 !important;
+            font-size: 0.88rem !important;
+        }
+        .form-control::placeholder, input::placeholder, textarea::placeholder {
+            color: #94a3b8 !important;
         }
         .form-control:focus, input:focus, select:focus, textarea:focus {
             border-color: #4f46e5 !important;
             box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15) !important;
             outline: none !important;
         }
+
+        /* ==========================================================================
+           4. SELECTION CARDS, CHIPS, & TOOLBARS (Broadcast, Settings, Filters)
+           ========================================================================== */
+        .audience-card,
+        label.audience-card {
+            background: #ffffff !important;
+            border: 1.5px solid #cbd5e1 !important;
+            border-radius: 12px !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+            transition: all 0.2s ease !important;
+        }
+        .audience-card:hover {
+            background: #f8fafc !important;
+            border-color: #94a3b8 !important;
+        }
+        .audience-card.active {
+            background: #eef2ff !important;
+            border-color: #4f46e5 !important;
+            box-shadow: 0 0 0 1.5px #4f46e5, 0 4px 14px rgba(79, 70, 229, 0.15) !important;
+        }
+        .audience-title {
+            color: #0f172a !important;
+            font-weight: 800 !important;
+        }
+        .audience-card.active .audience-title {
+            color: #4338ca !important;
+        }
+        .audience-badge {
+            color: #4f46e5 !important;
+            font-weight: 600 !important;
+        }
+
+        .format-btn,
+        .pct-chip {
+            background: #f1f5f9 !important;
+            border: 1.5px solid #cbd5e1 !important;
+            color: #1e293b !important;
+            font-weight: 600 !important;
+            border-radius: 6px !important;
+            transition: all 0.15s ease !important;
+        }
+        .format-btn:hover,
+        .pct-chip:hover {
+            background: #e2e8f0 !important;
+            color: #0f172a !important;
+            border-color: #94a3b8 !important;
+        }
+        .bulk-count-badge {
+            background: #eef2ff !important;
+            color: #4338ca !important;
+            border: 1px solid #c7d2fe !important;
+        }
+
+        /* ==========================================================================
+           5. DATA TABLES: Crisp Grid, High Contrast Headers & Rows
+           ========================================================================== */
+        .table-container {
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 12px !important;
+            overflow: hidden !important;
+            background: #ffffff !important;
+        }
+        .data-table,
+        table {
+            background-color: #ffffff !important;
+            width: 100% !important;
+            border-collapse: collapse !important;
+        }
+        .data-table th,
+        table thead th {
+            background-color: #f8fafc !important;
+            color: #1e293b !important;
+            font-weight: 700 !important;
+            border-bottom: 2px solid #cbd5e1 !important;
+            padding: 12px 16px !important;
+            text-align: right !important;
+            font-size: 0.8rem !important;
+        }
+        .data-table td,
+        table tbody td {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border-bottom: 1px solid #f1f5f9 !important;
+            padding: 12px 16px !important;
+            font-size: 0.875rem !important;
+        }
+        .data-table tr:hover td,
+        table tbody tr:hover td {
+            background-color: #f8fafc !important;
+        }
+
+        /* ==========================================================================
+           6. BUTTONS & ACTIONS
+           ========================================================================== */
         .btn-secondary {
             background-color: #ffffff !important;
-            color: #334155 !important;
-            border: 1px solid #cbd5e1 !important;
+            color: #1e293b !important;
+            border: 1.5px solid #cbd5e1 !important;
+            font-weight: 600 !important;
         }
         .btn-secondary:hover {
             background-color: #f8fafc !important;
             color: #0f172a !important;
             border-color: #94a3b8 !important;
         }
+        .btn-secondary.active {
+            background: #4f46e5 !important;
+            color: #ffffff !important;
+            border-color: #4f46e5 !important;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25) !important;
+        }
+        .btn-secondary.active .badge {
+            background: rgba(255, 255, 255, 0.25) !important;
+            color: #ffffff !important;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5, #4338ca) !important;
+            color: #ffffff !important;
+            font-weight: 700 !important;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25) !important;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #4338ca, #3730a3) !important;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35) !important;
+        }
+
+        /* Legacy containers */
+        .glass-card div[style*="background: rgba(255, 255, 255"],
+        .glass-card div[style*="background: rgba(255,255,255"],
+        .glass-card div[style*="background:rgba(255,255,255"],
+        .glass-card div[style*="background: rgba(255, 255, 255, 0.0"],
+        .glass-card div[style*="background: rgba(255,255,255,0.0"],
+        .glass-card div[style*="background:rgba(255,255,255,0.0"] {
+            background: #f8fafc !important;
+            border-color: #e2e8f0 !important;
+        }
 
         /* Disable old app-container layout when Tailwind is active */
         .app-container { display: flex; min-height: 100vh; flex-direction: row; }
-        .sidebar { display: none !important; } /* Hide old sidebar */
+        .sidebar { display: none !important; }
         .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 0 !important; margin: 0 !important;}
-        .top-nav { display: none !important; } /* Hide old topnav */
+        .top-nav { display: none !important; }
     </style>
 </head>
 <body class="antialiased flex h-screen overflow-hidden">
