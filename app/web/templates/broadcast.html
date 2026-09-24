@@ -13,8 +13,8 @@
     margin-bottom: 1.25rem;
   }
   .audience-card {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
     border-radius: var(--radius-md);
     padding: 0.85rem 1rem;
     cursor: pointer;
@@ -23,16 +23,17 @@
     flex-direction: column;
     justify-content: space-between;
     position: relative;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
   }
   .audience-card:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(99, 102, 241, 0.4);
+    background: #f8fafc;
+    border-color: #94a3b8;
     transform: translateY(-2px);
   }
   .audience-card.active {
-    background: rgba(99, 102, 241, 0.15);
-    border-color: #818cf8;
-    box-shadow: 0 0 15px rgba(99, 102, 241, 0.25);
+    background: #eef2ff;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 1.5px #4f46e5, 0 4px 14px rgba(79, 70, 229, 0.15);
   }
   .audience-card input[type="radio"] {
     position: absolute;
@@ -40,16 +41,19 @@
   }
   .audience-title {
     font-size: 0.88rem;
-    font-weight: 700;
-    color: #fff;
+    font-weight: 800;
+    color: #0f172a;
     margin-bottom: 0.4rem;
     display: flex;
     align-items: center;
     gap: 0.4rem;
   }
+  .audience-card.active .audience-title {
+    color: #4338ca;
+  }
   .audience-badge {
-    font-size: 0.72rem;
-    color: var(--accent-cyan);
+    font-size: 0.75rem;
+    color: #4f46e5;
     font-weight: 600;
   }
 
@@ -123,39 +127,43 @@
     margin-bottom: 0.4rem;
   }
   .format-btn {
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.12);
-    color: var(--text-muted);
-    padding: 0.25rem 0.55rem;
+    background: #f1f5f9;
+    border: 1.5px solid #cbd5e1;
+    color: #1e293b;
+    padding: 0.3rem 0.65rem;
     border-radius: 6px;
     font-size: 0.75rem;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.15s;
   }
   .format-btn:hover {
-    background: rgba(255,255,255,0.12);
-    color: #fff;
+    background: #e2e8f0;
+    color: #0f172a;
+    border-color: #94a3b8;
   }
   .user-picker-result {
     max-height: 200px;
     overflow-y: auto;
-    border: 1px solid rgba(255,255,255,0.1);
+    border: 1px solid #cbd5e1;
     border-radius: 8px;
-    background: #111827;
+    background: #ffffff;
     margin-top: 0.4rem;
     display: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
   }
   .user-picker-item {
     padding: 0.55rem 0.85rem;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
+    border-bottom: 1px solid #f1f5f9;
     cursor: pointer;
     font-size: 0.82rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    color: #0f172a;
   }
   .user-picker-item:hover {
-    background: rgba(99, 102, 241, 0.2);
+    background: #eef2ff;
   }
 </style>
 
@@ -170,7 +178,7 @@
     <form id="broadcast-form" onsubmit="handleBroadcastSubmit(event)">
       <!-- Step 1: Target Audience Selection -->
       <div style="margin-bottom: 1.25rem;">
-        <label class="form-label" style="font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin-bottom: 0.6rem;">
+        <label class="form-label" style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin-bottom: 0.6rem;">
           ۱. انتخاب مخاطبان هدف:
         </label>
 
@@ -216,13 +224,13 @@
         <input type="hidden" id="selected-target-user-id" name="target_user_id" value="">
 
         <!-- Specific User Selector Container -->
-        <div id="user-picker-container" style="display: none; background: rgba(99, 102, 241, 0.06); border: 1px dashed rgba(99, 102, 241, 0.3); border-radius: 8px; padding: 0.85rem; margin-top: 0.6rem;">
-          <label class="form-label" style="font-size: 0.8rem; color: #a5b4fc;">جستجو و انتخاب کاربر مقصد:</label>
+        <div id="user-picker-container" style="display: none; background: #eef2ff; border: 1.5px dashed #818cf8; border-radius: 10px; padding: 1rem; margin-top: 0.75rem;">
+          <label class="form-label" style="font-size: 0.85rem; color: #4338ca; font-weight: 700;">جستجو و انتخاب کاربر مقصد:</label>
           <input type="text" id="user-search-input" class="form-control" placeholder="جستجو بر اساس نام، نام کاربری، شناسه عددی تلگرام یا شماره موبایل..." oninput="handleUserSearch(this.value)">
           <div id="user-picker-results" class="user-picker-result"></div>
-          <div id="selected-user-badge" style="display: none; margin-top: 0.5rem; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 6px; padding: 0.4rem 0.75rem; font-size: 0.82rem; color: #34d399; justify-content: space-between; align-items: center;">
+          <div id="selected-user-badge" style="display: none; margin-top: 0.5rem; background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 6px; padding: 0.4rem 0.75rem; font-size: 0.85rem; color: #065f46; font-weight: 600; justify-content: space-between; align-items: center;">
             <span id="selected-user-name">-</span>
-            <button type="button" onclick="clearSelectedUser()" style="background: none; border: none; color: #f87171; cursor: pointer; font-size: 0.9rem;">✕ حذف</button>
+            <button type="button" onclick="clearSelectedUser()" style="background: none; border: none; color: #dc2626; cursor: pointer; font-size: 0.9rem; font-weight: 700;">✕ حذف</button>
           </div>
         </div>
       </div>
@@ -230,10 +238,10 @@
       <!-- Step 2: Message Content & Formatting -->
       <div class="form-group" style="margin-bottom: 1.25rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-          <label class="form-label" style="font-size: 0.9rem; font-weight: 700; color: #e2e8f0; margin: 0;">
+          <label class="form-label" style="font-size: 0.95rem; font-weight: 800; color: #0f172a; margin: 0;">
             ۲. متن پیام (پشتیبانی از HTML):
           </label>
-          <span style="font-size: 0.72rem; color: var(--text-dim);" id="char-counter">۰ کاراکتر</span>
+          <span style="font-size: 0.75rem; color: #64748b; font-weight: 600;" id="char-counter">۰ کاراکتر</span>
         </div>
 
         <div class="format-toolbar">
@@ -254,33 +262,33 @@
 
       <!-- Step 3: Optional Image Banner -->
       <div class="form-group" style="margin-bottom: 1.25rem;">
-        <label class="form-label" style="font-size: 0.86rem; color: var(--text-muted);">
+        <label class="form-label" style="font-size: 0.9rem; font-weight: 700; color: #0f172a;">
           📸 تصویر یا بنر اطلاعیه (اختیاری):
         </label>
         <input type="file" id="photo-file" name="photo" class="form-control" accept="image/jpeg,image/png,image/webp" onchange="handlePhotoSelect(this)">
-        <small class="form-help">در صورت انتخاب تصویر، پیام به همراه تصویر و به صورت کپشن ارسال خواهد شد.</small>
+        <small class="form-help" style="font-size: 0.75rem; color: #475569; font-weight: 500; display: block; margin-top: 0.25rem;">در صورت انتخاب تصویر، پیام به همراه تصویر و به صورت کپشن ارسال خواهد شد.</small>
       </div>
 
       <!-- Step 4: Optional Action Button -->
-      <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 0.85rem; margin-bottom: 1.5rem;">
-        <label class="form-label" style="font-size: 0.86rem; color: #a5b4fc; margin-bottom: 0.6rem;">
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 1rem; margin-bottom: 1.5rem;">
+        <label class="form-label" style="font-size: 0.9rem; font-weight: 700; color: #4338ca; margin-bottom: 0.6rem;">
           🔘 دکمه شیشه‌ای درون پیام (اینلاین کیبورد - اختیاری):
         </label>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
           <div>
-            <label class="form-label" style="font-size: 0.75rem;">عنوان دکمه:</label>
+            <label class="form-label" style="font-size: 0.8rem; font-weight: 700; color: #0f172a;">عنوان دکمه:</label>
             <input type="text" id="btn-text-input" name="button_text" class="form-control" placeholder="مثال: 🛍️ مشاهده تخفیف‌ها" oninput="updateLivePreview()">
           </div>
           <div>
-            <label class="form-label" style="font-size: 0.75rem;">آدرس لینک (URL):</label>
+            <label class="form-label" style="font-size: 0.8rem; font-weight: 700; color: #0f172a;">آدرس لینک (URL):</label>
             <input type="url" id="btn-url-input" name="button_url" class="form-control" placeholder="مثال: https://t.me/your_bot" dir="ltr" style="text-align: left;" oninput="updateLivePreview()">
           </div>
         </div>
       </div>
 
       <!-- Submit Actions -->
-      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 1.25rem;">
-        <div style="font-size: 0.82rem; color: var(--text-dim);" id="recipient-summary-badge">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #cbd5e1; padding-top: 1.25rem;">
+        <div style="font-size: 0.85rem; color: #334155; font-weight: 600;" id="recipient-summary-badge">
           🎯 مقصد: <b>همگانی ({{ counts.ALL }} کاربر)</b>
         </div>
 
@@ -322,7 +330,7 @@
 <!-- Broadcast History Table -->
 <div class="glass-card">
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; gap: 0.5rem;">
-    <h3 style="font-size: 1.15rem; font-weight: 700;">سوابق اطلاعیه‌ها و پیام‌های ارسالی اخیر ({{ logs|length }} مورد)</h3>
+    <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">سوابق اطلاعیه‌ها و پیام‌های ارسالی اخیر ({{ logs|length }} مورد)</h3>
     <button class="btn btn-secondary btn-sm" onclick="location.reload()">
       <span>🔄</span>
       <span>بروزرسانی سوابق</span>
@@ -347,12 +355,12 @@
         {% for l in logs %}
         <tr>
           <td>{{ loop.index }}</td>
-          <td style="font-size: 0.78rem; color: var(--text-muted);">{{ l.created_at }}</td>
+          <td style="font-size: 0.8rem; color: #475569; font-weight: 500;">{{ l.created_at }}</td>
           <td>
             <span class="badge badge-primary">{{ l.target_title }}</span>
           </td>
           <td>
-            <div style="font-size: 0.82rem; max-width: 280px; cursor: pointer;" onclick="alert('متن کامل پیام:\n\n' + {{ l.full_message|tojson }})">
+            <div style="font-size: 0.84rem; max-width: 280px; color: #0f172a; cursor: pointer; font-weight: 500;" onclick="alert('متن کامل پیام:\n\n' + {{ l.full_message|tojson }})">
               {{ l.message_snippet }}
             </div>
           </td>
@@ -360,30 +368,30 @@
             {% if l.has_photo and l.photo_url %}
               <button class="btn btn-secondary btn-sm" style="padding: 0.2rem 0.5rem;" onclick="viewReceipt('{{ l.photo_url }}', 'بنر اطلاعیه')">🖼 عکس</button>
             {% else %}
-              <span style="color: var(--text-dim); font-size: 0.75rem;">-</span>
+              <span style="color: #94a3b8; font-size: 0.8rem;">-</span>
             {% endif %}
           </td>
           <td>
             {% if l.button_text %}
               <span class="badge badge-secondary" style="font-size: 0.72rem;">{{ l.button_text }}</span>
             {% else %}
-              <span style="color: var(--text-dim); font-size: 0.75rem;">-</span>
+              <span style="color: #94a3b8; font-size: 0.8rem;">-</span>
             {% endif %}
           </td>
           <td>
-            <div style="font-size: 0.8rem;">
-              <span style="color: #34d399; font-weight: 700;">✓ {{ l.sent_count }}</span>
+            <div style="font-size: 0.82rem;">
+              <span style="color: #059669; font-weight: 700;">✓ {{ l.sent_count }}</span>
               {% if l.failed_count and l.failed_count > 0 %}
-                <span style="color: #f87171; margin-right: 0.4rem;">✕ {{ l.failed_count }}</span>
+                <span style="color: #dc2626; margin-right: 0.4rem; font-weight: 700;">✕ {{ l.failed_count }}</span>
               {% endif %}
-              <span style="color: var(--text-dim); font-size: 0.7rem; margin-right: 0.2rem;">/ {{ l.total_recipients }}</span>
+              <span style="color: #64748b; font-size: 0.75rem; margin-right: 0.2rem;">/ {{ l.total_recipients }}</span>
             </div>
           </td>
-          <td style="font-size: 0.78rem; color: var(--text-dim);">{{ l.sender_admin or 'ادمین' }}</td>
+          <td style="font-size: 0.8rem; color: #475569; font-weight: 600;">{{ l.sender_admin or 'ادمین' }}</td>
         </tr>
         {% else %}
         <tr>
-          <td colspan="8" style="text-align: center; color: var(--text-dim); padding: 2.5rem;">هنوز هیچ پیام یا اطلاعیه‌ای ارسال نشده است.</td>
+          <td colspan="8" style="text-align: center; color: #64748b; font-weight: 500; padding: 2.5rem;">هنوز هیچ پیام یا اطلاعیه‌ای ارسال نشده است.</td>
         </tr>
         {% endfor %}
       </tbody>
