@@ -191,6 +191,22 @@ class Product(Base):
     reviews = relationship("Review", back_populates="product", cascade="all, delete-orphan")
 
     @property
+    def display_image_url(self) -> str:
+        if not self.image_url:
+            return "/static/images/default-product.png"
+        img = str(self.image_url).strip()
+        if (
+            img.startswith("http://")
+            or img.startswith("https://")
+            or img.startswith("/")
+        ):
+            return img
+        import os
+
+        filename = os.path.basename(img)
+        return f"/uploads/products/{filename}"
+
+    @property
     def is_variable(self) -> bool:
         return self.product_type == "variable"
 

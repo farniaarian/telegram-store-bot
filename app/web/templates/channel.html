@@ -5,6 +5,10 @@
 {% block header_title %}اتصال کانال تلگرام و انتشار کاتالوگ محصولات{% endblock %}
 
 {% block header_actions %}
+  <button class="btn btn-secondary" id="btn-verify-all" onclick="verifyAllChannelPosts()" title="بررسی پست‌های حذف‌شده از کانال تلگرام">
+    <span>🔍</span>
+    <span id="verify-btn-label">بررسی پیام‌های حذف‌شده در تلگرام</span>
+  </button>
   <button class="btn btn-primary" id="btn-batch-post" onclick="triggerBatchPost()">
     <span>🚀</span>
     <span id="batch-btn-label">انتشار همگانی کالاهای جدید ({{ unposted_count }} کالا)</span>
@@ -67,14 +71,14 @@
     <form method="POST" action="/admin/channel/settings">
       <div class="form-group" style="margin-bottom: 1rem;">
         <label class="form-label">شناسه یا آیدی عمومی کانال (Channel ID or @Username) *</label>
-        <input 
-          type="text" 
-          name="channel_id" 
+        <input
+          type="text"
+          name="channel_id"
           id="channel-id-input"
-          class="form-input" 
-          placeholder="مثال: @store_channel یا 1001234567890-" 
-          value="{{ conf.channel_id }}" 
-          required 
+          class="form-input"
+          placeholder="مثال: @your_channel یا 1001234567890-"
+          value="{{ conf.channel_id }}"
+          required
           dir="ltr"
           style="text-align: left; font-family: monospace;">
       </div>
@@ -92,23 +96,23 @@
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
         <div class="form-group">
           <label class="form-label">یوزرنیم ربات (جهت لینک‌ها)</label>
-          <input 
-            type="text" 
-            name="bot_username" 
-            class="form-input" 
-            placeholder="مثال: YourStoreBot" 
-            value="{{ conf.bot_username }}" 
+          <input
+            type="text"
+            name="bot_username"
+            class="form-input"
+            placeholder="مثال: YourStoreBot"
+            value="{{ conf.bot_username }}"
             dir="ltr"
             style="text-align: left; font-family: monospace;">
         </div>
         <div class="form-group">
           <label class="form-label">نام کوتاه مینی‌اپ در بات‌فادر</label>
-          <input 
-            type="text" 
-            name="app_short_name" 
-            class="form-input" 
-            placeholder="پیش‌فرض: app" 
-            value="{{ conf.app_short_name }}" 
+          <input
+            type="text"
+            name="app_short_name"
+            class="form-input"
+            placeholder="پیش‌فرض: app"
+            value="{{ conf.app_short_name }}"
             dir="ltr"
             style="text-align: left; font-family: monospace;">
         </div>
@@ -150,7 +154,7 @@
 
       <!-- Mock Text Body -->
       <div style="font-size: 0.85rem; line-height: 1.6; color: #f1f5f9; white-space: pre-line; word-break: break-word;">
-        {{ sample_preview | safe if sample_preview else '🛍️ <b>محصول نمونه فروشگاه</b>\n━━━━━━━━━━━━━━━━━━━\nتوضیحات کامل و مشخصات فنی محصول...\n\n📁 <b>دسته‌بندی:</b> #دسته_کالای_نمونه\n🏷️ <b>برند:</b> #برند_نمونه\n🔖 <b>برچسب‌ها:</b> #جدید #کیفیت_عالی\n━━━━━━━━━━━━━━━━━━━\n🛍️ <b>ثبت سفارش و خرید آنلاین:</b>\n👇 جهت مشاهده و ثبت سفارش مستقیم در مینی‌اپ کلیک کنید:\n🔗 <a href="#">ورود به مینی‌اپ فروشگاه</a>' }}
+        {{ sample_preview | safe if sample_preview else '📦 <b>نام محصول نمونه</b>\n━━━━━━━━━━━━━━━━━━━\nتوضیحات و ویژگی‌های کامل محصول...\n\n📁 <b>دسته‌بندی:</b> #دسته_کالای_دیجیتال\n🏷️ <b>برند:</b> #برند_نمونه\n🔖 <b>برچسب‌ها:</b> #پرفروش #جدید\n━━━━━━━━━━━━━━━━━━━\n🛍️ <b>ثبت سفارش و خرید آنلاین:</b>\n👇 جهت مشاهده و ثبت سفارش مستقیم در مینی‌اپ کلیک کنید:\n🔗 <a href="#">ورود به مینی‌اپ فروشگاه</a>' }}
       </div>
 
       <!-- Mock Inline Keyboard -->
@@ -248,15 +252,28 @@
             {% endif %}
           </td>
           <td>
-            <button 
-              type="button" 
-              class="btn btn-secondary btn-sm" 
-              id="btn-post-{{ p.id }}"
-              onclick="postProductToChannel({{ p.id }}, '{{ p.title|replace("'", "\\'") }}')"
-              title="{% if p.is_channel_posted %}این کالا قبلاً به کانال ارسال شده است - کلیک برای ارسال مجدد{% else %}ارسال این کالا به کانال تلگرام{% endif %}">
-              <span>{% if p.is_channel_posted %}🔁{% else %}📢{% endif %}</span>
-              <span id="btn-post-text-{{ p.id }}">{% if p.is_channel_posted %}ارسال مجدد{% else %}ارسال به کانال{% endif %}</span>
-            </button>
+            <div style="display: flex; gap: 0.35rem; align-items: center;">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                id="btn-post-{{ p.id }}"
+                onclick="postProductToChannel({{ p.id }}, '{{ p.title|replace("'", "\\'") }}')"
+                title="{% if p.is_channel_posted %}این کالا قبلاً به کانال ارسال شده است - کلیک برای ارسال مجدد{% else %}ارسال این کالا به کانال تلگرام{% endif %}">
+                <span>{% if p.is_channel_posted %}🔁{% else %}📢{% endif %}</span>
+                <span id="btn-post-text-{{ p.id }}">{% if p.is_channel_posted %}ارسال مجدد{% else %}ارسال به کانال{% endif %}</span>
+              </button>
+              {% if p.is_channel_posted %}
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                id="btn-verify-{{ p.id }}"
+                onclick="verifySingleProductPost({{ p.id }}, '{{ p.title|replace("'", "\\'") }}')"
+                title="بررسی وضعیت پیام در تلگرام (آیا از کانال حذف شده؟)"
+                style="padding: 0.35rem 0.55rem;">
+                <span>🔍</span>
+              </button>
+              {% endif %}
+            </div>
           </td>
         </tr>
         {% else %}
@@ -428,6 +445,119 @@
     } catch (e) {
       showToast(`خطا: ${e.message}`, 'error');
       if (batchBtn) batchBtn.disabled = false;
+    }
+  }
+
+  async function verifySingleProductPost(productId, productTitle) {
+    const btn = document.getElementById(`btn-verify-${productId}`);
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span>';
+    }
+
+    try {
+      const resp = await fetch(`/admin/channel/verify/${productId}`, {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        }
+      });
+      const data = await resp.json();
+
+      if (data.success) {
+        if (data.exists) {
+          showToast(`پیام محصول «${productTitle}» همچنان در کانال تلگرام موجود است.`, 'info');
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>🔍</span>';
+          }
+        } else if (data.deleted) {
+          showToast(`پیام محصول «${productTitle}» از تلگرام حذف شده بود! وضعیت آن به «ارسال نشده» بازگردانده شد.`, 'warning');
+          // Update status column
+          const statusCol = document.getElementById(`chan-status-col-${productId}`);
+          if (statusCol) {
+            statusCol.innerHTML = '<span class="badge badge-secondary">⏳ ارسال نشده</span>';
+          }
+          // Update post button
+          const postBtn = document.getElementById(`btn-post-${productId}`);
+          if (postBtn) {
+            postBtn.innerHTML = '<span>📢</span> <span>ارسال به کانال</span>';
+            postBtn.title = 'ارسال این کالا به کانال تلگرام';
+          }
+          if (btn) btn.remove();
+
+          // Update counts
+          const unpostedElem = document.getElementById('stat-unposted-count');
+          const postedElem = document.getElementById('stat-posted-count');
+          const batchBtnLabel = document.getElementById('batch-btn-label');
+          if (unpostedElem && postedElem) {
+            let unpostedVal = parseInt(unpostedElem.textContent || '0') + 1;
+            let postedVal = Math.max(0, parseInt(postedElem.textContent || '0') - 1);
+            unpostedElem.textContent = unpostedVal;
+            postedElem.textContent = postedVal;
+            if (batchBtnLabel) {
+              batchBtnLabel.textContent = `انتشار همگانی کالاهای جدید (${unpostedVal} کالا)`;
+            }
+          }
+        }
+      } else {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>🔍</span>';
+        }
+        showToast(data.error || 'خطا در بررسی وضعیت پیام در تلگرام.', 'error');
+      }
+    } catch (e) {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🔍</span>';
+      }
+      showToast(`خطای شبکه: ${e.message}`, 'error');
+    }
+  }
+
+  async function verifyAllChannelPosts() {
+    const btn = document.getElementById('btn-verify-all');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span> <span>در حال بررسی پیام‌ها...</span>';
+    }
+    showToast('🔍 در حال استعلام کلیه پست‌ها از سرورهای تلگرام...', 'info');
+
+    try {
+      const resp = await fetch('/admin/channel/verify-all', {
+        method: 'POST',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json'
+        }
+      });
+      const data = await resp.json();
+
+      if (data.success) {
+        showToast(data.message, data.deleted_detected > 0 ? 'warning' : 'success');
+        if (data.deleted_detected > 0) {
+          setTimeout(() => { window.location.reload(); }, 1800);
+        } else {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>🔍</span> <span>بررسی پیام‌های حذف‌شده در تلگرام</span>';
+          }
+        }
+      } else {
+        showToast(data.error || 'خطا در بررسی پست‌ها.', 'error');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>🔍</span> <span>بررسی پیام‌های حذف‌شده در تلگرام</span>';
+        }
+      }
+    } catch (e) {
+      showToast(`خطا: ${e.message}`, 'error');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🔍</span> <span>بررسی پیام‌های حذف‌شده در تلگرام</span>';
+      }
     }
   }
 </script>
