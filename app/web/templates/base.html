@@ -29,18 +29,50 @@
     <!-- Icons -->
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
 
-    <!-- Original CSS for compatibility with older pages -->
-    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Original CSS for compatibility with older pages (with cache-buster) -->
+    <link rel="stylesheet" href="/static/css/style.css?v=2.6">
 
     <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</text></svg>">
 
     <style>
         body { font-family: 'Vazirmatn', sans-serif; background-color: #f8fafc; color: #0f172a; }
         .dash-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04); }
+        .glass-card { background: #ffffff !important; border: 1px solid #e2e8f0 !important; border-radius: 16px !important; color: #0f172a !important; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04) !important; }
+        .glass-card h1, .glass-card h2, .glass-card h3, .glass-card h4, .glass-card h5 { color: #0f172a !important; }
+        .glass-card small { color: #475569 !important; font-weight: 500 !important; }
+        .glass-card p[style*="color: var(--text-dim)"], .glass-card small[style*="color: var(--text-dim)"], .glass-card div[style*="color: var(--text-dim)"], .glass-card span[style*="color: var(--text-dim)"], .glass-card label[style*="color: var(--text-dim)"] { color: #475569 !important; font-weight: 500 !important; }
+        .glass-card h1[style*="color: #fff"], .glass-card h2[style*="color: #fff"], .glass-card h3[style*="color: #fff"], .glass-card h4[style*="color: #fff"], .glass-card strong[style*="color: #fff"], .glass-card span[style*="color: #fff"] { color: #0f172a !important; }
         .nav-link.active { background-color: rgba(79, 70, 229, 0.12); color: #4338ca; border-right: 3px solid #4f46e5; font-weight: 700; }
         .data-table th { background-color: #f8fafc; text-transform: uppercase; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; color: #334155; padding: 14px 16px; text-align: right; border-bottom: 1px solid #e2e8f0; }
         .data-table td { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; font-size: 0.875rem; color: #0f172a; }
         .data-table tr:hover { background-color: #f8fafc; }
+
+        /* Legacy sub-containers & inputs across templates */
+        .glass-card div[style*="background: rgba(255, 255, 255"],
+        .glass-card div[style*="background: rgba(255,255,255"] {
+            background: #f8fafc !important;
+            border-color: #e2e8f0 !important;
+        }
+        .form-control, input[type="text"], input[type="number"], input[type="password"], input[type="url"], input[type="tel"], select, textarea {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+        .form-control:focus, input:focus, select:focus, textarea:focus {
+            border-color: #4f46e5 !important;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15) !important;
+            outline: none !important;
+        }
+        .btn-secondary {
+            background-color: #ffffff !important;
+            color: #334155 !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+        .btn-secondary:hover {
+            background-color: #f8fafc !important;
+            color: #0f172a !important;
+            border-color: #94a3b8 !important;
+        }
 
         /* Disable old app-container layout when Tailwind is active */
         .app-container { display: flex; min-height: 100vh; flex-direction: row; }
