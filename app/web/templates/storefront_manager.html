@@ -9,19 +9,19 @@
 
   <!-- Success / Error Alerts -->
   {% if msg %}
-  <div class="alert alert-success" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #6ee7b7; padding: 1rem 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between;">
+  <div class="alert alert-success" style="background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 1rem 1.25rem; border-radius: 12px; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between;">
     <div style="display: flex; align-items: center; gap: 0.6rem;">
-      <span style="font-size: 1.2rem;">✅</span>
-      <span>{{ msg }}</span>
+      <span style="font-size: 1.25rem;">✅</span>
+      <span style="font-weight: 700;">{{ msg }}</span>
     </div>
-    <a href="{{ sf.storefront_url or '/?storefront=1' }}" target="_blank" class="btn btn-secondary btn-sm" style="color: #fff;">
+    <a href="{{ sf.storefront_url or '/?storefront=1' }}" target="_blank" class="btn btn-secondary btn-sm" style="color: #065f46; border-color: #a7f3d0; background: #ffffff; font-weight: 700;">
       مشاهده در سایت ↗
     </a>
   </div>
   {% endif %}
 
   {% if error %}
-  <div class="alert alert-danger" style="background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; color: #fca5a5; padding: 1rem 1.25rem; border-radius: var(--radius-md); margin-bottom: 1.5rem;">
+  <div class="alert alert-danger" style="background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 1rem 1.25rem; border-radius: 12px; margin-bottom: 1.5rem; font-weight: 700;">
     <span>❌ {{ error }}</span>
   </div>
   {% endif %}
@@ -29,13 +29,13 @@
   <form method="POST" action="/admin/storefront" id="sf-form" enctype="multipart/form-data">
 
     <!-- Top Action Bar -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; background: var(--bg-surface); padding: 1rem 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--border-glass);">
+    <div class="glass-card" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; padding: 1.25rem 1.75rem;">
       <div>
-        <h2 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">شخصی‌سازی آنی ویترین و متون سایت</h2>
-        <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">کلیه تغییرات فوراً و بدون نیاز به ری‌استارت در وب‌سایت عمومی اعمال می‌شوند.</p>
+        <h2 style="font-size: 1.2rem; font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">شخصی‌سازی آنی ویترین و تنظیمات سایت</h2>
+        <p style="font-size: 0.84rem; color: #475569; margin: 0; font-weight: 500;">کلیه تغییرات فوراً و بدون نیاز به ری‌استارت در وب‌سایت عمومی و ربات اعمال می‌شوند.</p>
       </div>
       <div style="display: flex; gap: 0.75rem;">
-        <a href="{{ sf.storefront_url or '/?storefront=1' }}" target="_blank" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+        <a href="{{ sf.storefront_url or '/?storefront=1' }}" target="_blank" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 700;">
           <span>🌐</span>
           <span>مشاهده سایت</span>
           <span style="font-size: 0.7rem;">↗</span>
@@ -48,8 +48,12 @@
     </div>
 
     <!-- Tabbed Navigation Buttons -->
-    <div class="tabs-nav-bar" style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.5rem; overflow-x: auto;">
-      <button type="button" class="tab-btn active" onclick="switchSfTab('hero', this)">
+    <div class="tabs-nav-bar" style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid #cbd5e1; padding-bottom: 0.75rem; overflow-x: auto;">
+      <button type="button" class="tab-btn active" onclick="switchSfTab('settings', this)">
+        <span>🌐</span>
+        <span>تنظیمات وب‌سایت، دامنه و سئو</span>
+      </button>
+      <button type="button" class="tab-btn" onclick="switchSfTab('hero', this)">
         <span>🖼️</span>
         <span>بنر هیرو و صفحه اصلی</span>
       </button>
@@ -58,44 +62,169 @@
         <span>نوار اعلان بالای سایت</span>
       </button>
       <button type="button" class="tab-btn" onclick="switchSfTab('brand', this)">
-        <span>🏷️</span>
+        <span>🎨</span>
         <span>هویت برند و اطلاعات تماس</span>
       </button>
       <button type="button" class="tab-btn" onclick="switchSfTab('features', this)">
         <span>✨</span>
         <span>مزایای خرید و فوتر</span>
       </button>
-      <button type="button" class="tab-btn" onclick="switchSfTab('seo', this)">
-        <span>🔍</span>
-        <span>سئو و دامنه‌ها</span>
-      </button>
     </div>
 
-    <!-- TAB 1: Hero & Homepage -->
-    <div id="tab-hero" class="tab-content active">
-      <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+    <!-- TAB 1: General Website Settings, Domains & SEO -->
+    <div id="tab-settings" class="tab-content active">
+
+      <!-- Card 1: Main Store Identity & Contact -->
+      <div class="glass-card" style="padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+          <span>🏪</span>
+          <span>مشخصات اصلی و راه‌های ارتباطی فروشگاه اینترنتی</span>
+        </h3>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+          <div class="form-group">
+            <label class="form-label">
+              نام فروشگاه اینترنتی (عنوان سایت)
+            </label>
+            <input type="text" name="store_name" value="{{ sf.store_name }}" class="form-control" placeholder="مثال: پت شاپ آنلاین مانلی" required>
+            <small class="form-help">در هدر سایت، فاکتورها، عنوان صفحات و تگ‌های گوگل قرار می‌گیرد.</small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">
+              شعار و اسلوگان فروشگاه
+            </label>
+            <input type="text" name="store_slogan" value="{{ sf.store_slogan }}" class="form-control" placeholder="مثال: تضمین ۱۰۰٪ اصالت کالا و ارسال سریع">
+            <small class="form-help">در زیر عنوان یا متاتگ‌های معرفی فروشگاه قرار می‌گیرد.</small>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
+          <div class="form-group">
+            <label class="form-label">
+              تلفن تماس پشتیبانی سایت
+            </label>
+            <input type="text" name="store_phone" value="{{ sf.store_phone }}" class="form-control" placeholder="021-12345678" style="direction: ltr; text-align: right;">
+            <small class="form-help">در فوتر سایت، بخش ارتباط با ما و اسکیما استراکچردیتای گوگل درج می‌شود.</small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">
+              ساعات کاری و پاسخگویی
+            </label>
+            <input type="text" name="store_hours" value="{{ sf.store_hours }}" class="form-control" placeholder="شنبه تا پنجشنبه ۹ الی ۲۱ • جمعه‌ها ۱۰ الی ۱۶">
+            <small class="form-help">در فوتر و صفحه ارتباط با ما نمایش داده می‌شود.</small>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            نشانی و آدرس دفتر / انبار مرکزی
+          </label>
+          <input type="text" name="store_address" value="{{ sf.store_address }}" class="form-control" placeholder="تهران، خیابان ولیعصر...">
+          <small class="form-help">در فوتر سایت و متاتگ‌های محلی گوگل درج می‌شود.</small>
+        </div>
+      </div>
+
+      <!-- Card 2: Custom Domains & URL Routing -->
+      <div class="glass-card" style="padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+          <span>🌐</span>
+          <span>پیکربندی دامنه یا ساب‌دامنه اختصاصی سایت</span>
+        </h3>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1rem;">
+          <div class="form-group">
+            <label class="form-label">
+              دامنه یا ساب‌دامنه سایت فروشگاه (اختیاری)
+            </label>
+            <input type="text" name="storefront_domain" value="{{ sf.storefront_domain }}" class="form-control" placeholder="مثال: shop.maneli.pet یا maneli.pet" style="direction: ltr; text-align: right;">
+            <small class="form-help">در صورت تفکیک از دامنه ربات (مثلاً bot.yourdomain.com)، دامنه اختصاصی سایت را وارد کنید.</small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">
+              آدرس کامل اینترنتی با پروتکل (URL)
+            </label>
+            <input type="text" name="storefront_url" value="{{ sf.storefront_url }}" class="form-control" placeholder="مثال: https://shop.maneli.pet" style="direction: ltr; text-align: right;">
+            <small class="form-help">جهت تولید آدرس‌های کنونیکال و لینک‌های نقشه سایت sitemap.xml استفاده می‌شود.</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: SEO Meta & Search Console -->
+      <div class="glass-card" style="padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+          <span>🔍</span>
+          <span>تنظیمات سئو (SEO)، سرچ کنسول گوگل و فایل‌های نقشه سایت</span>
+        </h3>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label class="form-label">
+            توضیحات متای پیش‌فرض سئو (Google Meta Description)
+          </label>
+          <textarea name="store_description" rows="3" class="form-control" placeholder="توضیح کوتاه و جذاب ۱۶۰ کاراکتری جهت نمایش در نتایج جستجوی گوگل...">{{ sf.store_description }}</textarea>
+          <small class="form-help">این متن به عنوان چکیده و معرفی فروشگاه در صفحه اول گوگل و شبکه‌های اجتماعی نمایش داده می‌شود.</small>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label class="form-label">
+            کلمات کلیدی متای سئو (Meta Keywords - با کاما جدا شوند)
+          </label>
+          <input type="text" name="store_keywords" value="{{ sf.store_keywords }}" class="form-control" placeholder="مثال: پت شاپ آنلاین, خرید غذای گربه, خاک گربه, تشویقی سگ">
+          <small class="form-help">کلمات کلیدی مرتبط با حوزه فروشگاه شما.</small>
+        </div>
+
+        <!-- Sitemap and Robots Live Links -->
+        <div style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 1rem 1.25rem; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <span style="font-size: 1.5rem;">🚀</span>
+            <div>
+              <div style="font-weight: 800; color: #0369a1; font-size: 0.92rem; margin-bottom: 0.2rem;">نقشه سایت و راهنمای موتورهای جستجو به صورت خودکار فعال هستند</div>
+              <div style="font-size: 0.8rem; color: #0284c7; font-weight: 500;">
+                لینک‌های زنده جهت ثبت در Google Search Console:
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <a href="/sitemap.xml" target="_blank" class="btn btn-secondary btn-sm" style="background: #ffffff; border-color: #7dd3fc; color: #0284c7; font-weight: 700;">
+              <span>🗺️</span>
+              <span>مشاهده sitemap.xml</span>
+              <span>↗</span>
+            </a>
+            <a href="/robots.txt" target="_blank" class="btn btn-secondary btn-sm" style="background: #ffffff; border-color: #7dd3fc; color: #0284c7; font-weight: 700;">
+              <span>🤖</span>
+              <span>مشاهده robots.txt</span>
+              <span>↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- TAB 2: Hero & Homepage Banner -->
+    <div id="tab-hero" class="tab-content" style="display: none;">
+      <div class="glass-card" style="padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
           <span>🖼️</span>
           <span>بخش اصلی و بنر خیره‌کننده صفحه اول (Hero Banner)</span>
         </h3>
 
         <div class="form-group" style="margin-bottom: 1.25rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             برچسب بالای تیتر (Hero Badge)
           </label>
           <input type="text" name="hero_badge" value="{{ sf.hero_badge }}" class="form-control" placeholder="مثال: 🎉 جشنواره تخفیف‌های شگفت‌انگیز فصل">
-          <small style="font-size: 0.74rem; color: var(--text-dim);">این برچسب طلایی در بالاترین نقطه بخش هیرو بالای عنوان اصلی چشمک می‌زند.</small>
+          <small class="form-help">این برچسب طلایی در بالاترین نقطه بخش هیرو بالای عنوان اصلی چشمک می‌زند.</small>
         </div>
 
         <div class="form-group" style="margin-bottom: 1.25rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             تیتر اصلی بزرگ (Hero Title)
           </label>
           <input type="text" name="hero_title" value="{{ sf.hero_title }}" class="form-control" style="font-size: 1.05rem; font-weight: 700;" placeholder="مثال: بهترین و باکیفیت‌ترین کالاها برای شما" required>
         </div>
 
         <div class="form-group" style="margin-bottom: 1.25rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             توضیحات تکمیلی زیر عنوان (Hero Subtitle)
           </label>
           <textarea name="hero_subtitle" rows="3" class="form-control" placeholder="توضیحات کوتاه و ترغیب‌کننده خرید...">{{ sf.hero_subtitle }}</textarea>
@@ -103,75 +232,74 @@
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               متن دکمه اصلی (Primary CTA)
             </label>
             <input type="text" name="hero_cta_primary_text" value="{{ sf.hero_cta_primary_text }}" class="form-control" placeholder="مثال: 🛍 مشاهده محصولات و خرید">
           </div>
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               لینک دکمه اصلی
             </label>
             <input type="text" name="hero_cta_primary_link" value="{{ sf.hero_cta_primary_link }}" class="form-control" placeholder="/products">
           </div>
         </div>
 
-        <!-- Secondary CTA hidden as hero uses focused single primary CTA -->
         <input type="hidden" name="hero_cta_secondary_text" value="{{ sf.hero_cta_secondary_text or '' }}">
         <input type="hidden" name="hero_cta_secondary_link" value="{{ sf.hero_cta_secondary_link or '' }}">
 
         <!-- Hero Image Upload & Preview -->
-        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-glass); align-items: start;">
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #cbd5e1; align-items: start;">
           <div>
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               📸 تصویر بنر هیرو (قاب سمت چپ بخش هیرو)
             </label>
             <input type="file" name="hero_image_file" accept="image/*" class="form-control" style="padding: 0.4rem;">
             <div style="margin-top: 0.5rem;">
               <input type="text" name="hero_image_url" value="{{ sf.hero_image_url or '' }}" class="form-control" placeholder="یا آدرس مستقیم تصویر: https://... یا /uploads/branding/hero.png">
             </div>
-            <small style="font-size: 0.74rem; color: var(--text-dim);">می‌توانید عکس دلخواه برای قاب سمت چپ بخش هیرو آپلود کنید (نسبت ابعاد ۴ به ۳). در صورت آپلود، تصویر انتخابی شما در سمت چپ هیرو نمایش داده می‌شود.</small>
+            <small class="form-help">می‌توانید عکس دلخواه برای قاب سمت چپ بخش هیرو آپلود کنید (نسبت ابعاد ۴ به ۳).</small>
           </div>
 
-          <div style="background: rgba(255, 255, 255, 0.03); border: 1px dashed var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">پیش‌نمایش تصویر سمت چپ هیرو</div>
+          <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 1rem; text-align: center;">
+            <div style="font-size: 0.8rem; color: #475569; font-weight: 600; margin-bottom: 0.5rem;">پیش‌نمایش تصویر سمت چپ هیرو</div>
             {% if sf.hero_image_url %}
-            <img src="{{ sf.hero_image_url }}" alt="Hero Banner" style="max-height: 100px; max-width: 100%; object-fit: cover; border-radius: 8px; margin: 0 auto; display: block; box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
-            <span style="font-size: 0.72rem; color: #4ade80; display: block; margin-top: 0.4rem;">✓ تصویر فعال است</span>
+            <img src="{{ sf.hero_image_url }}" alt="Hero Banner" style="max-height: 100px; max-width: 100%; object-fit: cover; border-radius: 8px; margin: 0 auto; display: block; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+            <span style="font-size: 0.72rem; color: #059669; font-weight: 700; display: block; margin-top: 0.4rem;">✓ تصویر فعال است</span>
             {% else %}
             <div style="font-size: 2.2rem; line-height: 1;">🖼️</div>
-            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-top: 0.3rem;">قاب پیش‌فرض فعال است</span>
+            <span style="font-size: 0.75rem; color: #64748b; font-weight: 500; display: block; margin-top: 0.3rem;">قاب پیش‌فرض فعال است</span>
             {% endif %}
           </div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 2: Top Announcement Bar -->
+    <!-- TAB 3: Top Announcement Bar -->
     <div id="tab-announcement" class="tab-content" style="display: none;">
-      <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+      <div class="glass-card" style="padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
           <span>📢</span>
           <span>نوار اعلان نواری بالای هدر (Top Announcement Bar)</span>
         </h3>
 
-        <div class="form-group" style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem; background: rgba(255, 255, 255, 0.03); padding: 0.85rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-          <input type="checkbox" id="announcement_enabled" name="announcement_enabled" value="true" {% if sf.announcement_enabled == 'true' %}checked{% endif %} style="width: 18px; height: 18px; accent-color: var(--primary);">
-          <label for="announcement_enabled" style="font-size: 0.9rem; font-weight: 700; color: #fff; cursor: pointer;">
+        <div class="form-group" style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem; background: #f8fafc; padding: 0.85rem 1rem; border-radius: 12px; border: 1px solid #cbd5e1;">
+          <input type="checkbox" id="announcement_enabled" name="announcement_enabled" value="true" {% if sf.announcement_enabled == 'true' %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #4f46e5; cursor: pointer;">
+          <label for="announcement_enabled" style="font-size: 0.92rem; font-weight: 700; color: #0f172a; cursor: pointer; margin: 0;">
             نمایش نوار اعلان در بالاترین بخش سایت
           </label>
         </div>
 
         <div class="form-group" style="margin-bottom: 1.25rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             متن اعلان هدر
           </label>
           <input type="text" name="announcement_text" value="{{ sf.announcement_text }}" class="form-control" placeholder="مثال: ✨ تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور">
-          <small style="font-size: 0.74rem; color: var(--text-dim);">این متن با فونت برجسته و گرادینت طلایی در بالای تمامی صفحات نمایش داده می‌شود.</small>
+          <small class="form-help">این متن در بالاترین نقطه تمامی صفحات با تأکید نمایش داده می‌شود.</small>
         </div>
 
         <div class="form-group">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             لینک کلیک نوار اعلان (اختیاری)
           </label>
           <input type="text" name="announcement_link" value="{{ sf.announcement_link }}" class="form-control" placeholder="مثال: /products?q=تخفیف">
@@ -179,36 +307,36 @@
       </div>
     </div>
 
-    <!-- TAB 3: Visual Identity, Currency & Brand Info -->
+    <!-- TAB 4: Visual Identity, Currency & Socials -->
     <div id="tab-brand" class="tab-content" style="display: none;">
 
-      <!-- Card 1: Visual Identity (Logo, Favicon, Theme Color) -->
-      <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+      <!-- Card 1: Visual Identity -->
+      <div class="glass-card" style="padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
           <span>🎨</span>
-          <span>لوگو، فاوآیکون و رنگ سازمانی برند</span>
+          <span>لوگو، فاوآیکون و رنگ سازمانی تم</span>
         </h3>
 
         <!-- Logo Upload & Preview -->
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; align-items: start;">
           <div>
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               آپلود لوگوی رسمی فروشگاه (تصویر PNG / SVG / JPG / WebP)
             </label>
             <input type="file" name="logo_file" accept="image/*" class="form-control" style="padding: 0.4rem;">
             <div style="margin-top: 0.5rem;">
               <input type="text" name="store_logo_url" value="{{ sf.store_logo_url }}" class="form-control" placeholder="یا آدرس اینترنتی مستقیم لوگو: https://... یا /uploads/branding/logo.png">
             </div>
-            <small style="font-size: 0.74rem; color: var(--text-dim);">لوگو در هدر دسکتاپ، منوی موبایل و متاتگ‌های پیش‌نمایش شبکه‌های اجتماعی نمایش داده می‌شود.</small>
+            <small class="form-help">لوگو در هدر دسکتاپ، منوی موبایل و متاتگ‌های پیش‌نمایش شبکه‌های اجتماعی نمایش داده می‌شود.</small>
           </div>
 
-          <div style="background: rgba(255, 255, 255, 0.03); border: 1px dashed var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
-            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">پیش‌نمایش لوگوی فعلی</div>
+          <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 1rem; text-align: center;">
+            <div style="font-size: 0.8rem; color: #475569; font-weight: 600; margin-bottom: 0.5rem;">پیش‌نمایش لوگوی فعلی</div>
             {% if sf.store_logo_url %}
             <img src="{{ sf.store_logo_url }}" alt="Logo" style="max-height: 55px; max-width: 100%; object-fit: contain; margin: 0 auto; display: block;">
             {% else %}
             <div style="font-size: 2.2rem; line-height: 1;">{{ sf.brand_logo_icon or '🛍️' }}</div>
-            <span style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-top: 0.3rem;">آیکون متنی پیش‌فرض</span>
+            <span style="font-size: 0.75rem; color: #64748b; display: block; margin-top: 0.3rem;">آیکون متنی پیش‌فرض</span>
             {% endif %}
           </div>
         </div>
@@ -216,7 +344,7 @@
         <!-- Favicon & Brand Icon & Theme Color -->
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; margin-bottom: 1rem;">
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               فاوآیکون تب مرورگر (Favicon)
             </label>
             <input type="file" name="favicon_file" accept=".ico,image/png,image/svg+xml" class="form-control" style="padding: 0.4rem;">
@@ -224,15 +352,15 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               آیکون / اموجی پیش‌فرض برند
             </label>
             <input type="text" name="brand_logo_icon" value="{{ sf.brand_logo_icon or '🛍️' }}" class="form-control" style="font-size: 1.1rem; text-align: center;" placeholder="🛍️">
-            <small style="font-size: 0.74rem; color: var(--text-dim);">در صورت نبود لوگوی تصویری استفاده می‌شود.</small>
+            <small class="form-help">در صورت نبود لوگوی تصویری استفاده می‌شود.</small>
           </div>
 
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               رنگ سازمانی و تم فروشگاه
             </label>
             <div style="display: flex; gap: 0.5rem; align-items: center;">
@@ -244,178 +372,141 @@
       </div>
 
       <!-- Card 2: Currency & Pricing Display -->
-      <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+      <div class="glass-card" style="padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
           <span>💵</span>
           <span>واحد پولی و نماد ارزی فروشگاه (Currency)</span>
         </h3>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               کد ارز پایه (Currency Code)
             </label>
             <input type="text" name="currency" value="{{ sf.currency or 'IRT' }}" class="form-control" placeholder="مثال: IRT, USD, EUR, GBP, AED" required>
-            <small style="font-size: 0.74rem; color: var(--text-dim);">کد واحد پولی مورد استفاده در فاکتورها و تسویه‌حساب.</small>
+            <small class="form-help">کد واحد پولی مورد استفاده در فاکتورها و تسویه‌حساب.</small>
           </div>
 
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               علامت و سمبل ارز (Symbol)
             </label>
             <input type="text" name="currency_symbol" value="{{ sf.currency_symbol or 'تومان' }}" class="form-control" style="font-size: 1.05rem; font-weight: 700;" placeholder="تومان, $, €, £" required>
-            <small style="font-size: 0.74rem; color: var(--text-dim);">علامتی که در کنار مبالغ کالاها و فاکتورها درج می‌شود.</small>
+            <small class="form-help">علامتی که در کنار مبالغ کالاها و فاکتورها درج می‌شود.</small>
           </div>
         </div>
       </div>
 
-      <!-- Card 3: Brand Identity & Contact Info -->
-      <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
-          <span>🏷️</span>
-          <span>هویت برند، شبکه‌های اجتماعی و راه‌های ارتباطی</span>
+      <!-- Card 3: Social Media & Telegram Bot Welcome -->
+      <div class="glass-card" style="padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+          <span>📱</span>
+          <span>شبکه‌های اجتماعی و پیام استارت ربات تلگرام</span>
         </h3>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
-          <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-              نام فروشگاه و برند
-            </label>
-            <input type="text" name="store_name" value="{{ sf.store_name }}" class="form-control" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-              شعار و اسلوگان فروشگاه
-            </label>
-            <input type="text" name="store_slogan" value="{{ sf.store_slogan }}" class="form-control">
-          </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
-          <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-              شماره تلفن تماس و پشتیبانی
-            </label>
-            <input type="text" name="store_phone" value="{{ sf.store_phone }}" class="form-control" placeholder="021-12345678">
-          </div>
-          <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-              ساعات کاری و پاسخگویی
-            </label>
-            <input type="text" name="store_hours" value="{{ sf.store_hours }}" class="form-control" placeholder="شنبه تا پنجشنبه ۹ الی ۲۱">
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom: 1.25rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-            نشانی و آدرس دفتر / انبار مرکزی
-          </label>
-          <input type="text" name="store_address" value="{{ sf.store_address }}" class="form-control" placeholder="تهران، خیابان ولیعصر">
-        </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               آیدی کانال تلگرام
             </label>
             <input type="text" name="telegram_channel" value="{{ sf.telegram_channel }}" class="form-control" placeholder="@channel_name">
           </div>
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               آیدی پشتیبان تلگرام
             </label>
             <input type="text" name="telegram_support" value="{{ sf.telegram_support }}" class="form-control" placeholder="@support_admin">
           </div>
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               پیج اینستاگرام
             </label>
             <input type="text" name="instagram_id" value="{{ sf.instagram_id }}" class="form-control" placeholder="page_id">
           </div>
         </div>
 
-        <!-- Bot Welcome Message -->
         <div class="form-group">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             پیام خوش‌آمدگویی اختصاصی ربات تلگرام (/start)
           </label>
           <textarea name="bot_welcome_message" rows="4" class="form-control" placeholder="متن پیام دلخواه شما هنگام استارت ربات توسط مشتری. در صورت خالی بودن، پیام استاندارد سیستم ارسال خواهد شد. می‌توانید از تگ‌های {first_name} و {store_name} استفاده فرمایید.">{{ sf.bot_welcome_message }}</textarea>
-          <small style="font-size: 0.74rem; color: var(--text-dim);">این پیام مستقیماً در پاسخ به دستور /start برای مشتریان جدید و قدیمی ارسال می‌گردد.</small>
+          <small class="form-help">این پیام مستقیماً در پاسخ به دستور /start برای مشتریان در ربات تلگرام ارسال می‌گردد.</small>
         </div>
       </div>
+
     </div>
 
-    <!-- TAB 4: Features & Footer -->
+    <!-- TAB 5: Features & Footer & Badges -->
     <div id="tab-features" class="tab-content" style="display: none;">
-      <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+      <div class="glass-card" style="padding: 1.75rem; margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
           <span>✨</span>
           <span>۴ مزیت کلیدی خرید (Value Propositions)</span>
         </h3>
 
         <!-- Feature 1 & 2 -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1rem;">
-          <div style="background: rgba(255, 255, 255, 0.02); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-            <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">🥇 ویژگی اول</div>
-            <input type="text" name="feature_1_title" value="{{ sf.feature_1_title }}" class="form-control" style="margin-bottom: 0.5rem;" placeholder="عنوان مزیت اول">
+          <div style="background: #f8fafc; padding: 1rem; border-radius: 12px; border: 1px solid #cbd5e1;">
+            <div style="font-weight: 800; color: #4f46e5; margin-bottom: 0.5rem;">🥇 ویژگی اول</div>
+            <input type="text" name="feature_1_title" value="{{ sf.feature_1_title }}" class="form-control" style="margin-bottom: 0.5rem; font-weight: 700;" placeholder="عنوان مزیت اول">
             <textarea name="feature_1_desc" rows="2" class="form-control" placeholder="توضیحات مزیت اول">{{ sf.feature_1_desc }}</textarea>
           </div>
 
-          <div style="background: rgba(255, 255, 255, 0.02); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-            <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">🚚 ویژگی دوم</div>
-            <input type="text" name="feature_2_title" value="{{ sf.feature_2_title }}" class="form-control" style="margin-bottom: 0.5rem;" placeholder="عنوان مزیت دوم">
+          <div style="background: #f8fafc; padding: 1rem; border-radius: 12px; border: 1px solid #cbd5e1;">
+            <div style="font-weight: 800; color: #4f46e5; margin-bottom: 0.5rem;">🚚 ویژگی دوم</div>
+            <input type="text" name="feature_2_title" value="{{ sf.feature_2_title }}" class="form-control" style="margin-bottom: 0.5rem; font-weight: 700;" placeholder="عنوان مزیت دوم">
             <textarea name="feature_2_desc" rows="2" class="form-control" placeholder="توضیحات مزیت دوم">{{ sf.feature_2_desc }}</textarea>
           </div>
         </div>
 
         <!-- Feature 3 & 4 -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem;">
-          <div style="background: rgba(255, 255, 255, 0.02); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-            <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">💬 ویژگی سوم</div>
-            <input type="text" name="feature_3_title" value="{{ sf.feature_3_title }}" class="form-control" style="margin-bottom: 0.5rem;" placeholder="عنوان مزیت سوم">
+          <div style="background: #f8fafc; padding: 1rem; border-radius: 12px; border: 1px solid #cbd5e1;">
+            <div style="font-weight: 800; color: #4f46e5; margin-bottom: 0.5rem;">💬 ویژگی سوم</div>
+            <input type="text" name="feature_3_title" value="{{ sf.feature_3_title }}" class="form-control" style="margin-bottom: 0.5rem; font-weight: 700;" placeholder="عنوان مزیت سوم">
             <textarea name="feature_3_desc" rows="2" class="form-control" placeholder="توضیحات مزیت سوم">{{ sf.feature_3_desc }}</textarea>
           </div>
 
-          <div style="background: rgba(255, 255, 255, 0.02); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-            <div style="font-weight: 700; color: var(--primary); margin-bottom: 0.5rem;">💎 ویژگی چهارم</div>
-            <input type="text" name="feature_4_title" value="{{ sf.feature_4_title }}" class="form-control" style="margin-bottom: 0.5rem;" placeholder="عنوان مزیت چهارم">
+          <div style="background: #f8fafc; padding: 1rem; border-radius: 12px; border: 1px solid #cbd5e1;">
+            <div style="font-weight: 800; color: #4f46e5; margin-bottom: 0.5rem;">💎 ویژگی چهارم</div>
+            <input type="text" name="feature_4_title" value="{{ sf.feature_4_title }}" class="form-control" style="margin-bottom: 0.5rem; font-weight: 700;" placeholder="عنوان مزیت چهارم">
             <textarea name="feature_4_desc" rows="2" class="form-control" placeholder="توضیحات مزیت چهارم">{{ sf.feature_4_desc }}</textarea>
           </div>
         </div>
 
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--border-glass);">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; padding-top: 1.25rem; border-top: 1px solid #cbd5e1;">
           <span>📝</span>
           <span>متون فوتر سایت (Footer CMS)</span>
         </h3>
 
         <div class="form-group" style="margin-bottom: 1.25rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             متن «درباره ما» در فوتر
           </label>
           <textarea name="footer_about_text" rows="3" class="form-control">{{ sf.footer_about_text }}</textarea>
         </div>
 
         <div class="form-group" style="margin-bottom: 1.5rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             متن حق نشر و کپی‌رایت
           </label>
           <input type="text" name="footer_copyright" value="{{ sf.footer_copyright }}" class="form-control">
         </div>
 
         <!-- Trust Badges & Enamad Section -->
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between; padding-top: 1.5rem; border-top: 1px solid var(--border-glass); flex-wrap: wrap; gap: 0.75rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between; padding-top: 1.5rem; border-top: 1px solid #cbd5e1; flex-wrap: wrap; gap: 0.75rem;">
           <div style="display: flex; align-items: center; gap: 0.5rem;">
             <span>🛡️</span>
             <span>تنظیمات اینماد و مجوزهای اعتماد (Enamad & Trust Badges)</span>
           </div>
-          <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: var(--primary); font-weight: 600; background: rgba(245, 158, 11, 0.1); padding: 0.35rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-accent);">
-            <input type="checkbox" name="trust_badges_enabled" value="true" {% if sf.trust_badges_enabled != 'false' and sf.trust_badges_enabled != '0' %}checked{% endif %} style="accent-color: var(--primary); width: 17px; height: 17px; cursor: pointer;">
+          <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: #0f172a; font-weight: 700; background: #fef3c7; padding: 0.4rem 0.9rem; border-radius: 8px; border: 1px solid #fde68a;">
+            <input type="checkbox" name="trust_badges_enabled" value="true" {% if sf.trust_badges_enabled != 'false' and sf.trust_badges_enabled != '0' %}checked{% endif %} style="accent-color: #d97706; width: 17px; height: 17px; cursor: pointer;">
             <span>نمایش بخش نمادهای اعتماد در فوتر</span>
           </label>
         </h3>
 
         <div class="form-group" style="margin-bottom: 1.25rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             عنوان بخش نمادها در فوتر
           </label>
           <input type="text" name="trust_badges_title" value="{{ sf.trust_badges_title or 'نماد اعتماد و مجوزها' }}" class="form-control" placeholder="نماد اعتماد و مجوزها">
@@ -423,74 +514,34 @@
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem;">
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               کد اینماد (کد اسکریپت / HTML دریافت شده از enamad.ir)
             </label>
             <textarea name="enamad_code" rows="4" class="form-control" style="direction: ltr; font-family: monospace; font-size: 0.8rem;" placeholder="کد تگ <a> یا <script> اینماد را اینجا پیست کنید...">{{ sf.enamad_code or '' }}</textarea>
-            <small style="font-size: 0.74rem; color: var(--text-dim); display: block; margin-top: 0.25rem;">کد لوگوی اینماد را مستقیماً از کارتابل اینماد کپی و اینجا پیست کنید.</small>
+            <small class="form-help">کد لوگوی اینماد را مستقیماً از کارتابل اینماد کپی و اینجا پیست کنید.</small>
           </div>
 
           <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+            <label class="form-label">
               کد نشان ساماندهی (شامد)
             </label>
             <textarea name="samandehi_code" rows="4" class="form-control" style="direction: ltr; font-family: monospace; font-size: 0.8rem;" placeholder="کد نشان ملی ثبت ساماندهی را اینجا پیست کنید...">{{ sf.samandehi_code or '' }}</textarea>
-            <small style="font-size: 0.74rem; color: var(--text-dim); display: block; margin-top: 0.25rem;">کد شامد دریافت شده از سایت ساماندهی وزارت ارشاد.</small>
+            <small class="form-help">کد شامد دریافت شده از سایت ساماندهی وزارت ارشاد.</small>
           </div>
         </div>
 
         <div class="form-group" style="margin-bottom: 1.25rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             سایر مجوزها یا نمادهای دلخواه (HTML سفارشی یا لوگوی درگاه)
           </label>
           <textarea name="custom_trust_html" rows="3" class="form-control" style="direction: ltr; font-family: monospace; font-size: 0.8rem;" placeholder="لوگوی درگاه پرداخت زرین‌پال، تصاویر سایر گواهینامه‌ها یا تگ‌های HTML...">{{ sf.custom_trust_html or '' }}</textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
+          <label class="form-label">
             متن توضیحات امنیتی زیر نمادها
           </label>
           <input type="text" name="trust_security_text" value="{{ sf.trust_security_text or 'خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی' }}" class="form-control">
-        </div>
-      </div>
-    </div>
-
-    <!-- TAB 5: SEO & Domains -->
-    <div id="tab-seo" class="tab-content" style="display: none;">
-      <div class="card" style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #fff; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
-          <span>🔍</span>
-          <span>موتور متاتگ‌های سئو (SEO) و مسیریابی دامنه</span>
-        </h3>
-
-        <div class="form-group" style="margin-bottom: 1.25rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-            توضیحات متای پیش‌فرض سئو (Google Meta Description)
-          </label>
-          <textarea name="store_description" rows="3" class="form-control">{{ sf.store_description }}</textarea>
-          <small style="font-size: 0.74rem; color: var(--text-dim);">این متن به عنوان چکیده سایت در صفحه اول نتایج جستجوی گوگل نمایش داده می‌شود.</small>
-        </div>
-
-        <div class="form-group" style="margin-bottom: 1.25rem;">
-          <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-            کلمات کلیدی متای سئو (Meta Keywords - با کاما جدا شوند)
-          </label>
-          <input type="text" name="store_keywords" value="{{ sf.store_keywords }}" class="form-control">
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
-          <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-              دامنه یا ساب‌دامنه سایت فروشگاه
-            </label>
-            <input type="text" name="storefront_domain" value="{{ sf.storefront_domain }}" class="form-control" placeholder="shop.yourdomain.com">
-          </div>
-          <div class="form-group">
-            <label class="form-label" style="display: block; font-size: 0.85rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem;">
-              آدرس کامل اینترنتی با پروتکل (URL)
-            </label>
-            <input type="text" name="storefront_url" value="{{ sf.storefront_url }}" class="form-control" placeholder="https://shop.yourdomain.com">
-          </div>
         </div>
       </div>
     </div>
@@ -507,28 +558,31 @@
 
 <style>
   .tab-btn {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--border-glass);
-    color: var(--text-muted);
-    padding: 0.65rem 1.1rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.88rem;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    padding: 0.7rem 1.2rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    transition: var(--transition);
+    gap: 0.5rem;
+    transition: all 0.2s ease;
     white-space: nowrap;
+    text-decoration: none;
   }
   .tab-btn:hover {
-    color: #fff;
-    border-color: var(--primary);
+    color: #0f172a;
+    background: #f8fafc;
+    border-color: #94a3b8;
   }
   .tab-btn.active {
-    background: var(--primary);
-    color: #000;
-    border-color: var(--primary);
+    background: #4f46e5;
+    color: #ffffff;
+    border-color: #4f46e5;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
   }
 </style>
 
