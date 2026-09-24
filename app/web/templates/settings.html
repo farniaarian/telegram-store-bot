@@ -13,22 +13,86 @@
 
 {% block content %}
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 2rem;">
-  
+
   <!-- Pricing & Exchange Rate Formula Card -->
   <div class="glass-card">
     <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem;">
       <span style="font-size: 1.5rem;">💵</span>
       <div>
-        <h3 style="font-size: 1.15rem; font-weight: 700;">فرمول و نرخ روز دلار</h3>
-        <p style="font-size: 0.8rem; color: var(--text-dim);">تنظیم نرخ ارز، شیوه محاسبه سود و پیش‌نمایش شفاف قیمت‌ها</p>
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">فرمول و نرخ روز دلار</h3>
+        <p style="font-size: 0.8rem; color: #475569; font-weight: 500;">تنظیم نرخ ارز، شیوه محاسبه سود و پیش‌نمایش شفاف قیمت‌ها</p>
       </div>
+      <span class="badge {% if auto_update_enabled %}badge-success{% else %}badge-danger{% endif %}" style="font-size: 0.85rem; padding: 0.35rem 0.75rem;">
+        {% if auto_update_enabled %}آپدیت خودکار فعال ✅{% else %}آپدیت خودکار غیرفعال ⏸{% endif %}
+      </span>
     </div>
 
     <form method="POST" action="/admin/settings/pricing">
-      <div class="form-group">
-        <label class="form-label">نرخ روز دلار (تومان)</label>
-        <input type="number" name="usd_rate" class="form-control" value="{{ usd_rate|int }}" required>
-        <small style="font-size: 0.75rem; color: var(--text-dim);">نرخ فعلی مبنای تبدیل قیمت‌های دلاری به تومان در ربات و سایت</small>
+      <!-- 1. Auto update toggle -->
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.9rem; margin-bottom: 1.25rem;">
+        <label style="display: flex; align-items: center; justify-content: space-between; cursor: pointer; margin: 0;">
+          <div>
+            <div style="font-weight: 800; font-size: 0.95rem; color: #0f172a;">⚡ بروزرسانی خودکار روزانه قیمت‌ها (Scheduler)</div>
+            <small style="font-size: 0.78rem; color: #475569; font-weight: 500; display: block; margin-top: 0.2rem;">
+              در صورت فعال بودن، هر روز صبح نرخ زنده استعلام شده و در صورت عبور از آستانه، قیمت کالاها بازنویسی می‌شود.
+            </small>
+          </div>
+          <input type="checkbox" name="auto_update_enabled" value="true" {% if auto_update_enabled %}checked{% endif %} style="width: 1.3rem; height: 1.3rem; accent-color: #4f46e5; cursor: pointer;">
+        </label>
+      </div>
+
+      <!-- 2. Base currency selector -->
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <label class="form-label" style="font-weight: 700;">ارز پایه محاسبات قیمت کالاها</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+          <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem; border: 2px solid {% if pricing_base_currency == 'USD' %}#4f46e5{% else %}#e2e8f0{% endif %}; border-radius: 10px; cursor: pointer; background: {% if pricing_base_currency == 'USD' %}#eef2ff{% else %}#f8fafc{% endif %}; transition: all 0.2s;">
+            <input type="radio" name="pricing_base_currency" value="USD" {% if pricing_base_currency == 'USD' %}checked{% endif %} style="accent-color: #4f46e5;">
+            <span style="font-size: 1.3rem;">🇺🇸</span>
+            <div>
+              <div style="font-weight: 800; font-size: 0.9rem; color: #0f172a;">دلار آمریکا (USD)</div>
+              <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">کالاها بر مبنای نرخ دلار محاسبه می‌شوند</small>
+            </div>
+          </label>
+          <label style="display: flex; align-items: center; gap: 0.6rem; padding: 0.85rem; border: 2px solid {% if pricing_base_currency == 'AED' %}#4f46e5{% else %}#e2e8f0{% endif %}; border-radius: 10px; cursor: pointer; background: {% if pricing_base_currency == 'AED' %}#eef2ff{% else %}#f8fafc{% endif %}; transition: all 0.2s;">
+            <input type="radio" name="pricing_base_currency" value="AED" {% if pricing_base_currency == 'AED' %}checked{% endif %} style="accent-color: #4f46e5;">
+            <span style="font-size: 1.3rem;">🇦🇪</span>
+            <div>
+              <div style="font-weight: 800; font-size: 0.9rem; color: #0f172a;">درهم امارات (AED)</div>
+              <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">کالاها بر مبنای نرخ درهم محاسبه می‌شوند</small>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. Rates for USD & AED -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">نرخ روز دلار (تومان)</label>
+          <input type="number" id="input_usd_rate" name="usd_rate" class="form-control" value="{{ usd_rate|int }}" required oninput="calcAedFromUsd()">
+          <small style="font-size: 0.75rem; color: var(--text-dim);">نرخ مبنای خرید دلاری محصولات</small>
+        </div>
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label class="form-label">نرخ روز درهم امارات (تومان)</label>
+            <button type="button" onclick="calcAedFromUsd()" style="background: none; border: none; color: #38bdf8; font-size: 0.72rem; cursor: pointer; text-decoration: underline; padding: 0;">محاسبه از دلار (÷ ۳.۶۷)</button>
+          </div>
+          <input type="number" id="input_aed_rate" name="aed_rate" class="form-control" value="{{ aed_rate|int }}" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">نرخ مبنا در صورت انتخاب درهم</small>
+        </div>
+      </div>
+
+      <!-- 4. Rate change threshold & Daily update hour -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+        <div class="form-group">
+          <label class="form-label">آستانه نوسان نرخ برای آپدیت (تومان)</label>
+          <input type="number" name="rate_change_threshold" class="form-control" value="{{ rate_change_threshold|int }}" min="0" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً ۱۰: اگر نوسان کمتر از ۱۰ تومان باشد، قیمت‌ها دست‌نخورده می‌ماند (0=بدون آستانه)</small>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ساعت استعلام خودکار روزانه (صبح)</label>
+          <input type="number" name="daily_hour" class="form-control" value="{{ daily_hour }}" min="0" max="23" required>
+          <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً عدد ۹ یعنی هر روز ساعت ۰۹:۳۰ صبح نرخ استعلام و قیمت‌ها به‌روزرسانی می‌شوند.</small>
+        </div>
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
@@ -60,25 +124,21 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">لینک اختصاصی وب‌سرویس قیمت دلار (اختیاری)</label>
-        <input type="url" name="custom_usd_api_url" class="form-control" value="{{ custom_usd_api_url }}" placeholder="https://api.myexchange.com/usdt">
+        <label class="form-label">لینک اختصاصی وب‌سرویس نرخ ارز (اختیاری)</label>
+        <input type="url" name="custom_usd_api_url" class="form-control" value="{{ custom_usd_api_url }}" placeholder="https://api.myexchange.com/rates">
         <small style="font-size: 0.75rem; color: var(--text-dim);">در صورت خالی بودن، به ترتیب از نوبیتکس، والکس، رمزینکس و تترلند استعلام می‌شود.</small>
       </div>
 
-      <div class="form-group">
-        <label class="form-label">ساعت استعلام خودکار روزانه (صبح)</label>
-        <input type="number" name="daily_hour" class="form-control" value="{{ daily_hour }}" min="0" max="23" required>
-        <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً عدد ۹ یعنی هر روز ساعت ۰۹:۳۰ صبح نرخ استعلام و قیمت‌ها به‌روزرسانی می‌شوند.</small>
-      </div>
-
       <!-- Transparent Breakdown Preview -->
-      <div style="background: rgba(56, 189, 248, 0.08); border: 1px dashed rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 1rem; margin-top: 1rem;">
-        <div style="font-weight: 700; font-size: 0.85rem; color: #38bdf8; margin-bottom: 0.5rem;">📊 نمونه محاسبه شفاف قیمت (برای کالای ۲۰ دلاری):</div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.8rem;">
+      <div style="background: #f0fdf4; border: 1px dashed #86efac; border-radius: 10px; padding: 1rem; margin-top: 1rem;">
+        <div style="font-weight: 800; font-size: 0.85rem; color: #166534; margin-bottom: 0.5rem;">
+          📊 نمونه محاسبه شفاف قیمت (برای کالای {{ sample_foreign_price|int }} {% if pricing_base_currency == 'AED' %}درهمی{% else %}دلاری{% endif %}):
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.82rem; color: #1e293b;">
           <div>قیمت خرید خام: <strong>{{ "{:,.0f}".format(sample_breakdown.base_toman) }} ت</strong></div>
-          <div>سود پیش‌بینی‌شده: <strong style="color: #4ade80;">{{ "{:,.0f}".format(sample_breakdown.profit_toman) }} ت</strong></div>
+          <div>سود پیش‌بینی‌شده: <strong style="color: #059669;">{{ "{:,.0f}".format(sample_breakdown.profit_toman) }} ت</strong></div>
           <div>کارمزد بسته‌بندی: <strong>{{ "{:,.0f}".format(sample_breakdown.fixed_fee) }} ت</strong></div>
-          <div>قیمت نهایی فروش: <strong style="color: #38bdf8; font-size: 0.9rem;">{{ "{:,.0f}".format(sample_breakdown.final_toman) }} تومان</strong></div>
+          <div>قیمت نهایی فروش: <strong style="color: #4338ca; font-size: 0.9rem;">{{ "{:,.0f}".format(sample_breakdown.final_toman) }} تومان</strong></div>
         </div>
       </div>
 
@@ -158,13 +218,13 @@
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem;">
       <!-- Full Backup Box -->
-      <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
         <div>
           <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
             <span style="font-size: 1.25rem;">📦</span>
-            <strong style="font-size: 1rem; color: var(--text-main);">بکاپ کامل سیستم (Full Archive)</strong>
+            <strong style="font-size: 1rem; color: #0f172a;">بکاپ کامل سیستم (Full Archive)</strong>
           </div>
-          <p style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 1.25rem;">
+          <p style="font-size: 0.82rem; color: #475569; font-weight: 500; line-height: 1.6; margin-bottom: 1.25rem;">
             شامل <b>کل پایگاه داده (store.db)</b> + <b>فایل تنظیمات و کلیدهای امنیتی (.env)</b> + <b>تمامی فایل‌ها و تصاویر آپلودی</b> (لوگوی برند، تصاویر محصولات، فیش‌های واریزی و برودکست‌ها) به صورت فایل فشرده ZIP.
           </p>
         </div>
@@ -181,13 +241,13 @@
       </div>
 
       <!-- DB Backup Box -->
-      <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border-glass); border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
         <div>
           <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
             <span style="font-size: 1.25rem;">💾</span>
-            <strong style="font-size: 1rem; color: var(--text-main);">بکاپ سریع پایگاه داده (Database Only)</strong>
+            <strong style="font-size: 1rem; color: #0f172a;">بکاپ سریع پایگاه داده (Database Only)</strong>
           </div>
-          <p style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 1.25rem;">
+          <p style="font-size: 0.82rem; color: #475569; font-weight: 500; line-height: 1.6; margin-bottom: 1.25rem;">
             شامل نسخه فشرده دیتابیس SQLite (.sqlite.gz). فوق‌العاده سریع و سبک، شامل تمام محصولات، قیمت‌های درهم/دلار، سفارش‌ها، مشتریان و اطلاعات متنی برند.
           </p>
         </div>
@@ -205,20 +265,20 @@
     </div>
 
     <!-- Restore Backup Box -->
-    <div style="margin-top: 1.5rem; background: rgba(239, 68, 68, 0.04); border: 1px dashed rgba(239, 68, 68, 0.3); border-radius: 12px; padding: 1.25rem;">
+    <div style="margin-top: 1.5rem; background: #fff1f2; border: 1px dashed #fca5a5; border-radius: 12px; padding: 1.25rem;">
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem;">
           <span style="font-size: 1.25rem;">🔄</span>
-          <strong style="font-size: 1rem; color: #f87171;">بازیابی نسخه پشتیبان (Restore Backup)</strong>
+          <strong style="font-size: 1rem; color: #9f1239;">بازیابی نسخه پشتیبان (Restore Backup)</strong>
         </div>
-        <span style="font-size: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.05); padding: 0.2rem 0.5rem; border-radius: 6px;">
+        <span style="font-size: 0.75rem; color: #9f1239; background: #ffe4e6; padding: 0.2rem 0.5rem; border-radius: 6px; font-weight: 700;">
           پشتیبانی از .zip / .sqlite.gz / .sqlite
         </span>
       </div>
-      
-      <p style="font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 1rem;">
+
+      <p style="font-size: 0.82rem; color: #881337; line-height: 1.6; margin-bottom: 1rem; font-weight: 500;">
         جهت بازگردانی کل اطلاعات فروشگاه، فایل بکاپ خود را بارگذاری نمایید.
-        <span style="color: #fbbf24;">⚡ سیستم پیش از شروع، به صورت خودکار یک بکاپ اضطراری از داده‌های فعلی شما تهیه می‌کند.</span>
+        <span style="color: #b45309; font-weight: 700;">⚡ سیستم پیش از شروع، به صورت خودکار یک بکاپ اضطراری از داده‌های فعلی شما تهیه می‌کند.</span>
       </p>
 
       <form id="restore-backup-form" onsubmit="handleRestoreSubmit(event)" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 1rem;">
@@ -232,8 +292,8 @@
 
         <div style="display: flex; align-items: center; gap: 0.5rem;">
           <input type="checkbox" id="restore-env-checkbox" name="restore_env" value="true" style="width: 1.1rem; height: 1.1rem; cursor: pointer;">
-          <label for="restore-env-checkbox" style="font-size: 0.8rem; color: var(--text-main); cursor: pointer;">
-            بازگردانی فایل تنظیمات سرور (.env) نیز انجام شود <span style="color: var(--text-dim);">(اختیاری - در صورت عدم علامت، تنظیمات فعلی سرور حفظ می‌شوند)</span>
+          <label for="restore-env-checkbox" style="font-size: 0.85rem; color: #0f172a; font-weight: 600; cursor: pointer;">
+            بازگردانی فایل تنظیمات سرور (.env) نیز انجام شود <span style="color: #64748b; font-weight: normal;">(اختیاری - در صورت عدم علامت، تنظیمات فعلی سرور حفظ می‌شوند)</span>
           </label>
         </div>
       </form>
@@ -261,45 +321,45 @@
     <form method="POST" action="/admin/settings/loyalty">
       <div style="margin-bottom: 1.25rem;">
         <label style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer;">
-          <input type="checkbox" name="loyalty_enabled" {% if loyalty_conf.enabled %}checked{% endif %} style="width: 1.2rem; height: 1.2rem; accent-color: #fbbf24;">
-          <span style="font-size: 0.95rem; font-weight: 700; color: #fff;">فعال‌سازی سیستم امتیاز وفاداری و باشگاه مشتریان</span>
+          <input type="checkbox" name="loyalty_enabled" {% if loyalty_conf.enabled %}checked{% endif %} style="width: 1.2rem; height: 1.2rem; accent-color: #d97706;">
+          <span style="font-size: 0.95rem; font-weight: 700; color: #0f172a;">فعال‌سازی سیستم امتیاز وفاداری و باشگاه مشتریان</span>
         </label>
-        <small style="font-size: 0.75rem; color: var(--text-dim); display: block; margin-top: 0.25rem; margin-right: 1.8rem;">در صورت غیرفعال بودن، ثبت سفارش جدید مشمول اعطای امتیاز نخواهد شد.</small>
+        <small style="font-size: 0.78rem; color: #475569; font-weight: 500; display: block; margin-top: 0.25rem; margin-right: 1.8rem;">در صورت غیرفعال بودن، ثبت سفارش جدید مشمول اعطای امتیاز نخواهد شد.</small>
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
         <div class="form-group">
           <label class="form-label">مبلغ خرید به ازای هر ۱ امتیاز (تومان)</label>
           <input type="number" step="10000" name="spend_per_point_irr" class="form-control" value="{{ loyalty_conf.spend_per_point_irr }}" min="1000" required>
-          <small style="font-size: 0.75rem; color: var(--text-dim);">مثلاً ۱۰۰,۰۰۰ تومان: با خرید ۳۰۰ هزار تومانی، ۳ امتیاز ثبت می‌شود</small>
+          <small style="font-size: 0.75rem; color: #64748b;">مثلاً ۱۰۰,۰۰۰ تومان: با خرید ۳۰۰ هزار تومانی، ۳ امتیاز ثبت می‌شود</small>
         </div>
 
         <div class="form-group">
           <label class="form-label">ارزش نقدی هر امتیاز (تومان)</label>
           <input type="number" step="100" name="point_value_irr" class="form-control" value="{{ loyalty_conf.point_value_irr }}" min="100" required>
-          <small style="font-size: 0.75rem; color: var(--text-dim);">هنگام تبدیل امتیاز در مینی‌اپ، هر امتیاز معادل این مبلغ به کیف پول واریز می‌شود</small>
+          <small style="font-size: 0.75rem; color: #64748b;">هنگام تبدیل امتیاز در مینی‌اپ، هر امتیاز معادل این مبلغ به کیف پول واریز می‌شود</small>
         </div>
 
         <div class="form-group">
           <label class="form-label">امتیاز هدیه به معرف (اولین خرید زیرمجموعه)</label>
           <input type="number" name="referral_bonus_points" class="form-control" value="{{ loyalty_conf.referral_bonus_points }}" min="0" required>
-          <small style="font-size: 0.75rem; color: var(--text-dim);">امتیاز تشویقی که علاوه بر پورسانت به معرف تعلق می‌گیرد</small>
+          <small style="font-size: 0.75rem; color: #64748b;">امتیاز تشویقی که علاوه بر پورسانت به معرف تعلق می‌گیرد</small>
         </div>
 
         <div class="form-group">
           <label class="form-label">حداقل امتیاز مجاز برای نقد کردن</label>
           <input type="number" name="min_redeem_points" class="form-control" value="{{ loyalty_conf.min_redeem_points }}" min="1" required>
-          <small style="font-size: 0.75rem; color: var(--text-dim);">حداقل امتیازی که کاربر باید داشته باشد تا بتواند آن را نقد کند</small>
+          <small style="font-size: 0.75rem; color: #64748b;">حداقل امتیازی که کاربر باید داشته باشد تا بتواند آن را نقد کند</small>
         </div>
       </div>
 
       <!-- تنظیمات اختصاصی پاداش ویزیتورها -->
-      <div style="margin-top: 1.5rem; padding: 1.25rem; background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: var(--radius-md);">
+      <div style="margin-top: 1.5rem; padding: 1.25rem; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: var(--radius-md);">
         <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
           <span style="font-size: 1.25rem;">🤝</span>
-          <h4 style="font-size: 0.98rem; font-weight: 800; color: #38bdf8; margin: 0;">تنظیمات اختصاصی پاداش ویزیتورها (بازاریاب‌ها)</h4>
+          <h4 style="font-size: 0.98rem; font-weight: 800; color: #0f766e; margin: 0;">تنظیمات اختصاصی پاداش ویزیتورها (بازاریاب‌ها)</h4>
         </div>
-        <p style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 1rem; line-height: 1.5;">
+        <p style="font-size: 0.8rem; color: #334155; font-weight: 500; margin-bottom: 1rem; line-height: 1.5;">
           میزان امتیازدهی خودکار به ویزیتور به ازای خریدهای انجام‌شده توسط زیرمجموعه‌هایش را تعیین فرمایید:
         </p>
 
@@ -344,16 +404,16 @@
   </div>
 
   <!-- Storefront & SEO Settings Card -->
-  <div class="glass-card" style="border-color: rgba(56, 189, 248, 0.35);">
+  <div class="glass-card" style="border-color: #cbd5e1;">
     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
       <div style="display: flex; align-items: center; gap: 0.75rem;">
         <span style="font-size: 1.5rem;">🌐</span>
         <div>
-          <h3 style="font-size: 1.15rem; font-weight: 700; color: #fff;">تنظیمات وب‌سایت فروشگاهی، سئو و دامنه مجزا</h3>
-          <p style="font-size: 0.8rem; color: var(--text-dim);">پیکربندی هویت سایت، متای سئو برای گوگل، و ساب‌دامنه مستقل</p>
+          <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a;">تنظیمات وب‌سایت فروشگاهی، سئو و دامنه مجزا</h3>
+          <p style="font-size: 0.8rem; color: #475569; font-weight: 500;">پیکربندی هویت سایت، متای سئو برای گوگل، و ساب‌دامنه مستقل</p>
         </div>
       </div>
-      <a href="/" target="_blank" class="btn btn-secondary btn-sm" style="border-color: #38bdf8; color: #38bdf8;">
+      <a href="/" target="_blank" class="btn btn-secondary btn-sm" style="border-color: #0284c7; color: #0284c7; font-weight: 700;">
         <span>مشاهده سایت</span>
         <span>↗</span>
       </a>
@@ -363,21 +423,21 @@
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
         <div class="form-group">
           <label class="form-label">نام فروشگاه اینترنتی (عنوان سایت)</label>
-          <input type="text" name="store_name" class="form-control" value="{{ store_name or 'پت شاپ آنلاین مانلی' }}" required>
-          <small style="font-size: 0.75rem; color: var(--text-dim);">در هدر سایت، فاکتورها، و تگ‌های سئوی عنوان گوگل قرار می‌گیرد</small>
+          <input type="text" name="store_name" class="form-control" value="{{ store_name or 'فروشگاه آنلاین' }}" required>
+          <small style="font-size: 0.75rem; color: #64748b;">در هدر سایت، فاکتورها، و تگ‌های سئوی عنوان گوگل قرار می‌گیرد</small>
         </div>
 
         <div class="form-group">
           <label class="form-label">تلفن تماس پشتیبانی سایت</label>
           <input type="text" name="store_phone" class="form-control" value="{{ store_phone or '' }}" placeholder="021-12345678" style="direction: ltr; text-align: right;">
-          <small style="font-size: 0.75rem; color: var(--text-dim);">در فوتر سایت و اسکیما استراکچردیتای گوگل درج می‌شود</small>
+          <small style="font-size: 0.75rem; color: #64748b;">در فوتر سایت و اسکیما استراکچردیتای گوگل درج می‌شود</small>
         </div>
       </div>
 
       <div class="form-group" style="margin-bottom: 1rem;">
         <label class="form-label">توضیحات متای سئو (Meta Description برای گوگل)</label>
         <textarea name="store_description" class="form-control" rows="2" placeholder="توضیح کوتاه و جذاب ۱۶۰ کاراکتری جهت نمایش در نتایج جستجوی گوگل...">{{ store_desc or '' }}</textarea>
-        <small style="font-size: 0.75rem; color: var(--text-dim);">این متن به عنوان چکیده و معرفی فروشگاه در صفحه اول گوگل و شبکه‌های اجتماعی نمایش داده می‌شود</small>
+        <small style="font-size: 0.75rem; color: #64748b;">این متن به عنوان چکیده و معرفی فروشگاه در صفحه اول گوگل و شبکه‌های اجتماعی نمایش داده می‌شود</small>
       </div>
 
       <div class="form-group" style="margin-bottom: 1rem;">
@@ -388,19 +448,19 @@
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
         <div class="form-group">
           <label class="form-label">دامنه یا ساب‌دامنه اختصاصی سایت (اختیاری)</label>
-          <input type="text" name="storefront_domain" class="form-control" value="{{ storefront_domain or '' }}" placeholder="مثال: shop.yourdomain.com یا yourdomain.com" style="direction: ltr; text-align: right;">
-          <small style="font-size: 0.75rem; color: var(--text-dim);">در صورت تفکیک از دامنه ربات (مثلاً bot.yourdomain.com)، دامنه سایت را اینجا وارد فرمایید</small>
+          <input type="text" name="storefront_domain" class="form-control" value="{{ storefront_domain or '' }}" placeholder="مثال: shop.yourdomain.com" style="direction: ltr; text-align: right;">
+          <small style="font-size: 0.75rem; color: #64748b;">در صورت تفکیک از دامنه ربات (مثلاً bot.yourdomain.com)، دامنه سایت را اینجا وارد فرمایید</small>
         </div>
 
         <div class="form-group">
           <label class="form-label">آدرس کامل اینترنتی سایت (URL)</label>
           <input type="text" name="storefront_url" class="form-control" value="{{ storefront_url or '' }}" placeholder="مثال: https://shop.yourdomain.com" style="direction: ltr; text-align: right;">
-          <small style="font-size: 0.75rem; color: var(--text-dim);">جهت تولید آدرس‌های کنونیکال و لینک‌های نقشه سایت sitemap.xml</small>
+          <small style="font-size: 0.75rem; color: #64748b;">جهت تولید آدرس‌های کنونیکال و لینک‌های نقشه سایت sitemap.xml</small>
         </div>
       </div>
 
-      <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); padding: 0.85rem; border-radius: var(--radius-sm); margin-bottom: 1rem; font-size: 0.8rem; color: #94a3b8; line-height: 1.6;">
-        💡 <strong>لینک‌های سئو و سرچ کنسول:</strong> نقشه سایت شما به صورت زنده در آدرس <a href="/sitemap.xml" target="_blank" style="color: #38bdf8; text-decoration: underline;">/sitemap.xml</a> و فایل راهنمای موتورهای جستجو در <a href="/robots.txt" target="_blank" style="color: #38bdf8; text-decoration: underline;">/robots.txt</a> تولید و در دسترس است.
+      <div style="background: #f0f9ff; border: 1px solid #bae6fd; padding: 0.85rem; border-radius: var(--radius-sm); margin-bottom: 1rem; font-size: 0.82rem; color: #0369a1; line-height: 1.6; font-weight: 500;">
+        💡 <strong>لینک‌های سئو و سرچ کنسول:</strong> نقشه سایت شما به صورت زنده در آدرس <a href="/sitemap.xml" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 700;">/sitemap.xml</a> و فایل راهنمای موتورهای جستجو در <a href="/robots.txt" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 700;">/robots.txt</a> تولید و در دسترس است.
       </div>
 
       <button type="submit" class="btn btn-primary" style="width: 100%; background: linear-gradient(135deg, #0284c7, #0369a1); border-color: #0284c7;">
@@ -410,4 +470,16 @@
   </div>
 
 </div>
+
+<script>
+function calcAedFromUsd() {
+  const usdInput = document.getElementById('input_usd_rate');
+  const aedInput = document.getElementById('input_aed_rate');
+  if (!usdInput || !aedInput) return;
+  const usd = parseFloat(usdInput.value) || 0;
+  if (usd > 0) {
+    aedInput.value = Math.round(usd / 3.6725);
+  }
+}
+</script>
 {% endblock %}
