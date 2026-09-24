@@ -1,213 +1,247 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}پنل مدیریت {{ store_name or (settings.STORE_NAME if settings is defined else 'فروشگاه') }}{% endblock %}</title>
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</text></svg>">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}پنل مدیریت {{ store_name or (settings.STORE_NAME if settings is defined else 'فروشگاه') }}{% endblock %}</title>
+
+    <!-- Vazirmatn Font -->
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.0.0/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Vazirmatn', 'sans-serif'] },
+                    colors: {
+                        primary: '#4f46e5',
+                        sidebar: '#111827',
+                        surface: '#ffffff',
+                        background: '#f3f4f6',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+
+    <!-- Original CSS for compatibility with older pages -->
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</text></svg>">
+
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; background-color: #f8fafc; color: #0f172a; }
+        .dash-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04); }
+        .nav-link.active { background-color: rgba(79, 70, 229, 0.12); color: #4338ca; border-right: 3px solid #4f46e5; font-weight: 700; }
+        .data-table th { background-color: #f8fafc; text-transform: uppercase; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em; color: #334155; padding: 14px 16px; text-align: right; border-bottom: 1px solid #e2e8f0; }
+        .data-table td { padding: 14px 16px; border-bottom: 1px solid #f1f5f9; font-size: 0.875rem; color: #0f172a; }
+        .data-table tr:hover { background-color: #f8fafc; }
+
+        /* Disable old app-container layout when Tailwind is active */
+        .app-container { display: flex; min-height: 100vh; flex-direction: row; }
+        .sidebar { display: none !important; } /* Hide old sidebar */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 0 !important; margin: 0 !important;}
+        .top-nav { display: none !important; } /* Hide old topnav */
+    </style>
 </head>
-<body>
-  <div class="app-container">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="brand-header">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div class="brand-icon">{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</div>
-          <div>
-            <div class="brand-title">{{ store_name or (settings.STORE_NAME if settings is defined else 'فروشگاه آنلاین') }}</div>
-            <div class="brand-subtitle">{{ store_slogan or (settings.STORE_SLOGAN if settings is defined else 'مدیریت هوشمند فروشگاه') }}</div>
-          </div>
+<body class="antialiased flex h-screen overflow-hidden">
+
+    <!-- Tailwind Sidebar -->
+    <aside class="w-64 bg-sidebar text-gray-300 flex flex-col h-full shrink-0 transition-all overflow-hidden z-20 hidden md:flex">
+        <div class="h-16 flex items-center px-6 border-b border-gray-800 shrink-0">
+            <h1 class="text-white font-bold text-lg flex items-center gap-2 truncate">
+                <i class="ri-dashboard-3-fill text-primary"></i>
+                {{ store_name or (settings.STORE_NAME if settings is defined else 'پنل ادمین') }}
+            </h1>
         </div>
-        <button type="button" class="sidebar-close-mobile-btn" onclick="toggleSidebar()" aria-label="بستن منو" title="بستن">✕</button>
-      </div>
 
-      <nav class="nav-menu">
-        {% if not current_admin or current_admin.has_permission('dashboard') %}
-        <a href="/admin/dashboard" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
-          <span>📊</span>
-          <span>داشبورد تحلیلی</span>
-        </a>
-        {% endif %}
+        <div class="flex-1 overflow-y-auto py-4 custom-scrollbar">
+            <p class="px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">اصلی</p>
+            <nav class="space-y-1">
+                {% if not current_admin or current_admin.has_permission('dashboard') %}
+                <a href="/admin/dashboard" class="nav-link {% if active_page == 'dashboard' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-bar-chart-box-line text-lg"></i> پیشخوان
+                </a>
+                {% endif %}
 
-        {% if not current_admin or current_admin.has_permission('products') or current_admin.has_permission('products_view') %}
-        <a href="/admin/products" class="nav-link {% if active_page == 'products' %}active{% endif %}">
-          <span>📦</span>
-          <span>محصولات و انبار</span>
-        </a>
-        <a href="/admin/taxonomy" class="nav-link {% if active_page == 'taxonomy' %}active{% endif %}">
-          <span>🏷️</span>
-          <span>دسته‌بندی‌ها و برندها</span>
-        </a>
-        {% endif %}
+                {% if not current_admin or current_admin.has_permission('orders') %}
+                <a href="/admin/orders" class="nav-link {% if active_page == 'orders' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-shopping-cart-2-line text-lg"></i> سفارشات
+                    {% if pending_orders_count and pending_orders_count > 0 %}
+                    <span class="mr-auto bg-primary text-white text-[10px] px-2 py-0.5 rounded-full">{{ pending_orders_count }}</span>
+                    {% endif %}
+                </a>
+                {% endif %}
 
-        {% if not current_admin or current_admin.has_permission('orders') %}
-        <a href="/admin/orders" class="nav-link {% if active_page == 'orders' %}active{% endif %}">
-          <span>🧾</span>
-          <span>سفارشات و فیش‌ها</span>
-          {% if pending_orders_count and pending_orders_count > 0 %}
-            <span class="nav-badge">{{ pending_orders_count }}</span>
-          {% endif %}
-        </a>
-        {% endif %}
+                {% if not current_admin or current_admin.has_permission('products') or current_admin.has_permission('products_view') %}
+                <a href="/admin/products" class="nav-link {% if active_page == 'products' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-box-3-line text-lg"></i> محصولات و انبار
+                </a>
+                <a href="/admin/taxonomy" class="nav-link {% if active_page == 'taxonomy' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-price-tag-3-line text-lg"></i> دسته‌بندی‌ها
+                </a>
+                {% endif %}
 
-        {% if not current_admin or current_admin.has_permission('users') %}
-        <a href="/admin/users" class="nav-link {% if active_page == 'users' %}active{% endif %}">
-          <span>👥</span>
-          <span>مدیریت کاربران</span>
-        </a>
-        {% endif %}
+                {% if not current_admin or current_admin.has_permission('users') %}
+                <a href="/admin/users" class="nav-link {% if active_page == 'users' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-group-line text-lg"></i> مدیریت کاربران
+                </a>
+                {% endif %}
+            </nav>
 
-        {% if not current_admin or current_admin.has_permission('broadcast') %}
-        <a href="/admin/broadcast" class="nav-link {% if active_page == 'broadcast' %}active{% endif %}">
-          <span>📢</span>
-          <span>ارسال پیام و اطلاع‌رسانی</span>
-        </a>
-        {% endif %}
+            <p class="px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 mt-6">ارتباطات</p>
+            <nav class="space-y-1">
+                {% if not current_admin or current_admin.has_permission('broadcast') %}
+                <a href="/admin/broadcast" class="nav-link {% if active_page == 'broadcast' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-broadcast-line text-lg"></i> ارسال پیام
+                </a>
+                {% endif %}
 
-        {% if not current_admin or current_admin.has_permission('tickets') or current_admin.has_permission('dashboard') %}
-        <a href="/admin/tickets" class="nav-link {% if active_page == 'tickets' %}active{% endif %}">
-          <span>🎫</span>
-          <span>پشتیبانی و تیکت‌ها</span>
-        </a>
-        {% endif %}
+                {% if not current_admin or current_admin.has_permission('tickets') %}
+                <a href="/admin/tickets" class="nav-link {% if active_page == 'tickets' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-ticket-2-line text-lg"></i> پشتیبانی
+                </a>
+                {% endif %}
 
-        {% if not current_admin or current_admin.has_permission('reviews') %}
-        <a href="/admin/reviews?status=pending" class="nav-link {% if active_page == 'reviews' %}active{% endif %}">
-          <span>⭐</span>
-          <span>نظرات کاربران</span>
-        </a>
-        {% endif %}
+                {% if not current_admin or current_admin.has_permission('reviews') %}
+                <a href="/admin/reviews?status=pending" class="nav-link {% if active_page == 'reviews' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-star-line text-lg"></i> نظرات
+                </a>
+                {% endif %}
+            </nav>
 
-        {% if not current_admin or current_admin.has_permission('channel') %}
-        <a href="/admin/channel" class="nav-link {% if active_page == 'channel' %}active{% endif %}">
-          <span>📣</span>
-          <span>کانال تلگرام و ویترین</span>
-        </a>
-        {% endif %}
+            <p class="px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 mt-6">مالی و فروش</p>
+            <nav class="space-y-1">
+                {% if not current_admin or current_admin.has_permission('cards') %}
+                <a href="/admin/cards" class="nav-link {% if active_page == 'cards' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-bank-card-line text-lg"></i> حساب‌ها
+                </a>
+                {% endif %}
 
-        {% if not current_admin or current_admin.has_permission('cards') %}
-        <a href="/admin/cards" class="nav-link {% if active_page == 'cards' %}active{% endif %}">
-          <span>💳</span>
-          <span>روش‌های پرداخت و حساب‌ها</span>
-        </a>
-        {% endif %}
+                {% if not current_admin or current_admin.has_permission('shipping') %}
+                <a href="/admin/shipping" class="nav-link {% if active_page == 'shipping' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-truck-line text-lg"></i> ارسال
+                </a>
+                {% endif %}
 
-        {% if not current_admin or current_admin.has_permission('shipping') %}
-        <a href="/admin/shipping" class="nav-link {% if active_page == 'shipping' %}active{% endif %}">
-          <span>🚚</span>
-          <span>روش‌های ارسال و کرایه</span>
-        </a>
-        {% endif %}
+                {% if not current_admin or current_admin.has_permission('coupons') %}
+                <a href="/admin/coupons" class="nav-link {% if active_page == 'coupons' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-coupon-2-line text-lg"></i> تخفیف‌ها
+                </a>
+                {% endif %}
+            </nav>
 
-        {% if not current_admin or current_admin.has_permission('coupons') %}
-        <a href="/admin/coupons" class="nav-link {% if active_page == 'coupons' %}active{% endif %}">
-          <span>🏷</span>
-          <span>کدهای تخفیف</span>
-        </a>
-        {% endif %}
+            <p class="px-6 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 mt-6">تنظیمات</p>
+            <nav class="space-y-1">
+                {% if not current_admin or current_admin.has_permission('storefront') %}
+                <a href="/admin/storefront" class="nav-link {% if active_page == 'storefront' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-store-2-line text-lg"></i> مدیریت سایت فروشگاهی
+                </a>
+                {% endif %}
 
-        {% if not current_admin or current_admin.has_permission('storefront') %}
-        <a href="/admin/storefront" class="nav-link {% if active_page == 'storefront' %}active{% endif %}">
-          <span>🏪</span>
-          <span>مدیریت سایت فروشگاهی</span>
-        </a>
-        {% endif %}
-
-        {% if not current_admin or current_admin.is_developer %}
-        <a href="/admin/settings" class="nav-link {% if active_page == 'settings' %}active{% endif %}">
-          <span>⚙️</span>
-          <span>فرمول دلار و سوپرگروه</span>
-        </a>
-        <a href="/admin/woocommerce" class="nav-link {% if active_page == 'woocommerce' %}active{% endif %}">
-          <span>🌐</span>
-          <span>اتصال به ووکامرس (وردپرس)</span>
-        </a>
-        <a href="/admin/admins" class="nav-link {% if active_page == 'admins' %}active{% endif %}">
-          <span>🛡️</span>
-          <span>مدیریت مدیران و دسترسی‌ها</span>
-        </a>
-        <a href="/?storefront=1" target="_blank" class="nav-link" style="color: #38bdf8; margin-top: 0.5rem; border: 1px dashed rgba(56, 189, 248, 0.3);">
-          <span>🌐</span>
-          <span>مشاهده سایت فروشگاهی ↗</span>
-        </a>
-        {% endif %}
-      </nav>
-
-      <div class="sidebar-footer">
-        {% if current_admin %}
-        <div style="padding: 0.6rem 0.75rem; background: rgba(255, 255, 255, 0.04); border-radius: var(--radius-md); margin-bottom: 0.65rem; border: 1px solid rgba(255, 255, 255, 0.08);">
-          <div style="font-size: 0.82rem; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-            <span>👤</span>
-            <span>{{ current_admin.full_name or current_admin.username }}</span>
-          </div>
-          <div style="font-size: 0.72rem; color: #818cf8; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-            {{ current_admin.role_title_fa }}
-          </div>
+                {% if not current_admin or current_admin.is_developer %}
+                <a href="/admin/settings" class="nav-link {% if active_page == 'settings' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-settings-3-line text-lg"></i> پیکربندی
+                </a>
+                <a href="/admin/woocommerce" class="nav-link {% if active_page == 'woocommerce' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-wordpress-fill text-lg"></i> ووکامرس
+                </a>
+                <a href="/admin/admins" class="nav-link {% if active_page == 'admins' %}active{% endif %} flex items-center gap-3 px-6 py-2.5 text-sm font-medium hover:bg-gray-800 hover:text-white transition-colors">
+                    <i class="ri-shield-user-line text-lg"></i> مدیران
+                </a>
+                {% endif %}
+            </nav>
         </div>
-        {% endif %}
-        <a href="/admin/logout" class="logout-btn">
-          <span>🚪</span>
-          <span>خروج از حساب</span>
-        </a>
-      </div>
+
+        <div class="p-4 border-t border-gray-800 shrink-0">
+            {% if current_admin %}
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center shrink-0">
+                    <i class="ri-user-settings-line text-gray-300"></i>
+                </div>
+                <div class="flex flex-col overflow-hidden">
+                    <span class="text-sm font-bold text-white truncate">{{ current_admin.full_name or current_admin.username }}</span>
+                    <span class="text-xs font-medium text-slate-400 truncate">{{ current_admin.role_title_fa }}</span>
+                </div>
+            </div>
+            {% endif %}
+            <a href="/admin/logout" class="flex justify-center items-center gap-2 w-full py-2 bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 rounded-lg text-sm font-medium transition-colors">
+                <i class="ri-logout-box-r-line"></i> خروج
+            </a>
+        </div>
     </aside>
 
-    <!-- Mobile Backdrop Overlay -->
-    <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden bg-slate-50">
 
-    <!-- Main Content Area -->
-    <main class="main-wrapper">
-      <header class="top-nav">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <button type="button" class="sidebar-toggle-btn" onclick="toggleSidebar()" aria-label="منو" title="منوی ناوبری">
-            <span>☰</span>
-          </button>
-          <h1 class="page-title">
-            {% block header_icon %}📊{% endblock %}
-            {% block header_title %}داشبورد مدیریت{% endblock %}
-          </h1>
-        </div>
-        <div class="top-actions" style="display: flex; align-items: center; gap: 0.75rem;">
-          <a href="/?storefront=1" target="_blank" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;" title="مشاهده ویترین وب‌سایت فروشگاه">
-            <span>🌐</span>
-            <span>مشاهده وب‌سایت</span>
-            <span style="font-size: 0.7rem;">↗</span>
-          </a>
-          {% if current_admin %}
-          <div style="display: flex; align-items: center; gap: 0.5rem; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); padding: 0.35rem 0.85rem; border-radius: 99px; font-size: 0.82rem;">
-            <span style="color: #6ee7b7; font-size: 0.65rem;">●</span>
-            <span style="font-weight: 600; color: #f8fafc;">{{ current_admin.full_name or current_admin.username }}</span>
-            <span style="color: rgba(255,255,255,0.2);">|</span>
-            <span style="color: #a5b4fc; font-size: 0.75rem;">{{ current_admin.role_title_fa }}</span>
-          </div>
-          {% endif %}
-          {% block header_actions %}{% endblock %}
-        </div>
-      </header>
+        <!-- Tailwind Topbar -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 shrink-0 z-10">
+            <div class="flex items-center gap-4">
+                <button class="md:hidden text-slate-600 hover:text-slate-900" onclick="document.querySelector('aside').classList.toggle('hidden')">
+                    <i class="ri-menu-line text-xl"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-lg font-extrabold text-slate-900 hidden sm:block">{% block header_title %}داشبورد مدیریت{% endblock %}</h1>
+                </div>
+            </div>
 
-      {% block content %}{% endblock %}
+            <div class="flex items-center gap-3">
+                <a href="/?storefront=1" target="_blank" class="flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-indigo-100 transition-colors border border-indigo-200">
+                    <i class="ri-global-line"></i> <span class="hidden sm:inline">مشاهده سایت</span>
+                </a>
+                {% block header_actions %}{% endblock %}
+            </div>
+        </header>
+
+        <!-- Dashboard Scrollable Area -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 w-full relative">
+            <!-- Toast Container -->
+            <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+            <!-- Old Toast Container (kept for compatibility with old js) -->
+            <div id="toast-container" class="toast-container hidden"></div>
+
+            {% block content %}{% endblock %}
+        </div>
     </main>
-  </div>
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="toast-container"></div>
-
-  <!-- Shared Receipt Viewer Modal -->
-  <div id="receipt-modal" class="modal-backdrop">
-    <div class="modal-content" style="max-width: 650px; text-align: center;">
-      <div class="modal-header">
-        <h3 id="receipt-modal-title" style="font-size: 1.1rem; color: #fff;">فیش واریزی</h3>
-        <button class="modal-close" onclick="closeModal('receipt-modal')">&times;</button>
-      </div>
-      <div style="padding: 1rem 0;">
-        <img id="receipt-modal-img" src="" alt="فیش واریزی" style="max-width: 100%; max-height: 70vh; border-radius: var(--radius-md); box-shadow: 0 8px 25px rgba(0,0,0,0.5);">
-      </div>
+    <!-- Shared Receipt Viewer Modal -->
+    <div id="receipt-modal" class="fixed inset-0 bg-black/80 z-[100] hidden flex items-center justify-center backdrop-blur-sm p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden relative animate-fade-in-up">
+            <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <h3 id="receipt-modal-title" class="font-bold text-gray-800">فیش واریزی</h3>
+                <button class="w-8 h-8 rounded-full bg-gray-200 text-gray-600 flex items-center justify-center hover:bg-gray-300 transition-colors" onclick="document.getElementById('receipt-modal').classList.add('hidden')">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-auto flex-1 flex justify-center items-center bg-gray-100">
+                <img id="receipt-modal-img" src="" alt="فیش واریزی" class="max-w-full max-h-[70vh] rounded shadow-lg object-contain">
+            </div>
+        </div>
     </div>
-  </div>
 
-  <script src="/static/js/app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  {% block scripts %}{% endblock %}
+    <script>
+        // Compatibility function for old closeModal calls
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                if(el.classList.contains('hidden')) return; // Already hidden
+                if(id === 'receipt-modal') {
+                    el.classList.add('hidden');
+                } else {
+                    el.style.display = 'none';
+                    el.classList.remove('active');
+                }
+            }
+        }
+    </script>
+    <script src="/static/js/app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>
