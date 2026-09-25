@@ -493,6 +493,8 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
     rate, margin, fee = await get_pricing_config(session)
     created_count = 0
     updated_count = 0
+    images_downloaded_count = 0
+    no_image_in_wc_count = 0
 
     try:
         async with get_wc_client(conf) as client:
@@ -567,16 +569,25 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                 images = p_data.get("images", [])
                 raw_image_url = None
                 if images and isinstance(images, list):
-                    first_img = images[0]
-                    raw_image_url = (
-                        first_img.get("src")
-                        if isinstance(first_img, dict)
-                        else str(first_img)
-                    )
+                    for img_item in images:
+                        cand = (
+                            img_item.get("src")
+                            if isinstance(img_item, dict)
+                            else str(img_item)
+                        )
+                        if cand and "placeholder" not in str(cand).lower():
+                            raw_image_url = str(cand).strip()
+                            break
 
                 image_url = None
                 if raw_image_url:
                     image_url = await download_wc_image(raw_image_url, wc_id)
+                    if image_url:
+                        images_downloaded_count += 1
+                    else:
+                        no_image_in_wc_count += 1
+                else:
+                    no_image_in_wc_count += 1
 
                 # Stock
                 manage_stock = p_data.get("manage_stock", False)
@@ -803,14 +814,28 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
 
             total_synced = created_count + updated_count
             logger.info(
-                f"WooCommerce Sync complete: {created_count} created, {updated_count} updated."
+                f"WooCommerce Sync complete: {created_count} created, {updated_count} updated. "
+                f"Images downloaded: {images_downloaded_count}, Without image in WC: {no_image_in_wc_count}."
             )
+            msg = (
+                f"همگام‌سازی کامل شد: {total_synced} کالا بررسی شدند "
+                f"({images_downloaded_count} تصویر دانلود و ذخیره شد"
+            )
+            if no_image_in_wc_count > 0:
+                msg += (
+                    f"، {no_image_in_wc_count} کالا در وردپرس فاقد تصویر شاخص بودند)."
+                )
+            else:
+                msg += ")."
+
             return {
                 "success": True,
                 "created": created_count,
                 "updated": updated_count,
                 "total": total_synced,
-                "message": f"همگام‌سازی با موفقیت انجام شد: {created_count} کالای جدید افزوده و {updated_count} کالا به‌روزرسانی شدند.",
+                "images_downloaded": images_downloaded_count,
+                "no_image_count": no_image_in_wc_count,
+                "message": msg,
             }
 
     except Exception as e:
