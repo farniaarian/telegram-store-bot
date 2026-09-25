@@ -221,9 +221,29 @@ async def cb_show_product_variations(query: CallbackQuery):
             f"━━━━━━━━━━━━━━━━━━━\n"
             f"{prompt_text}"
         )
-        await query.message.edit_text(
-            msg_text, reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons)
-        )
+        if query.message.photo:
+            try:
+                await query.message.delete()
+            except Exception:
+                pass
+            await query.message.answer(
+                msg_text,
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+                parse_mode="HTML",
+            )
+        else:
+            try:
+                await query.message.edit_text(
+                    msg_text,
+                    reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+                    parse_mode="HTML",
+                )
+            except Exception:
+                await query.message.answer(
+                    msg_text,
+                    reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+                    parse_mode="HTML",
+                )
         await query.answer()
 
 
@@ -348,6 +368,35 @@ async def cb_cart_add(query: CallbackQuery, state: FSMContext):
         text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
         kb = get_cart_keyboard(items)
         await query.message.edit_text(text, reply_markup=kb)
+    elif not var_id:
+        try:
+            from app.models.wishlist import WishlistItem
+            from app.bot.keyboards.inline import get_product_detail_keyboard
+
+            async with get_session_context() as refresh_session:
+                u_res = await refresh_session.execute(
+                    select(User).where(User.telegram_id == query.from_user.id)
+                )
+                u = u_res.scalar_one_or_none()
+                is_wish = False
+                if u:
+                    w_res = await refresh_session.execute(
+                        select(WishlistItem).where(
+                            WishlistItem.user_id == u.id,
+                            WishlistItem.product_id == prod_id,
+                        )
+                    )
+                    is_wish = w_res.scalar_one_or_none() is not None
+                prod = await refresh_session.get(Product, prod_id)
+                if prod:
+                    kb = get_product_detail_keyboard(
+                        prod,
+                        in_cart_qty=cart.get(str(prod_id), 0),
+                        is_wishlisted=is_wish,
+                    )
+                    await query.message.edit_reply_markup(reply_markup=kb)
+        except Exception:
+            pass
 
 
 @router.callback_query(F.data.startswith("cart_sub:"))
@@ -369,15 +418,49 @@ async def cb_cart_sub(query: CallbackQuery, state: FSMContext):
     items, total_amount = await get_cart_details(
         cart, user_telegram_id=query.from_user.id
     )
-    if not items:
+    if not items and query.message.text and "سبد خرید شما" in query.message.text:
         await query.message.edit_text("🛒 سبد خرید شما خالی شد.")
-    else:
+    elif query.message.text and "سبد خرید شما" in query.message.text:
         currency, usd_rate, eur_rate = await get_user_currency_context(
             query.from_user.id
         )
         text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
         kb = get_cart_keyboard(items)
         await query.message.edit_text(text, reply_markup=kb)
+    else:
+        # Refresh product detail keyboard if on product card
+        try:
+            parts = cart_key.split(":")
+            prod_id = int(parts[0])
+            var_id = int(parts[1]) if len(parts) > 1 else None
+            if not var_id:
+                from app.models.wishlist import WishlistItem
+                from app.bot.keyboards.inline import get_product_detail_keyboard
+
+                async with get_session_context() as refresh_session:
+                    u_res = await refresh_session.execute(
+                        select(User).where(User.telegram_id == query.from_user.id)
+                    )
+                    u = u_res.scalar_one_or_none()
+                    is_wish = False
+                    if u:
+                        w_res = await refresh_session.execute(
+                            select(WishlistItem).where(
+                                WishlistItem.user_id == u.id,
+                                WishlistItem.product_id == prod_id,
+                            )
+                        )
+                        is_wish = w_res.scalar_one_or_none() is not None
+                    prod = await refresh_session.get(Product, prod_id)
+                    if prod:
+                        kb = get_product_detail_keyboard(
+                            prod,
+                            in_cart_qty=cart.get(str(prod_id), 0),
+                            is_wishlisted=is_wish,
+                        )
+                        await query.message.edit_reply_markup(reply_markup=kb)
+        except Exception:
+            pass
 
 
 @router.callback_query(F.data.startswith("cart_del:"))

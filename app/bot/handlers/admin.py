@@ -132,6 +132,11 @@ async def show_admin_panel(message: Message):
             .replace(tzinfo=None)
             .replace(hour=0, minute=0, second=0, microsecond=0)
         )
+        today_res = await session.execute(
+            select(func.count(Order.id)).where(Order.created_at >= today_start)
+        )
+        today_orders_count = today_res.scalar() or 0
+
         pending_res = await session.execute(
             select(func.count(Order.id)).where(
                 Order.status == OrderStatus.PENDING_APPROVAL.value
@@ -145,7 +150,7 @@ async def show_admin_panel(message: Message):
     text = (
         "👑 <b>پنل اختصاصی مدیریت فروشگاه (تلگرام)</b>\n"
         "━━━━━━━━━━━━━━━━━━━\n"
-        f"⏳ <b>فیش‌های منتظر بررسی:</b> <b>{pending_count} عدد</b>\n"
+        f"🛒 <b>سفارش‌های امروز:</b> <b>{today_orders_count} عدد</b> | ⏳ <b>فیش‌های منتظر:</b> <b>{pending_count} عدد</b>\n"
         f"💵 <b>نرخ دلار:</b> {rate:,.0f} ت | <b>نرخ یورو:</b> {eur_rate:,.0f} ت\n"
         f"📈 <b>درصد سود فروشگاه:</b> {margin}٪ | <b>کارمزد ثابت:</b> {fee:,.0f} ت\n"
         "━━━━━━━━━━━━━━━━━━━\n"
