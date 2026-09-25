@@ -156,6 +156,9 @@
       <div id="products-grid" class="grid grid-cols-2 gap-3">
         <!-- Injected via JS -->
       </div>
+
+      <!-- Pagination Container -->
+      <div id="products-pagination" class="mt-4 mb-6 flex items-center justify-between gap-2 px-1"></div>
     </div>
 
     <!-- 2. CART TAB -->
@@ -374,6 +377,8 @@
     let selectedCategoryId = 0;
     let selectedShippingId = 0;
     let searchQuery = '';
+    let currentPage = 1;
+    const PAGE_SIZE = 10;
     let appliedDiscount = 0;
     let activeCoupon = null;
 
@@ -403,6 +408,11 @@
       if (iconEl) iconEl.textContent = icon;
       toast.classList.add('show');
       setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function getProductPrice(p) {
+      if (!p) return 0;
+      return Number(p.price_irr || p.current_price_irr || p.min_price_irr || 0);
     }
 
     function formatToman(irrPrice) {
@@ -473,6 +483,7 @@
 
     function filterCategory(catId) {
       selectedCategoryId = catId;
+      currentPage = 1;
       haptic('light');
       renderCategories();
       renderProducts();
@@ -480,7 +491,82 @@
 
     function handleSearch(val) {
       searchQuery = (val || '').trim().toLowerCase();
+      currentPage = 1;
       renderProducts();
+    }
+
+    function setPage(pageNum) {
+      if (pageNum < 1 || pageNum === currentPage) return;
+      currentPage = pageNum;
+      haptic('light');
+      renderProducts();
+      const grid = document.getElementById('products-grid');
+      if (grid) {
+        grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function renderPagination(totalItems, totalPages) {
+      const container = document.getElementById('products-pagination');
+      if (!container) return;
+      if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const prevDisabled = currentPage <= 1;
+      const nextDisabled = currentPage >= totalPages;
+
+      let pagesHtml = '';
+      const maxButtons = 5;
+      let startP = Math.max(1, currentPage - 2);
+      let endP = Math.min(totalPages, startP + maxButtons - 1);
+      if (endP - startP < maxButtons - 1) {
+        startP = Math.max(1, endP - maxButtons + 1);
+      }
+
+      for (let i = startP; i <= endP; i++) {
+        const isCurrent = i === currentPage;
+        pagesHtml += `
+          <button onclick="setPage(${i})" class="w-8 h-8 rounded-xl text-xs font-bold transition-all ${
+            isCurrent
+              ? 'bg-[#344E41] text-white shadow-xs'
+              : 'bg-white text-[#344E41] border border-[#A3B18A]/30 hover:bg-[#F7F5F0] active:scale-95'
+          }">${i}</button>
+        `;
+      }
+
+      container.innerHTML = `
+        <button
+          onclick="setPage(${currentPage - 1})"
+          ${prevDisabled ? 'disabled' : ''}
+          class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${
+            prevDisabled
+              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+              : 'bg-white text-[#344E41] border border-[#A3B18A]/30 hover:bg-[#F7F5F0] active:scale-95'
+          }"
+        >
+          <i class="ri-arrow-right-s-line"></i>
+          <span>قبلی</span>
+        </button>
+
+        <div class="flex items-center gap-1">
+          ${pagesHtml}
+        </div>
+
+        <button
+          onclick="setPage(${currentPage + 1})"
+          ${nextDisabled ? 'disabled' : ''}
+          class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-all ${
+            nextDisabled
+              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+              : 'bg-white text-[#344E41] border border-[#A3B18A]/30 hover:bg-[#F7F5F0] active:scale-95'
+          }"
+        >
+          <span>بعدی</span>
+          <i class="ri-arrow-left-s-line"></i>
+        </button>
+      `;
     }
 
     function renderProducts() {
@@ -506,20 +592,29 @@
             محصولی مطابق با جستجوی شما یافت نشد.
           </div>
         `;
+        renderPagination(0, 1);
         return;
       }
 
-      grid.innerHTML = list.map(p => {
+      const totalPages = Math.ceil(list.length / PAGE_SIZE) || 1;
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIndex = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = list.slice(startIndex, startIndex + PAGE_SIZE);
+      const defaultPlaceholder = '/static/images/default-product.svg';
+
+      grid.innerHTML = pageItems.map(p => {
         const qty = cart[p.id] || 0;
-        const price = p.price_irr || 0;
-        const imgUrl = p.image_url || 'https://picsum.photos/seed/' + p.id + '/400/400';
+        const price = getProductPrice(p);
+        const imgUrl = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
         const brandBadge = p.brand ? `<span class="absolute top-2 right-2 bg-white/90 text-[#344E41] text-[10px] font-black px-2 py-0.5 rounded-full shadow-2xs">${p.brand}</span>` : '';
 
         return `
           <div class="bg-white border border-[#A3B18A]/20 rounded-3xl overflow-hidden flex flex-col shadow-2xs hover:shadow-xs transition-shadow">
             <div class="relative aspect-square bg-[#F7F5F0] cursor-pointer p-2 flex items-center justify-center" onclick="openProductModal(${p.id})">
               ${brandBadge}
-              <img src="${imgUrl}" alt="${p.title}" class="w-full h-full object-contain">
+              <img src="${imgUrl}" alt="${p.title}" onerror="this.src='${defaultPlaceholder}'" class="w-full h-full object-contain">
             </div>
             <div class="p-3 flex-1 flex flex-col justify-between">
               <div class="cursor-pointer" onclick="openProductModal(${p.id})">
@@ -545,6 +640,8 @@
           </div>
         `;
       }).join('');
+
+      renderPagination(list.length, totalPages);
     }
 
     function updateCartQty(prodId, delta) {
@@ -611,17 +708,18 @@
       if (emptyBox) emptyBox.classList.add('hidden');
 
       let subtotal = 0;
+      const defaultPlaceholder = '/static/images/default-product.svg';
       listEl.innerHTML = itemIds.map(id => {
         const p = allProducts.find(x => x.id === id);
         if (!p) return '';
         const qty = cart[id];
-        const price = p.price_irr || 0;
+        const price = getProductPrice(p);
         subtotal += price * qty;
-        const imgUrl = p.image_url || 'https://picsum.photos/seed/' + p.id + '/200/200';
+        const imgUrl = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
 
         return `
           <div class="bg-white border border-[#A3B18A]/20 rounded-2xl p-3 flex items-center gap-3 shadow-2xs">
-            <img src="${imgUrl}" alt="${p.title}" class="w-14 h-14 object-contain rounded-xl bg-[#F7F5F0]">
+            <img src="${imgUrl}" alt="${p.title}" onerror="this.src='${defaultPlaceholder}'" class="w-14 h-14 object-contain rounded-xl bg-[#F7F5F0]">
             <div class="flex-1 min-w-0">
               <h4 class="font-bold text-xs text-[#344E41] truncate">${p.title}</h4>
               <div class="text-xs font-black text-[#E76F51] mt-0.5">${formatToman(price)}</div>
@@ -739,11 +837,15 @@
       if (!p) return;
       haptic('light');
 
+      const defaultPlaceholder = '/static/images/default-product.svg';
       document.getElementById('modal-brand').textContent = p.brand || 'پت شاپ مانلی';
       document.getElementById('modal-title').textContent = p.title;
-      document.getElementById('modal-price').textContent = formatToman(p.price_irr);
+      const price = getProductPrice(p);
+      document.getElementById('modal-price').textContent = formatToman(price);
       document.getElementById('modal-desc').textContent = p.description || 'تولید شده از باکیفیت‌ترین مواد اولیه مغذی برای حفظ سلامت، شادابی و ایمنی پت شما.';
-      document.getElementById('modal-img').src = p.image_url || 'https://picsum.photos/seed/' + p.id + '/500/500';
+      const mImg = document.getElementById('modal-img');
+      mImg.src = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
+      mImg.onerror = () => { mImg.src = defaultPlaceholder; };
 
       const addBtn = document.getElementById('modal-add-btn');
       addBtn.onclick = () => {
