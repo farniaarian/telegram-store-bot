@@ -137,6 +137,12 @@
           opacity: 1;
           visibility: visible;
           pointer-events: auto;
+      }
+      #cart-drawer.cart-drawer-open {
+          transform: translateX(0);
+          height: 100dvh;
+          z-index: 2101;
+      }
   </style>
 
   <!-- Organization & WebSite JSON-LD Schemas -->
@@ -286,7 +292,7 @@
     </div>
 
     <!-- Mobile Search Bar -->
-    <div class="md:hidden w-full px-4 py-2 bg-white border-t border-[#E5E5EA]">
+    <div class="search-subheader-section md:hidden w-full px-4 py-2 bg-white border-t border-[#E5E5EA]">
       <form action="/products" method="GET" class="relative w-full">
         <i class="ri-search-line absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
         <input
@@ -384,8 +390,8 @@
         </div>
       </div>
       <div class="space-y-2">
-        <a href="/cart" class="block w-full text-center ios-btn-primary py-3 text-sm font-bold shadow-xs">
-          مشاهده و تکمیل خرید
+        <a href="/cart" class="drawer-checkout-btn block w-full text-center ios-btn-primary py-3 text-sm font-bold shadow-xs">
+          تکمیل و ثبت نهایی سفارش
         </a>
         <button type="button" onclick="toggleCartDrawer()" class="block w-full text-center py-2.5 rounded-full border border-[#E5E5EA] text-[#86868B] hover:text-[#1D1D1F] text-xs font-bold transition-colors">
           ادامه خرید در فروشگاه
@@ -395,9 +401,29 @@
   </aside>
 
   <!-- Main Content Container -->
-  <main class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 py-6">
+  <main class="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 py-6 pb-20 md:pb-6">
     {% block content %}{% endblock %}
   </main>
+
+  <!-- Mobile Bottom Bar -->
+  <nav class="mobile-bottom-bar md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-[#E5E5EA] px-6 py-2 flex items-center justify-around text-[10px] font-bold text-[#86868B] shadow-lg">
+    <a href="/" class="flex flex-col items-center gap-1 hover:text-[#0071E3] transition-colors">
+      <i class="ri-home-4-line text-lg"></i>
+      <span>خانه</span>
+    </a>
+    <a href="/products" class="flex flex-col items-center gap-1 hover:text-[#0071E3] transition-colors">
+      <i class="ri-store-2-line text-lg"></i>
+      <span>محصولات</span>
+    </a>
+    <a href="/wishlist" class="flex flex-col items-center gap-1 hover:text-[#0071E3] transition-colors">
+      <i class="ri-heart-3-line text-lg text-rose-500"></i>
+      <span>علاقه‌مندی</span>
+    </a>
+    <button type="button" onclick="toggleCartDrawer()" class="flex flex-col items-center gap-1 hover:text-[#0071E3] transition-colors cursor-pointer">
+      <i class="ri-shopping-bag-3-line text-lg"></i>
+      <span>سبد خرید</span>
+    </button>
+  </nav>
 
   <!-- Store Toast -->
   <div id="store-toast" class="store-toast">
@@ -453,6 +479,27 @@
             <li>💬 پشتیبانی آنلاین تلگرام</li>
           </ul>
         </div>
+        <!-- Trust Badges & Certifications -->
+        {% if sf.trust_badges_enabled == 'true' or sf.trust_badges_enabled is sameas true %}
+        <div class="space-y-3">
+          <h4 class="font-bold text-xs sm:text-sm text-[#1D1D1F] mb-3">{{ sf.trust_badges_title or 'نمادها و افتخارات رسمی' }}</h4>
+          <div class="flex items-center gap-2 flex-wrap">
+            {% if sf.enamad_code %}
+              <div class="enamad-badge-slot bg-[#F5F5F7] p-2 rounded-xl border border-[#E5E5EA]">
+                {{ sf.enamad_code | safe }}
+              </div>
+            {% endif %}
+            {% if sf.custom_trust_html %}
+              <div class="custom-trust-slot bg-[#F5F5F7] p-2 rounded-xl border border-[#E5E5EA]">
+                {{ sf.custom_trust_html | safe }}
+              </div>
+            {% endif %}
+          </div>
+          {% if sf.trust_security_text %}
+            <p class="text-[11px] text-[#86868B] mt-2">{{ sf.trust_security_text }}</p>
+          {% endif %}
+        </div>
+        {% endif %}
       </div>
       <div class="pt-6 border-t border-[#E5E5EA] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#86868B]">
         <span>{{ sf.footer_copyright or footer_copyright or ('© کلیه حقوق مادی و معنوی متعلق به ' ~ store_name ~ ' می‌باشد.') }}</span>
@@ -498,11 +545,13 @@
       if (drawer.classList.contains('-translate-x-full')) {
         CartManager.renderDrawer();
         drawer.classList.remove('-translate-x-full');
+        drawer.classList.add('cart-drawer-open');
         backdrop.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
         setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
       } else {
         drawer.classList.add('-translate-x-full');
+        drawer.classList.remove('cart-drawer-open');
         backdrop.classList.add('opacity-0');
         document.body.style.overflow = '';
         setTimeout(() => backdrop.classList.add('hidden'), 300);
