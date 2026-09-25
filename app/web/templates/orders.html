@@ -198,22 +198,22 @@
 <!-- Edit Order Modal -->
 <div id="edit-order-modal" class="modal-backdrop">
   <div class="modal-content" style="max-width: 540px;">
-    <div class="modal-header">
-      <h3 style="font-size: 1.15rem; color: #fff;">✏️ ویرایش و تغییر وضعیت سفارش</h3>
-      <button class="modal-close" onclick="closeModal('edit-order-modal')">&times;</button>
+    <div class="modal-header" style="border-bottom: 1.5px solid #e2e8f0;">
+      <h3 style="font-size: 1.15rem; color: #0f172a; font-weight: 800;">✏️ ویرایش و تغییر وضعیت سفارش</h3>
+      <button class="modal-close" onclick="closeModal('edit-order-modal')" style="color: #64748b;">&times;</button>
     </div>
 
     <form id="edit-order-form" onsubmit="handleEditOrderSubmit(event)">
       <input type="hidden" id="edit-order-id" value="">
 
-      <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
         <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.3rem;">
-          <span style="color: var(--text-dim);">شماره سفارش:</span>
-          <strong id="edit-order-num" style="color: #818cf8; font-family: monospace;">-</strong>
+          <span style="color: #64748b; font-weight: 600;">شماره سفارش:</span>
+          <strong id="edit-order-num" style="color: #4f46e5; font-family: monospace;">-</strong>
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
-          <span style="color: var(--text-dim);">نام مشتری:</span>
-          <span id="edit-order-customer" style="color: #fff; font-weight: 600;">-</span>
+          <span style="color: #64748b; font-weight: 600;">نام مشتری:</span>
+          <span id="edit-order-customer" style="color: #0f172a; font-weight: 700;">-</span>
         </div>
       </div>
 
@@ -270,26 +270,26 @@
 <!-- Dispatch & Delivery Tracking Modal -->
 <div id="dispatch-tracking-modal" class="modal-backdrop">
   <div class="modal-content" style="max-width: 600px;">
-    <div class="modal-header">
-      <h3 style="font-size: 1.15rem; color: #fff;">🚚 ثبت مشخصات تحویل و ارسال به مشتری</h3>
-      <button class="modal-close" onclick="closeModal('dispatch-tracking-modal')">&times;</button>
+    <div class="modal-header" style="border-bottom: 1.5px solid #e2e8f0;">
+      <h3 style="font-size: 1.15rem; color: #0f172a; font-weight: 800;">🚚 ثبت مشخصات تحویل و ارسال به مشتری</h3>
+      <button class="modal-close" onclick="closeModal('dispatch-tracking-modal')" style="color: #64748b;">&times;</button>
     </div>
 
     <form id="dispatch-tracking-form" onsubmit="handleDispatchSubmit(event)">
       <input type="hidden" id="dispatch-order-id" value="">
 
       <!-- Order Summary Bar -->
-      <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem;">
         <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.35rem;">
-          <span style="color: var(--text-dim);">شماره فاکتور:</span>
-          <strong id="dispatch-order-num" style="color: #818cf8; font-family: monospace;">-</strong>
+          <span style="color: #64748b; font-weight: 600;">شماره فاکتور:</span>
+          <strong id="dispatch-order-num" style="color: #4f46e5; font-family: monospace;">-</strong>
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.35rem;">
-          <span style="color: var(--text-dim);">نام و تماس خریدار:</span>
-          <span style="color: #fff; font-weight: 600;"><span id="dispatch-customer-name">-</span> (<span id="dispatch-customer-phone" dir="ltr" style="color: #38bdf8;">-</span>)</span>
+          <span style="color: #64748b; font-weight: 600;">نام و تماس خریدار:</span>
+          <span style="color: #0f172a; font-weight: 700;"><span id="dispatch-customer-name">-</span> (<span id="dispatch-customer-phone" dir="ltr" style="color: #0284c7;">-</span>)</span>
         </div>
-        <div style="font-size: 0.8rem; color: var(--text-dim);">
-          <span>📍 مقصد: </span><span id="dispatch-customer-addr" style="color: #e2e8f0;">-</span>
+        <div style="font-size: 0.82rem; color: #64748b; font-weight: 500;">
+          <span>📍 مقصد: </span><span id="dispatch-customer-addr" style="color: #0f172a; font-weight: 600;">-</span>
         </div>
       </div>
 
