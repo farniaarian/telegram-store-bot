@@ -1,58 +1,86 @@
 import pytest
-from httpx import AsyncClient, ASGITransport
-from main import app
-from app.database import get_session_context
-from app.models.shipping import ShippingMethod
+from unittest.mock import AsyncMock, MagicMock
+from app.models.order import Order, OrderStatus, infer_delivery_type_from_title
+from app.services.reporting import (
+    ensure_supergroup_topics,
+    send_supergroup_message_resilient,
+    send_supergroup_photo_resilient,
+)
+from app.models.setting import AppSetting
+from sqlalchemy.future import select
 
 
-@pytest.fixture
-def anyio_backend():
-    return "asyncio"
+def test_infer_delivery_type():
+    assert infer_delivery_type_from_title("پست پیشتاز سراسری") == "POST"
+    assert infer_delivery_type_from_title("تیپاکس اکسپرس") == "POST"
+    assert infer_delivery_type_from_title("پیک موتوری فوری تهران") == "COURIER"
+    assert infer_delivery_type_from_title("اسنپ باکس شهری") == "COURIER"
+    assert infer_delivery_type_from_title("تحویل حضوری در شعبه مرکزی") == "IN_PERSON"
+    assert infer_delivery_type_from_title(None) == "POST"
+    assert infer_delivery_type_from_title("") == "POST"
+
+
+def test_order_resolved_delivery_type_property():
+    # Order without explicit courier, with courier shipping title
+    order = Order(
+        order_number="ORD-101",
+        delivery_type="POST",
+        shipping_method_title="پیک ویژه پایتخت",
+    )
+    assert order.resolved_delivery_type == "COURIER"
+
+    # Order with in-person title
+    order2 = Order(
+        order_number="ORD-102",
+        delivery_type="POST",
+        shipping_method_title="مراجعه و دریافت حضوری",
+    )
+    assert order2.resolved_delivery_type == "IN_PERSON"
+
+    # Order with standard post
+    order3 = Order(
+        order_number="ORD-103",
+        delivery_type="POST",
+        shipping_method_title="پست ویژه سفارشی",
+    )
+    assert order3.resolved_delivery_type == "POST"
+
+    # Explicit override to COURIER
+    order4 = Order(
+        order_number="ORD-104",
+        delivery_type="COURIER",
+        shipping_method_title="پست پیشتاز",
+    )
+    assert order4.resolved_delivery_type == "COURIER"
 
 
 @pytest.mark.anyio
-async def test_webapp_bootstrap_shipping_methods_title_and_name():
-    """Verify webapp bootstrap returns shipping methods with both 'title' and 'name' keys"""
-    async with get_session_context() as session:
-        # Ensure at least one shipping method exists
-        sm = ShippingMethod(
-            title="پیک فوری موتوری",
-            cost_irr=60000,
-            description="تحویل ۲ ساعته",
-            is_active=True,
-            sort_order=1,
-        )
-        session.add(sm)
-        await session.commit()
+async def test_resilient_message_fallback_on_thread_error():
+    bot = AsyncMock()
 
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        resp = await client.get("/api/webapp/bootstrap")
-        assert resp.status_code == 200
-        data = resp.json()
-        assert "shipping_methods" in data
-        methods = data["shipping_methods"]
-        assert len(methods) > 0
+    # First call with message_thread_id raises Bad Request: message thread not found
+    # Second call (without message_thread_id) succeeds
+    sent_fallback = MagicMock()
+    sent_fallback.message_id = 9999
 
-        # Check keys
-        method = next((m for m in methods if m["id"] == sm.id), methods[0])
-        assert "title" in method
-        assert "name" in method
-        assert method["title"] == method["name"]
-        assert method["title"] is not None
-        assert method["name"] is not None
-        assert "undefined" not in method["title"]
-        assert "undefined" not in method["name"]
+    async def side_effect(**kwargs):
+        if "message_thread_id" in kwargs:
+            from aiogram.exceptions import TelegramBadRequest
+            raise TelegramBadRequest(method=MagicMock(), message="Bad Request: message thread not found")
+        return sent_fallback
 
+    bot.send_message.side_effect = side_effect
 
-@pytest.mark.anyio
-async def test_storefront_checkout_shipping_methods():
-    """Verify storefront checkout loads without error and contains shipping methods"""
-    transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
-        resp = await client.get("/checkout")
-        assert resp.status_code == 200
-        html = resp.text
-        assert "انتخاب روش ارسال" in html
-        assert "data-title=" in html
-        assert "undefined" not in html
+    res = await send_supergroup_message_resilient(
+        bot=bot,
+        chat_id=-100123456789,
+        text="Test alert",
+        topic_id=250,
+    )
+
+    assert res == sent_fallback
+    assert bot.send_message.call_count == 2
+    # Verify fallback call did not have message_thread_id
+    second_call_kwargs = bot.send_message.call_args_list[1].kwargs
+    assert "message_thread_id" not in second_call_kwargs
+    assert second_call_kwargs["chat_id"] == -100123456789

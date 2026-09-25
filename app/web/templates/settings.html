@@ -226,11 +226,15 @@
         <small style="font-size: 0.75rem; color: #475569; font-weight: 500;">به محض عضویت کاربر جدید، گزارش کامل همراه با دکمه‌های شارژ کیف پول و ارتقا به عمده‌فروش ارسال می‌شود.</small>
       </div>
 
-      <div style="display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap;">
-        <button type="submit" class="btn btn-primary" style="flex: 1;">ذخیره تنظیمات تاپیک‌ها</button>
-        <button type="button" class="btn btn-secondary" onclick="triggerCreateTopics()">
+      <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem; flex-wrap: wrap;">
+        <button type="submit" class="btn btn-primary" style="flex: 1; min-width: 180px;">ذخیره تنظیمات تاپیک‌ها</button>
+        <button type="button" class="btn btn-secondary" onclick="triggerCreateTopics(false)">
           <span>🤖</span>
-          <span>ساخت خودکار تاپیک‌ها</span>
+          <span>بررسی و ساخت تاپیک‌ها</span>
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="triggerCreateTopics(true)" style="background: rgba(245, 158, 11, 0.1); border-color: rgba(245, 158, 11, 0.3); color: #b45309;" title="در صورت حذف یا تغییر دستی تاپیک‌ها در تلگرام، تاپیک‌های جدید ساخته می‌شوند">
+          <span>🔄</span>
+          <span>بازسازی مجدد تاپیک‌ها (Force)</span>
         </button>
       </div>
     </form>
