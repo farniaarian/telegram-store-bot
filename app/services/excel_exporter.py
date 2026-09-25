@@ -1,5 +1,5 @@
 import io
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
@@ -48,7 +48,7 @@ def _auto_fit_columns(ws, max_limit: int = 45):
     """Auto fit column widths based on content length with padding"""
     for col in ws.columns:
         col_letter = get_column_letter(col[0].column)
-        max_len = 0
+        max_len: float = 0
         for cell in col:
             val_str = str(cell.value or "")
             lines = val_str.split("\n")
@@ -75,90 +75,200 @@ def _append_safe_row(ws, row: List[Any]):
     ws.append([_sanitize_cell_value(c) for c in row])
 
 
-def export_products_to_excel(products: List[Product]) -> bytes:
+PRODUCT_EXPORT_COLUMNS: Dict[str, Dict[str, Any]] = {
+    "id": {
+        "title": "کد محصول (ID)",
+        "align": "center",
+        "getter": lambda p: p.id,
+        "var_getter": lambda v, p: f"V-{v.id}",
+    },
+    "title": {
+        "title": "عنوان کالا",
+        "align": "right",
+        "getter": lambda p: p.title,
+        "var_getter": lambda v, p: f"↳ تنوع: {v.title}",
+    },
+    "type": {
+        "title": "نوع محصول",
+        "align": "center",
+        "getter": lambda p: "متغیر (دارای مدل)" if p.is_variable else "ساده (واحد)",
+        "var_getter": lambda v, p: "تنوع / مشخصه",
+    },
+    "parent_id": {
+        "title": "شناسه والد",
+        "align": "center",
+        "getter": lambda p: "—",
+        "var_getter": lambda v, p: p.id,
+    },
+    "category": {
+        "title": "دسته‌بندی",
+        "align": "right",
+        "getter": lambda p: p.category.name if p.category else "عمومی",
+        "var_getter": lambda v, p: p.category.name if p.category else "عمومی",
+    },
+    "brand": {
+        "title": "برند",
+        "align": "right",
+        "getter": lambda p: p.brand or "—",
+        "var_getter": lambda v, p: p.brand or "—",
+    },
+    "tags": {
+        "title": "برچسب‌ها",
+        "align": "right",
+        "getter": lambda p: p.tags or "—",
+        "var_getter": lambda v, p: "—",
+    },
+    "base_price_usd": {
+        "title": "قیمت پایه ($)",
+        "align": "center",
+        "getter": lambda p: p.base_price_usd if p.base_price_usd else "—",
+        "var_getter": lambda v, p: v.base_price_usd if v.base_price_usd else "—",
+    },
+    "fixed_price_irr": {
+        "title": "قیمت ثابت (تومان)",
+        "align": "center",
+        "getter": lambda p: p.fixed_price_irr if p.fixed_price_irr else "—",
+        "var_getter": lambda v, p: v.fixed_price_irr if v.fixed_price_irr else "—",
+    },
+    "current_price_irr": {
+        "title": "قیمت نهایی تک‌فروشی (تومان)",
+        "align": "center",
+        "getter": lambda p: p.current_price_irr or 0,
+        "var_getter": lambda v, p: v.current_price_irr or 0,
+    },
+    "custom_margin": {
+        "title": "سود اختصاصی (٪)",
+        "align": "center",
+        "getter": lambda p: (
+            p.custom_margin_percent if p.custom_margin_percent is not None else "سراسری"
+        ),
+        "var_getter": lambda v, p: (
+            v.custom_margin_percent if v.custom_margin_percent is not None else "ارث‌بری"
+        ),
+    },
+    "custom_fee": {
+        "title": "کارمزد ثابت (تومان)",
+        "align": "center",
+        "getter": lambda p: p.custom_fixed_fee if p.custom_fixed_fee else "سراسری",
+        "var_getter": lambda v, p: v.custom_fixed_fee
+        if v.custom_fixed_fee
+        else "ارث‌بری",
+    },
+    "wholesale_price_usd": {
+        "title": "قیمت عمده ($)",
+        "align": "center",
+        "getter": lambda p: p.wholesale_price_usd if p.wholesale_price_usd else "—",
+        "var_getter": lambda v, p: v.wholesale_price_usd
+        if v.wholesale_price_usd
+        else "—",
+    },
+    "wholesale_price_irr": {
+        "title": "قیمت عمده (تومان)",
+        "align": "center",
+        "getter": lambda p: p.wholesale_price_irr if p.wholesale_price_irr else "—",
+        "var_getter": lambda v, p: v.wholesale_price_irr
+        if v.wholesale_price_irr
+        else "—",
+    },
+    "min_wholesale_quantity": {
+        "title": "حداقل تعداد عمده",
+        "align": "center",
+        "getter": lambda p: p.min_wholesale_quantity or 1,
+        "var_getter": lambda v, p: v.min_wholesale_quantity or 1,
+    },
+    "stock_quantity": {
+        "title": "موجودی انبار",
+        "align": "center",
+        "getter": lambda p: p.total_stock if p.is_variable else (p.stock_quantity or 0),
+        "var_getter": lambda v, p: v.stock_quantity or 0,
+    },
+    "low_stock_threshold": {
+        "title": "آستانه هشدار کسری",
+        "align": "center",
+        "getter": lambda p: p.low_stock_threshold or 3,
+        "var_getter": lambda v, p: p.low_stock_threshold or 3,
+    },
+    "is_active": {
+        "title": "وضعیت فروشگاه",
+        "align": "center",
+        "getter": lambda p: "فعال" if p.is_active else "غیرفعال",
+        "var_getter": lambda v, p: "فعال" if v.is_active else "غیرفعال",
+    },
+    "channel_status": {
+        "title": "وضعیت در کانال",
+        "align": "center",
+        "getter": lambda p: (
+            f"ارسال شده ({p.channel_posted_at.strftime('%Y/%m/%d')})"
+            if p.is_channel_posted and p.channel_posted_at
+            else ("ارسال شده" if p.is_channel_posted else "ارسال نشده")
+        ),
+        "var_getter": lambda v, p: (
+            f"ارسال شده ({p.channel_posted_at.strftime('%Y/%m/%d')})"
+            if p.is_channel_posted and p.channel_posted_at
+            else ("ارسال شده" if p.is_channel_posted else "ارسال نشده")
+        ),
+    },
+    "wc_product_id": {
+        "title": "شناسه ووکامرس",
+        "align": "center",
+        "getter": lambda p: p.wc_product_id or "—",
+        "var_getter": lambda v, p: v.wc_variation_id or "—",
+    },
+    "description": {
+        "title": "توضیحات",
+        "align": "right",
+        "getter": lambda p: p.description or "",
+        "var_getter": lambda v, p: "",
+    },
+    "created_at": {
+        "title": "تاریخ ثبت",
+        "align": "center",
+        "getter": lambda p: p.created_at.strftime("%Y/%m/%d %H:%M")
+        if p.created_at
+        else "",
+        "var_getter": lambda v, p: p.created_at.strftime("%Y/%m/%d %H:%M")
+        if p.created_at
+        else "",
+    },
+}
+
+
+def export_products_to_excel(
+    products: List[Product], selected_columns: Optional[List[str]] = None
+) -> bytes:
     """
-    Generate comprehensive Excel workbook for all products and their variations.
+    Generate comprehensive Excel workbook for all products and their variations
+    supporting dynamic column selection.
     """
     wb = openpyxl.Workbook()
     ws = wb.active
 
-    headers = [
-        "کد محصول (ID)",
-        "عنوان کالا",
-        "نوع محصول",
-        "شناسه والد",
-        "دسته‌بندی",
-        "برند",
-        "برچسب‌ها",
-        "قیمت پایه ($)",
-        "قیمت ثابت (تومان)",
-        "قیمت نهایی تک‌فروشی (تومان)",
-        "سود اختصاصی (٪)",
-        "کارمزد ثابت (تومان)",
-        "قیمت عمده ($)",
-        "قیمت عمده (تومان)",
-        "حداقل تعداد عمده",
-        "موجودی انبار",
-        "آستانه هشدار کسری",
-        "وضعیت فروشگاه",
-        "وضعیت در کانال",
-        "شناسه ووکامرس",
-        "توضیحات",
-        "تاریخ ثبت",
-    ]
+    valid_keys = (
+        [k for k in selected_columns if k in PRODUCT_EXPORT_COLUMNS]
+        if selected_columns
+        else []
+    )
+    if not valid_keys:
+        valid_keys = list(PRODUCT_EXPORT_COLUMNS.keys())
 
+    headers: List[str] = [str(PRODUCT_EXPORT_COLUMNS[k]["title"]) for k in valid_keys]
     _format_sheet(ws, "کاتالوگ و انبار محصولات", headers)
 
     current_row = 2
     for p in products:
-        p_type_label = "متغیر (دارای مدل)" if p.is_variable else "ساده (واحد)"
-        p_active_label = "فعال" if p.is_active else "غیرفعال"
-        p_chan_label = (
-            f"ارسال شده ({p.channel_posted_at.strftime('%Y/%m/%d')})"
-            if p.is_channel_posted and p.channel_posted_at
-            else ("ارسال شده" if p.is_channel_posted else "ارسال نشده")
-        )
-        cat_name = p.category.name if p.category else "عمومی"
-        created_str = p.created_at.strftime("%Y/%m/%d %H:%M") if p.created_at else ""
-
-        _append_safe_row(
-            ws,
-            [
-                p.id,
-                p.title,
-                p_type_label,
-                "—",
-                cat_name,
-                p.brand or "—",
-                p.tags or "—",
-                p.base_price_usd if p.base_price_usd else "—",
-                p.fixed_price_irr if p.fixed_price_irr else "—",
-                p.current_price_irr or 0,
-                p.custom_margin_percent
-                if p.custom_margin_percent is not None
-                else "سراسری",
-                p.custom_fixed_fee if p.custom_fixed_fee else "سراسری",
-                p.wholesale_price_usd if p.wholesale_price_usd else "—",
-                p.wholesale_price_irr if p.wholesale_price_irr else "—",
-                p.min_wholesale_quantity or 1,
-                p.total_stock if p.is_variable else (p.stock_quantity or 0),
-                p.low_stock_threshold or 3,
-                p_active_label,
-                p_chan_label,
-                p.wc_product_id or "—",
-                p.description or "",
-                created_str,
-            ],
-        )
+        row_data = [PRODUCT_EXPORT_COLUMNS[k]["getter"](p) for k in valid_keys]
+        _append_safe_row(ws, row_data)
 
         # Style main product row
         ws.row_dimensions[current_row].height = 22
-        for col_idx in range(1, len(headers) + 1):
+        for col_idx, k in enumerate(valid_keys, 1):
             cell = ws.cell(row=current_row, column=col_idx)
             cell.font = DATA_FONT
             cell.border = THIN_BORDER
             cell.alignment = (
-                RIGHT_ALIGN if col_idx in [2, 5, 6, 7, 21] else CENTER_ALIGN
+                RIGHT_ALIGN
+                if PRODUCT_EXPORT_COLUMNS[k]["align"] == "right"
+                else CENTER_ALIGN
             )
 
         current_row += 1
@@ -166,45 +276,21 @@ def export_products_to_excel(products: List[Product]) -> bytes:
         # If variable, export each variation as a connected child row
         if p.is_variable and p.variations:
             for v in p.variations:
-                v_active = "فعال" if v.is_active else "غیرفعال"
-                _append_safe_row(
-                    ws,
-                    [
-                        f"V-{v.id}",
-                        f"↳ تنوع: {v.title}",
-                        "تنوع / مشخصه",
-                        p.id,
-                        cat_name,
-                        p.brand or "—",
-                        "—",
-                        v.base_price_usd if v.base_price_usd else "—",
-                        v.fixed_price_irr if v.fixed_price_irr else "—",
-                        v.current_price_irr or 0,
-                        v.custom_margin_percent
-                        if v.custom_margin_percent is not None
-                        else "ارث‌بری",
-                        v.custom_fixed_fee if v.custom_fixed_fee else "ارث‌بری",
-                        v.wholesale_price_usd if v.wholesale_price_usd else "—",
-                        v.wholesale_price_irr if v.wholesale_price_irr else "—",
-                        v.min_wholesale_quantity or 1,
-                        v.stock_quantity or 0,
-                        p.low_stock_threshold or 3,
-                        v_active,
-                        p_chan_label,
-                        v.wc_variation_id or "—",
-                        "",
-                        created_str,
-                    ],
-                )
+                v_row_data = [
+                    PRODUCT_EXPORT_COLUMNS[k]["var_getter"](v, p) for k in valid_keys
+                ]
+                _append_safe_row(ws, v_row_data)
 
                 ws.row_dimensions[current_row].height = 20
-                for col_idx in range(1, len(headers) + 1):
+                for col_idx, k in enumerate(valid_keys, 1):
                     cell = ws.cell(row=current_row, column=col_idx)
                     cell.fill = SUB_ROW_FILL
                     cell.font = DATA_FONT
                     cell.border = THIN_BORDER
                     cell.alignment = (
-                        RIGHT_ALIGN if col_idx in [2, 5, 6, 7, 21] else CENTER_ALIGN
+                        RIGHT_ALIGN
+                        if PRODUCT_EXPORT_COLUMNS[k]["align"] == "right"
+                        else CENTER_ALIGN
                     )
 
                 current_row += 1
