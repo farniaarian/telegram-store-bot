@@ -12,67 +12,72 @@ logger = logging.getLogger("store_bot.storefront_settings")
 CACHE_KEY_STOREFRONT = "storefront_dynamic_settings"
 
 DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
-    # Brand & Identity
-    "store_name": getattr(settings, "STORE_NAME", "My Online Store") or "My Online Store",
-    "store_slogan": getattr(settings, "STORE_SLOGAN", "Quality Products with Fast Delivery"),
-    "store_description": getattr(settings, "STORE_DESCRIPTION", "Your premier destination for curated goods with guaranteed authenticity and fast delivery."),
-    "store_keywords": getattr(settings, "STORE_KEYWORDS", "online store, fast shipping, secure checkout, premium products"),
-    "store_phone": getattr(settings, "STORE_PHONE", "+1 (800) 555-0199"),
-    "store_address": getattr(settings, "STORE_ADDRESS", "100 Broadway, New York, NY 10005, USA"),
-    "store_hours": getattr(settings, "STORE_HOURS", "Monday - Friday: 9 AM - 8 PM EST"),
+    # Brand & Identity (100% Variable)
+    "store_name": getattr(settings, "STORE_NAME", "فروشگاه آنلاین") or "فروشگاه آنلاین",
+    "store_slogan": getattr(
+        settings, "STORE_SLOGAN", "تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور"
+    ),
+    "store_description": getattr(
+        settings,
+        "STORE_DESCRIPTION",
+        "مرجع تخصصی خرید آنلاین کالا با ضمانت اصالت و ارسال سریع",
+    ),
+    "store_keywords": getattr(
+        settings,
+        "STORE_KEYWORDS",
+        "فروشگاه آنلاین, خرید اینترنتی, فروشگاه تلگرام, سفارش آنلاین",
+    ),
+    "store_phone": getattr(settings, "STORE_PHONE", "021-12345678"),
+    "store_address": getattr(settings, "STORE_ADDRESS", "تهران، خیابان ولیعصر"),
+    "store_hours": getattr(
+        settings, "STORE_HOURS", "شنبه تا پنجشنبه ۹ الی ۲۱ • جمعه‌ها ۱۰ الی ۱۶"
+    ),
     "store_logo_url": getattr(settings, "STORE_LOGO_URL", ""),
     "store_favicon_url": getattr(settings, "STORE_FAVICON_URL", ""),
     "brand_logo_icon": getattr(settings, "STORE_BRAND_ICON", "🛍️"),
-    "store_theme_color": getattr(settings, "STORE_THEME_COLOR", "#3b82f6"),
-    "telegram_channel": getattr(settings, "TELEGRAM_CHANNEL", "@store_updates"),
-    "telegram_support": getattr(settings, "TELEGRAM_SUPPORT", "@store_support"),
+    "store_theme_color": getattr(settings, "STORE_THEME_COLOR", "#f59e0b"),
+    "telegram_channel": getattr(settings, "TELEGRAM_CHANNEL", ""),
+    "telegram_support": getattr(settings, "TELEGRAM_SUPPORT", ""),
     "instagram_id": getattr(settings, "INSTAGRAM_ID", ""),
     "storefront_domain": getattr(settings, "STOREFRONT_DOMAIN", "") or "",
     "storefront_url": getattr(settings, "STOREFRONT_URL", "") or "",
-
     # Currency
-    "currency": getattr(settings, "STORE_CURRENCY", "USD"),
-    "currency_symbol": getattr(settings, "STORE_CURRENCY_SYMBOL", "$"),
-
+    "currency": getattr(settings, "STORE_CURRENCY", "IRT"),
+    "currency_symbol": getattr(settings, "STORE_CURRENCY_SYMBOL", "تومان"),
     # Telegram Bot
     "bot_welcome_message": getattr(settings, "BOT_WELCOME_MESSAGE", ""),
-
     # Hero Banner
-    "hero_badge": "✨ Special Launch Offer — Worldwide Shipping",
-    "hero_title": "Discover Exceptional Quality & Design",
-    "hero_subtitle": "Explore our handpicked collection with express delivery across the United States, Europe, and worldwide.",
-    "hero_cta_primary_text": "🛍 Shop Catalog",
+    "hero_badge": "✨ جشنواره تخفیف‌های شگفت‌انگیز فروشگاه",
+    "hero_title": "بهترین انتخاب‌ها با بالاترین کیفیت و ضمانت",
+    "hero_subtitle": "تنوع گسترده کالاها، ارسال سریع و تضمین ۱۰۰٪ اصالت سفارش‌ها",
+    "hero_cta_primary_text": "🛍 مشاهده محصولات و خرید",
     "hero_cta_primary_link": "/products",
-    "hero_cta_secondary_text": "📦 Track Order",
-    "hero_cta_secondary_link": "/order-track",
+    "hero_cta_secondary_text": "🔥 پرفروش‌ترین کالاها",
+    "hero_cta_secondary_link": "/products?sort=popular",
     "hero_image_url": "",
-
     # Top Announcement Bar
     "announcement_enabled": "true",
-    "announcement_text": "🎉 Free express shipping on all orders over $50! Use code WELCOME10 for 10% off your first order.",
+    "announcement_text": "✨ تضمین ۱۰۰٪ اصالت کالا و تاریخ مصرف معتبر • ارسال فوری با بسته‌بندی ایمن به سراسر کشور",
     "announcement_link": "",
-
     # Value Props / Features
-    "feature_1_title": "100% Authentic Products",
-    "feature_1_desc": "Sourced directly from verified manufacturers with guaranteed quality.",
-    "feature_2_title": "Fast Worldwide Delivery",
-    "feature_2_desc": "Express courier and postal shipping with end-to-end real-time tracking.",
-    "feature_3_title": "24/7 Customer Support",
-    "feature_3_desc": "Dedicated assistance via live Telegram chat and email around the clock.",
-    "feature_4_title": "Secure Payments",
-    "feature_4_desc": "Encrypted checkout supporting Stripe, Visa, MasterCard, PayPal, and Crypto.",
-
+    "feature_1_title": "ضمانت ۱۰۰٪ اصالت کالا",
+    "feature_1_desc": "ارائه کالاها با تضمین اصالت و بسته‌بندی اورجینال",
+    "feature_2_title": "ارسال سریع و مطمئن",
+    "feature_2_desc": "تحویل روزانه در تهران و پست پیشتاز به تمام شهرهای ایران",
+    "feature_3_title": "پشتیبانی تخصصی و ۲۴ ساعته",
+    "feature_3_desc": "مشاوره خرید و پیگیری سفارش‌ها توسط کارشناسان در تلگرام و تلفن",
+    "feature_4_title": "تضمین بهترین قیمت",
+    "feature_4_desc": "قیمت‌گذاری منصفانه و تخفیف‌های ویژه همراهان و مشتریان وفادار",
     # Footer
-    "footer_about_text": "Delivering excellence to customers across North America, Europe, and internationally with guaranteed quality and secure payment.",
-    "footer_copyright": "© 2026 All rights reserved.",
-
-    # Trust Badges & Guarantees
+    "footer_about_text": "فروشگاه اینترنتی ما مرجع تخصصی عرضه باکیفیت‌ترین محصولات با ضمانت اصالت کالا، بهترین قیمت و ارسال سریع به سراسر کشور است.",
+    "footer_copyright": "تمامی حقوق مادی و معنوی برای این فروشگاه محفوظ است.",
+    # Trust Badges & Enamad
     "trust_badges_enabled": "true",
-    "trust_badges_title": "Security & Payment Guarantees",
+    "trust_badges_title": "نماد اعتماد و مجوزها",
     "enamad_code": "",
     "samandehi_code": "",
     "custom_trust_html": "",
-    "trust_security_text": "Encrypted 256-Bit SSL Checkout with Stripe & PayPal Buyer Protection"
+    "trust_security_text": "خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی",
 }
 
 _memory_sf_cache: Optional[Dict[str, str]] = None
@@ -96,7 +101,9 @@ async def get_storefront_settings(db: AsyncSession) -> Dict[str, str]:
 
     try:
         keys_to_fetch = list(DEFAULT_STOREFRONT_CONFIG.keys())
-        q = await db.execute(select(AppSetting).where(AppSetting.key.in_(keys_to_fetch)))
+        q = await db.execute(
+            select(AppSetting).where(AppSetting.key.in_(keys_to_fetch))
+        )
         rows = q.scalars().all()
         for r in rows:
             if r.value is not None:
@@ -109,7 +116,9 @@ async def get_storefront_settings(db: AsyncSession) -> Dict[str, str]:
     return result
 
 
-async def update_storefront_settings(db: AsyncSession, data: Dict[str, Any]) -> Dict[str, str]:
+async def update_storefront_settings(
+    db: AsyncSession, data: Dict[str, Any]
+) -> Dict[str, str]:
     """
     Updates customizable storefront settings in the database.
     Clears cache immediately.
@@ -121,7 +130,11 @@ async def update_storefront_settings(db: AsyncSession, data: Dict[str, Any]) -> 
             res = await db.execute(select(AppSetting).where(AppSetting.key == key))
             item = res.scalar_one_or_none()
             if not item:
-                item = AppSetting(key=key, value=clean_val, description="Storefront Customization Setting")
+                item = AppSetting(
+                    key=key,
+                    value=clean_val,
+                    description="Storefront Customization Setting",
+                )
                 db.add(item)
             else:
                 item.value = clean_val
@@ -147,8 +160,9 @@ async def update_storefront_settings(db: AsyncSession, data: Dict[str, Any]) -> 
     return await get_storefront_settings(db)
 
 
-async def get_storefront_setting(db: AsyncSession, key: str, default: Any = "") -> str:
-    """Convenience helper to get a single dynamic storefront setting"""
+async def get_storefront_setting(
+    db: AsyncSession, key: str, default: Any = None
+) -> Any:
+    """Convenience helper to fetch a single storefront setting value"""
     cfg = await get_storefront_settings(db)
     return cfg.get(key, default)
-
