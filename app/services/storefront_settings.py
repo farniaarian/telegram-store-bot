@@ -52,8 +52,8 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     "hero_subtitle": "تنوع گسترده کالاها، ارسال سریع و تضمین ۱۰۰٪ اصالت سفارش‌ها",
     "hero_cta_primary_text": "🛍 مشاهده محصولات و خرید",
     "hero_cta_primary_link": "/products",
-    "hero_cta_secondary_text": "📦 پیگیری آنلاین سفارش",
-    "hero_cta_secondary_link": "/order-track",
+    "hero_cta_secondary_text": "🔥 پرفروش‌ترین کالاها",
+    "hero_cta_secondary_link": "/products?sort=popular",
     "hero_image_url": "",
     # Top Announcement Bar
     "announcement_enabled": "true",
