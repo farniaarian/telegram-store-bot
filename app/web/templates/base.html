@@ -131,17 +131,55 @@
             font-size: 0.88rem !important;
         }
 
-        /* Catch lingering dark-theme inline colors inside cards */
-        .glass-card [style*="color: #fff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *),
-        .glass-card [style*="color:#fff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *),
-        .glass-card [style*="color: #ffffff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *),
+        /* Catch lingering dark-theme inline colors inside cards, modals, tables, and stat-cards */
+        .glass-card [style*="color: #fff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]),
+        .glass-card [style*="color:#fff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]),
+        .glass-card [style*="color: #ffffff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]),
+        .glass-card [style*="color: #f8fafc"]:not(.tg-bubble *),
+        .glass-card [style*="color:#f8fafc"]:not(.tg-bubble *),
+        .glass-card [style*="color: #f1f5f9"]:not(.tg-bubble *),
+        .glass-card [style*="color:#f1f5f9"]:not(.tg-bubble *),
         .glass-card [style*="color: #e2e8f0"]:not(.tg-bubble *),
         .glass-card [style*="color:#e2e8f0"]:not(.tg-bubble *),
+        .glass-card [style*="color: #cbd5e1"]:not(.tg-bubble *),
+        .glass-card [style*="color:#cbd5e1"]:not(.tg-bubble *),
         .glass-card [style*="color: #a5b4fc"]:not(.tg-bubble *),
         .glass-card [style*="color:#a5b4fc"]:not(.tg-bubble *),
         .glass-card [style*="color: var(--text-dim)"]:not(.tg-bubble *),
-        .glass-card [style*="color:var(--text-dim)"]:not(.tg-bubble *) {
+        .glass-card [style*="color:var(--text-dim)"]:not(.tg-bubble *),
+
+        .modal-content [style*="color: #fff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]),
+        .modal-content [style*="color:#fff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]),
+        .modal-content [style*="color: #ffffff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not(.tg-bubble *):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]),
+        .modal-content [style*="color: #f8fafc"]:not(.tg-bubble *),
+        .modal-content [style*="color:#f8fafc"]:not(.tg-bubble *),
+        .modal-content [style*="color: #f1f5f9"]:not(.tg-bubble *),
+        .modal-content [style*="color:#f1f5f9"]:not(.tg-bubble *),
+        .modal-content [style*="color: #e2e8f0"]:not(.tg-bubble *),
+        .modal-content [style*="color:#e2e8f0"]:not(.tg-bubble *),
+        .modal-content [style*="color: #cbd5e1"]:not(.tg-bubble *),
+        .modal-content [style*="color:#cbd5e1"]:not(.tg-bubble *),
+
+        table tbody td [style*="color: #fff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]),
+        table tbody td [style*="color:#fff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]),
+        table tbody td [style*="color: #ffffff"]:not(.btn-primary *):not(.badge-success *):not(.badge-danger *):not(.badge-primary *):not([style*="border-radius: 50%"]):not([style*="border-radius:50%"]),
+        table tbody td [style*="color: #f8fafc"],
+        table tbody td [style*="color:#f8fafc"],
+        table tbody td [style*="color: #f1f5f9"],
+        table tbody td [style*="color:#f1f5f9"],
+        table tbody td [style*="color: #e2e8f0"],
+        table tbody td [style*="color:#e2e8f0"] {
             color: #0f172a !important;
+        }
+
+        .modal-content h1, .modal-content h2, .modal-content h3, .modal-content h4,
+        .modal-content label {
+            color: #0f172a !important;
+        }
+
+        .stat-card span[style*="color: var(--text-dim)"] {
+            color: #475569 !important;
+            font-weight: 600 !important;
         }
 
         .glass-card small,
