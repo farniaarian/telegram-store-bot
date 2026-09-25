@@ -30,7 +30,7 @@
       <div style="font-size: 2.2rem; background: rgba(245, 158, 11, 0.12); width: 54px; height: 54px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;">📂</div>
       <div>
         <div style="font-size: 0.8rem; color: var(--text-muted);">کل دسته‌بندی‌ها</div>
-        <div style="font-size: 1.4rem; font-weight: 900; color: #fff;">{{ categories|length }} دسته</div>
+        <div style="font-size: 1.4rem; font-weight: 900; color: var(--text-main);">{{ categories|length }} دسته</div>
       </div>
     </div>
 
@@ -38,7 +38,7 @@
       <div style="font-size: 2.2rem; background: rgba(56, 189, 248, 0.12); width: 54px; height: 54px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;">🏷️</div>
       <div>
         <div style="font-size: 0.8rem; color: var(--text-muted);">کل برندهای ثبت‌شده</div>
-        <div style="font-size: 1.4rem; font-weight: 900; color: #fff;">{{ brands|length }} برند</div>
+        <div style="font-size: 1.4rem; font-weight: 900; color: var(--text-main);">{{ brands|length }} برند</div>
       </div>
     </div>
 
@@ -46,7 +46,7 @@
       <div style="font-size: 2.2rem; background: rgba(239, 68, 68, 0.12); width: 54px; height: 54px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;">⚠️</div>
       <div>
         <div style="font-size: 0.8rem; color: var(--text-muted);">کالاهای بدون دسته</div>
-        <div style="font-size: 1.4rem; font-weight: 900; color: #fca5a5;">{{ uncategorized_count }} کالا</div>
+        <div style="font-size: 1.4rem; font-weight: 900; color: #e11d48;">{{ uncategorized_count }} کالا</div>
       </div>
     </div>
   </div>
@@ -77,7 +77,7 @@
       </button>
 
       <form method="POST" action="/admin/brands/sync" style="display: inline;" id="form-sync-brands">
-        <button type="submit" class="btn btn-secondary btn-sm" title="شناسایی خودکار و افزودن برندهای وارد شده در کالاها به این جدول" style="display: inline-flex; align-items: center; gap: 0.35rem; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+        <button type="submit" class="btn btn-secondary btn-sm" title="شناسایی خودکار و افزودن برندهای وارد شده در کالاها به این جدول" style="display: inline-flex; align-items: center; gap: 0.35rem; border-color: rgba(56, 189, 248, 0.4); color: #0284c7;">
           <span>🔄</span>
           <span>همگام‌سازی از کالاها</span>
         </button>
@@ -91,7 +91,7 @@
       <div style="overflow-x: auto;">
         <table class="table" style="width: 100%; border-collapse: collapse; text-align: right;">
           <thead>
-            <tr style="background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--border-glass); color: var(--text-muted); font-size: 0.82rem;">
+            <tr style="background: rgba(0, 0, 0, 0.02); border-bottom: 1px solid var(--border-glass); color: var(--text-muted); font-size: 0.82rem;">
               <th style="padding: 0.85rem 1.25rem;">شناسه</th>
               <th style="padding: 0.85rem 1.25rem;">نام دسته‌بندی</th>
               <th style="padding: 0.85rem 1.25rem;">توضیحات</th>
@@ -102,11 +102,11 @@
           </thead>
           <tbody>
             {% for cat in categories %}
-            <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.2s ease;">
+            <tr style="border-bottom: 1px solid var(--border-glass); transition: background 0.2s ease;">
               <td style="padding: 0.85rem 1.25rem; font-weight: 700; color: var(--text-dim);">#{{ cat.id }}</td>
               <td style="padding: 0.85rem 1.25rem;">
-                <div style="font-weight: 700; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
-                  <span>{{ store_brand_icon or (settings.STORE_BRAND_ICON if settings is defined else '🛍️') }}</span>
+                <div style="font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
+                  <span>📁</span>
                   <span>{{ cat.name }}</span>
                 </div>
               </td>
@@ -173,19 +173,19 @@
           </thead>
           <tbody>
             {% for b in brands %}
-            <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.05); transition: background 0.2s ease;">
+            <tr style="border-bottom: 1px solid var(--border-glass); transition: background 0.2s ease;">
               <td style="padding: 0.85rem 1.25rem; font-weight: 700; color: var(--text-dim);">#{{ b.id }}</td>
               <td style="padding: 0.85rem 1.25rem;">
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
                   {% if b.logo_url %}
-                    <img src="{{ b.logo_url }}" alt="{{ b.name }}" style="width: 28px; height: 28px; object-fit: contain; border-radius: 4px; background: rgba(255,255,255,0.05);">
+                    <img src="{{ b.logo_url }}" alt="{{ b.name }}" style="width: 28px; height: 28px; object-fit: contain; border-radius: 4px; background: rgba(0,0,0,0.04); border: 1px solid var(--border-glass);">
                   {% else %}
-                    <span style="font-size: 1.1rem; color: var(--primary);">✦</span>
+                    <span style="font-size: 1.1rem; color: var(--accent-primary);">✦</span>
                   {% endif %}
-                  <strong style="color: #fff;">{{ b.name }}</strong>
+                  <strong style="color: var(--text-main);">{{ b.name }}</strong>
                 </div>
               </td>
-              <td style="padding: 0.85rem 1.25rem; color: #a5b4fc; font-size: 0.8rem; direction: ltr; text-align: right;">
+              <td style="padding: 0.85rem 1.25rem; color: #4338ca; font-size: 0.8rem; direction: ltr; text-align: right;">
                 /brand/{{ b.slug }}
               </td>
               <td style="padding: 0.85rem 1.25rem; color: var(--text-muted); font-size: 0.82rem;">
@@ -243,19 +243,19 @@
 
 <!-- Modal: Add Category -->
 <div id="modal-add-cat" class="modal-backdrop" style="display: none;">
-  <div class="modal-content" style="max-width: 500px; background: #131b2e; border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: #fff;">
+  <div class="modal-content" style="max-width: 500px; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: var(--text-main); box-shadow: 0 20px 40px rgba(0,0,0,0.15);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem;">
-      <h3 style="font-size: 1.1rem; font-weight: 800;">افزودن دسته‌بندی جدید</h3>
+      <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main);">افزودن دسته‌بندی جدید</h3>
       <button onclick="closeModal('modal-add-cat')" style="background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer;">&times;</button>
     </div>
     <form method="POST" action="/admin/categories/create">
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">نام دسته‌بندی *</label>
-        <input type="text" name="name" required class="form-control" placeholder="مثال: غذای خشک گربه" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main);">نام دسته‌بندی *</label>
+        <input type="text" name="name" required class="form-control" placeholder="مثال: غذای خشک گربه" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: var(--text-main);">
       </div>
       <div class="form-group" style="margin-bottom: 1.5rem;">
-        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">توضیحات مختصر</label>
-        <textarea name="description" rows="3" class="form-control" placeholder="توضیح کوتاه درباره محصولات این دسته..." style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;"></textarea>
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main);">توضیحات مختصر</label>
+        <textarea name="description" rows="3" class="form-control" placeholder="توضیح کوتاه درباره محصولات این دسته..." style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: var(--text-main);"></textarea>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
         <button type="button" onclick="closeModal('modal-add-cat')" class="btn btn-secondary">انصراف</button>
@@ -267,19 +267,19 @@
 
 <!-- Modal: Edit Category -->
 <div id="modal-edit-cat" class="modal-backdrop" style="display: none;">
-  <div class="modal-content" style="max-width: 500px; background: #131b2e; border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: #fff;">
+  <div class="modal-content" style="max-width: 500px; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: var(--text-main); box-shadow: 0 20px 40px rgba(0,0,0,0.15);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem;">
-      <h3 style="font-size: 1.1rem; font-weight: 800;">ویرایش دسته‌بندی</h3>
+      <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main);">ویرایش دسته‌بندی</h3>
       <button onclick="closeModal('modal-edit-cat')" style="background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer;">&times;</button>
     </div>
     <form method="POST" id="form-edit-cat" action="">
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">نام دسته‌بندی *</label>
-        <input type="text" id="edit-cat-name" name="name" required class="form-control" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main);">نام دسته‌بندی *</label>
+        <input type="text" id="edit-cat-name" name="name" required class="form-control" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: var(--text-main);">
       </div>
       <div class="form-group" style="margin-bottom: 1.5rem;">
-        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">توضیحات مختصر</label>
-        <textarea id="edit-cat-desc" name="description" rows="3" class="form-control" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;"></textarea>
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main);">توضیحات مختصر</label>
+        <textarea id="edit-cat-desc" name="description" rows="3" class="form-control" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: var(--text-main);"></textarea>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
         <button type="button" onclick="closeModal('modal-edit-cat')" class="btn btn-secondary">انصراف</button>
@@ -291,27 +291,27 @@
 
 <!-- Modal: Add Brand -->
 <div id="modal-add-brand" class="modal-backdrop" style="display: none;">
-  <div class="modal-content" style="max-width: 500px; background: #131b2e; border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: #fff;">
+  <div class="modal-content" style="max-width: 500px; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: var(--text-main); box-shadow: 0 20px 40px rgba(0,0,0,0.15);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem;">
-      <h3 style="font-size: 1.1rem; font-weight: 800;">افزودن برند جدید</h3>
+      <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main);">افزودن برند جدید</h3>
       <button onclick="closeModal('modal-add-brand')" style="background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer;">&times;</button>
     </div>
     <form method="POST" action="/admin/brands/create">
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">نام برند *</label>
-        <input type="text" name="name" required class="form-control" placeholder="مثال: رویال کنین" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main);">نام برند *</label>
+        <input type="text" name="name" required class="form-control" placeholder="مثال: رویال کنین" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: var(--text-main);">
       </div>
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">آدرس تصویر لوگوی برند (اختیاری)</label>
-        <input type="url" name="logo_url" class="form-control" placeholder="https://.../logo.png" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main);">آدرس تصویر لوگوی برند (اختیاری)</label>
+        <input type="url" name="logo_url" class="form-control" placeholder="https://.../logo.png" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: var(--text-main);">
       </div>
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">توضیحات برند</label>
-        <textarea name="description" rows="2" class="form-control" placeholder="توضیحات معرفی برند و اصالت..." style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;"></textarea>
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main);">توضیحات برند</label>
+        <textarea name="description" rows="2" class="form-control" placeholder="توضیحات معرفی برند و اصالت..." style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: var(--text-main);"></textarea>
       </div>
       <div class="form-group" style="margin-bottom: 1.5rem;">
-        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: #cbd5e1;">
-          <input type="checkbox" name="is_featured" value="true" checked style="width: 18px; height: 18px; accent-color: var(--primary);">
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: var(--text-muted);">
+          <input type="checkbox" name="is_featured" value="true" checked style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
           <span>نمایش در بخش برندهای ویژه صفحه اصلی سایت</span>
         </label>
       </div>
@@ -325,27 +325,27 @@
 
 <!-- Modal: Edit Brand -->
 <div id="modal-edit-brand" class="modal-backdrop" style="display: none;">
-  <div class="modal-content" style="max-width: 500px; background: #131b2e; border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: #fff;">
+  <div class="modal-content" style="max-width: 500px; background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; color: var(--text-main); box-shadow: 0 20px 40px rgba(0,0,0,0.15);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem;">
-      <h3 style="font-size: 1.1rem; font-weight: 800;">ویرایش برند</h3>
+      <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-main);">ویرایش برند</h3>
       <button onclick="closeModal('modal-edit-brand')" style="background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer;">&times;</button>
     </div>
     <form method="POST" id="form-edit-brand" action="">
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">نام برند *</label>
-        <input type="text" id="edit-brand-name" name="name" required class="form-control" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main);">نام برند *</label>
+        <input type="text" id="edit-brand-name" name="name" required class="form-control" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: var(--text-main);">
       </div>
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">آدرس تصویر لوگوی برند</label>
-        <input type="url" id="edit-brand-logo" name="logo_url" class="form-control" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main);">آدرس تصویر لوگوی برند</label>
+        <input type="url" id="edit-brand-logo" name="logo_url" class="form-control" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: var(--text-main);">
       </div>
       <div class="form-group" style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">توضیحات برند</label>
-        <textarea id="edit-brand-desc" name="description" rows="2" class="form-control" style="width: 100%; background: #0b0f19; border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: #fff;"></textarea>
+        <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-main);">توضیحات برند</label>
+        <textarea id="edit-brand-desc" name="description" rows="2" class="form-control" style="width: 100%; background: var(--bg-surface-elevated); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.6rem 0.85rem; color: var(--text-main);"></textarea>
       </div>
       <div class="form-group" style="margin-bottom: 1.5rem;">
-        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: #cbd5e1;">
-          <input type="checkbox" id="edit-brand-featured" name="is_featured" value="true" style="width: 18px; height: 18px; accent-color: var(--primary);">
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.85rem; color: var(--text-muted);">
+          <input type="checkbox" id="edit-brand-featured" name="is_featured" value="true" style="width: 18px; height: 18px; accent-color: var(--accent-primary);">
           <span>نمایش در بخش برندهای ویژه صفحه اصلی سایت</span>
         </label>
       </div>

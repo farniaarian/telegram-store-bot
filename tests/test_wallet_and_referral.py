@@ -244,8 +244,8 @@ class TestWalletReferralAndFeatures(unittest.IsolatedAsyncioTestCase):
             # Test /webapp page HTML & headers
             res_html = client.get("/webapp")
             self.assertEqual(res_html.status_code, 200)
-            self.assertIn("user-status-strip", res_html.text)
-            self.assertIn("brand-filter-container", res_html.text)
+            self.assertIn("wallet-display-balance", res_html.text)
+            self.assertIn("category-pills", res_html.text)
             self.assertIn("no-cache", res_html.headers.get("cache-control", ""))
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  
+
   <!-- Remix Icons (SF Symbols style line icons) -->
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
 
@@ -22,8 +22,8 @@
     tailwind.config = {
       theme: {
         extend: {
-          fontFamily: { 
-            sans: ['-apple-system', 'BlinkMacSystemFont', 'Geist', 'SF Pro Display', 'SF Pro Text', 'system-ui', 'sans-serif'] 
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Geist', 'SF Pro Display', 'SF Pro Text', 'system-ui', 'sans-serif']
           },
           colors: {
             ios: {
@@ -75,7 +75,7 @@
       backdrop-filter: blur(24px);
       -webkit-backdrop-filter: blur(24px);
     }
-    
+
     .ios-card {
       background: #FFFFFF;
       border-radius: var(--ios-card-radius);
@@ -178,8 +178,8 @@
     <!-- Currency Switcher & Cart Action -->
     <div class="flex items-center gap-2.5">
       <div class="segmented-control">
-        <button id="curr-usd" onclick="setCurrency('USD')" class="segmented-item active">USD</button>
-        <button id="curr-eur" onclick="setCurrency('EUR')" class="segmented-item">EUR</button>
+        <button id="curr-irt" onclick="setCurrency('IRT')" class="segmented-item active">تومان</button>
+        <button id="curr-usd" onclick="setCurrency('USD')" class="segmented-item">USD</button>
       </div>
       <button onclick="switchTab('cart')" class="relative w-9 h-9 rounded-full bg-white shadow-xs border border-black/5 flex items-center justify-center text-black active:scale-95 transition-transform">
         <i class="ri-shopping-bag-3-fill text-base text-[#007AFF]"></i>
@@ -193,14 +193,14 @@
 
     <!-- 1. SHOP TAB -->
     <div id="tab-shop" class="tab-content active px-4 pt-3.5">
-      
+
       <!-- iOS Search Bar -->
       <div class="relative mb-4">
         <i class="ri-search-line absolute left-3.5 top-1/2 -translate-y-1/2 text-ios-secondaryLabel text-base"></i>
-        <input 
-          type="text" 
-          id="search-input" 
-          placeholder="Search products, collections..." 
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Search products, collections..."
           oninput="handleSearch(this.value)"
           class="w-full pl-10 pr-4 py-2 bg-[rgba(118,118,128,0.12)] border-0 rounded-xl text-[14px] text-black placeholder:text-ios-secondaryLabel focus:outline-none focus:ring-2 focus:ring-[#007AFF]/50 transition-all"
         >
@@ -265,9 +265,12 @@
       </div>
 
       <!-- iOS Product Cards Grid -->
-      <div id="products-grid" class="grid grid-cols-2 gap-3 pb-4">
+      <div id="products-grid" class="grid grid-cols-2 gap-3 pb-2">
         <!-- Rendered via JS -->
       </div>
+
+      <!-- Pagination Container -->
+      <div id="products-pagination" class="mt-2 mb-6 flex items-center justify-between gap-2 px-1"></div>
     </div>
 
     <!-- 2. CART TAB -->
@@ -288,7 +291,7 @@
       <!-- iOS Order Summary Card -->
       <div id="cart-summary-box" class="ios-card p-4 space-y-3.5 mb-4 hidden">
         <h3 class="font-bold text-sm text-black">Order Summary</h3>
-        
+
         <!-- Shipping Method Selector -->
         <div>
           <label class="block text-xs font-semibold text-ios-secondaryLabel mb-1.5">Shipping Method</label>
@@ -527,8 +530,12 @@
     let selectedCategoryId = 0;
     let selectedShippingId = 0;
     let searchQuery = '';
-    let currentCurrency = 'USD';
+    let currentCurrency = 'IRT';
     let eurUsdRate = 0.92;
+    let allUsdRate = 650000;
+    let userWalletIrr = 0;
+    let currentPage = 1;
+    const PAGE_SIZE = 10;
     let appliedDiscount = 0;
     let activeCoupon = null;
 
@@ -561,29 +568,57 @@
       setTimeout(() => toast.classList.remove('show'), 2400);
     }
 
-    // Currency Formatting
+    // Currency Formatting & Calculation
     function setCurrency(curr) {
       currentCurrency = curr;
+      const tBtn = document.getElementById('curr-irt');
       const uBtn = document.getElementById('curr-usd');
-      const eBtn = document.getElementById('curr-eur');
       if (curr === 'USD') {
         uBtn?.classList.add('active');
-        eBtn?.classList.remove('active');
+        tBtn?.classList.remove('active');
       } else {
-        eBtn?.classList.add('active');
+        tBtn?.classList.add('active');
         uBtn?.classList.remove('active');
       }
+      updateWalletDisplay();
       renderProducts();
       renderCart();
+      renderShippingMethods();
     }
 
-    function formatPrice(usdPrice) {
-      const p = Number(usdPrice || 0);
-      if (currentCurrency === 'EUR') {
-        const eur = p * (eurUsdRate || 0.92);
-        return `€${eur.toFixed(2)}`;
+    function updateWalletDisplay() {
+      const el = document.getElementById('wallet-display-balance');
+      if (!el) return;
+      if (currentCurrency === 'USD') {
+        const usd = (userWalletIrr > 0 && allUsdRate > 0) ? (userWalletIrr / allUsdRate) : 0;
+        el.textContent = `$${usd.toFixed(2)} USD`;
+      } else {
+        el.textContent = `${Math.round(userWalletIrr).toLocaleString('fa-IR')} تومان`;
       }
-      return `$${p.toFixed(2)}`;
+    }
+
+    function getProductPrice(p) {
+      if (!p) return 0;
+      if (currentCurrency === 'USD') {
+        if (p.price_usd && Number(p.price_usd) > 0) return Number(p.price_usd);
+        if (p.base_price_usd && Number(p.base_price_usd) > 0) return Number(p.base_price_usd);
+        const irr = Number(p.price_irr || p.current_price_irr || p.min_price_irr || 0);
+        return (irr > 0 && allUsdRate > 0) ? (irr / allUsdRate) : 0;
+      } else {
+        // Toman (IRT)
+        const irr = Number(p.price_irr || p.current_price_irr || p.min_price_irr || 0);
+        if (irr > 0) return irr;
+        const usd = Number(p.price_usd || p.base_price_usd || 0);
+        return (usd > 0 && allUsdRate > 0) ? (usd * allUsdRate) : 0;
+      }
+    }
+
+    function formatPrice(val) {
+      const p = Number(val || 0);
+      if (currentCurrency === 'USD') {
+        return `$${p.toFixed(2)}`;
+      }
+      return `${Math.round(p).toLocaleString('fa-IR')} تومان`;
     }
 
     // App Initialization
@@ -596,7 +631,12 @@
         allProducts = data.products || [];
         allCategories = data.categories || [];
         allShippingMethods = data.shipping_methods || [];
-        if (data.eur_rate) eurUsdRate = data.eur_rate;
+        if (data.usd_rate) allUsdRate = Number(data.usd_rate);
+        if (data.eur_rate) eurUsdRate = Number(data.eur_rate);
+        if (data.user && typeof data.user.wallet_balance_irr !== 'undefined') {
+          userWalletIrr = Number(data.user.wallet_balance_irr);
+        }
+        updateWalletDisplay();
 
         // Auto select first shipping method
         if (allShippingMethods.length > 0) {
@@ -657,7 +697,7 @@
         const item = document.createElement('div');
         const isActive = selectedCategoryId === cat.id;
         const iconData = categoryIcons[index % categoryIcons.length];
-        
+
         item.className = 'cat-pill flex flex-col items-center gap-1.5 cursor-pointer min-w-[62px]';
         item.onclick = () => filterCategory(cat.id);
         item.innerHTML = `
@@ -672,6 +712,7 @@
 
     function filterCategory(catId) {
       selectedCategoryId = catId;
+      currentPage = 1;
       haptic('light');
       renderCategories();
       renderProducts();
@@ -679,10 +720,85 @@
 
     function handleSearch(val) {
       searchQuery = (val || '').trim().toLowerCase();
+      currentPage = 1;
       renderProducts();
     }
 
-    // Render Products in iOS Card Grid
+    function setPage(pageNum) {
+      if (pageNum < 1 || pageNum === currentPage) return;
+      currentPage = pageNum;
+      haptic('light');
+      renderProducts();
+      const grid = document.getElementById('products-grid');
+      if (grid) {
+        grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function renderPagination(totalItems, totalPages) {
+      const container = document.getElementById('products-pagination');
+      if (!container) return;
+      if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const prevDisabled = currentPage <= 1;
+      const nextDisabled = currentPage >= totalPages;
+
+      let pagesHtml = '';
+      const maxButtons = 5;
+      let startP = Math.max(1, currentPage - 2);
+      let endP = Math.min(totalPages, startP + maxButtons - 1);
+      if (endP - startP < maxButtons - 1) {
+        startP = Math.max(1, endP - maxButtons + 1);
+      }
+
+      for (let i = startP; i <= endP; i++) {
+        const isCurrent = i === currentPage;
+        pagesHtml += `
+          <button onclick="setPage(${i})" class="w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+            isCurrent
+              ? 'bg-[#007AFF] text-white shadow-xs'
+              : 'bg-white text-black border border-black/10 hover:bg-gray-50 active:scale-95'
+          }">${i}</button>
+        `;
+      }
+
+      container.innerHTML = `
+        <button
+          onclick="setPage(${currentPage - 1})"
+          ${prevDisabled ? 'disabled' : ''}
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
+            prevDisabled
+              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+              : 'bg-white text-black border border-black/10 hover:bg-gray-50 active:scale-95'
+          }"
+        >
+          <i class="ri-arrow-right-s-line"></i>
+          <span>قبلی</span>
+        </button>
+
+        <div class="flex items-center gap-1">
+          ${pagesHtml}
+        </div>
+
+        <button
+          onclick="setPage(${currentPage + 1})"
+          ${nextDisabled ? 'disabled' : ''}
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all ${
+            nextDisabled
+              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+              : 'bg-white text-black border border-black/10 hover:bg-gray-50 active:scale-95'
+          }"
+        >
+          <span>بعدی</span>
+          <i class="ri-arrow-left-s-line"></i>
+        </button>
+      `;
+    }
+
+    // Render Products in iOS Card Grid with Pagination
     function renderProducts() {
       const grid = document.getElementById('products-grid');
       const countBadge = document.getElementById('product-count-badge');
@@ -693,38 +809,47 @@
         list = list.filter(p => p.category_id === selectedCategoryId);
       }
       if (searchQuery) {
-        list = list.filter(p => 
+        list = list.filter(p =>
           (p.title || '').toLowerCase().includes(searchQuery) ||
           (p.description || '').toLowerCase().includes(searchQuery) ||
           (p.brand || '').toLowerCase().includes(searchQuery)
         );
       }
 
-      if (countBadge) countBadge.textContent = `${list.length} items`;
+      if (countBadge) countBadge.textContent = `${list.length} کالا`;
 
       if (list.length === 0) {
         grid.innerHTML = `
           <div class="col-span-2 text-center py-16 text-ios-secondaryLabel text-xs ios-card">
             <i class="ri-search-line text-2xl block mb-2 text-ios-gray"></i>
-            No items match your search.
+            کالایی با این مشخصات یافت نشد.
           </div>
         `;
+        renderPagination(0, 1);
         return;
       }
 
-      grid.innerHTML = list.map(p => {
+      const totalPages = Math.ceil(list.length / PAGE_SIZE) || 1;
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIndex = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = list.slice(startIndex, startIndex + PAGE_SIZE);
+      const defaultPlaceholder = '/static/images/default-product.svg';
+
+      grid.innerHTML = pageItems.map(p => {
         const qty = cart[p.id] || 0;
-        const price = (p.price_usd && p.price_usd > 0) ? p.price_usd : ((p.price_irr || 0) / 650000);
-        const imgUrl = p.image_url || 'https://picsum.photos/seed/' + p.id + '/400/400';
+        const price = getProductPrice(p);
+        const imgUrl = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
         const brandBadge = p.brand ? `<span class="absolute top-2 left-2 bg-white/90 backdrop-blur-md text-black text-[9px] font-bold px-2 py-0.5 rounded-full shadow-2xs">${p.brand}</span>` : '';
 
         return `
           <div class="ios-card overflow-hidden flex flex-col p-3">
             <div class="relative aspect-square rounded-[16px] bg-[#F8F8FA] overflow-hidden mb-2.5 cursor-pointer flex items-center justify-center" onclick="openProductModal(${p.id})">
               ${brandBadge}
-              <img src="${imgUrl}" alt="${p.title}" class="w-full h-full object-contain mix-blend-multiply transition-transform hover:scale-105 duration-300">
+              <img src="${imgUrl}" alt="${p.title}" onerror="this.src='${defaultPlaceholder}'" class="w-full h-full object-contain mix-blend-multiply transition-transform hover:scale-105 duration-300">
             </div>
-            
+
             <div class="flex-1 flex flex-col justify-between">
               <div class="cursor-pointer" onclick="openProductModal(${p.id})">
                 <div class="flex items-center gap-1 text-[#FF9500] text-[10px] font-bold mb-0.5">
@@ -734,7 +859,7 @@
                 <h3 class="font-semibold text-xs text-black line-clamp-2 leading-snug mb-1.5">${p.title}</h3>
                 <div class="text-xs font-bold text-black mb-2.5">${formatPrice(price)}</div>
               </div>
-              
+
               <div>
                 ${qty > 0 ? `
                   <div class="flex items-center justify-between bg-ios-gray6 rounded-xl p-1">
@@ -745,7 +870,7 @@
                 ` : `
                   <button onclick="updateCartQty(${p.id}, 1)" class="w-full py-2 bg-[#007AFF]/10 text-[#007AFF] hover:bg-[#007AFF] hover:text-white text-xs font-bold rounded-xl transition-all active:scale-95 flex items-center justify-center gap-1.5">
                     <i class="ri-add-line text-sm"></i>
-                    <span>Add</span>
+                    <span>افزودن</span>
                   </button>
                 `}
               </div>
@@ -753,6 +878,8 @@
           </div>
         `;
       }).join('');
+
+      renderPagination(list.length, totalPages);
     }
 
     // Cart Handlers
@@ -793,7 +920,7 @@
       const totalCount = Object.values(cart).reduce((a, b) => a + b, 0);
       const hBadge = document.getElementById('header-cart-badge');
       const nBadge = document.getElementById('nav-cart-badge');
-      
+
       [hBadge, nBadge].forEach(b => {
         if (!b) return;
         b.textContent = totalCount;
@@ -821,18 +948,19 @@
       if (emptyBox) emptyBox.classList.add('hidden');
 
       let subtotal = 0;
+      const defaultPlaceholder = '/static/images/default-product.svg';
       listEl.innerHTML = itemIds.map(id => {
         const p = allProducts.find(x => x.id === id);
         if (!p) return '';
         const qty = cart[id];
-        const price = (p.price_usd && p.price_usd > 0) ? p.price_usd : ((p.price_irr || 0) / 650000);
+        const price = getProductPrice(p);
         subtotal += price * qty;
-        const imgUrl = p.image_url || 'https://picsum.photos/seed/' + p.id + '/200/200';
+        const imgUrl = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
 
         return `
           <div class="ios-card p-3 flex items-center gap-3">
             <div class="w-16 h-16 rounded-[14px] bg-[#F8F8FA] overflow-hidden p-1 flex items-center justify-center shrink-0">
-              <img src="${imgUrl}" alt="${p.title}" class="w-full h-full object-contain mix-blend-multiply">
+              <img src="${imgUrl}" alt="${p.title}" onerror="this.src='${defaultPlaceholder}'" class="w-full h-full object-contain mix-blend-multiply">
             </div>
             <div class="flex-1 min-w-0">
               <h4 class="font-bold text-xs text-black truncate">${p.title}</h4>
@@ -850,7 +978,11 @@
       let shippingCost = 0;
       const sMethod = allShippingMethods.find(m => m.id === selectedShippingId);
       if (sMethod) {
-        shippingCost = (sMethod.cost_usd && sMethod.cost_usd > 0) ? sMethod.cost_usd : ((sMethod.cost_irr || 0) / 650000);
+        if (currentCurrency === 'USD') {
+          shippingCost = (sMethod.cost_usd && sMethod.cost_usd > 0) ? sMethod.cost_usd : ((sMethod.cost_irr || 0) / (allUsdRate || 650000));
+        } else {
+          shippingCost = (sMethod.cost_irr && sMethod.cost_irr > 0) ? sMethod.cost_irr : ((sMethod.cost_usd || 0) * (allUsdRate || 650000));
+        }
       }
 
       const total = Math.max(0, subtotal + shippingCost - appliedDiscount);
@@ -878,20 +1010,25 @@
       if (!container) return;
 
       if (allShippingMethods.length === 0) {
-        container.innerHTML = `<div class="text-[11px] text-ios-secondaryLabel">Standard Air Delivery (Included)</div>`;
+        container.innerHTML = `<div class="text-[11px] text-ios-secondaryLabel">ارسال عادی فروشگاه (رایگان)</div>`;
         return;
       }
 
       container.innerHTML = allShippingMethods.map(m => {
         const isSel = m.id === selectedShippingId;
-        const cost = (m.cost_usd && m.cost_usd > 0) ? m.cost_usd : ((m.cost_irr || 0) / 650000);
+        let cost = 0;
+        if (currentCurrency === 'USD') {
+          cost = (m.cost_usd && m.cost_usd > 0) ? m.cost_usd : ((m.cost_irr || 0) / (allUsdRate || 650000));
+        } else {
+          cost = (m.cost_irr && m.cost_irr > 0) ? m.cost_irr : ((m.cost_usd || 0) * (allUsdRate || 650000));
+        }
         return `
           <label onclick="selectShipping(${m.id})" class="flex items-center justify-between p-2.5 bg-ios-gray6 rounded-xl cursor-pointer transition-all ${isSel ? 'ring-2 ring-[#007AFF] bg-white' : ''}">
             <div class="flex items-center gap-2">
               <input type="radio" name="shipping" ${isSel ? 'checked' : ''} class="accent-[#007AFF]">
               <span class="text-xs font-semibold text-black">${m.name}</span>
             </div>
-            <span class="text-xs font-bold text-black">${cost > 0 ? formatPrice(cost) : 'FREE'}</span>
+            <span class="text-xs font-bold text-black">${cost > 0 ? formatPrice(cost) : 'رایگان'}</span>
           </label>
         `;
       }).join('');
@@ -951,12 +1088,15 @@
       if (!p) return;
       haptic('light');
 
-      document.getElementById('modal-brand').textContent = p.brand || 'APPLE';
+      const defaultPlaceholder = '/static/images/default-product.svg';
+      document.getElementById('modal-brand').textContent = p.brand || 'فروشگاه';
       document.getElementById('modal-title').textContent = p.title;
-      const price = (p.price_usd && p.price_usd > 0) ? p.price_usd : ((p.price_irr || 0) / 650000);
+      const price = getProductPrice(p);
       document.getElementById('modal-price').textContent = formatPrice(price);
-      document.getElementById('modal-desc').textContent = p.description || 'Engineered with precision for exceptional performance and reliability.';
-      document.getElementById('modal-img').src = p.image_url || 'https://picsum.photos/seed/' + p.id + '/500/500';
+      document.getElementById('modal-desc').textContent = p.description || 'محصول با کیفیت بالا و تضمین اصالت کالا.';
+      const mImg = document.getElementById('modal-img');
+      mImg.src = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
+      mImg.onerror = () => { mImg.src = defaultPlaceholder; };
 
       const addBtn = document.getElementById('modal-add-btn');
       addBtn.onclick = () => {
