@@ -105,6 +105,8 @@
       {% else %}
         <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 0.8rem;">💵 مبنای ارزی: دلار آمریکا ($)</span>
       {% endif %}
+      <a href="/admin/products?has_image=yes" class="badge" style="text-decoration: none; cursor: pointer; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.8rem;" title="مشاهده کالاهای دارای تصویر">🖼️ دارای تصویر: {{ total_with_img }}</a>
+      <a href="/admin/products?has_image=no" class="badge" style="text-decoration: none; cursor: pointer; background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); font-size: 0.8rem;" title="مشاهده کالاهایی که در ووکامرس/وردپرس نیز فاقد تصویر هستند">⚠️ فاقد تصویر در وردپرس: {{ total_without_img }}</a>
       <span class="badge badge-success">🟢 فعال: {{ products|selectattr('is_active')|list|length }}</span>
       <span class="badge badge-danger">⚠️ کسری انبار: {{ products|selectattr('is_low_stock')|list|length }}</span>
     </div>
@@ -112,7 +114,7 @@
 
   <!-- Filters & Search Toolbar -->
   <form method="GET" action="/admin/products" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); padding: 1rem; margin-bottom: 1.5rem;">
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; align-items: flex-end;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; align-items: flex-end;">
       <!-- Search -->
       <div>
         <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.35rem;">🔍 جستجو در نام، توضیح یا تگ</label>
@@ -162,13 +164,23 @@
         </select>
       </div>
 
+      <!-- Image Status Filter -->
+      <div>
+        <label style="display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.35rem;">🖼️ وضعیت تصویر</label>
+        <select name="has_image" class="form-control" style="padding: 0.55rem 0.75rem; font-size: 0.85rem;">
+          <option value="">همه وضعیت‌های تصویر</option>
+          <option value="yes" {% if selected_has_image == 'yes' %}selected{% endif %}>🖼️ دارای تصویر ({{ total_with_img }})</option>
+          <option value="no" {% if selected_has_image == 'no' %}selected{% endif %}>⚠️ فاقد تصویر در وردپرس ({{ total_without_img }})</option>
+        </select>
+      </div>
+
       <!-- Actions -->
       <div style="display: flex; gap: 0.5rem;">
         <button type="submit" class="btn btn-primary" style="flex: 1; padding: 0.55rem 0.85rem; font-size: 0.85rem;">
           <span>🔍</span>
           <span>فیلتر</span>
         </button>
-        {% if search_query or selected_category or selected_brand or selected_stock or selected_type %}
+        {% if search_query or selected_category or selected_brand or selected_stock or selected_type or selected_has_image %}
         <a href="/admin/products" class="btn btn-secondary" style="padding: 0.55rem 0.85rem; font-size: 0.85rem;" title="پاک کردن فیلترها">
           <span>✖</span>
           <span>حذف فیلترها</span>
@@ -204,14 +216,20 @@
           </td>
           <td>
             {% if p.image_url %}
-              <img src="{% if p.image_url.startswith('http') %}{{ p.image_url }}{% else %}/uploads/products/{{ p.image_url.split('/')[-1] }}{% endif %}" class="prod-thumb" alt="{{ p.title }}">
+              <img src="{% if p.image_url.startswith('http') %}{{ p.image_url }}{% else %}/uploads/products/{{ p.image_url.split('/')[-1] }}{% endif %}" class="prod-thumb" alt="{{ p.title }}" loading="lazy">
             {% else %}
-              <div class="prod-thumb" style="display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">📦</div>
+              <div class="prod-thumb" style="display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.95rem; background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.35); border-radius: 6px; color: #f59e0b;" title="در ووکامرس/وردپرس نیز تصویری برای این کالا ثبت نشده است">
+                <span>📷</span>
+                <span style="font-size: 0.58rem; margin-top: 1px; color: #fbbf24; white-space: nowrap;">بدون تصویر</span>
+              </div>
             {% endif %}
           </td>
           <td>
             <strong>{{ p.title }}</strong>
             <div style="display: flex; gap: 0.35rem; align-items: center; margin-top: 0.2rem; flex-wrap: wrap;">
+              {% if not p.image_url %}
+                <span class="badge" style="background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.25); font-size: 0.7rem; padding: 0.12rem 0.45rem;" title="در ووکامرس/وردپرس عکسی ثبت نشده است">⚠️ فاقد تصویر در وردپرس</span>
+              {% endif %}
               {% if p.is_catalog %}
                 <span class="badge" style="background: rgba(99, 102, 241, 0.2); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.4); font-size: 0.72rem; padding: 0.15rem 0.45rem;">📖 کاتالوگ (استعلام)</span>
               {% endif %}

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request, Depends, Form, UploadFile, File, HTTPExc
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, JSONResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
-from sqlalchemy import desc
+from sqlalchemy import desc, func
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
@@ -40,6 +40,7 @@ async def products_list(
     search: Optional[str] = None,
     stock_status: Optional[str] = None,
     product_type: Optional[str] = None,
+    has_image: Optional[str] = None,
     admin: AdminUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
@@ -84,12 +85,29 @@ async def products_list(
         query = query.where(Product.stock_quantity > 0)
 
     if product_type == "simple":
-        query = query.where(Product.is_variable == False)
+        query = query.where(Product.product_type != "variable")
     elif product_type == "variable":
-        query = query.where(Product.is_variable == True)
+        query = query.where(Product.product_type == "variable")
+
+    if has_image == "yes":
+        query = query.where(Product.image_url.isnot(None), Product.image_url != "")
+    elif has_image == "no":
+        query = query.where((Product.image_url.is_(None)) | (Product.image_url == ""))
 
     prods_res = await db.execute(query)
     products = prods_res.scalars().all()
+
+    img_counts_res = await db.execute(
+        select(
+            func.count().filter(Product.image_url.isnot(None), Product.image_url != ""),
+            func.count().filter(
+                (Product.image_url.is_(None)) | (Product.image_url == "")
+            ),
+        )
+    )
+    img_counts = img_counts_res.one_or_none()
+    total_with_img = img_counts[0] if img_counts else 0
+    total_without_img = img_counts[1] if img_counts else 0
 
     cat_res = await db.execute(select(Category).order_by(Category.name))
     categories = cat_res.scalars().all()
@@ -121,6 +139,9 @@ async def products_list(
             "search_query": search or "",
             "selected_stock": stock_status or "",
             "selected_type": product_type or "",
+            "selected_has_image": has_image or "",
+            "total_with_img": total_with_img,
+            "total_without_img": total_without_img,
             "pricing_base_currency": base_currency,
             "currency_label_fa": currency_label_fa,
             "currency_symbol": currency_symbol,
