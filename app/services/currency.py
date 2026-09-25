@@ -291,7 +291,11 @@ async def update_all_product_prices(session: AsyncSession, new_rate: Optional[fl
     updated_count = 0
 
     for prod in products:
-        if prod.base_price_usd and prod.base_price_usd > 0:
+        if prod.fixed_price_irr and prod.fixed_price_irr > 0:
+            if prod.current_price_irr != prod.fixed_price_irr:
+                prod.current_price_irr = prod.fixed_price_irr
+                updated_count += 1
+        elif prod.base_price_usd and prod.base_price_usd > 0:
             final_usd = compute_selling_price(prod.base_price_usd, margin_percent, fixed_fee, margin_mode)
             prod.current_price_irr = int(round(final_usd * 100))
             updated_count += 1

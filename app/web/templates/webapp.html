@@ -1026,9 +1026,12 @@
           <label onclick="selectShipping(${m.id})" class="flex items-center justify-between p-2.5 bg-ios-gray6 rounded-xl cursor-pointer transition-all ${isSel ? 'ring-2 ring-[#007AFF] bg-white' : ''}">
             <div class="flex items-center gap-2">
               <input type="radio" name="shipping" ${isSel ? 'checked' : ''} class="accent-[#007AFF]">
-              <span class="text-xs font-semibold text-black">${m.name}</span>
+              <div>
+                <span class="text-xs font-semibold text-black">${m.title || m.name || 'روش ارسال'}</span>
+                ${m.description ? `<p class="text-[10px] text-ios-secondaryLabel">${m.description}</p>` : ''}
+              </div>
             </div>
-            <span class="text-xs font-bold text-black">${cost > 0 ? formatPrice(cost) : 'رایگان'}</span>
+            <span class="text-xs font-bold text-black">${cost > 0 ? (currentCurrency === 'IRT' && m.formatted_cost ? m.formatted_cost : formatPrice(cost)) : 'رایگان'}</span>
           </label>
         `;
       }).join('');

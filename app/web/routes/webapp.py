@@ -312,6 +312,7 @@ async def webapp_bootstrap(
                 {
                     "id": s.id,
                     "title": s.title or "ارسال",
+                    "name": s.title or "ارسال",
                     "cost_irr": s.cost_irr or 0,
                     "formatted_cost": s.formatted_cost
                     if hasattr(s, "formatted_cost")
