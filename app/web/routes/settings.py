@@ -318,10 +318,37 @@ async def api_trigger_update_rates(
 
 @router.post("/api/create-topics")
 async def api_trigger_create_topics(
-    admin: AdminUser = Depends(require_developer), db: AsyncSession = Depends(get_db)
+    request: Request,
+    admin: AdminUser = Depends(require_developer),
+    db: AsyncSession = Depends(get_db),
 ):
-    conf = await ensure_supergroup_topics(bot, db)
-    return JSONResponse({"success": True, "topics": conf})
+    force = request.query_params.get("force") in ("1", "true", "True")
+    if request.headers.get("content-type", "").startswith("application/json"):
+        try:
+            body = await request.json()
+            if isinstance(body, dict) and body.get("force"):
+                force = True
+        except Exception:
+            pass
+
+    conf = await ensure_supergroup_topics(bot, db, force_recreate=force)
+    if conf.get("_errors"):
+        err_msg = " | ".join(conf["_errors"])
+        return JSONResponse(
+            {
+                "success": False,
+                "detail": f"خطا در تنظیم تاپیک‌ها: {err_msg}",
+                "topics": conf,
+            },
+            status_code=400,
+        )
+    return JSONResponse(
+        {
+            "success": True,
+            "message": "تاپیک‌های سوپرگروه با موفقیت بررسی و تنظیم شدند.",
+            "topics": conf,
+        }
+    )
 
 
 @router.post("/api/backup")

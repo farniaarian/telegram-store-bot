@@ -135,21 +135,27 @@ async function rejectOrder(orderId) {
   }
 }
 
-// Auto-create Supergroup topics trigger
-async function triggerCreateTopics() {
-  if (!confirm('آیا مایل به بررسی و ساخت خودکار تاپیک‌های سه‌گانه در سوپرگروه هستید؟')) return;
+// Auto-create or force-recreate Supergroup topics trigger
+async function triggerCreateTopics(force = false) {
+  const confirmMsg = force
+    ? 'آیا مایل به بازسازی اجباری و ساخت مجدد تاپیک‌های شش‌گانه در سوپرگروه تلگرام هستید؟\n(شناسه‌های جدید در پنل ثبت خواهند شد)'
+    : 'آیا مایل به بررسی سلامت و ساخت خودکار تاپیک‌های مورد نیاز در سوپرگروه هستید؟';
+  if (!confirm(confirmMsg)) return;
+
+  showToast('در حال بررسی و ایجاد تاپیک‌ها در تلگرام...', 'info');
 
   try {
-    const res = await fetch('/admin/api/create-topics', { method: 'POST' });
+    const url = force ? '/admin/api/create-topics?force=1' : '/admin/api/create-topics';
+    const res = await fetch(url, { method: 'POST' });
     const data = await res.json();
     if (res.ok && data.success) {
-      showToast('تاپیک‌های سوپرگروه با موفقیت بررسی و تنظیم شدند.', 'success');
+      showToast(data.message || 'تاپیک‌های سوپرگروه با موفقیت بررسی و تنظیم شدند.', 'success');
       setTimeout(() => location.reload(), 1000);
     } else {
       showToast(data.detail || 'خطا در ساخت تاپیک‌ها', 'danger');
     }
   } catch (err) {
-    showToast('خطا در برقراری ارتباط', 'danger');
+    showToast('خطا در برقراری ارتباط با سرور', 'danger');
   }
 }
 

@@ -33,7 +33,12 @@ from app.models.shipping import ShippingMethod
 from app.models.card import BankCard
 from app.models.user import User, CustomerType
 from app.models.wishlist import WishlistItem
-from app.models.order import Order, OrderItem, OrderStatus
+from app.models.order import (
+    Order,
+    OrderItem,
+    OrderStatus,
+    infer_delivery_type_from_title,
+)
 from app.models.coupon import Coupon
 from app.models.wallet import WalletTransaction, WalletTransactionType
 from app.services.currency import get_pricing_config, get_eur_rate
@@ -990,6 +995,7 @@ async def webapp_create_order(
             shipping_cost_irr=shipping_cost,
             shipping_method_id=resolved_shipping_id,
             shipping_method_title=shipping_title,
+            delivery_type=infer_delivery_type_from_title(shipping_title),
             total_amount_irr=final_bill_irr,
             is_wholesale=order_has_wholesale,
             status=OrderStatus.PENDING_APPROVAL.value

@@ -1,10 +1,15 @@
 import logging
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
-from typing import Dict, Tuple
+from typing import Dict, Tuple, Optional, Any
 import jdatetime
 from aiogram import Bot
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
+from aiogram.types import (
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+    FSInputFile,
+    Message,
+)
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -96,16 +101,100 @@ async def get_supergroup_config(session: AsyncSession) -> Dict[str, int]:
     }
 
 
-async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str, int]:
+async def send_supergroup_message_resilient(
+    bot: Bot,
+    chat_id: int,
+    text: str,
+    topic_id: Optional[int] = None,
+    parse_mode: str = "HTML",
+    reply_markup: Optional[InlineKeyboardMarkup] = None,
+) -> Optional[Message]:
+    """
+    Sends a message to the specified chat and topic thread.
+    If topic_id is missing or fails (e.g. topic deleted, thread invalid),
+    automatically falls back to sending directly to the supergroup so notifications are never lost.
+    """
+    kwargs: Dict[str, Any] = {
+        "chat_id": chat_id,
+        "text": text,
+        "parse_mode": parse_mode,
+        "reply_markup": reply_markup,
+    }
+    if topic_id and topic_id != 0:
+        kwargs["message_thread_id"] = topic_id
+    try:
+        return await bot.send_message(**kwargs)
+    except Exception as e:
+        err_str = str(e).lower()
+        if topic_id and any(k in err_str for k in ["thread", "topic", "not found"]):
+            logger.warning(
+                f"Sending to topic_id={topic_id} failed ({e}). Falling back to main supergroup chat..."
+            )
+            kwargs.pop("message_thread_id", None)
+            try:
+                return await bot.send_message(**kwargs)
+            except Exception as e2:
+                logger.error(f"Fallback sending to supergroup {chat_id} failed: {e2}")
+                return None
+        logger.error(f"Failed sending message to supergroup {chat_id}: {e}")
+        return None
+
+
+async def send_supergroup_photo_resilient(
+    bot: Bot,
+    chat_id: int,
+    photo: Any,
+    caption: str,
+    topic_id: Optional[int] = None,
+    parse_mode: str = "HTML",
+    reply_markup: Optional[InlineKeyboardMarkup] = None,
+) -> Optional[Message]:
+    """
+    Sends a photo to the specified chat and topic thread.
+    If topic_id is invalid, falls back to sending to the main supergroup chat.
+    """
+    kwargs: Dict[str, Any] = {
+        "chat_id": chat_id,
+        "photo": photo,
+        "caption": caption,
+        "parse_mode": parse_mode,
+        "reply_markup": reply_markup,
+    }
+    if topic_id and topic_id != 0:
+        kwargs["message_thread_id"] = topic_id
+    try:
+        return await bot.send_photo(**kwargs)
+    except Exception as e:
+        err_str = str(e).lower()
+        if topic_id and any(k in err_str for k in ["thread", "topic", "not found"]):
+            logger.warning(
+                f"Sending photo to topic_id={topic_id} failed ({e}). Falling back to main supergroup chat..."
+            )
+            kwargs.pop("message_thread_id", None)
+            try:
+                return await bot.send_photo(**kwargs)
+            except Exception as e2:
+                logger.error(f"Fallback sending photo to supergroup {chat_id}: {e2}")
+                return None
+        logger.error(f"Failed sending photo to supergroup {chat_id}: {e}")
+        return None
+
+
+async def ensure_supergroup_topics(
+    bot: Bot, session: AsyncSession, force_recreate: bool = False
+) -> Dict[str, Any]:
     """
     Check if Supergroup topics exist. If not configured, auto-creates forum topics
     in the Supergroup using Telegram Bot API and saves their thread IDs in settings.
+    If force_recreate is True or if existing topic IDs are invalid/deleted,
+    recreates them on Telegram and updates the database.
     """
     conf = await get_supergroup_config(session)
     supergroup_id = conf["supergroup_id"]
 
     if not supergroup_id or supergroup_id == 0:
         logger.info("SUPERGROUP_ID is not configured yet. Skipping topic creation.")
+        conf["_errors"] = ["شناسه سوپرگروه (SUPERGROUP_ID) تنظیم نشده است."]
         return conf
 
     # Validate supergroup and bot readiness before attempting creation
@@ -144,7 +233,20 @@ async def ensure_supergroup_topics(bot: Bot, session: AsyncSession) -> Dict[str,
     ]
 
     for key, topic_name, current_val in topics_to_create:
-        if not current_val or current_val == 0:
+        needs_creation = force_recreate or not current_val or current_val == 0
+        if not needs_creation:
+            # Test if topic actually exists on Telegram
+            try:
+                await bot.edit_forum_topic(chat_id=supergroup_id, message_thread_id=current_val, name=topic_name)
+            except Exception as test_err:
+                err_str = str(test_err).upper()
+                if any(k in err_str for k in ["TOPIC_ID_INVALID", "NOT FOUND", "CHAT_NOT_FOUND"]):
+                    logger.warning(
+                        f"Topic '{topic_name}' (thread ID: {current_val}) is dead on Telegram: {test_err}. Recreating..."
+                    )
+                    needs_creation = True
+
+        if needs_creation:
             try:
                 forum_topic = await bot.create_forum_topic(
                     chat_id=supergroup_id, name=topic_name
@@ -235,6 +337,12 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
                 for it in order.items
             ]
         )
+        ship_title = order.shipping_method_title or "ارسال پستی عادی"
+        ship_cost_str = (
+            f" ({order.shipping_cost_irr:,.0f} تومان)"
+            if order.shipping_cost_irr
+            else " (رایگان)"
+        )
         msg = (
             f"📦 <b>ثبت سفارش جدید</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
@@ -243,6 +351,7 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
             f"📞 <b>شماره تماس:</b> <code>{order.shipping_phone or 'نامشخص'}</code>\n"
             f"📍 <b>آدرس:</b> {order.shipping_address or 'نامشخص'}\n"
             f"📮 <b>کد پستی:</b> <code>{order.shipping_postal_code or 'نامشخص'}</code>\n"
+            f"🚚 <b>روش ارسال انتخابی:</b> <b>{ship_title}</b>{ship_cost_str}\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
             f"🛍 <b>اقلام سفارش:</b>\n{items_text}\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
@@ -258,13 +367,13 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
             f"🚦 <b>وضعیت:</b> {OrderStatus(order.status).fa_title}"
         )
 
-    try:
-        kwargs = {"chat_id": supergroup_id, "text": msg, "parse_mode": "HTML"}
-        if topic_id:
-            kwargs["message_thread_id"] = topic_id
-        await bot.send_message(**kwargs)
-    except Exception as e:
-        logger.error(f"Error sending order alert to supergroup: {e}")
+    await send_supergroup_message_resilient(
+        bot=bot,
+        chat_id=supergroup_id,
+        text=msg,
+        topic_id=topic_id,
+        parse_mode="HTML",
+    )
 
 
 async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: int):
@@ -381,15 +490,8 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
     )
 
     try:
+        sent_msg = None
         if order.receipt_image_url or order.receipt_telegram_file_id:
-            kwargs = {
-                "chat_id": supergroup_id,
-                "caption": caption,
-                "parse_mode": "HTML",
-                "reply_markup": keyboard,
-            }
-            if topic_id:
-                kwargs["message_thread_id"] = topic_id
             photo = None
             if order.receipt_telegram_file_id:
                 photo = order.receipt_telegram_file_id
@@ -401,24 +503,37 @@ async def send_receipt_for_approval(bot: Bot, session: AsyncSession, order_id: i
                     photo = FSInputFile(str(file_p))
 
             if photo:
-                sent_msg = await bot.send_photo(photo=photo, **kwargs)
+                sent_msg = await send_supergroup_photo_resilient(
+                    bot=bot,
+                    chat_id=supergroup_id,
+                    photo=photo,
+                    caption=caption,
+                    topic_id=topic_id,
+                    parse_mode="HTML",
+                    reply_markup=keyboard,
+                )
             else:
-                kwargs["text"] = caption
-                kwargs.pop("caption", None)
-                sent_msg = await bot.send_message(**kwargs)
+                sent_msg = await send_supergroup_message_resilient(
+                    bot=bot,
+                    chat_id=supergroup_id,
+                    text=caption,
+                    topic_id=topic_id,
+                    parse_mode="HTML",
+                    reply_markup=keyboard,
+                )
         else:
-            kwargs = {
-                "chat_id": supergroup_id,
-                "text": caption,
-                "parse_mode": "HTML",
-                "reply_markup": keyboard,
-            }
-            if topic_id:
-                kwargs["message_thread_id"] = topic_id
-            sent_msg = await bot.send_message(**kwargs)
+            sent_msg = await send_supergroup_message_resilient(
+                bot=bot,
+                chat_id=supergroup_id,
+                text=caption,
+                topic_id=topic_id,
+                parse_mode="HTML",
+                reply_markup=keyboard,
+            )
 
-        order.supergroup_message_id = sent_msg.message_id
-        await session.commit()
+        if sent_msg:
+            order.supergroup_message_id = sent_msg.message_id
+            await session.commit()
     except Exception as e:
         logger.error(f"Error sending receipt alert to supergroup: {e}")
 
@@ -509,13 +624,13 @@ async def send_low_stock_alert(bot: Bot, session: AsyncSession, product: Product
         f"{action_msg}"
     )
 
-    try:
-        kwargs = {"chat_id": supergroup_id, "text": msg, "parse_mode": "HTML"}
-        if topic_id:
-            kwargs["message_thread_id"] = topic_id
-        await bot.send_message(**kwargs)
-    except Exception as e:
-        logger.error(f"Error sending stock alert to supergroup: {e}")
+    await send_supergroup_message_resilient(
+        bot=bot,
+        chat_id=supergroup_id,
+        text=msg,
+        topic_id=topic_id,
+        parse_mode="HTML",
+    )
 
 
 async def send_daily_sales_report(bot: Bot, session: AsyncSession):
@@ -573,13 +688,13 @@ async def send_daily_sales_report(bot: Bot, session: AsyncSession):
         f"✨ گزارش به‌صورت خودکار توسط سیستم گزارش‌دهی ایجاد شد."
     )
 
-    try:
-        kwargs = {"chat_id": supergroup_id, "text": msg, "parse_mode": "HTML"}
-        if topic_id:
-            kwargs["message_thread_id"] = topic_id
-        await bot.send_message(**kwargs)
-    except Exception as e:
-        logger.error(f"Error sending daily report: {e}")
+    await send_supergroup_message_resilient(
+        bot=bot,
+        chat_id=supergroup_id,
+        text=msg,
+        topic_id=topic_id,
+        parse_mode="HTML",
+    )
 
 
 async def send_monthly_sales_report(bot: Bot, session: AsyncSession):
@@ -618,13 +733,13 @@ async def send_monthly_sales_report(bot: Bot, session: AsyncSession):
         f"🌟 گزارش ماهانه خودکار"
     )
 
-    try:
-        kwargs = {"chat_id": supergroup_id, "text": msg, "parse_mode": "HTML"}
-        if topic_id:
-            kwargs["message_thread_id"] = topic_id
-        await bot.send_message(**kwargs)
-    except Exception as e:
-        logger.error(f"Error sending monthly report: {e}")
+    await send_supergroup_message_resilient(
+        bot=bot,
+        chat_id=supergroup_id,
+        text=msg,
+        topic_id=topic_id,
+        parse_mode="HTML",
+    )
 
 
 async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int):
@@ -697,24 +812,20 @@ async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int)
         ]
     )
 
-    try:
-        kwargs = {
-            "chat_id": supergroup_id,
-            "text": msg,
-            "parse_mode": "HTML",
-            "reply_markup": kb,
-        }
-        if topic_id:
-            kwargs["message_thread_id"] = topic_id
-
-        sent = await bot.send_message(**kwargs)
+    sent = await send_supergroup_message_resilient(
+        bot=bot,
+        chat_id=supergroup_id,
+        text=msg,
+        topic_id=topic_id,
+        parse_mode="HTML",
+        reply_markup=kb,
+    )
+    if sent:
         order.active_orders_message_id = sent.message_id
         await session.commit()
         logger.info(
             f"Active order card #{order.id} posted to topic {topic_id} (msg_id: {sent.message_id})"
         )
-    except Exception as e:
-        logger.error(f"Failed to send active order card to supergroup: {e}")
 
 
 async def update_active_order_shipped(
@@ -832,13 +943,11 @@ async def send_new_user_alert(bot: Bot, user, session: AsyncSession, referrer=No
         ]
     )
 
-    try:
-        await bot.send_message(
-            chat_id=supergroup_id,
-            message_thread_id=topic_id,
-            text=text,
-            reply_markup=kb,
-            parse_mode="HTML",
-        )
-    except Exception as e:
-        logger.warning(f"Failed to send new user alert to topic {topic_id}: {e}")
+    await send_supergroup_message_resilient(
+        bot=bot,
+        chat_id=supergroup_id,
+        text=text,
+        topic_id=topic_id,
+        parse_mode="HTML",
+        reply_markup=kb,
+    )
