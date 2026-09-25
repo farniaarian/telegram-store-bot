@@ -11,6 +11,7 @@ from app.database import get_db
 from app.models.shipping import ShippingMethod
 from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
+from app.services.cache import cache_delete
 
 logger = logging.getLogger("store_bot.web.shipping")
 router = APIRouter()
@@ -60,6 +61,7 @@ async def add_shipping_method(
     )
     db.add(new_method)
     await db.commit()
+    await cache_delete("webapp_bootstrap_global")
 
     return RedirectResponse("/admin/shipping", status_code=status.HTTP_302_FOUND)
 
@@ -76,6 +78,7 @@ async def toggle_shipping_method(
 
     method.is_active = not method.is_active
     await db.commit()
+    await cache_delete("webapp_bootstrap_global")
 
     return RedirectResponse("/admin/shipping", status_code=status.HTTP_302_FOUND)
 
@@ -99,6 +102,7 @@ async def edit_shipping_method(
     method.description = description.strip() if description else None
     method.sort_order = sort_order
     await db.commit()
+    await cache_delete("webapp_bootstrap_global")
 
     return RedirectResponse("/admin/shipping", status_code=status.HTTP_302_FOUND)
 
@@ -115,5 +119,6 @@ async def delete_shipping_method(
 
     await db.delete(method)
     await db.commit()
+    await cache_delete("webapp_bootstrap_global")
 
     return RedirectResponse("/admin/shipping", status_code=status.HTTP_302_FOUND)

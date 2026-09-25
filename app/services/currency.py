@@ -481,7 +481,12 @@ async def update_all_product_prices(
             else fixed_fee
         )
 
-        if prod.base_price_usd and prod.base_price_usd > 0:
+        # Respect manually pinned fixed Toman price
+        if prod.fixed_price_irr and prod.fixed_price_irr > 0:
+            if prod.current_price_irr != prod.fixed_price_irr:
+                prod.current_price_irr = prod.fixed_price_irr
+                updated_count += 1
+        elif prod.base_price_usd and prod.base_price_usd > 0:
             computed = compute_toman_price(
                 usd_price=prod.base_price_usd,
                 dollar_rate=effective_rate,
@@ -493,7 +498,9 @@ async def update_all_product_prices(
                 prod.current_price_irr = computed
                 updated_count += 1
 
-        if prod.wholesale_price_usd and prod.wholesale_price_usd > 0:
+        if prod.wholesale_price_irr and prod.wholesale_price_irr > 0:
+            pass  # preserve manually fixed wholesale price
+        elif prod.wholesale_price_usd and prod.wholesale_price_usd > 0:
             w_margin = min(p_margin, 5.0)
             computed_ws = compute_toman_price(
                 usd_price=prod.wholesale_price_usd,
@@ -511,6 +518,7 @@ async def update_all_product_prices(
         select(ProductVariation).where(
             (ProductVariation.base_price_usd.isnot(None))
             | (ProductVariation.wholesale_price_usd.isnot(None))
+            | (ProductVariation.fixed_price_irr.isnot(None))
         )
     )
     variations = var_result.scalars().all()
@@ -526,7 +534,11 @@ async def update_all_product_prices(
             else fixed_fee
         )
 
-        if var.base_price_usd and var.base_price_usd > 0:
+        if var.fixed_price_irr and var.fixed_price_irr > 0:
+            if var.current_price_irr != var.fixed_price_irr:
+                var.current_price_irr = var.fixed_price_irr
+                updated_count += 1
+        elif var.base_price_usd and var.base_price_usd > 0:
             computed = compute_toman_price(
                 usd_price=var.base_price_usd,
                 dollar_rate=effective_rate,

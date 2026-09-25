@@ -415,8 +415,8 @@
       return Number(p.price_irr || p.current_price_irr || p.min_price_irr || 0);
     }
 
-    function formatToman(irrPrice) {
-      const p = Math.round(Number(irrPrice || 0) / 10);
+    function formatToman(tomanPrice) {
+      const p = Math.round(Number(tomanPrice || 0));
       return p.toLocaleString('fa-IR') + ' تومان';
     }
 
@@ -775,7 +775,10 @@
           <label onclick="selectShipping(${m.id})" class="flex items-center justify-between p-2.5 bg-[#F7F5F0] border ${isSel ? 'border-[#344E41] bg-[#E8F0EB]' : 'border-[#A3B18A]/30'} rounded-xl cursor-pointer transition-all">
             <div class="flex items-center gap-2">
               <input type="radio" name="shipping" ${isSel ? 'checked' : ''} class="accent-[#344E41]">
-              <span class="text-xs font-bold text-[#344E41]">${m.name}</span>
+              <div>
+                <span class="text-xs font-bold text-[#344E41]">${m.title || m.name || 'روش ارسال'}</span>
+                ${m.description ? `<p class="text-[10px] text-[#588157]">${m.description}</p>` : ''}
+              </div>
             </div>
             <span class="text-xs font-black text-[#344E41]">${cost > 0 ? formatToman(cost) : 'رایگان'}</span>
           </label>

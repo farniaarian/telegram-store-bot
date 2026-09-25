@@ -651,8 +651,8 @@ async def storefront_checkout(request: Request, db: AsyncSession = Depends(get_d
     # Shipping Methods
     ship_res = await db.execute(
         select(ShippingMethod)
-        .where(ShippingMethod.is_active == True)
-        .order_by(ShippingMethod.id)
+        .where(ShippingMethod.is_active.is_(True))
+        .order_by(ShippingMethod.sort_order, ShippingMethod.id)
     )
     ctx["shipping_methods"] = ship_res.scalars().all()
 
