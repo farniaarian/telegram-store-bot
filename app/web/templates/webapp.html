@@ -444,11 +444,11 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-black mb-1">Payment Method</label>
-            <select id="checkout-gateway" class="w-full px-3.5 py-2.5 bg-ios-gray6 border-0 rounded-xl text-xs font-semibold focus:outline-none">
-              <option value="card">💳 Apple Pay / Card</option>
-              <option value="crypto">🪙 Crypto (USDT / TON)</option>
-              <option value="wire">🏦 SEPA / Wire</option>
-            </select>
+            <div class="p-2.5 bg-ios-gray6 rounded-xl flex items-center justify-between text-xs font-semibold text-black">
+              <span>💳 Bank Transfer</span>
+              <span class="text-[10px] bg-[#007AFF]/10 text-[#007AFF] px-2 py-0.5 rounded-full font-bold">Direct</span>
+            </div>
+            <input type="hidden" id="checkout-gateway" value="IRANIAN_CARD">
           </div>
         </div>
 
@@ -459,6 +459,71 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- PAYMENT & RECEIPT MODAL -->
+  <div id="payment-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="w-full max-w-lg bg-white rounded-t-[28px] sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+        <div>
+          <h3 class="font-bold text-base text-black">Payment Details</h3>
+          <p id="pay-modal-ordernum" class="text-xs font-mono text-ios-secondaryLabel font-semibold">Order</p>
+        </div>
+        <button onclick="closePaymentModal()" class="w-8 h-8 rounded-full bg-ios-gray6 flex items-center justify-center text-ios-secondaryLabel hover:text-black">
+          <i class="ri-close-line text-lg"></i>
+        </button>
+      </div>
+
+      <div class="bg-ios-gray6 rounded-2xl p-4 text-center space-y-1.5">
+        <span class="text-xs text-ios-secondaryLabel font-medium">Total Amount Due</span>
+        <div id="pay-modal-amount" class="text-2xl font-black text-black">0 تومان</div>
+        <div class="inline-block bg-amber-100 text-amber-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+          Pending Transfer / Verification
+        </div>
+      </div>
+
+      <div class="bg-white border border-black/[0.06] rounded-2xl p-3.5 space-y-2.5 text-xs">
+        <div class="flex justify-between text-ios-secondaryLabel">
+          <span>Bank Name:</span>
+          <strong id="pay-modal-bank" class="text-black">-</strong>
+        </div>
+        <div class="flex justify-between text-ios-secondaryLabel">
+          <span>Account Holder:</span>
+          <strong id="pay-modal-holder" class="text-black">-</strong>
+        </div>
+        <div>
+          <span class="text-ios-secondaryLabel block mb-1">Card Number:</span>
+          <div class="flex items-center justify-between p-2.5 bg-ios-gray6 rounded-xl font-mono text-sm font-bold text-black">
+            <span id="pay-modal-card">----</span>
+            <button onclick="copyPayCard()" class="px-3 py-1 bg-[#007AFF] text-white text-[11px] font-semibold rounded-lg hover:bg-[#007AFF]/90 active:scale-95 transition-all">
+              Copy
+            </button>
+          </div>
+        </div>
+        <p id="pay-modal-instructions" class="text-[11px] text-ios-secondaryLabel leading-relaxed pt-1"></p>
+      </div>
+
+      <!-- Receipt Upload Section -->
+      <div class="bg-ios-gray6 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center gap-1.5 text-xs font-bold text-black">
+          <i class="ri-file-upload-line text-base text-[#007AFF]"></i>
+          <span>Upload Payment Receipt</span>
+        </div>
+        <p class="text-[11px] text-ios-secondaryLabel">Upload a screenshot or photo of your transfer confirmation receipt.</p>
+        <input type="file" id="pay-receipt-file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-semibold file:bg-[#007AFF] file:text-white cursor-pointer">
+        <button id="btn-submit-receipt" onclick="submitReceiptUpload()" class="w-full py-2.5 bg-[#34C759] text-white font-bold text-xs rounded-xl hover:bg-[#34C759]/90 transition-all flex items-center justify-center gap-1.5">
+          <i class="ri-check-line"></i>
+          <span>Submit Receipt</span>
+        </button>
+        <div id="pay-receipt-status" class="text-center text-xs font-semibold hidden"></div>
+      </div>
+
+      <div class="pt-1">
+        <button onclick="closePaymentModal(true)" class="w-full py-2.5 border border-black/[0.08] text-black font-semibold text-xs rounded-xl hover:bg-ios-gray6 transition-all">
+          View in Order History
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1122,69 +1187,261 @@
       document.getElementById('checkout-modal').classList.add('hidden');
     }
 
+    let currentPayCardNumber = '';
+    let currentPayOrderId = null;
+
+    function copyPayCard() {
+      if (!currentPayCardNumber) return;
+      navigator.clipboard.writeText(currentPayCardNumber).then(() => {
+        showToast('Card number copied!', '📋');
+        haptic('light');
+      }).catch(() => {
+        showToast(currentPayCardNumber, '📋');
+      });
+    }
+
+    function copySpecificCard(num) {
+      navigator.clipboard.writeText(num).then(() => {
+        showToast('Card number copied!', '📋');
+        haptic('light');
+      }).catch(() => {
+        showToast(num, '📋');
+      });
+    }
+
+    function openPaymentModal(data) {
+      if (!data || !data.bank_card) return;
+      currentPayOrderId = data.order_id;
+      currentPayCardNumber = data.bank_card.raw_number || data.bank_card.card_number || '';
+
+      document.getElementById('pay-modal-ordernum').textContent = `Order #${data.order_number}`;
+      document.getElementById('pay-modal-amount').textContent = formatPrice(data.final_total || data.remaining_to_pay);
+      document.getElementById('pay-modal-bank').textContent = data.bank_card.bank_name || 'Direct Bank';
+      document.getElementById('pay-modal-holder').textContent = data.bank_card.cardholder_name || 'Store';
+      document.getElementById('pay-modal-card').textContent = data.bank_card.card_number || currentPayCardNumber;
+
+      const instrEl = document.getElementById('pay-modal-instructions');
+      if (instrEl) {
+        instrEl.textContent = data.bank_card.instructions || 'Please transfer the exact amount and upload your payment receipt below.';
+      }
+
+      const statusEl = document.getElementById('pay-receipt-status');
+      if (statusEl) statusEl.classList.add('hidden');
+      const fileInput = document.getElementById('pay-receipt-file');
+      if (fileInput) fileInput.value = '';
+
+      document.getElementById('payment-modal').classList.remove('hidden');
+    }
+
+    function closePaymentModal(goToOrders = false) {
+      document.getElementById('payment-modal').classList.add('hidden');
+      if (goToOrders) {
+        switchTab('orders');
+        renderOrders();
+      }
+    }
+
+    async function submitReceiptUpload() {
+      const fileInput = document.getElementById('pay-receipt-file');
+      const statusEl = document.getElementById('pay-receipt-status');
+      const btn = document.getElementById('btn-submit-receipt');
+
+      if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+        showToast('Please select a receipt image first', '⚠️');
+        return;
+      }
+
+      if (!currentPayOrderId) {
+        showToast('Order ID not found', '❌');
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const formData = new FormData();
+      formData.append('order_id', currentPayOrderId);
+      formData.append('receipt', file);
+
+      btn.disabled = true;
+      btn.textContent = 'Uploading receipt...';
+
+      const headers = {};
+      if (tg?.initData) {
+        headers['Authorization'] = 'tma ' + tg.initData;
+      }
+
+      try {
+        const res = await fetch('/api/webapp/upload-receipt', {
+          method: 'POST',
+          headers: headers,
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.detail || 'Upload failed');
+        }
+
+        haptic('success');
+        showToast('Receipt submitted successfully!', '✅');
+        if (statusEl) {
+          statusEl.textContent = 'Receipt submitted! Order is now awaiting admin verification.';
+          statusEl.className = 'text-center text-xs font-semibold text-green-600 block';
+          statusEl.classList.remove('hidden');
+        }
+        setTimeout(() => {
+          closePaymentModal(true);
+        }, 1500);
+      } catch (err) {
+        showToast(err.message || 'Failed to upload receipt', '❌');
+        if (statusEl) {
+          statusEl.textContent = err.message || 'Failed to upload receipt';
+          statusEl.className = 'text-center text-xs font-semibold text-red-500 block';
+          statusEl.classList.remove('hidden');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="ri-check-line"></i><span>Submit Receipt</span>';
+      }
+    }
+
     async function submitOrder(e) {
       e.preventDefault();
       const btn = document.getElementById('btn-submit-order');
       btn.disabled = true;
-      btn.textContent = 'Processing with Apple Pay...';
+      btn.textContent = 'Submitting order...';
 
       const name = document.getElementById('cust-name').value;
       const phone = document.getElementById('cust-phone').value;
       const address = document.getElementById('cust-address').value;
       const postal = document.getElementById('cust-postal').value;
-      const gateway = document.getElementById('checkout-gateway').value;
+
+      const items = Object.entries(cart)
+        .filter(([_, q]) => q > 0)
+        .map(([pId, q]) => ({
+          product_id: parseInt(pId),
+          variation_id: null,
+          quantity: parseInt(q)
+        }));
+
+      if (items.length === 0) {
+        showToast('Your cart is empty', '⚠️');
+        btn.disabled = false;
+        btn.textContent = 'Pay & Place Order';
+        return;
+      }
 
       try {
         const orderPayload = {
-          shipping_name: name,
-          shipping_phone: phone,
-          shipping_address: address,
-          shipping_postal_code: postal,
-          shipping_method_id: selectedShippingId,
-          payment_method: gateway,
-          cart: cart,
-          coupon_code: activeCoupon
+          telegram_id: tg?.initDataUnsafe?.user?.id || null,
+          username: tg?.initDataUnsafe?.user?.username || null,
+          customer_name: name.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          postal_code: postal ? postal.trim() : null,
+          shipping_method_id: selectedShippingId || null,
+          currency: 'IRT',
+          gateway_type: 'IRANIAN_CARD',
+          coupon_code: activeCoupon || null,
+          items: items
         };
 
-        const res = await fetch('/api/webapp/checkout', {
+        const headers = { 'Content-Type': 'application/json' };
+        if (tg?.initData) {
+          headers['Authorization'] = 'tma ' + tg.initData;
+        }
+
+        const res = await fetch('/api/webapp/order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: headers,
           body: JSON.stringify(orderPayload)
         });
 
         const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.detail || 'Failed to place order');
+        }
+
         closeCheckout();
         clearCart();
-        showToast('Order confirmed via Apple Pay!', '🎉');
+        showToast('Order created! Please complete payment.', '🎉');
         haptic('success');
-        switchTab('orders');
-        renderOrders();
+        openPaymentModal(data);
       } catch (err) {
-        showToast('Order recorded successfully!', '✅');
-        closeCheckout();
-        clearCart();
-        switchTab('orders');
+        showToast(err.message || 'Order failed', '❌');
       } finally {
         btn.disabled = false;
         btn.textContent = 'Pay & Place Order';
       }
     }
 
-    function renderOrders() {
+    async function renderOrders() {
       const container = document.getElementById('orders-list');
       if (!container) return;
 
+      container.innerHTML = '<div class="text-center py-8 text-xs text-ios-secondaryLabel">Loading orders...</div>';
+
+      const headers = {};
+      if (tg?.initData) {
+        headers['Authorization'] = 'tma ' + tg.initData;
+      }
+
+      try {
+        const res = await fetch('/api/webapp/orders', { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.orders && data.orders.length > 0) {
+            container.innerHTML = data.orders.map(o => {
+              let statusBadgeClass = 'bg-amber-100 text-amber-800';
+              if (o.status === 'COMPLETED' || o.status === 'SHIPPED') {
+                statusBadgeClass = 'bg-green-100 text-green-800';
+              } else if (o.status === 'CANCELLED' || o.status === 'REJECTED') {
+                statusBadgeClass = 'bg-red-100 text-red-700';
+              }
+
+              let cardSection = '';
+              if (o.status === 'PENDING_PAYMENT' && o.bank_card) {
+                cardSection = `
+                  <div class="mt-3 p-3 bg-ios-gray6 rounded-2xl text-xs space-y-2">
+                    <div class="font-semibold text-black">Pay to: ${o.bank_card.bank_name} (${o.bank_card.cardholder_name})</div>
+                    <div class="flex items-center justify-between font-mono font-bold text-xs text-black bg-white p-2 rounded-xl">
+                      <span>${o.bank_card.card_number}</span>
+                      <button onclick="copySpecificCard('${o.bank_card.raw_number || o.bank_card.card_number}')" class="px-2.5 py-1 bg-[#007AFF] text-white rounded-lg text-[10px]">Copy</button>
+                    </div>
+                    <button onclick='openPaymentModal(${JSON.stringify({order_id: o.id, order_number: o.order_number, final_total: o.total_amount_irr, bank_card: o.bank_card})})' class="w-full py-2 bg-[#34C759] text-white rounded-xl text-xs font-bold mt-1">
+                      Upload Transfer Receipt
+                    </button>
+                  </div>
+                `;
+              }
+
+              return `
+                <div class="ios-card p-4 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-black">Order #${o.order_number}</span>
+                    <span class="${statusBadgeClass} text-[10px] font-bold px-2.5 py-0.5 rounded-full">${o.status_title || o.status}</span>
+                  </div>
+                  <div class="text-xs text-ios-secondaryLabel">${o.shipping_method_title} • ${o.created_at}</div>
+                  <div class="text-xs font-bold text-black border-t border-black/[0.04] pt-2 flex justify-between">
+                    <span>Order Total:</span>
+                    <span class="text-[#007AFF]">${formatPrice(o.total_amount_irr)}</span>
+                  </div>
+                  ${cardSection}
+                </div>
+              `;
+            }).join('');
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Orders fetch error:', e);
+      }
+
       container.innerHTML = `
-        <div class="ios-card p-4">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold text-black">Order #APL-9041</span>
-            <span class="bg-[#34C759]/10 text-[#34C759] text-[10px] font-bold px-2.5 py-0.5 rounded-full">Shipped via DHL</span>
+        <div class="ios-card text-center py-12 px-4">
+          <div class="w-16 h-16 bg-[#007AFF]/10 rounded-full flex items-center justify-center text-[#007AFF] text-2xl mx-auto mb-3">
+            <i class="ri-file-list-3-line"></i>
           </div>
-          <div class="text-xs text-ios-secondaryLabel mb-2">1 Item • Express International Delivery</div>
-          <div class="text-xs font-bold text-black border-t border-black/[0.04] pt-2 flex justify-between">
-            <span>Total Paid</span>
-            <span class="text-[#007AFF]">$89.00 USD</span>
-          </div>
+          <h3 class="font-bold text-base text-black mb-1">No Orders Yet</h3>
+          <p class="text-xs text-ios-secondaryLabel">Your orders and tracking status will appear here.</p>
         </div>
       `;
     }
