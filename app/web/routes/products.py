@@ -41,6 +41,7 @@ from app.services.currency import (
 )
 from app.services.excel_exporter import export_products_to_excel
 from app.utils.security import is_valid_image
+from app.services.cache import cache_delete
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -398,6 +399,7 @@ async def add_product(
     except Exception:
         pass
 
+    await cache_delete("webapp_bootstrap_global")
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 
@@ -506,6 +508,7 @@ async def add_product_variation(
     except Exception:
         pass
 
+    await cache_delete("webapp_bootstrap_global")
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 
@@ -864,6 +867,7 @@ async def import_products_excel(
             created_count += 1
 
     await db.commit()
+    await cache_delete("webapp_bootstrap_global")
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 
@@ -889,6 +893,7 @@ async def delete_variation(
             except Exception:
                 pass
 
+    await cache_delete("webapp_bootstrap_global")
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 
@@ -902,6 +907,7 @@ async def add_category(
     cat = Category(name=name.strip(), description=description)
     db.add(cat)
     await db.commit()
+    await cache_delete("webapp_bootstrap_global")
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 
@@ -915,6 +921,7 @@ async def toggle_product(
     if prod:
         prod.is_active = not prod.is_active
         await db.commit()
+        await cache_delete("webapp_bootstrap_global")
         try:
             from app.services.woocommerce import get_wc_config, push_product_to_wc
 
@@ -947,6 +954,7 @@ async def delete_product(
 
         await db.delete(prod)
         await db.commit()
+        await cache_delete("webapp_bootstrap_global")
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 
@@ -1127,6 +1135,7 @@ async def edit_product(
     except Exception:
         pass
 
+    await cache_delete("webapp_bootstrap_global")
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 
@@ -1179,6 +1188,7 @@ async def bulk_product_action(
                 await db.delete(v)
             await db.delete(prod)
         await db.commit()
+        await cache_delete("webapp_bootstrap_global")
         return {
             "success": True,
             "message": f"تعداد {count} کالا با موفقیت حذف گردیدند.",
@@ -1299,6 +1309,7 @@ async def bulk_product_action(
                             )
 
         await db.commit()
+        await cache_delete("webapp_bootstrap_global")
         direction = "افزایش" if payload.percent >= 0 else "کاهش"
         return {
             "success": True,
@@ -1311,6 +1322,7 @@ async def bulk_product_action(
         for prod in products:
             prod.is_active = new_status
         await db.commit()
+        await cache_delete("webapp_bootstrap_global")
         status_fa = "فعال" if new_status else "غیرفعال"
         return {
             "success": True,
@@ -1324,6 +1336,7 @@ async def bulk_product_action(
         for prod in products:
             prod.category_id = payload.category_id
         await db.commit()
+        await cache_delete("webapp_bootstrap_global")
         return {
             "success": True,
             "message": f"دسته‌بندی {count} کالا با موفقیت به‌روزرسانی گردید.",
@@ -1337,6 +1350,7 @@ async def bulk_product_action(
             else:
                 prod.is_catalog = not prod.is_catalog
         await db.commit()
+        await cache_delete("webapp_bootstrap_global")
         status_txt = (
             "کاتالوگ (استعلام قیمت)" if payload.is_catalog else "فروش آنلاین عادی"
         )

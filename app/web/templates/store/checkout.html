@@ -68,9 +68,9 @@
             {% for s in shipping_methods %}
               <label style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 0.85rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass); cursor: pointer;" class="shipping-option">
                 <div style="display: flex; align-items: center; gap: 0.6rem;">
-                  <input type="radio" name="shipping_method" value="{{ s.id }}" data-cost="{{ s.cost_irr or 0 }}" data-title="{{ s.title }}" {% if loop.first %}checked{% endif %} onchange="updateShippingCost()" style="accent-color: var(--primary); width: 17px; height: 17px;">
+                  <input type="radio" name="shipping_method" value="{{ s.id }}" data-cost="{{ s.cost_irr or 0 }}" data-title="{{ s.title or 'روش ارسال' }}" {% if loop.first %}checked{% endif %} onchange="updateShippingCost()" style="accent-color: var(--primary); width: 17px; height: 17px;">
                   <div>
-                    <strong style="color: #fff; font-size: 0.88rem; display: block;">{{ s.title }}</strong>
+                    <strong style="color: #fff; font-size: 0.88rem; display: block;">{{ s.title or 'روش ارسال' }}</strong>
                     <span style="font-size: 0.75rem; color: var(--text-dim);">{{ s.description or 'ارسال مطمئن با بسته‌بندی ایمن' }}</span>
                   </div>
                 </div>
