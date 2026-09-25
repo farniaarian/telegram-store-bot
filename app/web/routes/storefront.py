@@ -21,7 +21,7 @@ from fastapi import (
 from fastapi.responses import HTMLResponse, Response, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
-from sqlalchemy import func, desc, asc, or_
+from sqlalchemy import func, desc, asc, or_, case
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
@@ -215,12 +215,20 @@ async def storefront_home(request: Request, db: AsyncSession = Depends(get_db)):
     ctx["feature_4_title"] = sf.get("feature_4_title")
     ctx["feature_4_desc"] = sf.get("feature_4_desc")
 
+    has_image = case(
+        (
+            (Product.image_url.isnot(None)) & (Product.image_url != ""),
+            0,
+        ),
+        else_=1,
+    )
+
     # Featured / Best Sellers (sorted by orders or ID desc)
     feat_res = await db.execute(
         select(Product)
         .options(selectinload(Product.variations), selectinload(Product.category))
         .where(Product.is_active == True)
-        .order_by(desc(Product.id))
+        .order_by(has_image, desc(Product.id))
         .limit(8)
     )
     featured_products = feat_res.scalars().all()
@@ -234,7 +242,7 @@ async def storefront_home(request: Request, db: AsyncSession = Depends(get_db)):
         select(Product)
         .options(selectinload(Product.variations), selectinload(Product.category))
         .where(Product.is_active == True)
-        .order_by(desc(Product.created_at))
+        .order_by(has_image, desc(Product.created_at))
         .limit(8)
     )
     latest_products = latest_res.scalars().all()
@@ -360,14 +368,21 @@ async def storefront_catalog(
         )
 
     # Sorting
+    has_image = case(
+        (
+            (Product.image_url.isnot(None)) & (Product.image_url != ""),
+            0,
+        ),
+        else_=1,
+    )
     if clean_sort == "price_asc":
-        query = query.order_by(asc(Product.current_price_irr))
+        query = query.order_by(has_image, asc(Product.current_price_irr))
     elif clean_sort == "price_desc":
-        query = query.order_by(desc(Product.current_price_irr))
+        query = query.order_by(has_image, desc(Product.current_price_irr))
     elif clean_sort == "popular":
-        query = query.order_by(desc(Product.id))
+        query = query.order_by(has_image, desc(Product.id))
     else:  # newest
-        query = query.order_by(desc(Product.created_at))
+        query = query.order_by(has_image, desc(Product.created_at))
 
     # Total Count
     count_query = select(func.count()).select_from(query.subquery())
