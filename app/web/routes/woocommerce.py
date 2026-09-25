@@ -230,7 +230,10 @@ async def trigger_wc_sync(
     """Trigger full product and category sync from WooCommerce"""
     result = await sync_products_from_wc(db)
     if result.get("success"):
-        msg = f"همگام‌سازی کامل شد: {result.get('created', 0)} کالای جدید و {result.get('updated', 0)} کالای به‌روزرسانی‌شده."
+        msg = (
+            result.get("message")
+            or f"همگام‌سازی کامل شد: {result.get('created', 0)} کالای جدید و {result.get('updated', 0)} کالای به‌روزرسانی‌شده."
+        )
         return RedirectResponse(url=f"/admin/woocommerce?msg={msg}", status_code=302)
     else:
         err = result.get("message", "خطا در همگام‌سازی با ووکامرس.")
