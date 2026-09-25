@@ -8,7 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.config import settings
 from app.database import get_session_context
 from app.models.order import Order, OrderStatus
-from app.models.user import User
+from app.models.user import User, CustomerType
 from app.services.inventory import deduct_order_inventory, restore_order_inventory
 from app.services.reporting import (
     update_receipt_status_in_group,
