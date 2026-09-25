@@ -53,6 +53,38 @@ def test_excel_exports_suite():
         assert "موجودی انبار" in headers_prods
         assert "وضعیت در کانال" in headers_prods
 
+        # 2.1 Test Customized Columns with 'cols' comma-separated string
+        custom_cols_res = client.get(
+            "/admin/products/export?cols=id,title,stock_quantity",
+            cookies=cookies,
+        )
+        assert custom_cols_res.status_code == 200
+        wb_custom = openpyxl.load_workbook(io.BytesIO(custom_cols_res.content))
+        ws_custom = wb_custom.active
+        custom_headers = [
+            ws_custom.cell(row=1, column=col).value
+            for col in range(1, ws_custom.max_column + 1)
+        ]
+        assert custom_headers == ["کد محصول (ID)", "عنوان کالا", "موجودی انبار"]
+
+        # 2.2 Test Customized Columns with repeated 'columns' query parameter
+        custom_cols_res2 = client.get(
+            "/admin/products/export?columns=id&columns=title&columns=current_price_irr",
+            cookies=cookies,
+        )
+        assert custom_cols_res2.status_code == 200
+        wb_custom2 = openpyxl.load_workbook(io.BytesIO(custom_cols_res2.content))
+        ws_custom2 = wb_custom2.active
+        custom_headers2 = [
+            ws_custom2.cell(row=1, column=col).value
+            for col in range(1, ws_custom2.max_column + 1)
+        ]
+        assert custom_headers2 == [
+            "کد محصول (ID)",
+            "عنوان کالا",
+            "قیمت نهایی تک‌فروشی (تومان)",
+        ]
+
         # ----------------------------------------------------
         # 3. Test Orders Excel Export
         # ----------------------------------------------------

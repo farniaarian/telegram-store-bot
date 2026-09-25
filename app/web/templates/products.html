@@ -5,15 +5,11 @@
 {% block header_title %}مدیریت محصولات، تنوع‌ها و کنترل موجودی انبار{% endblock %}
 
 {% block header_actions %}
-  <a href="/admin/products/export{% if selected_category or selected_brand %}?{% if selected_category %}category_id={{ selected_category }}{% if selected_brand %}&{% endif %}{% endif %}{% if selected_brand %}brand={{ selected_brand }}{% endif %}{% endif %}" class="btn btn-secondary" title="دریافت فایل اکسل کامل کاتالوگ و انبار محصولات">
+  <button type="button" class="btn btn-secondary" onclick="openModal('export-excel-modal')" title="تنظیم ستون‌ها و دریافت فایل اکسل کاتالوگ و انبار">
     <span>📊</span>
     <span>خروجی اکسل محصولات</span>
-  </a>
+  </button>
   {% if not current_admin or current_admin.has_permission('products') %}
-  <a href="/admin/products/export-template" class="btn btn-secondary">
-    <span>📥</span>
-    <span>دانلود قالب اکسل</span>
-  </a>
   <button class="btn btn-secondary" onclick="openModal('import-excel-modal')">
     <span>📊</span>
     <span>ورود با اکسل</span>
@@ -388,6 +384,185 @@
         <span>✖ لغو</span>
       </button>
     </div>
+  </div>
+</div>
+
+<!-- Excel Export Modal -->
+<div id="export-excel-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 680px; width: 95%;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem;">
+        <span>📊</span>
+        <span>تنظیم و دریافت خروجی اکسل محصولات</span>
+      </h3>
+      <button class="modal-close" onclick="closeModal('export-excel-modal')">&times;</button>
+    </div>
+
+    <form method="GET" action="/admin/products/export" id="exportExcelForm" onsubmit="setTimeout(() => closeModal('export-excel-modal'), 600);">
+      {% if selected_category %}
+      <input type="hidden" name="category_id" id="export_category_id" value="{{ selected_category }}">
+      {% endif %}
+      {% if selected_brand %}
+      <input type="hidden" name="brand" id="export_brand" value="{{ selected_brand }}">
+      {% endif %}
+
+      <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
+        <div style="font-size: 0.85rem; color: #bae6fd; line-height: 1.6;">
+          ستون‌های دلخواه خود را برای فایل اکسل تیک بزنید. فایل اکسل خروجی به صورت راست‌به‌چپ (RTL) و دسته‌بندی‌شده تولید خواهد شد.
+        </div>
+        {% if selected_category or selected_brand %}
+        <div style="margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed rgba(56, 189, 248, 0.2); display: flex; align-items: center; gap: 0.5rem;">
+          <input type="checkbox" id="export_apply_filters" checked onchange="toggleExportFilters(this.checked)" style="cursor: pointer;">
+          <label for="export_apply_filters" style="font-size: 0.8rem; color: #e0f2fe; cursor: pointer; user-select: none;">
+            اعمال فیلترهای کنونی صفحه ({% if selected_category %}دسته‌بندی جاری{% endif %}{% if selected_category and selected_brand %} و {% endif %}{% if selected_brand %}برند جاری{% endif %})
+          </label>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Quick Preset Selection Bar -->
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.08);">
+        <span style="font-size: 0.82rem; color: var(--text-dim); font-weight: 600;">⚡ انتخاب سریع:</span>
+        <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyExportPreset('all')" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">همه ستون‌ها</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyExportPreset('essential')" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">ستون‌های پرکاربرد</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyExportPreset('stock')" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">انبار و موجودی</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyExportPreset('pricing')" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">قیمت‌گذاری</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyExportPreset('none')" style="padding: 0.25rem 0.6rem; font-size: 0.75rem; color: #f87171;">لغو همه</button>
+        </div>
+      </div>
+
+      <!-- Column Categories Container -->
+      <div style="max-height: 360px; overflow-y: auto; padding-right: 0.25rem; display: flex; flex-direction: column; gap: 0.85rem;">
+
+        <!-- Category 1: Basic Information -->
+        <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 0.75rem 1rem;">
+          <div style="font-size: 0.85rem; font-weight: 700; color: #38bdf8; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;">
+            <span>📋</span>
+            <span>مشخصات و هویت محصول</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.5rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="id" checked class="export-col-cb">
+              <span>کد محصول (ID)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="title" checked class="export-col-cb">
+              <span>عنوان کالا</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="type" checked class="export-col-cb">
+              <span>نوع محصول (ساده / متغیر)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="parent_id" class="export-col-cb">
+              <span>شناسه والد تنوع</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="category" checked class="export-col-cb">
+              <span>دسته‌بندی</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="brand" checked class="export-col-cb">
+              <span>برند</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="tags" class="export-col-cb">
+              <span>برچسب‌ها</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="description" class="export-col-cb">
+              <span>توضیحات</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="created_at" class="export-col-cb">
+              <span>تاریخ ثبت کالا</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Category 2: Pricing & Finance -->
+        <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 0.75rem 1rem;">
+          <div style="font-size: 0.85rem; font-weight: 700; color: #10b981; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;">
+            <span>💰</span>
+            <span>قیمت‌گذاری و تنظیمات مالی</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.5rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="current_price_irr" checked class="export-col-cb">
+              <span>قیمت فروش تک (تومان)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="fixed_price_irr" class="export-col-cb">
+              <span>قیمت ثابت (تومان)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="base_price_usd" class="export-col-cb">
+              <span>قیمت پایه ارزی ($)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="custom_margin" class="export-col-cb">
+              <span>سود اختصاصی (٪)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="custom_fee" class="export-col-cb">
+              <span>کارمزد اختصاصی (تومان)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="wholesale_price_irr" class="export-col-cb">
+              <span>قیمت عمده (تومان)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="wholesale_price_usd" class="export-col-cb">
+              <span>قیمت عمده ارزی ($)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="min_wholesale_quantity" class="export-col-cb">
+              <span>حداقل تعداد عمده</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Category 3: Inventory & Integration -->
+        <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 0.75rem 1rem;">
+          <div style="font-size: 0.85rem; font-weight: 700; color: #f59e0b; margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.4rem;">
+            <span>📦</span>
+            <span>موجودی، انبار و وضعیت</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.5rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="stock_quantity" checked class="export-col-cb">
+              <span>موجودی انبار</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="low_stock_threshold" class="export-col-cb">
+              <span>آستانه هشدار کسری</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="is_active" checked class="export-col-cb">
+              <span>وضعیت فعال/غیرفعال</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="channel_status" class="export-col-cb">
+              <span>وضعیت در کانال</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="wc_product_id" class="export-col-cb">
+              <span>شناسه ووکامرس</span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+      <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem; justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('export-excel-modal')">انصراف</button>
+        <button type="submit" class="btn btn-primary" style="display: flex; align-items: center; gap: 0.4rem;">
+          <span>📥</span>
+          <span>دریافت فایل اکسل</span>
+        </button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -1373,6 +1548,30 @@ async function executeBulkAction(action, payloadExtra = {}) {
   } catch (err) {
     showToast('خطای شبکه: ' + err.message, 'danger');
   }
+}
+
+// Excel Column Export Presets
+const EXPORT_PRESETS = {
+  all: ['id', 'title', 'type', 'parent_id', 'category', 'brand', 'tags', 'base_price_usd', 'fixed_price_irr', 'current_price_irr', 'custom_margin', 'custom_fee', 'wholesale_price_usd', 'wholesale_price_irr', 'min_wholesale_quantity', 'stock_quantity', 'low_stock_threshold', 'is_active', 'channel_status', 'wc_product_id', 'description', 'created_at'],
+  essential: ['id', 'title', 'type', 'category', 'brand', 'current_price_irr', 'stock_quantity', 'is_active'],
+  stock: ['id', 'title', 'category', 'stock_quantity', 'low_stock_threshold', 'is_active'],
+  pricing: ['id', 'title', 'category', 'base_price_usd', 'fixed_price_irr', 'current_price_irr', 'custom_margin', 'custom_fee', 'wholesale_price_irr', 'wholesale_price_usd', 'min_wholesale_quantity'],
+  none: []
+};
+
+function applyExportPreset(presetKey) {
+  const selectedCols = EXPORT_PRESETS[presetKey] || [];
+  const cbs = document.querySelectorAll('.export-col-cb');
+  cbs.forEach(cb => {
+    cb.checked = selectedCols.includes(cb.value);
+  });
+}
+
+function toggleExportFilters(apply) {
+  const catInput = document.getElementById('export_category_id');
+  const brandInput = document.getElementById('export_brand');
+  if (catInput) catInput.disabled = !apply;
+  if (brandInput) brandInput.disabled = !apply;
 }
 </script>
 {% endblock %}

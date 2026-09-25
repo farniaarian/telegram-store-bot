@@ -14,6 +14,7 @@ from fastapi import (
     File,
     HTTPException,
     status,
+    Query,
 )
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, JSONResponse
 from fastapi.templating import Jinja2Templates
@@ -634,10 +635,12 @@ async def export_products_template(
 async def export_products_excel(
     category_id: Optional[str] = None,
     brand: Optional[str] = None,
+    cols: Optional[str] = None,
+    columns: Optional[List[str]] = Query(None),
     admin: AdminUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    """Generate and download complete product catalog in Excel format"""
+    """Generate and download product catalog in Excel format with customizable columns"""
     if not (admin.has_permission("products") or admin.has_permission("products_view")):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -667,7 +670,13 @@ async def export_products_excel(
     async for partition in result.partitions(100):
         products.extend(partition)
 
-    excel_bytes = export_products_to_excel(products)
+    selected_cols: Optional[List[str]] = None
+    if columns:
+        selected_cols = [c.strip() for c in columns if c.strip()]
+    elif cols:
+        selected_cols = [c.strip() for c in cols.split(",") if c.strip()]
+
+    excel_bytes = export_products_to_excel(products, selected_columns=selected_cols)
     filename = f"products_catalog_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
     return Response(
         content=excel_bytes,
