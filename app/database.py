@@ -113,6 +113,9 @@ async def init_db():
                 ("is_channel_posted", "BOOLEAN DEFAULT 0"),
                 ("channel_posted_at", "DATETIME"),
                 ("channel_message_id", "BIGINT"),
+                ("is_catalog", "BOOLEAN DEFAULT 0"),
+                ("visitor_price_usd", "FLOAT"),
+                ("visitor_price_irr", "BIGINT"),
                 ("created_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
                 ("updated_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
             ],
@@ -226,11 +229,6 @@ async def init_db():
                 ("usage_count", "INTEGER DEFAULT 0"),
                 ("last_used_at", "DATETIME"),
                 ("assigned_telegram_user", "VARCHAR(128)"),
-            ],
-            "products": [
-                ("is_catalog", "BOOLEAN DEFAULT 0"),
-                ("visitor_price_usd", "FLOAT"),
-                ("visitor_price_irr", "BIGINT"),
             ],
         }
 

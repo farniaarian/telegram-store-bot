@@ -13,6 +13,7 @@ from sqlalchemy.future import select
 from sqlalchemy import desc, or_
 
 import secrets
+from app.config import settings
 from app.database import get_session_context
 from app.models.product import Category, Product, ProductVariation
 from app.models.user import User, CustomerType
@@ -60,18 +61,27 @@ async def show_catalog_menu(message: Message):
         )
 
 
-@router.callback_query(F.data == "view_categories")
+@router.callback_query(F.data.in_(["view_categories", "open_catalog"]))
 async def cb_view_categories(query: CallbackQuery):
-    """Show categories inline"""
+    """Show categories inline with support for both text and photo message contexts"""
     async with get_session_context() as session:
         result = await session.execute(
             select(Category).where(Category.is_active.is_(True))
         )
         categories = result.scalars().all()
         kb = get_categories_keyboard(categories)
-        await query.message.edit_text(
-            "📂 <b>دسته‌بندی‌ها و فیلترهای محصولات:</b>", reply_markup=kb
-        )
+        text = "📂 <b>دسته‌بندی‌ها و فیلترهای محصولات فروشگاه:</b>"
+        if query.message.photo:
+            try:
+                await query.message.delete()
+            except Exception:
+                pass
+            await query.message.answer(text, reply_markup=kb, parse_mode="HTML")
+        else:
+            try:
+                await query.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+            except Exception:
+                await query.message.answer(text, reply_markup=kb, parse_mode="HTML")
     await query.answer()
 
 
@@ -471,11 +481,7 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
             alt_price = (
                 f" ({product.current_price_irr:,.0f} تومان)"
                 if currency != "IRT"
-                else (
-                    f"\n💵 مبنا: ${product.base_price_usd:,.2f}"
-                    if product.base_price_usd
-                    else ""
-                )
+                else ""
             )
             price_section = f"💰 <b>قیمت روز:</b> <b>{price_str}</b>{alt_price}"
 

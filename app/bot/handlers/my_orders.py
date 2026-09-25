@@ -27,11 +27,16 @@ router = Router(name="my_orders_router")
         ["📦 پیگیری سفارش‌ها", "📦 پیگیری سفارش‌های من", "پیگیری سفارش", "پیگیری سفارشات"]
     )
 )
-async def show_my_orders(message: Message):
+@router.callback_query(F.data == "my_orders")
+async def show_my_orders(event: Message | CallbackQuery):
     """List recent orders placed by this customer with interactive actions"""
+    message = event if isinstance(event, Message) else event.message
+    user_tg_id = event.from_user.id
+    if isinstance(event, CallbackQuery):
+        await event.answer()
     async with get_session_context() as session:
         user_res = await session.execute(
-            select(User).where(User.telegram_id == message.from_user.id)
+            select(User).where(User.telegram_id == user_tg_id)
         )
         user = user_res.scalar_one_or_none()
         if not user:
@@ -88,8 +93,17 @@ async def show_my_orders(message: Message):
                 f"🚦 <b>وضعیت:</b> {status_badge}",
             ]
 
-            deliv_type = getattr(o, "delivery_type", "POST") or "POST"
-            deliv_type = deliv_type.upper()
+            if o.shipping_method_title:
+                ship_cost_str = (
+                    f" ({o.shipping_cost_irr:,.0f} تومان)"
+                    if o.shipping_cost_irr
+                    else ""
+                )
+                card_lines.append(
+                    f"🚚 <b>روش ارسال انتخابی:</b> {o.shipping_method_title}{ship_cost_str}"
+                )
+
+            deliv_type = o.resolved_delivery_type.upper()
 
             if o.status == OrderStatus.SHIPPED.value:
                 if deliv_type == "COURIER":

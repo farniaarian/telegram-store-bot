@@ -11,6 +11,7 @@ from aiogram.types import (
 )
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.future import select
+from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.database import get_session_context
@@ -334,6 +335,7 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
             shipping_cost_irr=shipping_cost,
             shipping_method_id=method.id,
             shipping_method_title=method.title,
+            delivery_type=infer_delivery_type_from_title(method.title),
             status=OrderStatus.PENDING_PAYMENT.value,
             shipping_full_name=data.get("shipping_name"),
             shipping_phone=data.get("shipping_phone"),
@@ -479,7 +481,7 @@ async def cb_checkout_pay_wallet(query: CallbackQuery, state: FSMContext):
             success_msg = (
                 f"🎉 <b>سفارش شما با موفقیت ثبت و پرداخت شد!</b>\n"
                 f"━━━━━━━━━━━━━━━━━━━\n"
-                f"🔖 <b>شماره سفارش:</b> <code>{order_num}</code>\n"
+                f"🔖 <b>شماره سفارش:</b> <code>{new_order.order_number}</code>\n"
                 f"💰 <b>مبلغ پرداخت‌شده از کیف پول:</b> {final_total:,.0f} تومان\n"
                 f"💳 <b>موجودی باقیمانده کیف پول:</b> {user.wallet_balance_irr:,.0f} تومان\n\n"
                 f"✅ سفارش شما بدون نیاز به ارسال فیش بانکی تایید اولیه گردید و جهت ارسال به انبار تحویل داده شد."
