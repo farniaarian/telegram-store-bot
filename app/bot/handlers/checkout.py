@@ -15,8 +15,13 @@ from sqlalchemy.future import select
 from app.config import settings
 from app.database import get_session_context
 from app.models.user import User, CustomerType
-from app.models.order import Order, OrderItem, OrderStatus
 from app.models.shipping import ShippingMethod
+from app.models.order import (
+    Order,
+    OrderItem,
+    OrderStatus,
+    infer_delivery_type_from_title,
+)
 from app.models.wallet import WalletTransaction, WalletTransactionType
 from app.models.coupon import Coupon
 from app.bot.states import CheckoutStates
@@ -1084,6 +1089,7 @@ async def process_receipt_upload(message: Message, state: FSMContext):
             shipping_cost_irr=ship_cost,
             shipping_method_id=data.get("shipping_method_id"),
             shipping_method_title=data.get("shipping_method_title"),
+            delivery_type=infer_delivery_type_from_title(data.get("shipping_method_title")),
             status=OrderStatus.PENDING_APPROVAL.value,
             receipt_image_url=local_path,
             receipt_telegram_file_id=file_id,
@@ -1224,6 +1230,7 @@ async def process_receipt_or_txid_text(message: Message, state: FSMContext):
                 shipping_cost_irr=ship_cost,
                 shipping_method_id=data.get("shipping_method_id"),
                 shipping_method_title=data.get("shipping_method_title"),
+                delivery_type=infer_delivery_type_from_title(data.get("shipping_method_title")),
                 status=OrderStatus.PENDING_APPROVAL.value,
                 receipt_image_url=None,
                 receipt_telegram_file_id=None,

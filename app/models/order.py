@@ -170,8 +170,35 @@ class Order(Base):
         """Safely returns associated user's Telegram ID if available."""
         return self.user.telegram_id if self.user else None
 
+    @property
+    def resolved_delivery_type(self) -> str:
+        """
+        Returns the resolved delivery type (POST, COURIER, IN_PERSON).
+        Respects custom delivery_type if set, otherwise automatically infers
+        it from the customer's chosen shipping_method_title.
+        """
+        if self.delivery_type and self.delivery_type.strip().upper() in ["COURIER", "IN_PERSON"]:
+            return self.delivery_type.strip().upper()
+        if self.shipping_method_title:
+            return infer_delivery_type_from_title(self.shipping_method_title)
+        return self.delivery_type or "POST"
+
     def __repr__(self):
         return f"<Order(id={self.id}, number={self.order_number}, total={self.total_amount_irr}, status={self.status})>"
+
+
+def infer_delivery_type_from_title(title: Optional[str]) -> str:
+    """
+    Infers delivery type (POST, COURIER, IN_PERSON) from shipping method title.
+    """
+    if not title:
+        return "POST"
+    t = title.lower()
+    if any(k in t for k in ["پیک", "اسنپ", "تپسی", "الوپیک", "موتور", "courier"]):
+        return "COURIER"
+    if any(k in t for k in ["حضوری", "مراجعه", "فروشگاه", "انبار", "pickup", "in_person"]):
+        return "IN_PERSON"
+    return "POST"
 
 
 class OrderItem(Base):
