@@ -18,7 +18,7 @@ from fastapi import (
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, update
+from sqlalchemy import desc, update, case
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
@@ -133,6 +133,17 @@ async def webapp_bootstrap(
         eur_rate = cached_global.get("eur_rate", round(usd_rate * 1.08))
         active_gateways = cached_global.get("active_gateways", ["IRANIAN_CARD"])
     else:
+        # 0. Currency rates
+        try:
+            usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
+            eur_rate = await get_eur_rate(db)
+        except Exception as e:
+            logger.error(f"Error reading pricing config: {e}")
+            usd_rate = float(settings.DEFAULT_USD_RATE)
+            margin_percent = float(settings.DEFAULT_MARGIN_PERCENT)
+            fixed_fee = float(settings.DEFAULT_FIXED_FEE)
+            eur_rate = round(usd_rate * 1.08)
+
         # 1. Categories
         cat_res = await db.execute(
             select(Category)
@@ -168,7 +179,16 @@ async def webapp_bootstrap(
                 select(Product)
                 .options(selectinload(Product.variations))
                 .where(Product.is_active.is_(True))
-                .order_by(Product.id.desc())
+                .order_by(
+                    case(
+                        (
+                            (Product.image_url.isnot(None)) & (Product.image_url != ""),
+                            0,
+                        ),
+                        else_=1,
+                    ),
+                    Product.id.desc(),
+                )
             )
             raw_products = prod_res.scalars().all()
 
@@ -195,12 +215,20 @@ async def webapp_bootstrap(
                         for v in p.variations:
                             if not getattr(v, "is_active", True):
                                 continue
+                            v_irr = v.current_price_irr or 0
+                            v_usd = v.base_price_usd or (
+                                round(v_irr / usd_rate, 2)
+                                if (v_irr and usd_rate > 0)
+                                else 0.0
+                            )
                             variations_data.append(
                                 {
                                     "id": v.id,
                                     "title": v.title or "متغیر",
-                                    "base_price_usd": v.base_price_usd,
-                                    "current_price_irr": v.current_price_irr or 0,
+                                    "base_price_usd": v.base_price_usd or v_usd,
+                                    "current_price_irr": v_irr,
+                                    "price_usd": v_usd,
+                                    "price_irr": v_irr,
                                     "wholesale_price_usd": v.wholesale_price_usd,
                                     "wholesale_price_irr": v.wholesale_price_irr or 0,
                                     "min_wholesale_quantity": v.min_wholesale_quantity
@@ -226,6 +254,13 @@ async def webapp_bootstrap(
                         else (p.stock_quantity or 0)
                     )
 
+                    price_irr = p.current_price_irr or min_p or 0
+                    calc_usd = p.base_price_usd or (
+                        round(price_irr / usd_rate, 2)
+                        if (price_irr and usd_rate > 0)
+                        else 0.0
+                    )
+
                     products.append(
                         {
                             "id": p.id,
@@ -241,8 +276,10 @@ async def webapp_bootstrap(
                             "max_price_irr": max_p,
                             "total_stock": tot_s,
                             "variations": variations_data,
-                            "base_price_usd": p.base_price_usd,
-                            "current_price_irr": p.current_price_irr or 0,
+                            "base_price_usd": p.base_price_usd or calc_usd,
+                            "current_price_irr": price_irr,
+                            "price_usd": calc_usd,
+                            "price_irr": price_irr,
                             "wholesale_price_usd": p.wholesale_price_usd,
                             "wholesale_price_irr": p.wholesale_price_irr or 0,
                             "min_wholesale_quantity": p.min_wholesale_quantity or 1,
@@ -285,17 +322,6 @@ async def webapp_bootstrap(
             ]
         except Exception as e:
             logger.error(f"Error querying shipping methods in webapp_bootstrap: {e}")
-
-        # Currency rates
-        try:
-            usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
-            eur_rate = await get_eur_rate(db)
-        except Exception as e:
-            logger.error(f"Error reading pricing config: {e}")
-            usd_rate = float(settings.DEFAULT_USD_RATE)
-            margin_percent = float(settings.DEFAULT_MARGIN_PERCENT)
-            fixed_fee = float(settings.DEFAULT_FIXED_FEE)
-            eur_rate = round(usd_rate * 1.08)
 
         # Active payment gateways in system
         active_gateways = ["IRANIAN_CARD"]
