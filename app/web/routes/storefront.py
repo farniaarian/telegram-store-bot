@@ -656,6 +656,21 @@ async def storefront_checkout(request: Request, db: AsyncSession = Depends(get_d
     )
     ctx["shipping_methods"] = ship_res.scalars().all()
 
+    # Active crypto accounts check
+    from app.models.card import BankCard
+    from sqlalchemy import func
+
+    crypto_count = (
+        await db.scalar(
+            select(func.count(BankCard.id)).where(
+                BankCard.is_active.is_(True),
+                BankCard.gateway_type == "CRYPTO_WALLET",
+            )
+        )
+        or 0
+    )
+    ctx["has_crypto_gateway"] = crypto_count > 0
+
     return templates.TemplateResponse(
         request=request, name="store/checkout.html", context=ctx
     )

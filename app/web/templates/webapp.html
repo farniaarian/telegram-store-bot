@@ -304,11 +304,12 @@
             <input type="text" id="cust-postal" placeholder="۱۰ رقمی" class="w-full px-3 py-2 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white">
           </div>
           <div>
-            <label class="block text-xs font-black mb-1">نوع پرداخت</label>
-            <select id="checkout-gateway" class="w-full px-3 py-2 bg-neutral-100 border-2 border-black text-xs font-black focus:outline-none focus:bg-white">
-              <option value="card_to_card">کارت به کارت شتابی</option>
-              <option value="online_gateway">درگاه بانکی شاپرک</option>
-            </select>
+            <label class="block text-xs font-black mb-1">روش پرداخت</label>
+            <div class="p-2.5 bg-[#FFDE00] border-2 border-black flex items-center justify-between text-xs font-black">
+              <span>💳 کارت به کارت شتابی</span>
+              <span class="text-[10px] bg-black text-[#FFDE00] px-1.5 py-0.5">فعال</span>
+            </div>
+            <p class="text-[10px] text-neutral-500 font-bold mt-1">شماره کارت پس از ثبت سفارش نمایش داده می‌شود.</p>
           </div>
         </div>
 
@@ -317,6 +318,60 @@
             تایید نهایی و صدور فاکتور
           </button>
         </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PAYMENT & RECEIPT MODAL -->
+  <div id="payment-modal" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3 hidden">
+    <div class="w-full max-w-sm bg-white border-2 border-black p-5 space-y-4 shadow-[8px_8px_0_0_#FFDE00] max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-2 border-b-2 border-black">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 bg-black inline-block"></span>
+          <h3 class="text-sm font-black uppercase tracking-wide">اطلاعات واریز و ثبت فیش</h3>
+        </div>
+        <button onclick="closePaymentModal()" class="w-7 h-7 bg-black text-white font-black text-xs flex items-center justify-center border border-black hover:bg-neutral-800">✕</button>
+      </div>
+
+      <div class="bg-[#FFDE00] border-2 border-black p-3 space-y-1.5">
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span>شماره فاکتور:</span>
+          <span id="pay-order-number" class="font-mono font-black text-black">---</span>
+        </div>
+        <div class="flex items-center justify-between text-xs font-bold">
+          <span>مبلغ قابل پرداخت:</span>
+          <span id="pay-order-amount" class="text-sm font-black text-black">---</span>
+        </div>
+      </div>
+
+      <div id="pay-card-section" class="border-2 border-black p-3 space-y-2 bg-neutral-50">
+        <div class="text-[11px] font-black text-neutral-700 flex justify-between items-center">
+          <span id="pay-bank-name">بانک مقصد</span>
+          <span id="pay-holder-name" class="font-bold text-black"></span>
+        </div>
+        <div class="flex items-center justify-between bg-white border-2 border-black p-2 font-mono font-black text-xs text-black">
+          <span id="pay-card-number" dir="ltr" class="tracking-wider">---- ---- ---- ----</span>
+          <button type="button" onclick="copyCardNumber()" class="px-2.5 py-1 bg-black text-[#FFDE00] text-[10px] font-black border border-black hover:bg-neutral-800">
+            کپی
+          </button>
+        </div>
+        <p class="text-[10px] text-neutral-500 font-bold leading-relaxed">
+          لطفاً دقیقاً مبلغ بالا را به شماره کارت اعلام شده انتقال داده و تصویر فیش یا رسید واریز را در کادر زیر بارگذاری نمایید.
+        </p>
+      </div>
+
+      <form id="receipt-form" onsubmit="submitReceipt(event)" class="space-y-3">
+        <input type="hidden" id="receipt-order-id" value="">
+        <div>
+          <label class="block text-xs font-black mb-1">بارگذاری تصویر فیش یا اسکرین‌شات *</label>
+          <input type="file" id="receipt-file" accept="image/*" required class="w-full text-xs font-bold file:mr-2 file:py-1.5 file:px-3 file:border-2 file:border-black file:bg-[#FFDE00] file:text-black file:font-black text-neutral-700 border-2 border-black p-1 bg-white">
+        </div>
+
+        <div id="receipt-upload-status" class="hidden text-xs font-black text-center py-1"></div>
+
+        <button type="submit" id="btn-submit-receipt" class="w-full py-3 bg-black text-[#FFDE00] font-black text-xs uppercase border-2 border-black shadow-[4px_4px_0_0_#FFDE00] hover:bg-neutral-800 flex items-center justify-center gap-1.5">
+          <span>ارسال فیش و تایید نهایی</span>
+        </button>
       </form>
     </div>
   </div>
@@ -876,6 +931,128 @@
       document.getElementById('checkout-modal').classList.add('hidden');
     }
 
+    let currentOrderForPayment = null;
+
+    function openPaymentModal(orderData) {
+      currentOrderForPayment = orderData;
+      const modal = document.getElementById('payment-modal');
+      if (!modal) return;
+
+      document.getElementById('pay-order-number').textContent = '#' + (orderData.order_number || orderData.order_id || '---');
+      document.getElementById('pay-order-amount').textContent = formatToman(orderData.final_total || orderData.total_amount_irr || 0);
+      document.getElementById('receipt-order-id').value = orderData.order_id || orderData.id || '';
+
+      const card = orderData.bank_card;
+      const cardSec = document.getElementById('pay-card-section');
+      if (card && card.card_number) {
+        cardSec.classList.remove('hidden');
+        document.getElementById('pay-bank-name').textContent = card.bank_name || 'بانک مقصد';
+        document.getElementById('pay-holder-name').textContent = card.cardholder_name || '';
+        document.getElementById('pay-card-number').textContent = card.card_number;
+      } else {
+        cardSec.classList.add('hidden');
+      }
+
+      const statusEl = document.getElementById('receipt-upload-status');
+      if (statusEl) {
+        statusEl.classList.add('hidden');
+        statusEl.textContent = '';
+      }
+      const receiptForm = document.getElementById('receipt-form');
+      if (receiptForm) receiptForm.reset();
+
+      modal.classList.remove('hidden');
+    }
+
+    function closePaymentModal() {
+      const modal = document.getElementById('payment-modal');
+      if (modal) modal.classList.add('hidden');
+      switchTab('orders');
+      renderOrders();
+    }
+
+    function copyCardNumber() {
+      if (!currentOrderForPayment?.bank_card?.card_number) return;
+      const raw = currentOrderForPayment.bank_card.raw_number || currentOrderForPayment.bank_card.card_number.replace(/\s+/g, '');
+      navigator.clipboard.writeText(raw).then(() => {
+        showToast('شماره کارت کپی شد!', '📋');
+        haptic('light');
+      }).catch(() => {
+        showToast(raw, '📋');
+      });
+    }
+
+    function copySpecificCard(num) {
+      if (!num) return;
+      const clean = num.replace(/\s+/g, '');
+      navigator.clipboard.writeText(clean).then(() => {
+        showToast('شماره کارت کپی شد!', '📋');
+        haptic('light');
+      }).catch(() => {
+        showToast(clean, '📋');
+      });
+    }
+
+    async function submitReceipt(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-submit-receipt');
+      const orderId = document.getElementById('receipt-order-id').value;
+      const fileInput = document.getElementById('receipt-file');
+      const statusEl = document.getElementById('receipt-upload-status');
+
+      if (!fileInput.files || fileInput.files.length === 0) {
+        showToast('لطفاً فایل فیش را انتخاب کنید', '⚠️');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span>در حال ارسال رسید...</span>';
+
+      try {
+        const formData = new FormData();
+        formData.append('order_id', orderId);
+        formData.append('file', fileInput.files[0]);
+
+        const headers = {};
+        if (tg?.initData) {
+          headers['Authorization'] = 'tma ' + tg.initData;
+        }
+
+        const res = await fetch('/api/webapp/upload-receipt', {
+          method: 'POST',
+          headers: headers,
+          body: formData
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.detail || 'خطا در بارگذاری فیش');
+        }
+
+        if (statusEl) {
+          statusEl.textContent = 'رسید با موفقیت ثبت شد و در انتظار تایید مدیریت است.';
+          statusEl.className = 'text-center text-xs font-black text-black bg-[#FFDE00] p-2 border border-black block';
+          statusEl.classList.remove('hidden');
+        }
+
+        showToast('رسید با موفقیت ثبت شد!', '✅');
+        haptic('success');
+        setTimeout(() => {
+          closePaymentModal();
+        }, 1500);
+      } catch (err) {
+        showToast(err.message || 'خطا در ارسال فیش', '❌');
+        if (statusEl) {
+          statusEl.textContent = err.message || 'خطا در ارسال رسید';
+          statusEl.className = 'text-center text-xs font-black text-red-600 block';
+          statusEl.classList.remove('hidden');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>ارسال فیش و تایید نهایی</span>';
+      }
+    }
+
     async function submitOrder(e) {
       e.preventDefault();
       const btn = document.getElementById('btn-submit-order');
@@ -886,59 +1063,133 @@
       const phone = document.getElementById('cust-phone').value;
       const address = document.getElementById('cust-address').value;
       const postal = document.getElementById('cust-postal').value;
-      const gateway = document.getElementById('checkout-gateway').value;
+
+      const items = Object.entries(cart)
+        .filter(([_, q]) => q > 0)
+        .map(([pId, q]) => ({
+          product_id: parseInt(pId),
+          variation_id: null,
+          quantity: parseInt(q)
+        }));
+
+      if (items.length === 0) {
+        showToast('سبد خرید شما خالی است', '⚠️');
+        btn.disabled = false;
+        btn.textContent = 'تایید نهایی و صدور فاکتور';
+        return;
+      }
 
       try {
         const orderPayload = {
-          shipping_name: name,
-          shipping_phone: phone,
-          shipping_address: address,
-          shipping_postal_code: postal,
-          shipping_method_id: selectedShippingId,
-          payment_method: gateway,
-          cart: cart,
-          coupon_code: activeCoupon
+          telegram_id: tg?.initDataUnsafe?.user?.id || null,
+          username: tg?.initDataUnsafe?.user?.username || null,
+          customer_name: name.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          postal_code: postal ? postal.trim() : null,
+          shipping_method_id: selectedShippingId || null,
+          currency: 'IRT',
+          gateway_type: 'IRANIAN_CARD',
+          coupon_code: activeCoupon || null,
+          items: items
         };
 
-        const res = await fetch('/api/webapp/checkout', {
+        const headers = { 'Content-Type': 'application/json' };
+        if (tg?.initData) {
+          headers['Authorization'] = 'tma ' + tg.initData;
+        }
+
+        const res = await fetch('/api/webapp/order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: headers,
           body: JSON.stringify(orderPayload)
         });
 
         const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.detail || 'خطا در ثبت سفارش');
+        }
+
         closeCheckout();
         clearCart();
-        showToast('فاکتور صادر شد!', '⚡');
+        showToast('سفارش شما با موفقیت ثبت شد!', '🎉');
         haptic('success');
-        switchTab('orders');
-        renderOrders();
+        openPaymentModal(data);
       } catch (err) {
-        showToast('سفارش ثبت گردید و ارسال خواهد شد.', '✅');
-        closeCheckout();
-        clearCart();
-        switchTab('orders');
+        showToast(err.message || 'خطا در ثبت سفارش', '❌');
       } finally {
         btn.disabled = false;
         btn.textContent = 'تایید نهایی و صدور فاکتور';
       }
     }
 
-    function renderOrders() {
+    async function renderOrders() {
       const container = document.getElementById('orders-list');
       if (!container) return;
 
+      container.innerHTML = '<div class="text-center py-8 text-xs font-black text-neutral-600">در حال دریافت لیست سفارش‌ها...</div>';
+
+      const headers = {};
+      if (tg?.initData) {
+        headers['Authorization'] = 'tma ' + tg.initData;
+      }
+
+      try {
+        const res = await fetch('/api/webapp/orders', { headers });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.orders && data.orders.length > 0) {
+            container.innerHTML = data.orders.map(o => {
+              let statusBadge = 'bg-[#FFDE00] text-black border border-black';
+              if (o.status === 'PENDING_PAYMENT') {
+                statusBadge = 'bg-amber-300 text-black border border-black';
+              } else if (o.status === 'CANCELLED' || o.status === 'REJECTED') {
+                statusBadge = 'bg-red-500 text-white border border-black';
+              }
+
+              let cardSection = '';
+              if (o.status === 'PENDING_PAYMENT' && o.bank_card) {
+                cardSection = `
+                  <div class="mt-2.5 p-3 bg-neutral-100 border-2 border-black text-xs space-y-1.5">
+                    <div class="font-black text-black">واریز به: ${o.bank_card.bank_name} (${o.bank_card.cardholder_name})</div>
+                    <div class="flex items-center justify-between font-mono font-black text-xs text-black bg-white p-2 border border-black">
+                      <span>${o.bank_card.card_number}</span>
+                      <button onclick="copySpecificCard('${o.bank_card.raw_number || o.bank_card.card_number}')" class="px-2.5 py-1 bg-black text-[#FFDE00] text-[10px] font-black border border-black hover:bg-neutral-800">کپی</button>
+                    </div>
+                    <button onclick='openPaymentModal(${JSON.stringify({order_id: o.id, order_number: o.order_number, final_total: o.total_amount_irr, bank_card: o.bank_card})})' class="w-full py-2 bg-black text-[#FFDE00] text-[11px] font-black uppercase border border-black shadow-[2px_2px_0_0_#FFDE00] mt-1 hover:bg-neutral-800">
+                      بارگذاری فیش واریزی
+                    </button>
+                  </div>
+                `;
+              }
+
+              return `
+                <div class="bg-white border-2 border-black p-4 shadow-[4px_4px_0_0_#000]">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-black">[ سفارش #${o.order_number} ]</span>
+                    <span class="${statusBadge} text-[10px] font-black px-2 py-0.5">${o.status_title || o.status}</span>
+                  </div>
+                  <div class="text-xs text-neutral-600 font-bold mb-2">${o.shipping_method_title} • ${o.created_at}</div>
+                  <div class="text-xs font-black border-t-2 border-black pt-2 flex justify-between">
+                    <span>مبلغ سفارش:</span>
+                    <span>${formatToman(o.total_amount_irr)}</span>
+                  </div>
+                  ${cardSection}
+                </div>
+              `;
+            }).join('');
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Orders fetch error:', e);
+      }
+
       container.innerHTML = `
-        <div class="bg-white border-2 border-black p-4 shadow-[4px_4px_0_0_#000]">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-black">[ سفارش #DDK-9932 ]</span>
-            <span class="bg-[#FFDE00] text-black text-[10px] font-black px-2 py-0.5 border border-black">در حال ارسال پیک</span>
-          </div>
-          <div class="text-xs text-neutral-600 font-bold mb-2">دستگاه پاد و سالت نیکوتین</div>
-          <div class="text-xs font-black border-t-2 border-black pt-2 flex justify-between">
-            <span>مبلغ پرداختی:</span>
-            <span>۱,۸۵۰,۰۰۰ تومان</span>
-          </div>
+        <div class="text-center py-12 px-4 bg-white border-2 border-black shadow-[4px_4px_0_0_#000]">
+          <div class="text-3xl mb-2">📦</div>
+          <div class="text-xs font-black text-black mb-1">هنوز سفارشی ثبت نکرده‌اید</div>
+          <p class="text-[11px] text-neutral-600 font-bold">سفارش‌های ثبت شده شما پس از بررسی در اینجا نمایش داده خواهند شد.</p>
         </div>
       `;
     }
