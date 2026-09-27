@@ -421,137 +421,234 @@ def export_products_to_excel(
     return output.getvalue()
 
 
-def export_orders_to_excel(orders: List[Order]) -> bytes:
-    """
-    Generate comprehensive Excel workbook for all orders and invoice details.
-    """
-    wb = openpyxl.Workbook()
-    ws = wb.active
+def _get_order_status_fa(o: Order) -> str:
+    status_enum = getattr(OrderStatus, o.status, None)
+    return status_enum.fa_title if status_enum else (o.status or "—")
 
-    headers = [
-        "شماره سفارش",
-        "وضعیت سفارش",
-        "شناسه تلگرام مشتری",
-        "نام و گیرنده سفارش",
-        "یوزرنیم تلگرام",
-        "شماره تماس گیرنده",
-        "شیوه تحویل",
-        "کد رهگیری / مشخصات ارسال",
-        "آدرس تحویل",
-        "کد پستی",
-        "خلاصه اقلام و تعداد",
-        "تعداد کل اقلام",
-        "نوع سفارش",
-        "کد تخفیف",
-        "مبلغ تخفیف (تومان)",
-        "پرداخت از کیف‌پول (تومان)",
-        "مبلغ نهایی فاکتور (تومان)",
-        "واحد ارزی انتخابی",
-        "مبلغ ارزی",
-        "شیوه پرداخت",
-        "کارت / حساب مقصد",
-        "توضیحات مشتری",
-        "یادداشت مدیر / انبار",
-        "تاریخ ثبت سفارش",
-        "تاریخ ارسال / تحویل",
-    ]
 
-    _format_sheet(ws, "گزارش جامع سفارشات", headers)
-
-    # Delivery type translation mapping
+def _get_order_delivery_name(o: Order) -> str:
     delivery_names = {
         "POST": "📮 پست پیشتاز",
         "COURIER": "🛵 پیک موتوری / شهری",
         "IN_PERSON": "🏬 تحویل حضوری",
         "CUSTOM": "📦 اختصاصی",
     }
+    return delivery_names.get(o.delivery_type, o.delivery_type or "پست پیشتاز")
+
+
+def _get_order_tracking_info(o: Order) -> str:
+    tracking_info = []
+    if o.tracking_code:
+        tracking_info.append(f"کد رهگیری: {o.tracking_code}")
+    if o.courier_name:
+        tracking_info.append(f"پیک: {o.courier_name}")
+    if o.courier_phone:
+        tracking_info.append(f"تماس پیک: {o.courier_phone}")
+    if o.pickup_address:
+        tracking_info.append(f"محل تحویل: {o.pickup_address}")
+    return " | ".join(tracking_info) if tracking_info else "—"
+
+
+def _get_order_items_summary(o: Order) -> str:
+    if not o.items:
+        return "—"
+    items_summary = []
+    for item in o.items:
+        v_title = f" ({item.variation_title})" if item.variation_title else ""
+        items_summary.append(
+            f"{item.quantity} × {item.product_title}{v_title} ({item.unit_price_irr:,.0f} ت)"
+        )
+    return "\n".join(items_summary)
+
+
+def _get_order_items_count(o: Order) -> int:
+    return sum(item.quantity for item in o.items) if o.items else 0
+
+
+def _get_order_bank_card(o: Order) -> str:
+    if o.bank_card:
+        return f"{o.bank_card.bank_name or ''} - {o.bank_card.card_number} ({o.bank_card.cardholder_name or ''})"
+    elif o.payment_account_identifier:
+        return o.payment_account_identifier
+    return "—"
+
+
+ORDER_EXPORT_COLUMNS: Dict[str, Dict[str, Any]] = {
+    "order_number": {
+        "title": "شماره سفارش",
+        "align": "center",
+        "getter": lambda o: o.order_number,
+    },
+    "created_at": {
+        "title": "تاریخ ثبت سفارش",
+        "align": "center",
+        "getter": lambda o: o.created_at.strftime("%Y/%m/%d %H:%M") if o.created_at else "—",
+    },
+    "status": {
+        "title": "وضعیت سفارش",
+        "align": "center",
+        "getter": _get_order_status_fa,
+    },
+    "order_type": {
+        "title": "نوع سفارش",
+        "align": "center",
+        "getter": lambda o: "عمده‌فروشی" if o.is_wholesale else "تک‌فروشی",
+    },
+    "customer_name": {
+        "title": "نام و گیرنده سفارش",
+        "align": "right",
+        "getter": lambda o: o.shipping_full_name or (o.user.full_name if o.user else "—"),
+    },
+    "customer_phone": {
+        "title": "شماره تماس گیرنده",
+        "align": "center",
+        "getter": lambda o: o.shipping_phone or (o.user.phone_number if o.user else "—"),
+    },
+    "telegram_id": {
+        "title": "شناسه تلگرام مشتری",
+        "align": "center",
+        "getter": lambda o: str(o.user.telegram_id) if (o.user and o.user.telegram_id) else "—",
+    },
+    "telegram_username": {
+        "title": "یوزرنیم تلگرام",
+        "align": "center",
+        "getter": lambda o: f"@{o.user.username}" if (o.user and o.user.username) else "—",
+    },
+    "delivery_type": {
+        "title": "شیوه تحویل",
+        "align": "center",
+        "getter": _get_order_delivery_name,
+    },
+    "shipping_cost": {
+        "title": "هزینه ارسال (تومان)",
+        "align": "center",
+        "getter": lambda o: o.shipping_cost_irr or 0,
+    },
+    "tracking_info": {
+        "title": "کد رهگیری / مشخصات ارسال",
+        "align": "right",
+        "getter": _get_order_tracking_info,
+    },
+    "shipping_address": {
+        "title": "آدرس تحویل",
+        "align": "right",
+        "getter": lambda o: o.shipping_address or (o.user.address if o.user else "—"),
+    },
+    "postal_code": {
+        "title": "کد پستی",
+        "align": "center",
+        "getter": lambda o: o.shipping_postal_code or (o.user.postal_code if o.user else "—"),
+    },
+    "total_amount_irr": {
+        "title": "مبلغ نهایی فاکتور (تومان)",
+        "align": "center",
+        "getter": lambda o: o.total_amount_irr or 0,
+    },
+    "discount_amount": {
+        "title": "مبلغ تخفیف (تومان)",
+        "align": "center",
+        "getter": lambda o: o.discount_amount_irr or 0,
+    },
+    "coupon_code": {
+        "title": "کد تخفیف",
+        "align": "center",
+        "getter": lambda o: o.coupon_code or "—",
+    },
+    "wallet_paid": {
+        "title": "پرداخت از کیف‌پول (تومان)",
+        "align": "center",
+        "getter": lambda o: o.wallet_paid_amount_irr or 0,
+    },
+    "currency": {
+        "title": "واحد و مبلغ ارزی",
+        "align": "center",
+        "getter": lambda o: f"{o.total_amount_currency:.2f} {o.currency}" if o.total_amount_currency else (o.currency or "IRT"),
+    },
+    "payment_method": {
+        "title": "شیوه پرداخت",
+        "align": "center",
+        "getter": lambda o: o.payment_gateway_type or "کارت به کارت",
+    },
+    "bank_card": {
+        "title": "کارت / حساب مقصد",
+        "align": "center",
+        "getter": _get_order_bank_card,
+    },
+    "items_summary": {
+        "title": "خلاصه اقلام و تعداد",
+        "align": "right",
+        "getter": _get_order_items_summary,
+    },
+    "items_count": {
+        "title": "تعداد کل اقلام",
+        "align": "center",
+        "getter": _get_order_items_count,
+    },
+    "customer_notes": {
+        "title": "توضیحات مشتری",
+        "align": "right",
+        "getter": lambda o: o.customer_notes or "—",
+    },
+    "admin_notes": {
+        "title": "یادداشت مدیر / انبار",
+        "align": "right",
+        "getter": lambda o: o.admin_notes or (o.shipping_note or "—"),
+    },
+    "shipped_at": {
+        "title": "تاریخ ارسال / تحویل",
+        "align": "center",
+        "getter": lambda o: o.shipped_at.strftime("%Y/%m/%d %H:%M") if o.shipped_at else "—",
+    },
+}
+
+
+def export_orders_to_excel(
+    orders: List[Order], selected_columns: Optional[List[str]] = None
+) -> bytes:
+    """
+    Generate comprehensive Excel workbook for orders and invoice details
+    with optional column selection.
+    """
+    wb = openpyxl.Workbook()
+    ws = wb.active
+
+    # Determine active columns
+    if selected_columns:
+        valid_cols = [c for c in selected_columns if c in ORDER_EXPORT_COLUMNS]
+        if not valid_cols:
+            valid_cols = list(ORDER_EXPORT_COLUMNS.keys())
+    else:
+        valid_cols = list(ORDER_EXPORT_COLUMNS.keys())
+
+    headers = [ORDER_EXPORT_COLUMNS[c]["title"] for c in valid_cols]
+    _format_sheet(ws, "گزارش جامع سفارشات", headers)
 
     current_row = 2
     for o in orders:
-        # Status Persian title
-        status_enum = getattr(OrderStatus, o.status, None)
-        status_fa = status_enum.fa_title if status_enum else o.status
+        row_vals = []
+        for c in valid_cols:
+            getter = ORDER_EXPORT_COLUMNS[c]["getter"]
+            try:
+                row_vals.append(getter(o))
+            except Exception:
+                row_vals.append("—")
 
-        # Delivery type
-        del_type = delivery_names.get(o.delivery_type, o.delivery_type or "پست پیشتاز")
+        _append_safe_row(ws, row_vals)
 
-        # Tracking code or courier details
-        tracking_info = []
-        if o.tracking_code:
-            tracking_info.append(f"کد رهگیری: {o.tracking_code}")
-        if o.courier_name:
-            tracking_info.append(f"پیک: {o.courier_name}")
-        if o.courier_phone:
-            tracking_info.append(f"تماس پیک: {o.courier_phone}")
-        if o.pickup_address:
-            tracking_info.append(f"محل تحویل: {o.pickup_address}")
-        tracking_str = " | ".join(tracking_info) if tracking_info else "—"
+        # Height based on items summary if included
+        items_lines = 1
+        if "items_summary" in valid_cols:
+            idx = valid_cols.index("items_summary")
+            summary_val = str(row_vals[idx])
+            items_lines = max(1, len(summary_val.split("\n")))
+        ws.row_dimensions[current_row].height = max(24, items_lines * 16)
 
-        # Items summary
-        items_summary = []
-        total_items_count = 0
-        if o.items:
-            for item in o.items:
-                total_items_count += item.quantity
-                v_title = f" ({item.variation_title})" if item.variation_title else ""
-                items_summary.append(
-                    f"{item.quantity} × {item.product_title}{v_title} ({item.unit_price_irr:,.0f} ت)"
-                )
-        items_str = "\n".join(items_summary) if items_summary else "—"
-
-        # Bank Card info
-        card_info = "—"
-        if o.bank_card:
-            card_info = f"{o.bank_card.bank_name or ''} - {o.bank_card.card_number} ({o.bank_card.cardholder_name or ''})"
-        elif o.payment_account_identifier:
-            card_info = o.payment_account_identifier
-
-        # Customer username and telegram ID
-        tg_id = o.user.telegram_id if o.user else "—"
-        tg_user = f"@{o.user.username}" if (o.user and o.user.username) else "—"
-
-        created_str = o.created_at.strftime("%Y/%m/%d %H:%M") if o.created_at else ""
-        shipped_str = o.shipped_at.strftime("%Y/%m/%d %H:%M") if o.shipped_at else "—"
-
-        _append_safe_row(
-            ws,
-            [
-                o.order_number,
-                status_fa,
-                tg_id,
-                o.shipping_full_name or (o.user.full_name if o.user else "—"),
-                tg_user,
-                o.shipping_phone or (o.user.phone_number if o.user else "—"),
-                del_type,
-                tracking_str,
-                o.shipping_address or (o.user.address if o.user else "—"),
-                o.shipping_postal_code or (o.user.postal_code if o.user else "—"),
-                items_str,
-                total_items_count,
-                "عمده‌فروشی" if o.is_wholesale else "تک‌فروشی",
-                o.coupon_code or "—",
-                o.discount_amount_irr or 0,
-                o.wallet_paid_amount_irr or 0,
-                o.total_amount_irr or 0,
-                o.currency or "IRT",
-                f"{o.total_amount_currency:.2f}" if o.total_amount_currency else "—",
-                o.payment_gateway_type or "کارت به کارت",
-                card_info,
-                o.customer_notes or "—",
-                o.admin_notes or (o.shipping_note or "—"),
-                created_str,
-                shipped_str,
-            ],
-        )
-
-        ws.row_dimensions[current_row].height = max(24, len(items_summary) * 16)
-        for col_idx in range(1, len(headers) + 1):
+        for col_idx, col_key in enumerate(valid_cols, 1):
             cell = ws.cell(row=current_row, column=col_idx)
             cell.font = DATA_FONT
             cell.border = THIN_BORDER
-            cell.alignment = (
-                RIGHT_ALIGN if col_idx in [4, 8, 9, 11, 21, 22, 23] else CENTER_ALIGN
-            )
+            col_align = ORDER_EXPORT_COLUMNS[col_key].get("align", "center")
+            cell.alignment = RIGHT_ALIGN if col_align == "right" else CENTER_ALIGN
 
         current_row += 1
 

@@ -116,7 +116,7 @@ def test_excel_exports_suite():
         assert "مبلغ نهایی فاکتور (تومان)" in headers_orders
         assert "کد رهگیری / مشخصات ارسال" in headers_orders
 
-        # Filtered orders export
+        # Filtered orders export by status
         orders_filtered_res = client.get(
             "/admin/orders/export?status=APPROVED", cookies=cookies
         )
@@ -125,6 +125,48 @@ def test_excel_exports_suite():
             "attachment; filename=orders_report_approved_"
             in orders_filtered_res.headers["content-disposition"]
         )
+
+        # 3.1 Test Customized Columns with 'cols' query param
+        orders_custom_cols_res = client.get(
+            "/admin/orders/export?cols=order_number,status,total_amount_irr",
+            cookies=cookies,
+        )
+        assert orders_custom_cols_res.status_code == 200
+        wb_orders_custom = openpyxl.load_workbook(io.BytesIO(orders_custom_cols_res.content))
+        ws_orders_custom = wb_orders_custom.active
+        custom_order_headers = [
+            ws_orders_custom.cell(row=1, column=col).value
+            for col in range(1, ws_orders_custom.max_column + 1)
+        ]
+        assert custom_order_headers == [
+            "شماره سفارش",
+            "وضعیت سفارش",
+            "مبلغ نهایی فاکتور (تومان)",
+        ]
+
+        # 3.2 Test Date Range Filtering (e.g. date_range=today, last_7_days)
+        orders_today_res = client.get(
+            "/admin/orders/export?date_range=today",
+            cookies=cookies,
+        )
+        assert orders_today_res.status_code == 200
+        assert "attachment; filename=orders_report_today_" in orders_today_res.headers["content-disposition"]
+
+        # 3.3 Test Text Export Endpoint (/admin/orders/export-text)
+        text_export_res = client.post(
+            "/admin/orders/export-text",
+            json={
+                "columns": ["order_number", "status", "total_amount_irr"],
+                "date_range": "all",
+                "status": "all",
+            },
+            cookies=cookies,
+        )
+        assert text_export_res.status_code == 200
+        text_data = text_export_res.json()
+        assert text_data["success"] is True
+        assert "گزارش متنی سفارشات" in text_data["text"]
+        assert "order_count" in text_data
 
         # ----------------------------------------------------
         # 4. Test Users / Customers Excel Export
