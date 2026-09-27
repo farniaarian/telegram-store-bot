@@ -3,7 +3,10 @@ import os
 import logging
 from typing import List, Dict, Any, Optional
 from pathlib import Path
-from PIL import Image as PILImage
+try:
+    from PIL import Image as PILImage
+except ImportError:
+    PILImage = None  # type: ignore
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
@@ -63,6 +66,8 @@ def _generate_excel_thumbnail(
     img_path: Path, max_size: int = 42
 ) -> Optional[io.BytesIO]:
     """Generates an in-memory PNG thumbnail preserving aspect ratio."""
+    if PILImage is None:
+        return None
     try:
         with PILImage.open(img_path) as im:
             if im.mode in ("CMYK", "P"):
