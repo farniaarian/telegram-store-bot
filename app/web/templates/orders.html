@@ -5,10 +5,10 @@
 {% block header_title %}مدیریت سفارشات و تایید فیش‌های واریزی{% endblock %}
 
 {% block header_actions %}
-  <a href="/admin/orders/export{% if current_filter %}?status={{ current_filter }}{% endif %}" class="btn btn-secondary" title="دریافت خروجی اکسل از سفارشات و فاکتورها">
+  <button type="button" class="btn btn-secondary" onclick="openModal('export-orders-modal')" title="تنظیم ستون‌ها، فیلتر بازه زمانی و دریافت خروجی اکسل و متنی">
     <span>📊</span>
-    <span>خروجی اکسل سفارشات</span>
-  </a>
+    <span>خروجی سفارشات (اکسل / متن)</span>
+  </button>
 {% endblock %}
 
 {% block content %}
@@ -442,6 +442,287 @@
   </div>
 </div>
 
+<!-- Excel & Text Orders Export Modal -->
+<div id="export-orders-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 720px; width: 95%;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem;">
+        <span>📊</span>
+        <span>تنظیم و دریافت خروجی سفارشات (اکسل / متن)</span>
+      </h3>
+      <button class="modal-close" onclick="closeModal('export-orders-modal')">&times;</button>
+    </div>
+
+    <form method="GET" action="/admin/orders/export" id="exportOrdersForm" onsubmit="setTimeout(() => closeModal('export-orders-modal'), 600);">
+      
+      <!-- Top Filters: Date Range & Status -->
+      <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 10px; padding: 1rem; margin-bottom: 1.25rem;">
+        <div style="font-weight: 700; font-size: 0.85rem; color: #c7d2fe; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.4rem;">
+          <span>🗓</span>
+          <span>فیلتر بازه زمانی و وضعیت سفارشات</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem;">
+          
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" style="font-size: 0.78rem; font-weight: 600;">بازه زمانی ثبت سفارش:</label>
+            <select name="date_range" id="export_date_range" class="form-control" onchange="handleOrderDateRangeChange(this.value)" style="font-size: 0.82rem; padding: 0.45rem 0.6rem;">
+              <option value="all">🌐 تمام سفارشات (همه زمان‌ها)</option>
+              <option value="today">☀️ سفارشات امروز</option>
+              <option value="yesterday">🌙 سفارشات دیروز</option>
+              <option value="last_7_days">📅 ۷ روز اخیر</option>
+              <option value="last_30_days" selected>🗓 ۳۰ روز اخیر</option>
+              <option value="this_month">📆 ماه جاری</option>
+              <option value="custom">⚙️ بازه سفارشی (تاریخ دلخواه)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" style="font-size: 0.78rem; font-weight: 600;">وضعیت سفارش:</label>
+            <select name="status" id="export_status" class="form-control" style="font-size: 0.82rem; padding: 0.45rem 0.6rem;">
+              <option value="all" {% if not current_filter %}selected{% endif %}>همه وضعیت‌ها</option>
+              <option value="PENDING_APPROVAL" {% if current_filter == 'PENDING_APPROVAL' %}selected{% endif %}>🧾 منتظر بررسی فیش</option>
+              <option value="APPROVED" {% if current_filter == 'APPROVED' %}selected{% endif %}>✅ تایید شده</option>
+              <option value="PROCESSING" {% if current_filter == 'PROCESSING' %}selected{% endif %}>📦 در حال پردازش</option>
+              <option value="SHIPPED" {% if current_filter == 'SHIPPED' %}selected{% endif %}>🚚 ارسال شده</option>
+              <option value="DELIVERED" {% if current_filter == 'DELIVERED' %}selected{% endif %}>🏠 تحویل شده</option>
+              <option value="PENDING_PAYMENT" {% if current_filter == 'PENDING_PAYMENT' %}selected{% endif %}>⏳ در انتظار پرداخت</option>
+              <option value="INQUIRY" {% if current_filter == 'INQUIRY' %}selected{% endif %}>📩 استعلام قیمت</option>
+              <option value="REJECTED" {% if current_filter == 'REJECTED' %}selected{% endif %}>❌ رد شده</option>
+              <option value="CANCELLED" {% if current_filter == 'CANCELLED' %}selected{% endif %}>🚫 لغو شده</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Custom Date Range Fields (hidden by default) -->
+        <div id="export-custom-date-container" style="display: none; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed rgba(99, 102, 241, 0.2);">
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" style="font-size: 0.75rem;">از تاریخ (میلادی یا شمسی):</label>
+            <input type="text" name="from_date" id="export_from_date" class="form-control" placeholder="مثال: 1405/07/01 یا 2026-09-01" dir="ltr" style="font-size: 0.8rem; text-align: left;">
+          </div>
+          <div class="form-group" style="margin: 0;">
+            <label class="form-label" style="font-size: 0.75rem;">تا تاریخ (میلادی یا شمسی):</label>
+            <input type="text" name="to_date" id="export_to_date" class="form-control" placeholder="مثال: 1405/07/15 یا 2026-09-15" dir="ltr" style="font-size: 0.8rem; text-align: left;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Preset Selection Bar -->
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem; padding-bottom: 0.65rem; border-bottom: 1px solid rgba(255,255,255,0.08);">
+        <span style="font-size: 0.82rem; color: var(--text-dim); font-weight: 600;">⚡ انتخاب سریع ستون‌ها:</span>
+        <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyOrderExportPreset('all')" style="padding: 0.2rem 0.55rem; font-size: 0.75rem;">همه ستون‌ها</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyOrderExportPreset('essential')" style="padding: 0.2rem 0.55rem; font-size: 0.75rem;">ستون‌های اصلی</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyOrderExportPreset('shipping')" style="padding: 0.2rem 0.55rem; font-size: 0.75rem;">ارسال و آدرس</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyOrderExportPreset('financial')" style="padding: 0.2rem 0.55rem; font-size: 0.75rem;">گزارش مالی</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="applyOrderExportPreset('none')" style="padding: 0.2rem 0.55rem; font-size: 0.75rem; color: #f87171;">لغو همه</button>
+        </div>
+      </div>
+
+      <!-- Column Categories Container -->
+      <div style="max-height: 320px; overflow-y: auto; padding-right: 0.25rem; display: flex; flex-direction: column; gap: 0.75rem;">
+        
+        <!-- Category 1: Order Details -->
+        <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 0.65rem 0.85rem;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: #818cf8; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
+            <span>🧾</span>
+            <span>مشخصات و زمان سفارش</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.45rem;">
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="order_number" checked class="order-export-col-cb">
+              <span>شماره سفارش</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="created_at" checked class="order-export-col-cb">
+              <span>تاریخ و زمان ثبت</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="status" checked class="order-export-col-cb">
+              <span>وضعیت سفارش</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="order_type" class="order-export-col-cb">
+              <span>نوع (عادی / عمده)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Category 2: Customer Details -->
+        <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 0.65rem 0.85rem;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: #38bdf8; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
+            <span>👤</span>
+            <span>اطلاعات مشتری و ارتباطی</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.45rem;">
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="customer_name" checked class="order-export-col-cb">
+              <span>نام و گیرنده سفارش</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="customer_phone" checked class="order-export-col-cb">
+              <span>شماره تماس گیرنده</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="telegram_id" class="order-export-col-cb">
+              <span>شناسه تلگرام مشتری</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="telegram_username" class="order-export-col-cb">
+              <span>یوزرنیم تلگرام</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Category 3: Shipping & Delivery Details -->
+        <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 0.65rem 0.85rem;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: #f59e0b; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
+            <span>🚚</span>
+            <span>ارسال، رهگیری و آدرس</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.45rem;">
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="delivery_type" checked class="order-export-col-cb">
+              <span>روش ارسال مرسوله</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="shipping_cost" class="order-export-col-cb">
+              <span>هزینه ارسال</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="tracking_info" checked class="order-export-col-cb">
+              <span>کد رهگیری / مشخصات پیک</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="shipping_address" class="order-export-col-cb">
+              <span>آدرس کامل پستی</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="postal_code" class="order-export-col-cb">
+              <span>کد پستی</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="shipped_at" class="order-export-col-cb">
+              <span>تاریخ و زمان ارسال</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Category 4: Financial & Payment Details -->
+        <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 0.65rem 0.85rem;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: #34d399; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
+            <span>💰</span>
+            <span>مبالغ، تخفیف و حساب بانکی</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.45rem;">
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="total_amount_irr" checked class="order-export-col-cb">
+              <span>مبلغ کل فاکتور (تومان)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="discount_amount" class="order-export-col-cb">
+              <span>مبلغ تخفیف</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="coupon_code" class="order-export-col-cb">
+              <span>کد تخفیف</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="wallet_paid" class="order-export-col-cb">
+              <span>پرداخت با کیف‌پول</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="currency" class="order-export-col-cb">
+              <span>مبلغ و ارز انتخابی</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="payment_method" class="order-export-col-cb">
+              <span>شیوه پرداخت</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="bank_card" class="order-export-col-cb">
+              <span>کارت / حساب مقصد</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Category 5: Items & Notes -->
+        <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; padding: 0.65rem 0.85rem;">
+          <div style="font-size: 0.82rem; font-weight: 700; color: #e879f9; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
+            <span>📦</span>
+            <span>اقلام کالاها و یادداشت‌ها</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.45rem;">
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="items_summary" checked class="order-export-col-cb">
+              <span>خلاصه و لیست کالاها</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="items_count" class="order-export-col-cb">
+              <span>تعداد کل اقلام</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="customer_notes" class="order-export-col-cb">
+              <span>توضیحات مشتری</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="admin_notes" class="order-export-col-cb">
+              <span>یادداشت مدیر / انبار</span>
+            </label>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="margin-top: 1.25rem; display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('export-orders-modal')">انصراف</button>
+        
+        <button type="button" class="btn btn-secondary" style="display: flex; align-items: center; gap: 0.4rem;" onclick="previewAndCopyOrdersText()">
+          <span>📋</span>
+          <span>مشاهده و کپی متنی</span>
+        </button>
+
+        <button type="button" id="btnSendOrdersToSupergroup" class="btn" style="background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; display: flex; align-items: center; gap: 0.45rem; border: none; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s ease;" onclick="sendOrdersToTelegramGroup()">
+          <span>📤</span>
+          <span id="btnSendOrdersToSupergroupText">ارسال متنی به گروه مدیریت</span>
+        </button>
+
+        <button type="submit" class="btn btn-primary" style="display: flex; align-items: center; gap: 0.4rem;">
+          <span>📥</span>
+          <span>دریافت فایل اکسل</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Text Preview Modal for Orders -->
+<div id="preview-text-orders-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 650px; width: 95%;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem;">
+        <span>📋</span>
+        <span>پیش‌نمایش متن خروجی سفارشات</span>
+      </h3>
+      <button class="modal-close" onclick="closeModal('preview-text-orders-modal')">&times;</button>
+    </div>
+    <div style="margin-bottom: 1rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.4rem;">
+        <span id="preview-orders-count-badge" style="font-size: 0.8rem; color: #38bdf8; font-weight: 600;"></span>
+        <button type="button" class="btn btn-sm btn-primary" onclick="copyOrdersTextToClipboard()" style="display: flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; font-size: 0.78rem;">
+          <span>📋</span>
+          <span id="copy-text-btn-label">کپی در کلیپ‌بورد</span>
+        </button>
+      </div>
+      <textarea id="orders-text-preview-area" class="form-control" rows="14" readonly style="font-family: monospace; font-size: 0.82rem; line-height: 1.6; background: #0f172a; color: #f8fafc; border: 1px solid rgba(255,255,255,0.15); resize: vertical; direction: rtl; text-align: right;"></textarea>
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+      <button type="button" class="btn btn-secondary" onclick="closeModal('preview-text-orders-modal')">بستن</button>
+    </div>
+  </div>
+</div>
+
 <script>
 function openEditOrderModal(orderId, orderNum, customerName, currentStatus, trackingCode, rejectReason, totalAmount) {
   document.getElementById('edit-order-id').value = orderId;
@@ -799,6 +1080,168 @@ async function handleDispatchSubmit(e) {
     showToast('خطا در اتصال به سرور', 'danger');
     btn.disabled = false;
     btn.innerHTML = '<span>🚀</span><span>ثبت و ارسال به مشتری</span>';
+  }
+}
+
+// Order Export Presets
+const ORDER_EXPORT_PRESETS = {
+  all: [
+    'order_number', 'created_at', 'status', 'order_type',
+    'customer_name', 'customer_phone', 'telegram_id', 'telegram_username',
+    'delivery_type', 'shipping_cost', 'tracking_info', 'shipping_address', 'postal_code', 'shipped_at',
+    'total_amount_irr', 'discount_amount', 'coupon_code', 'wallet_paid', 'currency', 'payment_method', 'bank_card',
+    'items_summary', 'items_count', 'customer_notes', 'admin_notes'
+  ],
+  essential: [
+    'order_number', 'created_at', 'status', 'customer_name', 'customer_phone',
+    'total_amount_irr', 'delivery_type', 'items_summary'
+  ],
+  shipping: [
+    'order_number', 'created_at', 'customer_name', 'customer_phone',
+    'delivery_type', 'tracking_info', 'shipping_address', 'postal_code', 'status', 'shipped_at'
+  ],
+  financial: [
+    'order_number', 'created_at', 'status', 'customer_name',
+    'total_amount_irr', 'discount_amount', 'wallet_paid', 'payment_method', 'bank_card'
+  ],
+  none: []
+};
+
+function applyOrderExportPreset(key) {
+  const selected = ORDER_EXPORT_PRESETS[key] || [];
+  document.querySelectorAll('.order-export-col-cb').forEach(cb => {
+    cb.checked = selected.includes(cb.value);
+  });
+}
+
+function handleOrderDateRangeChange(val) {
+  const customBox = document.getElementById('export-custom-date-container');
+  if (customBox) {
+    customBox.style.display = (val === 'custom') ? 'grid' : 'none';
+  }
+}
+
+function getSelectedOrderExportPayload() {
+  const form = document.getElementById('exportOrdersForm');
+  if (!form) return null;
+  const checkedBoxes = form.querySelectorAll('.order-export-col-cb:checked');
+  if (checkedBoxes.length === 0) {
+    if (typeof showToast === 'function') {
+      showToast('لطفاً حداقل یک ستون را برای خروجی انتخاب کنید.', 'warning');
+    } else {
+      alert('لطفاً حداقل یک ستون را برای خروجی انتخاب کنید.');
+    }
+    return null;
+  }
+  const columns = Array.from(checkedBoxes).map(cb => cb.value);
+  const dateRange = document.getElementById('export_date_range')?.value || 'all';
+  const statusVal = document.getElementById('export_status')?.value || 'all';
+  const fromDate = document.getElementById('export_from_date')?.value || '';
+  const toDate = document.getElementById('export_to_date')?.value || '';
+
+  return {
+    columns: columns,
+    date_range: dateRange,
+    status: statusVal,
+    from_date: fromDate,
+    to_date: toDate,
+  };
+}
+
+async function previewAndCopyOrdersText() {
+  const payload = getSelectedOrderExportPayload();
+  if (!payload) return;
+
+  if (typeof showToast === 'function') {
+    showToast('در حال آماده‌سازی متن سفارشات...', 'info');
+  }
+
+  try {
+    const res = await fetch('/admin/orders/export-text', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      document.getElementById('orders-text-preview-area').value = data.text;
+      document.getElementById('preview-orders-count-badge').textContent = `تعداد سفارشات: ${data.order_count} مورد (${data.filter_desc})`;
+      openModal('preview-text-orders-modal');
+    } else {
+      const msg = data.detail || data.message || 'خطا در دریافت متن سفارشات';
+      if (typeof showToast === 'function') showToast(msg, 'danger');
+      else alert(msg);
+    }
+  } catch (err) {
+    console.error('Error generating orders text:', err);
+    if (typeof showToast === 'function') showToast('خطای شبکه در دریافت متن سفارشات', 'danger');
+    else alert('خطای شبکه');
+  }
+}
+
+function copyOrdersTextToClipboard() {
+  const area = document.getElementById('orders-text-preview-area');
+  if (!area || !area.value) return;
+  navigator.clipboard.writeText(area.value).then(() => {
+    const btnLabel = document.getElementById('copy-text-btn-label');
+    if (btnLabel) btnLabel.textContent = '✅ کپی شد!';
+    if (typeof showToast === 'function') {
+      showToast('متن سفارشات در کلیپ‌بورد کپی شد.', 'success');
+    }
+    setTimeout(() => {
+      if (btnLabel) btnLabel.textContent = 'کپی در کلیپ‌بورد';
+    }, 2000);
+  }).catch(err => {
+    area.select();
+    document.execCommand('copy');
+    if (typeof showToast === 'function') {
+      showToast('متن کپی شد.', 'success');
+    }
+  });
+}
+
+async function sendOrdersToTelegramGroup() {
+  const payload = getSelectedOrderExportPayload();
+  if (!payload) return;
+
+  const btn = document.getElementById('btnSendOrdersToSupergroup');
+  const originalHtml = btn ? btn.innerHTML : '';
+
+  if (btn) {
+    btn.disabled = true;
+    btn.style.opacity = '0.75';
+    btn.innerHTML = '<span>⏳</span> <span>در حال ارسال به تلگرام...</span>';
+  }
+
+  try {
+    const res = await fetch('/admin/orders/send-to-supergroup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      if (typeof showToast === 'function') {
+        showToast(data.message || 'گزارش سفارشات به گروه مدیریت ارسال شد.', 'success');
+      } else {
+        alert(data.message || 'گزارش سفارشات به گروه مدیریت ارسال شد.');
+      }
+      setTimeout(() => closeModal('export-orders-modal'), 800);
+    } else {
+      const errMsg = data.detail || data.message || 'خطا در ارسال گزارش به تلگرام.';
+      if (typeof showToast === 'function') showToast(errMsg, 'danger');
+      else alert('خطا: ' + errMsg);
+    }
+  } catch (err) {
+    console.error('Error sending orders report to telegram:', err);
+    if (typeof showToast === 'function') showToast('خطای شبکه در ارسال به تلگرام.', 'danger');
+    else alert('خطای شبکه در ارسال به تلگرام.');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      btn.innerHTML = originalHtml;
+    }
   }
 }
 </script>

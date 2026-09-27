@@ -1,5 +1,8 @@
-from datetime import datetime, timezone
-from fastapi import APIRouter, Request, Depends, Body, status, HTTPException
+from datetime import datetime, timezone, timedelta
+from typing import Optional, List, Tuple
+import re
+import jdatetime
+from fastapi import APIRouter, Request, Depends, Body, status, HTTPException, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -8,7 +11,6 @@ from sqlalchemy import desc, func
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
-from typing import Optional
 
 from app.database import get_db
 from app.models.order import Order, OrderStatus
@@ -20,6 +22,8 @@ from app.services.reporting import (
     update_receipt_status_in_group,
     send_low_stock_alert,
     send_active_order_card,
+    format_order_telegram_block,
+    send_orders_to_supergroup,
 )
 from app.services.order_followup import send_order_followup_to_customer
 from app.services.excel_exporter import export_orders_to_excel
@@ -113,13 +117,87 @@ async def orders_list(
     )
 
 
-@router.get("/orders/export")
-async def export_orders_excel(
+def _build_orders_date_filter(
+    date_range: Optional[str],
+    from_date_str: Optional[str] = None,
+    to_date_str: Optional[str] = None,
+) -> Tuple[Optional[datetime], Optional[datetime], str]:
+    """Helper to build start_dt, end_dt in UTC from date_range or custom range."""
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    tehran_now = now_utc + timedelta(hours=3, minutes=30)
+    tehran_today_start = tehran_now.replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start_utc = tehran_today_start - timedelta(hours=3, minutes=30)
+
+    start_dt = None
+    end_dt = None
+    desc = "تمام سفارشات"
+
+    dr = (date_range or "all").lower().strip()
+
+    if dr == "today":
+        start_dt = today_start_utc
+        desc = "سفارشات امروز"
+    elif dr == "yesterday":
+        start_dt = today_start_utc - timedelta(days=1)
+        end_dt = today_start_utc
+        desc = "سفارشات دیروز"
+    elif dr == "last_7_days":
+        start_dt = today_start_utc - timedelta(days=7)
+        desc = "سفارشات ۷ روز اخیر"
+    elif dr == "last_30_days":
+        start_dt = today_start_utc - timedelta(days=30)
+        desc = "سفارشات ۳۰ روز اخیر"
+    elif dr == "this_month":
+        try:
+            j_now = jdatetime.datetime.now()
+            j_month_start = j_now.replace(day=1, hour=0, minute=0, second=0)
+            g_month_start = j_month_start.togregorian()
+            start_dt = g_month_start - timedelta(hours=3, minutes=30)
+            desc = f"سفارشات ماه جاری ({j_now.strftime('%B')})"
+        except Exception:
+            start_dt = today_start_utc - timedelta(days=30)
+            desc = "سفارشات ماه جاری"
+    elif dr == "custom" or from_date_str or to_date_str:
+        desc_parts = []
+        if from_date_str and str(from_date_str).strip():
+            f_clean = str(from_date_str).strip()
+            try:
+                if "/" in f_clean and 1300 < int(f_clean.split("/")[0]) < 1500:
+                    jy, jm, jd = [int(x) for x in f_clean.split("/")]
+                    start_dt = jdatetime.datetime(jy, jm, jd).togregorian() - timedelta(
+                        hours=3, minutes=30
+                    )
+                else:
+                    start_dt = datetime.strptime(f_clean, "%Y-%m-%d")
+                desc_parts.append(f"از {f_clean}")
+            except Exception:
+                pass
+        if to_date_str and str(to_date_str).strip():
+            t_clean = str(to_date_str).strip()
+            try:
+                if "/" in t_clean and 1300 < int(t_clean.split("/")[0]) < 1500:
+                    jy, jm, jd = [int(x) for x in t_clean.split("/")]
+                    end_dt = (
+                        jdatetime.datetime(jy, jm, jd) + jdatetime.timedelta(days=1)
+                    ).togregorian() - timedelta(hours=3, minutes=30)
+                else:
+                    end_dt = datetime.strptime(t_clean, "%Y-%m-%d") + timedelta(days=1)
+                desc_parts.append(f"تا {t_clean}")
+            except Exception:
+                pass
+        if desc_parts:
+            desc = "بازه سفارشی (" + " ".join(desc_parts) + ")"
+
+    return start_dt, end_dt, desc
+
+
+async def _fetch_filtered_orders(
+    db: AsyncSession,
     status: Optional[str] = None,
-    admin: AdminUser = Depends(require_permission("orders")),
-    db: AsyncSession = Depends(get_db),
-):
-    """Generate and download comprehensive orders list in Excel format"""
+    date_range: Optional[str] = "all",
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None,
+) -> Tuple[List[Order], str]:
     query = (
         select(Order)
         .options(
@@ -130,10 +208,18 @@ async def export_orders_excel(
         .order_by(desc(Order.created_at))
     )
 
-    if status and status in OrderStatus.__members__:
-        query = query.where(Order.status == status)
+    clean_status = status.strip() if status else None
+    if clean_status and clean_status != "all" and clean_status in OrderStatus.__members__:
+        query = query.where(Order.status == clean_status)
 
-    # Prevent Memory Leak/OOM on large exports using yield_per and chunking
+    start_dt, end_dt, date_desc = _build_orders_date_filter(
+        date_range, from_date, to_date
+    )
+    if start_dt:
+        query = query.where(Order.created_at >= start_dt)
+    if end_dt:
+        query = query.where(Order.created_at < end_dt)
+
     query = query.execution_options(yield_per=1000)
     res = await db.stream_scalars(query)
 
@@ -141,16 +227,251 @@ async def export_orders_excel(
     async for partition in res.partitions(100):
         orders.extend(partition)
 
-    excel_bytes = export_orders_to_excel(orders)
-    status_suffix = f"_{status.lower()}" if status else ""
-    filename = (
-        f"orders_report{status_suffix}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    filter_desc_parts = [date_desc]
+    if clean_status and clean_status != "all" and clean_status in OrderStatus.__members__:
+        status_enum = getattr(OrderStatus, clean_status, None)
+        st_title = status_enum.fa_title if status_enum else clean_status
+        filter_desc_parts.append(f"وضعیت «{st_title}»")
+
+    full_filter_desc = " | ".join(filter_desc_parts)
+    return orders, full_filter_desc
+
+
+@router.get("/orders/export")
+async def export_orders_excel(
+    status: Optional[str] = None,
+    date_range: Optional[str] = "all",
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None,
+    cols: Optional[str] = None,
+    columns: Optional[List[str]] = Query(None),
+    admin: AdminUser = Depends(require_permission("orders")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Generate and download customizable orders list in Excel format"""
+    orders, filter_desc = await _fetch_filtered_orders(
+        db, status=status, date_range=date_range, from_date=from_date, to_date=to_date
     )
+
+    selected_cols: Optional[List[str]] = None
+    if columns:
+        selected_cols = [c.strip() for c in columns if c.strip()]
+    elif cols:
+        selected_cols = [c.strip() for c in cols.split(",") if c.strip()]
+
+    excel_bytes = export_orders_to_excel(orders, selected_columns=selected_cols)
+    status_suffix = f"_{status.lower()}" if (status and status != "all") else ""
+    date_suffix = f"_{date_range}" if (date_range and date_range != "all") else ""
+    filename = f"orders_report{status_suffix}{date_suffix}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
     return Response(
         content=excel_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
+
+
+@router.post("/orders/send-to-supergroup")
+async def send_orders_to_supergroup_route(
+    request: Request,
+    admin: AdminUser = Depends(require_permission("orders")),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Format selected orders columns into readable text messages and send them
+    directly to the management supergroup orders topic.
+    """
+    status_filter: Optional[str] = None
+    date_range: Optional[str] = "all"
+    from_date: Optional[str] = None
+    to_date: Optional[str] = None
+    selected_cols: Optional[List[str]] = None
+
+    if request.headers.get("content-type", "").startswith("application/json"):
+        try:
+            body = await request.json()
+            status_filter = body.get("status")
+            date_range = body.get("date_range", "all")
+            from_date = body.get("from_date")
+            to_date = body.get("to_date")
+            if body.get("columns"):
+                selected_cols = [
+                    str(c).strip() for c in body.get("columns") if str(c).strip()
+                ]
+            elif body.get("cols"):
+                selected_cols = [
+                    str(c).strip()
+                    for c in str(body.get("cols")).split(",")
+                    if str(c).strip()
+                ]
+        except Exception:
+            pass
+    else:
+        form = await request.form()
+        status_filter = form.get("status")
+        date_range = form.get("date_range", "all")
+        from_date = form.get("from_date")
+        to_date = form.get("to_date")
+        cols_list = form.getlist("columns")
+        if cols_list:
+            selected_cols = [str(c).strip() for c in cols_list if str(c).strip()]
+        elif form.get("cols"):
+            selected_cols = [
+                str(c).strip()
+                for c in str(form.get("cols")).split(",")
+                if str(c).strip()
+            ]
+
+    orders, filter_desc = await _fetch_filtered_orders(
+        db,
+        status=status_filter,
+        date_range=date_range,
+        from_date=from_date,
+        to_date=to_date,
+    )
+    if not orders:
+        return JSONResponse(
+            status_code=400,
+            content={"success": False, "detail": "هیچ سفارشی با فیلترهای انتخابی یافت نشد."},
+        )
+
+    admin_name = admin.full_name or admin.username or "مدیریت"
+    success, message, sent_count = await send_orders_to_supergroup(
+        bot=bot,
+        session=db,
+        orders=orders,
+        selected_columns=selected_cols,
+        filter_desc=filter_desc,
+        admin_name=admin_name,
+    )
+
+    if not success:
+        return JSONResponse(
+            status_code=400,
+            content={"success": False, "detail": message},
+        )
+
+    return {
+        "success": True,
+        "message": message,
+        "sent_count": sent_count,
+        "order_count": len(orders),
+    }
+
+
+@router.post("/orders/export-text")
+async def export_orders_text_route(
+    request: Request,
+    admin: AdminUser = Depends(require_permission("orders")),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Generate plain text summary of filtered orders with selected columns for viewing and copying.
+    """
+    status_filter: Optional[str] = None
+    date_range: Optional[str] = "all"
+    from_date: Optional[str] = None
+    to_date: Optional[str] = None
+    selected_cols: Optional[List[str]] = None
+
+    if request.headers.get("content-type", "").startswith("application/json"):
+        try:
+            body = await request.json()
+            status_filter = body.get("status")
+            date_range = body.get("date_range", "all")
+            from_date = body.get("from_date")
+            to_date = body.get("to_date")
+            if body.get("columns"):
+                selected_cols = [
+                    str(c).strip() for c in body.get("columns") if str(c).strip()
+                ]
+            elif body.get("cols"):
+                selected_cols = [
+                    str(c).strip()
+                    for c in str(body.get("cols")).split(",")
+                    if str(c).strip()
+                ]
+        except Exception:
+            pass
+    else:
+        form = await request.form()
+        status_filter = form.get("status")
+        date_range = form.get("date_range", "all")
+        from_date = form.get("from_date")
+        to_date = form.get("to_date")
+        cols_list = form.getlist("columns")
+        if cols_list:
+            selected_cols = [str(c).strip() for c in cols_list if str(c).strip()]
+        elif form.get("cols"):
+            selected_cols = [
+                str(c).strip()
+                for c in str(form.get("cols")).split(",")
+                if str(c).strip()
+            ]
+
+    orders, filter_desc = await _fetch_filtered_orders(
+        db,
+        status=status_filter,
+        date_range=date_range,
+        from_date=from_date,
+        to_date=to_date,
+    )
+
+    valid_cols = (
+        [c.strip() for c in selected_cols if c and c.strip()]
+        if selected_cols
+        else [
+            "order_number",
+            "created_at",
+            "status",
+            "customer_name",
+            "customer_phone",
+            "total_amount_irr",
+            "delivery_type",
+            "items_summary",
+        ]
+    )
+
+    try:
+        j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
+    except Exception:
+        j_now = datetime.now().strftime("%Y/%m/%d %H:%M")
+
+    header = (
+        f"📋 گزارش متنی سفارشات\n"
+        f"🗓 تاریخ گزارش: {j_now}\n"
+        f"🔍 فیلتر: {filter_desc}\n"
+        f"🧾 تعداد سفارشات: {len(orders)} مورد\n"
+        f"━━━━━━━━━━━━━━━━━━━\n\n"
+    )
+
+    if not orders:
+        full_text = (
+            header + "هیچ سفارشی با فیلترهای انتخابی یافت نشد.\n\n━━━━━━━━━━━━━━━━━━━\n🤖 سامانه مدیریت فروشگاه"
+        )
+        return {
+            "success": True,
+            "text": full_text,
+            "order_count": 0,
+            "filter_desc": filter_desc,
+        }
+
+    blocks = []
+    for idx, o in enumerate(orders, 1):
+        raw_block = format_order_telegram_block(o, valid_cols, idx)
+        # Strip HTML tags for clean clipboard copying
+        clean_block = re.sub(r"<[^>]+>", "", raw_block)
+        blocks.append(clean_block)
+
+    full_text = (
+        header + "\n\n".join(blocks) + "\n\n━━━━━━━━━━━━━━━━━━━\n🤖 سامانه مدیریت فروشگاه"
+    )
+
+    return {
+        "success": True,
+        "text": full_text,
+        "order_count": len(orders),
+        "filter_desc": filter_desc,
+    }
 
 
 @router.post("/api/orders/{order_id}/edit")
