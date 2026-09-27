@@ -1,12 +1,81 @@
 import io
+import os
+import logging
 from typing import List, Dict, Any, Optional
+from pathlib import Path
+from PIL import Image as PILImage
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.drawing.image import Image as OpenpyxlImage
 
 from app.models.product import Product
 from app.models.order import Order, OrderStatus
 from app.models.card import BankCard
+from app.config import BASE_DIR, settings
+
+logger = logging.getLogger("store_bot.excel_exporter")
+
+
+def resolve_product_image_path(image_url: Optional[str]) -> Optional[Path]:
+    """Resolves local filepath for a given product image_url string."""
+    if not image_url or not str(image_url).strip():
+        return None
+    raw = str(image_url).strip()
+
+    # 1. Direct path check
+    try:
+        p = Path(raw)
+        if p.is_file():
+            return p
+    except Exception:
+        pass
+
+    # 2. Extract clean filename (without query params or hashes)
+    clean = raw.split("?")[0].split("#")[0]
+    filename = os.path.basename(clean)
+    if not filename:
+        return None
+
+    # 3. Check in settings.UPLOAD_DIR / "products" / filename
+    cand1 = settings.UPLOAD_DIR / "products" / filename
+    if cand1.is_file():
+        return cand1
+
+    # 4. Check in settings.UPLOAD_DIR / filename
+    cand2 = settings.UPLOAD_DIR / filename
+    if cand2.is_file():
+        return cand2
+
+    # 5. Check in BASE_DIR / relative_path (e.g. app/web/static/... or uploads/...)
+    if raw.startswith("/"):
+        cand3 = BASE_DIR / raw.lstrip("/")
+        if cand3.is_file():
+            return cand3
+        cand4 = BASE_DIR / "app" / "web" / raw.lstrip("/")
+        if cand4.is_file():
+            return cand4
+
+    return None
+
+
+def _generate_excel_thumbnail(
+    img_path: Path, max_size: int = 42
+) -> Optional[io.BytesIO]:
+    """Generates an in-memory PNG thumbnail preserving aspect ratio."""
+    try:
+        with PILImage.open(img_path) as im:
+            if im.mode in ("CMYK", "P"):
+                im = im.convert("RGBA")
+            im.thumbnail((max_size, max_size), PILImage.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            im.save(buf, format="PNG")
+            buf.seek(0)
+            return buf
+    except Exception as e:
+        logger.warning(f"Failed to generate Excel thumbnail for {img_path}: {e}")
+        return None
+
 
 # Palette and Typography
 HEADER_FILL = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
@@ -81,6 +150,12 @@ PRODUCT_EXPORT_COLUMNS: Dict[str, Dict[str, Any]] = {
         "align": "center",
         "getter": lambda p: p.id,
         "var_getter": lambda v, p: f"V-{v.id}",
+    },
+    "image_preview": {
+        "title": "تصویر شاخص",
+        "align": "center",
+        "getter": lambda p: "",
+        "var_getter": lambda v, p: "",
     },
     "title": {
         "title": "عنوان کالا",
@@ -220,6 +295,12 @@ PRODUCT_EXPORT_COLUMNS: Dict[str, Dict[str, Any]] = {
         "getter": lambda p: p.description or "",
         "var_getter": lambda v, p: "",
     },
+    "image_url": {
+        "title": "آدرس تصویر",
+        "align": "left",
+        "getter": lambda p: p.image_url or "",
+        "var_getter": lambda v, p: "",
+    },
     "created_at": {
         "title": "تاریخ ثبت",
         "align": "center",
@@ -238,7 +319,7 @@ def export_products_to_excel(
 ) -> bytes:
     """
     Generate comprehensive Excel workbook for all products and their variations
-    supporting dynamic column selection.
+    supporting dynamic column selection and embedded thumbnails.
     """
     wb = openpyxl.Workbook()
     ws = wb.active
@@ -254,21 +335,48 @@ def export_products_to_excel(
     headers: List[str] = [str(PRODUCT_EXPORT_COLUMNS[k]["title"]) for k in valid_keys]
     _format_sheet(ws, "کاتالوگ و انبار محصولات", headers)
 
+    has_img_preview = "image_preview" in valid_keys
+    img_col_letter = None
+    if has_img_preview:
+        img_col_idx = valid_keys.index("image_preview") + 1
+        img_col_letter = get_column_letter(img_col_idx)
+
+    # Keep buffers in scope until workbook is saved
+    img_buffers: List[io.BytesIO] = []
+
     current_row = 2
     for p in products:
         row_data = [PRODUCT_EXPORT_COLUMNS[k]["getter"](p) for k in valid_keys]
         _append_safe_row(ws, row_data)
 
+        # Handle image preview embedding
+        has_image = False
+        if has_img_preview and p.image_url:
+            img_path = resolve_product_image_path(p.image_url)
+            if img_path:
+                thumb_buf = _generate_excel_thumbnail(img_path, max_size=42)
+                if thumb_buf:
+                    img_buffers.append(thumb_buf)
+                    try:
+                        openpyxl_img = OpenpyxlImage(thumb_buf)
+                        ws.add_image(openpyxl_img, f"{img_col_letter}{current_row}")
+                        has_image = True
+                    except Exception as e:
+                        logger.warning(f"Could not attach image to Excel cell: {e}")
+
         # Style main product row
-        ws.row_dimensions[current_row].height = 22
+        ws.row_dimensions[current_row].height = (
+            44 if (has_img_preview and has_image) else (36 if has_img_preview else 22)
+        )
         for col_idx, k in enumerate(valid_keys, 1):
             cell = ws.cell(row=current_row, column=col_idx)
             cell.font = DATA_FONT
             cell.border = THIN_BORDER
+            align_val = PRODUCT_EXPORT_COLUMNS[k]["align"]
             cell.alignment = (
                 RIGHT_ALIGN
-                if PRODUCT_EXPORT_COLUMNS[k]["align"] == "right"
-                else CENTER_ALIGN
+                if align_val == "right"
+                else (LEFT_ALIGN if align_val == "left" else CENTER_ALIGN)
             )
 
         current_row += 1
@@ -287,15 +395,20 @@ def export_products_to_excel(
                     cell.fill = SUB_ROW_FILL
                     cell.font = DATA_FONT
                     cell.border = THIN_BORDER
+                    align_val = PRODUCT_EXPORT_COLUMNS[k]["align"]
                     cell.alignment = (
                         RIGHT_ALIGN
-                        if PRODUCT_EXPORT_COLUMNS[k]["align"] == "right"
-                        else CENTER_ALIGN
+                        if align_val == "right"
+                        else (LEFT_ALIGN if align_val == "left" else CENTER_ALIGN)
                     )
 
                 current_row += 1
 
     _auto_fit_columns(ws)
+
+    # If image preview column is present, set fixed suitable width
+    if has_img_preview and img_col_letter:
+        ws.column_dimensions[img_col_letter].width = 12
 
     output = io.BytesIO()
     wb.save(output)
