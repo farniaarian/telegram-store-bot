@@ -695,6 +695,130 @@ async def export_products_excel(
     )
 
 
+@router.post("/products/send-to-supergroup")
+async def send_products_to_supergroup_route(
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Format selected product catalog columns into text messages and send them
+    directly to the management supergroup (inventory topic).
+    """
+    if not (admin.has_permission("products") or admin.has_permission("products_view")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="شما دسترسی لازم برای دریافت یا ارسال خروجی کالاها را ندارید.",
+        )
+
+    category_id: Optional[str] = None
+    brand: Optional[str] = None
+    selected_cols: Optional[List[str]] = None
+
+    if request.headers.get("content-type", "").startswith("application/json"):
+        try:
+            body = await request.json()
+            category_id = body.get("category_id")
+            brand = body.get("brand")
+            if body.get("columns"):
+                selected_cols = [
+                    str(c).strip() for c in body.get("columns") if str(c).strip()
+                ]
+            elif body.get("cols"):
+                selected_cols = [
+                    str(c).strip()
+                    for c in str(body.get("cols")).split(",")
+                    if str(c).strip()
+                ]
+        except Exception:
+            pass
+    else:
+        form = await request.form()
+        category_id = form.get("category_id")
+        brand = form.get("brand")
+        cols_list = form.getlist("columns")
+        if cols_list:
+            selected_cols = [str(c).strip() for c in cols_list if str(c).strip()]
+        elif form.get("cols"):
+            selected_cols = [
+                str(c).strip()
+                for c in str(form.get("cols")).split(",")
+                if str(c).strip()
+            ]
+
+    clean_category_id: Optional[int] = None
+    category_name: Optional[str] = None
+    if category_id is not None:
+        cat_str = str(category_id).strip()
+        if cat_str.isdigit():
+            clean_category_id = int(cat_str)
+            cat_res = await db.execute(
+                select(Category).where(Category.id == clean_category_id)
+            )
+            cat_obj = cat_res.scalar_one_or_none()
+            if cat_obj:
+                category_name = cat_obj.name
+
+    query = (
+        select(Product)
+        .options(selectinload(Product.category), selectinload(Product.variations))
+        .order_by(desc(Product.id))
+    )
+    if clean_category_id:
+        query = query.where(Product.category_id == clean_category_id)
+    if brand and str(brand).strip():
+        query = query.where(Product.brand == str(brand).strip())
+
+    query = query.execution_options(yield_per=1000)
+    result = await db.stream_scalars(query)
+
+    products = []
+    async for partition in result.partitions(100):
+        products.extend(partition)
+
+    if not products:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "detail": "هیچ محصولی با فیلترهای انتخابی یافت نشد.",
+            },
+        )
+
+    filter_desc_parts = []
+    if category_name:
+        filter_desc_parts.append(f"دسته‌بندی «{category_name}»")
+    if brand and str(brand).strip():
+        filter_desc_parts.append(f"برند «{str(brand).strip()}»")
+    filter_desc = " و ".join(filter_desc_parts) if filter_desc_parts else "همه محصولات"
+
+    from app.bot.bot_instance import bot
+    from app.services.reporting import send_product_catalog_to_supergroup
+
+    admin_name = admin.full_name or admin.username or "مدیریت"
+    success, message, sent_count = await send_product_catalog_to_supergroup(
+        bot=bot,
+        session=db,
+        products=products,
+        selected_columns=selected_cols,
+        filter_desc=filter_desc,
+        admin_name=admin_name,
+    )
+
+    if not success:
+        return JSONResponse(
+            status_code=400,
+            content={"success": False, "detail": message},
+        )
+
+    return {
+        "success": True,
+        "message": message,
+        "sent_count": sent_count,
+        "product_count": len(products),
+    }
+
+
 @router.post("/products/import-excel")
 async def import_products_excel(
     file: UploadFile = File(...),

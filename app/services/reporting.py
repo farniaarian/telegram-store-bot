@@ -1,7 +1,9 @@
+import asyncio
+import html
 import logging
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
-from typing import Dict, Tuple, Optional, Any
+from typing import Dict, Tuple, Optional, Any, List
 import jdatetime
 from aiogram import Bot
 from aiogram.types import (
@@ -951,3 +953,266 @@ async def send_new_user_alert(bot: Bot, user, session: AsyncSession, referrer=No
         parse_mode="HTML",
         reply_markup=kb,
     )
+
+
+def format_product_telegram_block(
+    p: Product,
+    selected_cols: List[str],
+    index: int,
+) -> str:
+    lines: List[str] = []
+
+    # 1. Main Header Line
+    title_str = html.escape(p.title) if p.title else f"محصول #{p.id}"
+    if "id" in selected_cols and "title" in selected_cols:
+        lines.append(f"🔹 <b>{index}. {title_str}</b> (کد: <code>{p.id}</code>)")
+    elif "title" in selected_cols:
+        lines.append(f"🔹 <b>{index}. {title_str}</b>")
+    elif "id" in selected_cols:
+        lines.append(f"🔹 <b>{index}. کد کالا: <code>{p.id}</code></b>")
+    else:
+        lines.append(f"🔹 <b>{index}. {title_str}</b>")
+
+    # 2. Details
+    details: List[str] = []
+
+    if "category" in selected_cols:
+        cat_name = (
+            html.escape(p.category.name)
+            if p.category and p.category.name
+            else "عمومی"
+        )
+        details.append(f"دسته‌بندی: {cat_name}")
+
+    if "brand" in selected_cols and p.brand:
+        details.append(f"برند: {html.escape(p.brand)}")
+
+    if "type" in selected_cols:
+        t_name = "متغیر (دارای مدل)" if p.is_variable else "ساده"
+        details.append(f"نوع: {t_name}")
+
+    if "current_price_irr" in selected_cols:
+        price_val = (
+            f"{p.current_price_irr:,.0f} تومان"
+            if p.current_price_irr
+            else "۰ تومان"
+        )
+        details.append(f"قیمت: <b>{price_val}</b>")
+
+    if "fixed_price_irr" in selected_cols and p.fixed_price_irr:
+        details.append(f"قیمت ثابت: {p.fixed_price_irr:,.0f} تومان")
+
+    if "base_price_usd" in selected_cols and p.base_price_usd:
+        details.append(f"قیمت ارزی: ${p.base_price_usd}")
+
+    if "custom_margin" in selected_cols and p.custom_margin_percent is not None:
+        details.append(f"سود: {p.custom_margin_percent}%")
+
+    if "custom_fee" in selected_cols and p.custom_fixed_fee:
+        details.append(f"کارمزد: {p.custom_fixed_fee:,.0f} تومان")
+
+    if "wholesale_price_irr" in selected_cols and p.wholesale_price_irr:
+        min_q = p.min_wholesale_quantity or 1
+        details.append(
+            f"قیمت عمده: {p.wholesale_price_irr:,.0f} تومان (حداقل {min_q} عدد)"
+        )
+
+    if "wholesale_price_usd" in selected_cols and p.wholesale_price_usd:
+        details.append(f"عمده ارزی: ${p.wholesale_price_usd}")
+
+    if "stock_quantity" in selected_cols:
+        stock_val = p.total_stock if p.is_variable else (p.stock_quantity or 0)
+        stock_badge = (
+            f"<b>{stock_val} عدد</b>" if stock_val > 0 else "<b>ناموجود ⚠️</b>"
+        )
+        details.append(f"موجودی: {stock_badge}")
+
+    if "low_stock_threshold" in selected_cols and p.low_stock_threshold:
+        details.append(f"آستانه کسری: {p.low_stock_threshold} عدد")
+
+    if "is_active" in selected_cols:
+        act_str = "فعال ✅" if p.is_active else "غیرفعال ❌"
+        details.append(f"وضعیت: {act_str}")
+
+    if "channel_status" in selected_cols:
+        ch_str = (
+            "کانال: ارسال شده" if p.is_channel_posted else "کانال: ارسال نشده"
+        )
+        details.append(ch_str)
+
+    if "wc_product_id" in selected_cols and p.wc_product_id:
+        details.append(f"شناسه ووکامرس: <code>{p.wc_product_id}</code>")
+
+    if "tags" in selected_cols and p.tags:
+        details.append(f"برچسب‌ها: {html.escape(p.tags)}")
+
+    if "image_url" in selected_cols and p.image_url:
+        details.append(f"لینک تصویر: {p.image_url}")
+
+    if "created_at" in selected_cols and p.created_at:
+        try:
+            j_date = jdatetime.datetime.fromgregorian(
+                datetime=p.created_at
+            ).strftime("%Y/%m/%d")
+            details.append(f"تاریخ ثبت: {j_date}")
+        except Exception:
+            details.append(f"تاریخ ثبت: {p.created_at.strftime('%Y/%m/%d')}")
+
+    if "description" in selected_cols and p.description:
+        desc_clean = html.escape(p.description.strip())
+        if len(desc_clean) > 90:
+            desc_clean = desc_clean[:90] + "..."
+        details.append(f"توضیحات: {desc_clean}")
+
+    for d in details:
+        lines.append(f"   ▫️ {d}")
+
+    # 3. Variations
+    if p.is_variable and p.variations:
+        lines.append("   ↳ <i>مدل‌ها و تنوع‌ها:</i>")
+        for v in p.variations:
+            v_title = html.escape(v.title) if v.title else f"مدل {v.id}"
+            v_parts = [f"• <b>{v_title}</b>"]
+            if (
+                "current_price_irr" in selected_cols
+                and v.current_price_irr is not None
+            ):
+                v_parts.append(f"{v.current_price_irr:,.0f} ت")
+            if (
+                "stock_quantity" in selected_cols
+                and v.stock_quantity is not None
+            ):
+                v_parts.append(f"موجودی: {v.stock_quantity}")
+            if "is_active" in selected_cols:
+                v_parts.append("فعال" if v.is_active else "غیرفعال")
+            if "wholesale_price_irr" in selected_cols and v.wholesale_price_irr:
+                v_parts.append(f"عمده: {v.wholesale_price_irr:,.0f} ت")
+            lines.append(f"     {' | '.join(v_parts)}")
+
+    return "\n".join(lines)
+
+
+async def send_product_catalog_to_supergroup(
+    bot: Bot,
+    session: AsyncSession,
+    products: List[Product],
+    selected_columns: Optional[List[str]] = None,
+    filter_desc: Optional[str] = None,
+    admin_name: Optional[str] = None,
+) -> Tuple[bool, str, int]:
+    """
+    Formats the given products and their selected columns into a readable Telegram text report,
+    splits into multiple sequential messages if exceeding Telegram limits, and delivers to
+    the supergroup inventory topic (or fallback to main chat).
+    Returns (success: bool, message: str, sent_count: int).
+    """
+    if not bot:
+        return False, "سرویس ربات تلگرام در دسترس نیست.", 0
+    if not products:
+        return False, "هیچ محصولی برای ارسال یافت نشد.", 0
+
+    conf = await get_supergroup_config(session)
+    supergroup_id = conf.get("supergroup_id")
+    if not supergroup_id:
+        return (
+            False,
+            "شناسه سوپرگروه مدیریت (SUPERGROUP_ID) در تنظیمات سیستم مشخص نشده است.",
+            0,
+        )
+
+    topic_id = conf.get("topic_inventory_id")
+
+    valid_cols = (
+        [c.strip() for c in selected_columns if c and c.strip()]
+        if selected_columns
+        else ["id", "title", "current_price_irr", "stock_quantity"]
+    )
+    if not valid_cols:
+        valid_cols = ["id", "title", "current_price_irr", "stock_quantity"]
+
+    product_blocks = [
+        format_product_telegram_block(p, valid_cols, idx)
+        for idx, p in enumerate(products, 1)
+    ]
+
+    # Split into message chunks under ~3400 characters for safety
+    chunks: List[List[str]] = []
+    current_chunk: List[str] = []
+    current_len = 0
+
+    for block in product_blocks:
+        block_len = len(block) + 2
+        if current_chunk and (current_len + block_len > 3300):
+            chunks.append(current_chunk)
+            current_chunk = [block]
+            current_len = block_len
+        else:
+            current_chunk.append(block)
+            current_len += block_len
+
+    if current_chunk:
+        chunks.append(current_chunk)
+
+    total_chunks = len(chunks)
+    sent_count = 0
+
+    try:
+        j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
+    except Exception:
+        j_now = datetime.now().strftime("%Y/%m/%d %H:%M")
+
+    for idx, chunk_items in enumerate(chunks, 1):
+        header_lines = [
+            f"📋 <b>کاتالوگ و لیست کالاها</b>"
+            + (f" (بخش {idx} از {total_chunks})" if total_chunks > 1 else ""),
+            f"🗓 <b>تاریخ:</b> {j_now}",
+        ]
+        if filter_desc:
+            header_lines.append(f"🔍 <b>فیلتر:</b> {filter_desc}")
+        header_lines.append(f"📦 <b>تعداد اقلام:</b> {len(products)} کالا")
+        header_lines.append("━━━━━━━━━━━━━━━━━━━")
+
+        body = "\n\n".join(chunk_items)
+
+        footer = ""
+        if idx == total_chunks:
+            footer_lines = ["\n━━━━━━━━━━━━━━━━━━━"]
+            if admin_name:
+                footer_lines.append(
+                    f"👤 <b>درخواست‌کننده:</b> {html.escape(admin_name)}"
+                )
+            footer_lines.append("🤖 <b>سامانه مدیریت فروشگاه</b>")
+            footer = "\n".join(footer_lines)
+
+        full_msg = "\n".join(header_lines) + "\n\n" + body + footer
+
+        res = await send_supergroup_message_resilient(
+            bot=bot,
+            chat_id=supergroup_id,
+            text=full_msg,
+            topic_id=topic_id,
+            parse_mode="HTML",
+        )
+        if res:
+            sent_count += 1
+        else:
+            logger.warning(
+                f"Failed to send chunk {idx}/{total_chunks} of product catalog to supergroup {supergroup_id}"
+            )
+
+        if total_chunks > 1 and idx < total_chunks:
+            await asyncio.sleep(0.35)
+
+    if sent_count == 0:
+        return (
+            False,
+            "ارسال پیام به تلگرام ناموفق بود. دسترسی‌های ربات و شناسه گروه را بررسی فرمایید.",
+            0,
+        )
+
+    return (
+        True,
+        f"لیست کالاها با موفقیت در {sent_count} پیام به گروه مدیریت ارسال شد.",
+        sent_count,
+    )
+

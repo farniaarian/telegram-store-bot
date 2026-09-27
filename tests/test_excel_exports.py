@@ -445,3 +445,150 @@ def test_product_excel_export_and_import_restore_with_images():
         # Clean up sample image
         if test_img_path.is_file():
             test_img_path.unlink()
+
+
+def test_product_catalog_telegram_text_formatting():
+    """Test format_product_telegram_block with both simple and variable products"""
+    import asyncio
+    from unittest.mock import AsyncMock, patch, MagicMock
+    from app.models.product import Product, Category, ProductVariation
+    from app.services.reporting import (
+        format_product_telegram_block,
+        send_product_catalog_to_supergroup,
+    )
+    from app.database import AsyncSessionLocal
+
+    cat = Category(id=99, name="الکترونیک")
+    p_simple = Product(
+        id=101,
+        title="هدفون بلوتوثی سونی",
+        category=cat,
+        brand="Sony",
+        current_price_irr=15000000,
+        stock_quantity=10,
+        is_active=True,
+        product_type="simple",
+    )
+
+    p_var = Product(
+        id=102,
+        title="کفش ورزشی نایک",
+        category=cat,
+        brand="Nike",
+        current_price_irr=4500000,
+        stock_quantity=20,
+        is_active=True,
+        product_type="variable",
+    )
+    v1 = ProductVariation(
+        id=201,
+        product_id=102,
+        title="سایز 42 - مشکی",
+        current_price_irr=4500000,
+        stock_quantity=8,
+        is_active=True,
+    )
+    v2 = ProductVariation(
+        id=202,
+        product_id=102,
+        title="سایز 43 - سفید",
+        current_price_irr=4800000,
+        stock_quantity=12,
+        is_active=True,
+    )
+    p_var.variations = [v1, v2]
+
+    # 1. Test standard block formatting
+    cols = ["id", "title", "category", "brand", "current_price_irr", "stock_quantity", "is_active"]
+    block_simple = format_product_telegram_block(p_simple, cols, 1)
+    assert "هدفون بلوتوثی سونی" in block_simple
+    assert "101" in block_simple
+    assert "الکترونیک" in block_simple
+    assert "Sony" in block_simple
+    assert "15,000,000" in block_simple
+    assert "10 عدد" in block_simple
+
+    # 2. Test variable product block with child variations
+    block_var = format_product_telegram_block(p_var, cols, 2)
+    assert "کفش ورزشی نایک" in block_var
+    assert "سایز 42 - مشکی" in block_var
+    assert "سایز 43 - سفید" in block_var
+    assert "4,800,000" in block_var
+
+    # 3. Test send_product_catalog_to_supergroup
+    async def _test_send():
+        mock_bot = MagicMock()
+        mock_bot.send_message = AsyncMock(return_value=MagicMock())
+
+        async with AsyncSessionLocal() as session:
+            with patch("app.services.reporting.get_supergroup_config", return_value={
+                "supergroup_id": -100123456789,
+                "topic_inventory_id": 55,
+            }):
+                success, msg, count = await send_product_catalog_to_supergroup(
+                    bot=mock_bot,
+                    session=session,
+                    products=[p_simple, p_var],
+                    selected_columns=cols,
+                    filter_desc="دسته الکترونیک",
+                    admin_name="مدیر تست",
+                )
+                assert success is True
+                assert count == 1
+                assert "موفقیت" in msg
+                assert mock_bot.send_message.called
+                sent_text = mock_bot.send_message.call_args[1]["text"]
+                assert "کاتالوگ و لیست کالاها" in sent_text
+                assert "هدفون بلوتوثی سونی" in sent_text
+                assert "کفش ورزشی نایک" in sent_text
+                assert "مدیر تست" in sent_text
+
+    asyncio.run(_test_send())
+
+
+def test_send_products_to_supergroup_endpoint():
+    """Test POST /admin/products/send-to-supergroup endpoint"""
+    from unittest.mock import AsyncMock, patch, MagicMock
+
+    with TestClient(app) as client:
+        # Unauthorized check
+        unauth_res = client.post(
+            "/admin/products/send-to-supergroup",
+            json={"columns": ["title", "current_price_irr"]},
+            follow_redirects=False,
+        )
+        assert unauth_res.status_code in (401, 302, 307)
+
+        # Login
+        login_res = client.post(
+            "/admin/login",
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
+        )
+        cookies = {"store_admin_session": login_res.cookies["store_admin_session"]}
+
+        # Mock bot and supergroup send
+        with patch("app.services.reporting.send_supergroup_message_resilient", new_callable=AsyncMock) as mock_send:
+            mock_send.return_value = MagicMock()
+            with patch("app.services.reporting.get_supergroup_config", return_value={
+                "supergroup_id": -100987654321,
+                "topic_inventory_id": 77,
+            }):
+                # Call endpoint with JSON payload
+                res = client.post(
+                    "/admin/products/send-to-supergroup",
+                    json={
+                        "columns": ["id", "title", "current_price_irr", "stock_quantity"],
+                    },
+                    cookies=cookies,
+                )
+                assert res.status_code == 200
+                data = res.json()
+                assert data["success"] is True
+                assert data["sent_count"] >= 1
+                assert data["product_count"] >= 1
+                assert mock_send.called
+
