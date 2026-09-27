@@ -741,7 +741,7 @@ async def import_products_excel(
     created_count = 0
     updated_count = 0
     last_variable_product = None
-    id_map: Dict[Any, Any] = {}
+    id_map: dict[Any, Any] = {}
 
     FIELD_ALIASES = {
         "id": ["id", "کدمحصولid", "کدمحصول", "شناسه", "کدکالا", "productid"],
@@ -1161,6 +1161,18 @@ async def delete_variation(
     var = await db.get(ProductVariation, variation_id)
     if var:
         prod = await db.get(Product, var.product_id)
+        if var.wc_variation_id and prod and prod.wc_product_id:
+            try:
+                from app.services.woocommerce import get_wc_config, delete_wc_variation
+
+                wc_conf = await get_wc_config(db)
+                if wc_conf.get("enabled"):
+                    await delete_wc_variation(
+                        prod.wc_product_id, var.wc_variation_id, db
+                    )
+            except Exception:
+                pass
+
         await db.delete(var)
         await db.commit()
 
@@ -1317,7 +1329,9 @@ async def edit_product(
         raise HTTPException(status_code=404, detail="محصول یافت نشد")
 
     # Handle image upload if provided
+    image_uploaded = False
     if image and image.filename:
+        image_uploaded = True
         content = await image.read()
         if not is_valid_image(content):
             raise HTTPException(
@@ -1412,7 +1426,7 @@ async def edit_product(
 
         wc_conf = await get_wc_config(db)
         if wc_conf.get("enabled"):
-            await push_product_to_wc(db, prod)
+            await push_product_to_wc(db, prod, force_images=image_uploaded)
     except Exception:
         pass
 
@@ -1465,6 +1479,18 @@ async def bulk_product_action(
 
     if payload.action == "delete":
         for prod in products:
+            if prod.wc_product_id:
+                try:
+                    from app.services.woocommerce import (
+                        get_wc_config,
+                        delete_wc_product,
+                    )
+
+                    wc_conf = await get_wc_config(db)
+                    if wc_conf.get("enabled"):
+                        await delete_wc_product(prod.wc_product_id, db)
+                except Exception:
+                    pass
             for v in prod.variations:
                 await db.delete(v)
             await db.delete(prod)
@@ -1591,6 +1617,14 @@ async def bulk_product_action(
 
         await db.commit()
         await cache_delete("webapp_bootstrap_global")
+        try:
+            from app.services.woocommerce import get_wc_config, push_prices_to_wc
+
+            wc_conf = await get_wc_config(db)
+            if wc_conf.get("enabled"):
+                await push_prices_to_wc(db)
+        except Exception:
+            pass
         direction = "افزایش" if payload.percent >= 0 else "کاهش"
         return {
             "success": True,
@@ -1604,6 +1638,15 @@ async def bulk_product_action(
             prod.is_active = new_status
         await db.commit()
         await cache_delete("webapp_bootstrap_global")
+        try:
+            from app.services.woocommerce import get_wc_config, push_product_to_wc
+
+            wc_conf = await get_wc_config(db)
+            if wc_conf.get("enabled"):
+                for prod in products:
+                    await push_product_to_wc(db, prod)
+        except Exception:
+            pass
         status_fa = "فعال" if new_status else "غیرفعال"
         return {
             "success": True,

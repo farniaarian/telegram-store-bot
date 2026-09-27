@@ -16,6 +16,7 @@ from app.services.woocommerce import (
     get_wc_config,
     test_wc_connection,
     sync_products_from_wc,
+    push_all_products_to_wc,
     handle_wc_webhook,
 )
 from app.config import settings
@@ -237,6 +238,22 @@ async def trigger_wc_sync(
         return RedirectResponse(url=f"/admin/woocommerce?msg={msg}", status_code=302)
     else:
         err = result.get("message", "خطا در همگام‌سازی با ووکامرس.")
+        return RedirectResponse(url=f"/admin/woocommerce?error={err}", status_code=302)
+
+
+@router.post("/admin/woocommerce/push")
+async def trigger_wc_push(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    admin: AdminUser = Depends(require_developer),
+):
+    """Trigger full product and image push from local database to WooCommerce"""
+    result = await push_all_products_to_wc(db, force_images=True)
+    if result.get("success"):
+        msg = result.get("message") or "ارسال محصولات به ووکامرس با موفقیت انجام شد."
+        return RedirectResponse(url=f"/admin/woocommerce?msg={msg}", status_code=302)
+    else:
+        err = result.get("message", "خطا در ارسال محصولات به ووکامرس.")
         return RedirectResponse(url=f"/admin/woocommerce?error={err}", status_code=302)
 
 
