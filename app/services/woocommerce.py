@@ -3,6 +3,7 @@ import re
 import ssl
 import os
 import hashlib
+import json
 from typing import Optional, Dict, Any, Tuple
 from datetime import datetime, timezone
 import httpx
@@ -553,6 +554,25 @@ async def sync_products_from_wc(session: AsyncSession) -> Dict[str, Any]:
                     break
                 page += 1
 
+            if len(all_wc_products) == 0:
+                logger.info(
+                    "WooCommerce store is empty (0 products found). "
+                    "Auto-populating WooCommerce with all local products and images..."
+                )
+                push_res = await push_all_products_to_wc(
+                    session, force_images=True, client=client
+                )
+                return {
+                    "success": True,
+                    "created": 0,
+                    "updated": 0,
+                    "pushed": push_res.get("pushed", 0),
+                    "message": (
+                        f"فروشگاه وردپرس خالی بود (هیچ کالایی یافت نشد). "
+                        f"تعداد {push_res.get('pushed', 0)} محصول همراه با تصاویر، دسته‌بندی و تنوع‌ها به صورت خودکار به ووکامرس ارسال و متصل شدند."
+                    ),
+                }
+
             for p_data in all_wc_products:
                 wc_id = p_data.get("id")
                 title = p_data.get("name", "").strip()
@@ -949,10 +969,109 @@ async def update_wc_stock(
         return False
 
 
-async def push_product_to_wc(session: AsyncSession, product: Product) -> Optional[int]:
+async def resolve_product_image_url(
+    product: Product, session: AsyncSession
+) -> Optional[str]:
+    """
+    Resolves product.image_url to a publicly accessible absolute HTTP/HTTPS URL
+    for WooCommerce REST API to fetch and set as featured image.
+    """
+    if not product.image_url:
+        return None
+
+    raw_img = str(product.image_url).strip()
+    if raw_img.startswith("http://") or raw_img.startswith("https://"):
+        return raw_img
+
+    filename = os.path.basename(raw_img)
+    if not filename or filename == "default-product.png":
+        return None
+
+    res = await session.execute(
+        select(AppSetting).where(
+            AppSetting.key.in_(["storefront_url", "webapp_url", "wc_public_url"])
+        )
+    )
+    rows = {r.key: r.value for r in res.scalars().all()}
+
+    base_url = (
+        (
+            rows.get("storefront_url")
+            or rows.get("webapp_url")
+            or settings.STOREFRONT_URL
+            or settings.WEBAPP_URL
+            or (
+                f"https://{settings.STOREFRONT_DOMAIN}"
+                if settings.STOREFRONT_DOMAIN
+                else ""
+            )
+            or "http://localhost:8000"
+        )
+        .strip()
+        .rstrip("/")
+    )
+
+    return f"{base_url}/uploads/products/{filename}"
+
+
+async def ensure_wc_category_for_push(
+    client: WooCommerceClient,
+    category_name: str,
+    cat_cache: Optional[Dict[str, int]] = None,
+) -> Optional[int]:
+    """
+    Ensure category exists on WooCommerce. Returns wc_category_id.
+    Uses cat_cache to avoid duplicate API requests.
+    """
+    if not category_name or not category_name.strip():
+        return None
+    name = category_name.strip()
+    if cat_cache is not None and name in cat_cache:
+        return cat_cache[name]
+
+    try:
+        resp = await client.get(
+            "/products/categories", params={"search": name, "per_page": 10}
+        )
+        if resp.status_code == 200:
+            c_data = resp.json()
+            if isinstance(c_data, list):
+                for c in c_data:
+                    if (
+                        isinstance(c, dict)
+                        and c.get("name", "").strip().lower() == name.lower()
+                    ):
+                        cat_id = c.get("id")
+                        if cat_cache is not None:
+                            cat_cache[name] = cat_id
+                        return cat_id
+
+        create_resp = await client.post("/products/categories", json={"name": name})
+        if create_resp.status_code in [200, 201]:
+            cr_data = create_resp.json()
+            if isinstance(cr_data, dict):
+                cat_id = cr_data.get("id")
+                if cat_cache is not None:
+                    cat_cache[name] = cat_id
+                return cat_id
+    except Exception as e:
+        logger.warning(f"Failed to ensure WC category '{name}': {e}")
+
+    return None
+
+
+async def push_product_to_wc(
+    session: AsyncSession,
+    product: Product,
+    force_images: bool = False,
+    client: Optional[WooCommerceClient] = None,
+    cat_cache: Optional[Dict[str, int]] = None,
+    commit: bool = True,
+) -> Optional[int]:
     """
     Bi-directional: Pushes a product created or edited in Bot / Admin Panel to WooCommerce.
     Creates product if product.wc_product_id is None, otherwise updates existing.
+    Handles images, categories, tags, brands, and bridges local variations to WC variable attributes.
     Returns wc_product_id.
     """
     conf = await get_wc_config(session)
@@ -960,17 +1079,20 @@ async def push_product_to_wc(session: AsyncSession, product: Product) -> Optiona
         return None
 
     usd_meta_key = conf.get("usd_meta_key") or "_usd_price"
-    payload = {
+    payload: Dict[str, Any] = {
         "name": product.title,
         "description": product.description or "",
-        "regular_price": str(product.current_price_irr),
+        "regular_price": str(product.current_price_irr or 0),
         "manage_stock": True,
-        "stock_quantity": max(0, product.stock_quantity),
+        "stock_quantity": max(0, product.stock_quantity or 0),
         "status": "publish" if product.is_active else "draft",
         "meta_data": [
             {"key": usd_meta_key, "value": str(product.base_price_usd or 0.0)}
         ],
     }
+
+    if product.wc_sku:
+        payload["sku"] = product.wc_sku
 
     if product.wholesale_price_irr:
         payload["meta_data"].append(
@@ -988,6 +1110,11 @@ async def push_product_to_wc(session: AsyncSession, product: Product) -> Optiona
             }
         )
 
+    if product.tags:
+        tag_items = [{"name": t.strip()} for t in product.tags.split(",") if t.strip()]
+        if tag_items:
+            payload["tags"] = tag_items
+
     if product.brand:
         payload["attributes"] = [
             {
@@ -998,102 +1125,260 @@ async def push_product_to_wc(session: AsyncSession, product: Product) -> Optiona
             }
         ]
 
+    # Resolve image URL if needed
+    img_url = await resolve_product_image_url(product, session)
+    if img_url:
+        if not product.wc_product_id or force_images:
+            payload["images"] = [{"src": img_url}]
+
+    # Load variations if variable
     variations = []
+    has_structured = False
+    attr_keys: list[str] = []
     if product.is_variable:
-        payload["type"] = "variable"
         var_res = await session.execute(
             select(ProductVariation).where(ProductVariation.product_id == product.id)
         )
         variations = var_res.scalars().all()
         if variations:
-            var_options = [v.title for v in variations if v.is_active]
-            if var_options:
-                payload.setdefault("attributes", []).append(
-                    {
-                        "name": "مشخصات",
-                        "visible": True,
-                        "variation": True,
-                        "options": var_options,
-                    }
-                )
+            payload["type"] = "variable"
 
-    try:
-        async with get_wc_client(conf) as client:
-            wc_id = product.wc_product_id
-            if wc_id:
-                resp = await client.put(f"/products/{wc_id}", json=payload)
-                if resp.status_code == 200:
-                    product.wc_sync_at = datetime.now(timezone.utc).replace(tzinfo=None)
-                    await session.commit()
-                    logger.info(
-                        f"Updated product #{product.id} on WooCommerce (WC ID: {wc_id})"
+            # Check if any variation has structured JSON attributes
+            for v in variations:
+                if v.attributes_json:
+                    try:
+                        d = json.loads(v.attributes_json)
+                        if isinstance(d, dict) and d:
+                            has_structured = True
+                            for k in d.keys():
+                                if k and k not in attr_keys:
+                                    attr_keys.append(k)
+                    except Exception:
+                        pass
+
+            if has_structured and attr_keys:
+                for k in attr_keys:
+                    opts = []
+                    for v in variations:
+                        if v.attributes_json:
+                            try:
+                                d = json.loads(v.attributes_json)
+                                val = str(d.get(k, "")).strip()
+                                if val and val not in opts:
+                                    opts.append(val)
+                            except Exception:
+                                pass
+                    if opts:
+                        payload.setdefault("attributes", []).append(
+                            {
+                                "name": k,
+                                "visible": True,
+                                "variation": True,
+                                "options": opts,
+                            }
+                        )
+            else:
+                var_options = list(
+                    dict.fromkeys(
+                        [
+                            v.title.strip()
+                            for v in variations
+                            if v.title and v.title.strip()
+                        ]
                     )
-                elif resp.status_code == 404:
-                    wc_id = None
-                    product.wc_product_id = None
+                )
+                if var_options:
+                    payload.setdefault("attributes", []).append(
+                        {
+                            "name": "مشخصات",
+                            "visible": True,
+                            "variation": True,
+                            "options": var_options,
+                        }
+                    )
+        else:
+            payload["type"] = "simple"
+    else:
+        payload["type"] = "simple"
 
-            if not wc_id:
-                resp = await client.post("/products", json=payload)
-                if resp.status_code in [200, 201]:
-                    data = resp.json()
-                    wc_id = data.get("id")
-                    product.wc_product_id = wc_id
-                    product.wc_sync_at = datetime.now(timezone.utc).replace(tzinfo=None)
-                    await session.commit()
+    # Category matching
+    cat_name = None
+    if product.category_id:
+        if hasattr(product, "category") and product.category:
+            cat_name = product.category.name
+        else:
+            c_res = await session.execute(
+                select(Category).where(Category.id == product.category_id)
+            )
+            c_obj = c_res.scalar_one_or_none()
+            if c_obj:
+                cat_name = c_obj.name
+
+    async def _do_push(cl: WooCommerceClient) -> Optional[int]:
+        nonlocal cat_name
+
+        async def _save():
+            if commit:
+                await session.commit()
+            else:
+                await session.flush()
+
+        if cat_name:
+            wc_cat_id = await ensure_wc_category_for_push(cl, cat_name, cat_cache)
+            if wc_cat_id:
+                payload["categories"] = [{"id": wc_cat_id}]
+
+        wc_id = product.wc_product_id
+        if wc_id:
+            resp = await cl.put(f"/products/{wc_id}", json=payload)
+            if resp.status_code == 200:
+                product.wc_sync_at = datetime.now(timezone.utc).replace(tzinfo=None)
+                await _save()
+                logger.info(
+                    f"Updated product #{product.id} on WooCommerce (WC ID: {wc_id})"
+                )
+            elif resp.status_code == 404:
+                wc_id = None
+                product.wc_product_id = None
+
+        if not wc_id:
+            resp = await cl.post("/products", json=payload)
+            if resp.status_code in [200, 201]:
+                data = resp.json()
+                wc_id = data.get("id")
+                product.wc_product_id = wc_id
+                product.wc_sync_at = datetime.now(timezone.utc).replace(tzinfo=None)
+                await _save()
+                logger.info(
+                    f"Created product #{product.id} on WooCommerce with WC ID #{wc_id}"
+                )
+            elif resp.status_code == 400 and product.wc_sku:
+                err_text = resp.text
+                if "product_invalid_sku" in err_text:
+                    find_resp = await cl.get(
+                        "/products", params={"sku": product.wc_sku}
+                    )
+                    if find_resp.status_code == 200 and find_resp.json():
+                        existing_p = find_resp.json()[0]
+                        wc_id = existing_p.get("id")
+                        product.wc_product_id = wc_id
+                        put_resp = await cl.put(f"/products/{wc_id}", json=payload)
+                        if put_resp.status_code == 200:
+                            product.wc_sync_at = datetime.now(timezone.utc).replace(
+                                tzinfo=None
+                            )
+                            await _save()
+                            logger.info(
+                                f"Relinked existing WC product #{wc_id} with SKU {product.wc_sku}"
+                            )
+            else:
+                logger.warning(
+                    f"Failed to push product to WooCommerce: {resp.status_code} - {resp.text}"
+                )
+                return None
+
+        # Push child variations if variable
+        if product.is_variable and variations and wc_id:
+            var_create = []
+            var_update = []
+            for v in variations:
+                v_title = (v.title or "").strip()
+                v_attrs = []
+                if has_structured and attr_keys and v.attributes_json:
+                    try:
+                        d = json.loads(v.attributes_json)
+                        for k in attr_keys:
+                            val = str(d.get(k, "")).strip()
+                            if val:
+                                v_attrs.append({"name": k, "option": val})
+                    except Exception:
+                        pass
+                if not v_attrs:
+                    v_attrs = [{"name": "مشخصات", "option": v_title or f"تنوع #{v.id}"}]
+
+                var_item: Dict[str, Any] = {
+                    "regular_price": str(v.current_price_irr or 0),
+                    "manage_stock": True,
+                    "stock_quantity": max(0, v.stock_quantity or 0),
+                    "status": "publish"
+                    if (v.is_active and product.is_active)
+                    else "private",
+                    "attributes": v_attrs,
+                    "meta_data": [
+                        {
+                            "key": usd_meta_key,
+                            "value": str(v.base_price_usd or 0.0),
+                        }
+                    ],
+                }
+                if v.sku:
+                    var_item["sku"] = v.sku
+                if v.wholesale_price_irr:
+                    var_item["meta_data"].append(
+                        {
+                            "key": "_wholesale_price",
+                            "value": str(v.wholesale_price_irr),
+                        }
+                    )
+
+                if v.wc_variation_id:
+                    var_update.append({"id": v.wc_variation_id, **var_item})
+                else:
+                    var_create.append(var_item)
+
+            batch_data = {}
+            if var_create:
+                batch_data["create"] = var_create
+            if var_update:
+                batch_data["update"] = var_update
+
+            if batch_data:
+                v_res = await cl.post(
+                    f"/products/{wc_id}/variations/batch", json=batch_data
+                )
+                if v_res.status_code in [200, 201]:
+                    created_vars = v_res.json().get("create", [])
+                    for cv in created_vars:
+                        cv_id = cv.get("id")
+                        cv_attrs = cv.get("attributes", [])
+                        cv_sku = cv.get("sku")
+                        for pv in variations:
+                            if pv.wc_variation_id:
+                                continue
+                            matched = False
+                            if cv_sku and pv.sku and cv_sku == pv.sku:
+                                matched = True
+                            elif cv_attrs:
+                                first_opt = cv_attrs[0].get("option")
+                                if first_opt and pv.title.strip() == first_opt.strip():
+                                    matched = True
+                            if matched or len(var_create) == 1:
+                                pv.wc_variation_id = cv_id
+                                break
+                    await _save()
                     logger.info(
-                        f"Created product #{product.id} on WooCommerce with WC ID #{wc_id}"
+                        f"Pushed {len(variations)} variations to WC product #{wc_id}"
                     )
                 else:
                     logger.warning(
-                        f"Failed to push product to WooCommerce: {resp.status_code} - {resp.text}"
+                        f"Failed batch variations on WC product #{wc_id}: {v_res.status_code} - {v_res.text}"
                     )
-                    return None
 
-            # If variable, batch push child variations to WooCommerce
-            if product.is_variable and variations and wc_id:
-                var_create = []
-                var_update = []
-                for v in variations:
-                    var_item = {
-                        "regular_price": str(v.current_price_irr),
-                        "manage_stock": True,
-                        "stock_quantity": max(0, v.stock_quantity),
-                        "attributes": [{"name": "مشخصات", "option": v.title}],
-                        "meta_data": [
-                            {"key": usd_meta_key, "value": str(v.base_price_usd or 0.0)}
-                        ],
-                    }
-                    if v.wc_variation_id:
-                        var_update.append({"id": v.wc_variation_id, **var_item})
-                    else:
-                        var_create.append(var_item)
+        return wc_id
 
-                batch_data = {}
-                if var_create:
-                    batch_data["create"] = var_create
-                if var_update:
-                    batch_data["update"] = var_update
-
-                if batch_data:
-                    v_res = await client.post(
-                        f"/products/{wc_id}/variations/batch", json=batch_data
-                    )
-                    if v_res.status_code in [200, 201]:
-                        created_vars = v_res.json().get("create", [])
-                        for cv in created_vars:
-                            c_opt = cv.get("attributes", [{}])[0].get("option")
-                            for pv in variations:
-                                if not pv.wc_variation_id and pv.title == c_opt:
-                                    pv.wc_variation_id = cv.get("id")
-                                    break
-                        await session.commit()
-                        logger.info(
-                            f"Pushed {len(variations)} variations to WC product #{wc_id}"
-                        )
-
-            return wc_id
+    product_id = getattr(product, "id", None)
+    try:
+        if client is not None:
+            return await _do_push(client)
+        else:
+            async with get_wc_client(conf) as cl:
+                return await _do_push(cl)
     except Exception as e:
-        logger.error(f"Error pushing product #{product.id} to WooCommerce: {e}")
+        try:
+            await session.rollback()
+        except Exception:
+            pass
+        logger.error(f"Error pushing product #{product_id} to WooCommerce: {e}")
         return None
 
 
@@ -1116,6 +1401,135 @@ async def delete_wc_product(
     except Exception as e:
         logger.error(f"Failed to delete WC product #{wc_product_id}: {e}")
         return False
+
+
+async def delete_wc_variation(
+    parent_wc_id: int,
+    wc_variation_id: int,
+    session: Optional[AsyncSession] = None,
+) -> bool:
+    """
+    Bi-directional: Deletes a variation on WooCommerce when deleted in Bot/Admin.
+    """
+    conf = await get_wc_config(session)
+    if (
+        not conf["enabled"]
+        or not conf["url"]
+        or not parent_wc_id
+        or not wc_variation_id
+    ):
+        return False
+
+    try:
+        async with get_wc_client(conf) as client:
+            resp = await client.delete(
+                f"/products/{parent_wc_id}/variations/{wc_variation_id}",
+                params={"force": True},
+            )
+            return resp.status_code in [200, 204]
+    except Exception as e:
+        logger.error(
+            f"Failed to delete WC variation #{wc_variation_id} on parent #{parent_wc_id}: {e}"
+        )
+        return False
+
+
+async def push_all_products_to_wc(
+    session: AsyncSession,
+    force_images: bool = True,
+    client: Optional[WooCommerceClient] = None,
+) -> Dict[str, Any]:
+    """
+    Pushes all local products (and their categories, brands, images, variations) to WooCommerce.
+    Used when WooCommerce is empty, or when triggered manually by admin.
+    """
+    conf = await get_wc_config(session)
+    if not conf["enabled"]:
+        return {"success": False, "message": "یکپارچه‌سازی ووکامرس غیرفعال است."}
+    if not conf["url"] or not conf["consumer_key"] or not conf["consumer_secret"]:
+        return {
+            "success": False,
+            "message": "اطلاعات اتصال به ووکامرس در تنظیمات تکمیل نشده است.",
+        }
+
+    stmt = select(Product.id).order_by(Product.id.asc())
+    res = await session.execute(stmt)
+    product_ids = res.scalars().all()
+
+    if not product_ids:
+        return {
+            "success": True,
+            "pushed": 0,
+            "created": 0,
+            "updated": 0,
+            "failed": 0,
+            "message": "هیچ محصولی در دیتابیس محلی برای ارسال یافت نشد.",
+        }
+
+    created_count = 0
+    updated_count = 0
+    failed_count = 0
+    cat_cache: Dict[str, int] = {}
+
+    async def _run_push(cl: WooCommerceClient) -> Dict[str, Any]:
+        nonlocal created_count, updated_count, failed_count
+        for pid in product_ids:
+            p = await session.get(Product, pid)
+            if not p:
+                continue
+            was_new = p.wc_product_id is None
+            try:
+                wc_id = await push_product_to_wc(
+                    session=session,
+                    product=p,
+                    force_images=force_images,
+                    client=cl,
+                    cat_cache=cat_cache,
+                    commit=False,
+                )
+                if wc_id:
+                    if was_new:
+                        created_count += 1
+                    else:
+                        updated_count += 1
+                else:
+                    failed_count += 1
+            except Exception as p_err:
+                logger.error(
+                    f"Error pushing product #{p.id} ({p.title}) to WC: {p_err}"
+                )
+                failed_count += 1
+
+        await session.commit()
+        total_pushed = created_count + updated_count
+        msg = (
+            f"عملیات ارسال به ووکامرس پایان یافت: {total_pushed} محصول با موفقیت منتقل شدند "
+            f"({created_count} جدید، {updated_count} به‌روزرسانی)."
+        )
+        if failed_count > 0:
+            msg += f" ({failed_count} کالا با خطا مواجه شدند)."
+
+        return {
+            "success": True,
+            "pushed": total_pushed,
+            "created": created_count,
+            "updated": updated_count,
+            "failed": failed_count,
+            "message": msg,
+        }
+
+    try:
+        if client is not None:
+            return await _run_push(client)
+        else:
+            async with get_wc_client(conf) as cl:
+                return await _run_push(cl)
+    except Exception as e:
+        logger.error(f"Fatal error during push_all_products_to_wc: {e}")
+        return {
+            "success": False,
+            "message": f"خطا در ارسال کلی محصولات به ووکامرس: {e}",
+        }
 
 
 async def update_wc_order_status(
