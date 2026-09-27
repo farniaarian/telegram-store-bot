@@ -12,15 +12,17 @@ from sqlalchemy import delete
 from main import app
 from app.config import settings
 from app.database import get_session_context, init_db
-from app.models.product import Product, Category
+from app.models.product import Product, Category, ProductVariation
 from app.services.woocommerce import (
     get_wc_config,
     test_wc_connection as wc_test_connection,
     sync_products_from_wc,
     handle_wc_webhook,
     push_product_to_wc,
+    delete_wc_variation,
     download_wc_image,
     extract_brand_from_wc_data,
+    resolve_product_image_url,
 )
 
 
@@ -394,6 +396,240 @@ class TestWooCommerceIntegration(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(prod.title, "کالای کامل ووکامرس ویرایش‌شده")
             self.assertEqual(prod.brand, "Josera")
             self.assertEqual(prod.stock_quantity, 25)
+
+    async def test_empty_wc_auto_seeds_products(self):
+        """Test that if WooCommerce is empty (0 products), sync auto-pushes local products with images"""
+        created_payloads = []
+        created_id_counter = 7000
+
+        def handler(request: httpx.Request):
+            nonlocal created_id_counter
+            url_str = str(request.url)
+            if "/products/categories" in url_str:
+                return httpx.Response(200, json=[])
+            elif "/products" in url_str and request.method == "GET":
+                # Empty WooCommerce catalog
+                return httpx.Response(200, json=[])
+            elif "/products" in url_str and request.method == "POST":
+                data = json.loads(request.content.decode("utf-8"))
+                created_payloads.append(data)
+                created_id_counter += 1
+                return httpx.Response(
+                    201, json={"id": created_id_counter, "name": data.get("name")}
+                )
+            return httpx.Response(404)
+
+        mock_transport = httpx.MockTransport(handler)
+
+        with patch("app.services.woocommerce.get_wc_client") as mock_client:
+            mock_client.return_value = httpx.AsyncClient(
+                base_url="https://mystore.example.com/wp-json/wc/v3",
+                transport=mock_transport,
+            )
+
+            async with get_session_context() as session:
+                await session.execute(
+                    delete(Product).where(Product.wc_product_id >= 7000)
+                )
+                await session.commit()
+
+                # Add local test product without wc_product_id
+                test_p = Product(
+                    title="کالای محلی برای ارسال به وردپرس خالی",
+                    base_price_usd=15.0,
+                    current_price_irr=1500000,
+                    stock_quantity=10,
+                    image_url="/uploads/products/test_item.jpg",
+                )
+                session.add(test_p)
+                await session.commit()
+
+                with patch("app.services.woocommerce.get_wc_config") as mock_conf:
+                    mock_conf.return_value = {
+                        "enabled": True,
+                        "url": "https://mystore.example.com",
+                        "consumer_key": "ck_test",
+                        "consumer_secret": "cs_test",
+                        "sync_prices_to_wc": False,
+                        "usd_meta_key": "_usd_price",
+                    }
+
+                    result = await sync_products_from_wc(session)
+                    self.assertTrue(result["success"])
+                    self.assertGreaterEqual(result.get("pushed", 0), 1)
+                    self.assertIn("خالی بود", result.get("message", ""))
+
+                    # Verify product was pushed and received wc_product_id
+                    await session.refresh(test_p)
+                    self.assertIsNotNone(test_p.wc_product_id)
+
+                    # Verify image was included in the payload
+                    self.assertTrue(any("images" in p for p in created_payloads))
+
+    async def test_push_variable_product_with_variations_and_attributes(self):
+        """Test bridging local variation model to WooCommerce variable product and attributes"""
+        captured_parent_payload = {}
+        captured_batch_payload = {}
+
+        def handler(request: httpx.Request):
+            url_str = str(request.url)
+            if "/products/categories" in url_str:
+                return httpx.Response(200, json=[])
+            elif "/variations/batch" in url_str and request.method == "POST":
+                data = json.loads(request.content.decode("utf-8"))
+                captured_batch_payload.update(data)
+                return httpx.Response(
+                    200,
+                    json={
+                        "create": [
+                            {
+                                "id": 9001,
+                                "attributes": [{"option": "طعم مرغ - ۲ کیلو"}],
+                            },
+                            {
+                                "id": 9002,
+                                "attributes": [{"option": "طعم گوشت - ۵ کیلو"}],
+                            },
+                        ]
+                    },
+                )
+            elif "/products" in url_str and request.method == "POST":
+                data = json.loads(request.content.decode("utf-8"))
+                captured_parent_payload.update(data)
+                return httpx.Response(201, json={"id": 8001, "name": data.get("name")})
+            return httpx.Response(404)
+
+        mock_transport = httpx.MockTransport(handler)
+
+        with patch("app.services.woocommerce.get_wc_client") as mock_client:
+            mock_client.return_value = httpx.AsyncClient(
+                base_url="https://mystore.example.com/wp-json/wc/v3",
+                transport=mock_transport,
+            )
+
+            async with get_session_context() as session:
+                with patch("app.services.woocommerce.get_wc_config") as mock_conf:
+                    mock_conf.return_value = {
+                        "enabled": True,
+                        "url": "https://mystore.example.com",
+                        "consumer_key": "ck_test",
+                        "consumer_secret": "cs_test",
+                        "usd_meta_key": "_usd_price",
+                    }
+
+                    await session.execute(
+                        delete(ProductVariation).where(
+                            ProductVariation.wc_variation_id.in_([9001, 9002])
+                        )
+                    )
+                    await session.execute(
+                        delete(Product).where(Product.wc_product_id == 8001)
+                    )
+                    await session.commit()
+
+                    # Create variable product with 2 variations
+                    p = Product(
+                        title="غذای خشک سگ رویال کنین",
+                        product_type="variable",
+                        brand="Royal Canin",
+                        current_price_irr=0,
+                        stock_quantity=0,
+                    )
+                    session.add(p)
+                    await session.flush()
+
+                    v1 = ProductVariation(
+                        product_id=p.id,
+                        title="طعم مرغ - ۲ کیلو",
+                        current_price_irr=500000,
+                        stock_quantity=10,
+                        is_active=True,
+                    )
+                    v2 = ProductVariation(
+                        product_id=p.id,
+                        title="طعم گوشت - ۵ کیلو",
+                        current_price_irr=950000,
+                        stock_quantity=4,
+                        is_active=True,
+                    )
+                    session.add_all([v1, v2])
+                    await session.commit()
+
+                    wc_id = await push_product_to_wc(session, p)
+                    self.assertEqual(wc_id, 8001)
+
+                    # Verify parent payload structure
+                    self.assertEqual(captured_parent_payload.get("type"), "variable")
+                    parent_attrs = captured_parent_payload.get("attributes", [])
+                    var_attr = next(
+                        (a for a in parent_attrs if a.get("name") == "مشخصات"), None
+                    )
+                    self.assertIsNotNone(var_attr)
+                    self.assertTrue(var_attr.get("variation"))
+                    self.assertIn("طعم مرغ - ۲ کیلو", var_attr.get("options", []))
+                    self.assertIn("طعم گوشت - ۵ کیلو", var_attr.get("options", []))
+
+                    # Verify child variation batch payload
+                    created_items = captured_batch_payload.get("create", [])
+                    self.assertEqual(len(created_items), 2)
+                    self.assertEqual(created_items[0]["regular_price"], "500000")
+                    self.assertEqual(created_items[0]["stock_quantity"], 10)
+                    self.assertEqual(created_items[1]["regular_price"], "950000")
+                    self.assertEqual(created_items[1]["stock_quantity"], 4)
+
+                    # Verify variations updated with wc_variation_id
+                    await session.refresh(v1)
+                    await session.refresh(v2)
+                    self.assertEqual(v1.wc_variation_id, 9001)
+                    self.assertEqual(v2.wc_variation_id, 9002)
+
+    async def test_delete_wc_variation(self):
+        """Test deleting a variation from WooCommerce"""
+
+        def handler(request: httpx.Request):
+            if (
+                "/products/8001/variations/9001" in str(request.url)
+                and request.method == "DELETE"
+            ):
+                return httpx.Response(200, json={"id": 9001})
+            return httpx.Response(404)
+
+        mock_transport = httpx.MockTransport(handler)
+
+        with patch("app.services.woocommerce.get_wc_client") as mock_client:
+            mock_client.return_value = httpx.AsyncClient(
+                base_url="https://mystore.example.com/wp-json/wc/v3",
+                transport=mock_transport,
+            )
+
+            async with get_session_context() as session:
+                with patch("app.services.woocommerce.get_wc_config") as mock_conf:
+                    mock_conf.return_value = {
+                        "enabled": True,
+                        "url": "https://mystore.example.com",
+                        "consumer_key": "ck_test",
+                        "consumer_secret": "cs_test",
+                    }
+                    success = await delete_wc_variation(8001, 9001, session)
+                    self.assertTrue(success)
+
+    async def test_image_url_resolution(self):
+        """Test public image URL resolution for local product images"""
+        async with get_session_context() as session:
+            p = Product(
+                title="تست تصویر",
+                image_url="/uploads/products/prod_12345.jpg",
+                current_price_irr=100000,
+            )
+            session.add(p)
+            await session.commit()
+
+            resolved = await resolve_product_image_url(p, session)
+            self.assertIsNotNone(resolved)
+            self.assertTrue(
+                resolved.startswith("http://") or resolved.startswith("https://")
+            )
+            self.assertTrue(resolved.endswith("/uploads/products/prod_12345.jpg"))
 
 
 if __name__ == "__main__":
