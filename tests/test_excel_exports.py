@@ -1,4 +1,5 @@
 import io
+import uuid
 import openpyxl
 from fastapi.testclient import TestClient
 
@@ -52,6 +53,8 @@ def test_excel_exports_suite():
         assert "قیمت نهایی تک‌فروشی (تومان)" in headers_prods
         assert "موجودی انبار" in headers_prods
         assert "وضعیت در کانال" in headers_prods
+        assert "تصویر شاخص" in headers_prods
+        assert "آدرس تصویر" in headers_prods
 
         # 2.1 Test Customized Columns with 'cols' comma-separated string
         custom_cols_res = client.get(
@@ -290,3 +293,155 @@ def test_excel_exports_rbac_permissions():
 
         disp_users = client.get("/admin/users/export", cookies=disp_cookie)
         assert disp_users.status_code == 403
+
+
+def test_product_excel_export_and_import_restore_with_images():
+    from PIL import Image as PILImage
+
+    with TestClient(app) as client:
+        # Login as developer superadmin
+        login_res = client.post(
+            "/admin/login",
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
+        )
+        cookies = {"store_admin_session": login_res.cookies["store_admin_session"]}
+
+        # 1. Create a dummy image file on disk in uploads/products
+        test_img_dir = settings.UPLOAD_DIR / "products"
+        test_img_dir.mkdir(parents=True, exist_ok=True)
+        test_img_path = test_img_dir / "test_export_backup_sample.png"
+        img_pil = PILImage.new("RGB", (60, 60), color="blue")
+        img_pil.save(test_img_path, format="PNG")
+
+        unique_title = f"کالای آزمایشی با عکس_{uuid.uuid4().hex[:6]}"
+
+        # 2. Create product via admin route
+        with open(test_img_path, "rb") as img_f:
+            create_res = client.post(
+                "/admin/products/add",
+                data={
+                    "title": unique_title,
+                    "product_type": "simple",
+                    "fixed_price_irr": "150000",
+                    "stock_quantity": "25",
+                },
+                files={
+                    "image": ("test_export_backup_sample.png", img_f, "image/png"),
+                },
+                cookies=cookies,
+                follow_redirects=False,
+            )
+        assert create_res.status_code == 302
+
+        # 3. Export products to Excel
+        export_res = client.get("/admin/products/export", cookies=cookies)
+        assert export_res.status_code == 200
+        excel_content = export_res.content
+
+        wb = openpyxl.load_workbook(io.BytesIO(excel_content))
+        ws = wb.active
+
+        # Check headers
+        headers = [ws.cell(row=1, column=c).value for c in range(1, ws.max_column + 1)]
+        assert "تصویر شاخص" in headers
+        assert "آدرس تصویر" in headers
+
+        # Check that ws has embedded images
+        assert hasattr(ws, "_images")
+        assert len(ws._images) > 0
+
+        # Check that there is a row containing our test product title and image_url
+        found_test_product = False
+        img_url_col_idx = headers.index("آدرس تصویر") + 1
+        title_col_idx = headers.index("عنوان کالا") + 1
+        for r in range(2, ws.max_row + 1):
+            if ws.cell(row=r, column=title_col_idx).value == unique_title:
+                found_test_product = True
+                img_val = ws.cell(row=r, column=img_url_col_idx).value
+                assert img_val is not None
+                assert "prod_" in img_val or "test_" in img_val
+                break
+        assert found_test_product is True
+
+        # 4. Now test re-importing this Excel file back
+        import_res = client.post(
+            "/admin/products/import-excel",
+            files={
+                "file": (
+                    "backup_products.xlsx",
+                    io.BytesIO(excel_content),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ),
+            },
+            cookies=cookies,
+            follow_redirects=False,
+        )
+        assert import_res.status_code == 302
+
+        # 5. Verify product and its image_url exist in the database
+        import asyncio
+        from app.database import AsyncSessionLocal
+        from app.models.product import Product
+        from sqlalchemy.future import select
+
+        async def _check_db():
+            async with AsyncSessionLocal() as session:
+                res = await session.execute(
+                    select(Product).where(Product.title == unique_title)
+                )
+                prod = res.scalars().first()
+                assert prod is not None
+                assert prod.image_url is not None
+                assert len(prod.image_url) > 0
+                return prod.id
+
+        restored_prod_id = asyncio.run(_check_db())
+        assert restored_prod_id is not None
+
+        # 6. Test completely deleting the product and restoring from the Excel backup
+        async def _wipe_product():
+            async with AsyncSessionLocal() as session:
+                prod = await session.get(Product, restored_prod_id)
+                if prod:
+                    await session.delete(prod)
+                    await session.commit()
+
+        asyncio.run(_wipe_product())
+
+        # Re-import after deletion
+        reimport_res = client.post(
+            "/admin/products/import-excel",
+            files={
+                "file": (
+                    "backup_products.xlsx",
+                    io.BytesIO(excel_content),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                ),
+            },
+            cookies=cookies,
+            follow_redirects=False,
+        )
+        assert reimport_res.status_code == 302
+
+        # Verify recreated product has the image restored
+        async def _check_re_restored():
+            async with AsyncSessionLocal() as session:
+                res = await session.execute(
+                    select(Product).where(Product.title == unique_title)
+                )
+                prod = res.scalars().first()
+                assert prod is not None
+                assert prod.image_url is not None
+                assert len(prod.image_url) > 0
+                return prod.id
+
+        final_id = asyncio.run(_check_re_restored())
+        assert final_id is not None
+
+        # Clean up sample image
+        if test_img_path.is_file():
+            test_img_path.unlink()
