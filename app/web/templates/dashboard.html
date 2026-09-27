@@ -91,7 +91,7 @@
 <!-- Charts Row & Pricing Config -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-7">
     <!-- Main Chart -->
-    <div class="dash-card p-6 lg:col-span-2 border border-slate-200/90">
+    <div class="dash-card p-6 lg:col-span-2 border border-slate-200/90" style="min-width: 0;">
         <div class="flex justify-between items-center mb-5">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 flex items-center justify-center text-lg">
@@ -106,8 +106,8 @@
                 نمودار روزانه
             </span>
         </div>
-        <div class="h-64 w-full relative">
-            <canvas id="salesChart"></canvas>
+        <div class="h-64 w-full relative" style="direction: ltr; min-width: 0;">
+            <canvas id="salesChart" style="direction: ltr; display: block; width: 100%; height: 100%;"></canvas>
         </div>
     </div>
 
@@ -360,19 +360,23 @@ document.addEventListener("DOMContentLoaded", function() {
                     scales: {
                         y: {
                             beginAtZero: true,
+                            afterFit: function(axis) {
+                                axis.width = 75; // Force exact width to prevent Safari/WebKit RTL measurement blowout
+                            },
                             grid: {
                                 color: 'rgba(226, 232, 240, 0.8)',
                                 borderDash: [3, 3]
                             },
                             ticks: {
                                 color: '#475569',
-                                font: { family: 'Vazirmatn', size: 11, weight: '600' },
+                                font: { family: 'Vazirmatn, sans-serif', size: 11, weight: '600' },
+                                padding: 6,
                                 callback: function(value, index, values) {
                                     if (value >= 1000000) {
-                                        return (value / 1000000) + ' میلیون';
+                                        return (value / 1000000).toLocaleString('en-US') + ' م';
                                     }
                                     if (value >= 1000) {
-                                        return (value / 1000) + ' هزار';
+                                        return (value / 1000).toLocaleString('en-US') + ' هـ';
                                     }
                                     return value;
                                 }
