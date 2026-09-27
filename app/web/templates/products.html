@@ -471,6 +471,14 @@
               <span>برچسب‌ها</span>
             </label>
             <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="image_preview" checked class="export-col-cb">
+              <span>🖼️ تصویر شاخص (بندانگشتی)</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
+              <input type="checkbox" name="columns" value="image_url" checked class="export-col-cb">
+              <span>🔗 آدرس/لینک تصویر</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; cursor: pointer; user-select: none;">
               <input type="checkbox" name="columns" value="description" class="export-col-cb">
               <span>توضیحات</span>
             </label>
@@ -1552,8 +1560,8 @@ async function executeBulkAction(action, payloadExtra = {}) {
 
 // Excel Column Export Presets
 const EXPORT_PRESETS = {
-  all: ['id', 'title', 'type', 'parent_id', 'category', 'brand', 'tags', 'base_price_usd', 'fixed_price_irr', 'current_price_irr', 'custom_margin', 'custom_fee', 'wholesale_price_usd', 'wholesale_price_irr', 'min_wholesale_quantity', 'stock_quantity', 'low_stock_threshold', 'is_active', 'channel_status', 'wc_product_id', 'description', 'created_at'],
-  essential: ['id', 'title', 'type', 'category', 'brand', 'current_price_irr', 'stock_quantity', 'is_active'],
+  all: ['id', 'image_preview', 'title', 'type', 'parent_id', 'category', 'brand', 'tags', 'base_price_usd', 'fixed_price_irr', 'current_price_irr', 'custom_margin', 'custom_fee', 'wholesale_price_usd', 'wholesale_price_irr', 'min_wholesale_quantity', 'stock_quantity', 'low_stock_threshold', 'is_active', 'channel_status', 'wc_product_id', 'description', 'image_url', 'created_at'],
+  essential: ['id', 'image_preview', 'title', 'type', 'category', 'brand', 'current_price_irr', 'stock_quantity', 'image_url', 'is_active'],
   stock: ['id', 'title', 'category', 'stock_quantity', 'low_stock_threshold', 'is_active'],
   pricing: ['id', 'title', 'category', 'base_price_usd', 'fixed_price_irr', 'current_price_irr', 'custom_margin', 'custom_fee', 'wholesale_price_irr', 'wholesale_price_usd', 'min_wholesale_quantity'],
   none: []
