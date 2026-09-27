@@ -563,8 +563,12 @@
 
       </div>
 
-      <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem; justify-content: flex-end;">
+      <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem; justify-content: flex-end; flex-wrap: wrap;">
         <button type="button" class="btn btn-secondary" onclick="closeModal('export-excel-modal')">انصراف</button>
+        <button type="button" id="btnSendToSupergroup" class="btn" style="background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; display: flex; align-items: center; gap: 0.45rem; border: none; padding: 0.6rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s ease;" onclick="sendCatalogToTelegramGroup()">
+          <span>📤</span>
+          <span id="btnSendToSupergroupText">ارسال متنی به گروه مدیریت</span>
+        </button>
         <button type="submit" class="btn btn-primary" style="display: flex; align-items: center; gap: 0.4rem;">
           <span>📥</span>
           <span>دریافت فایل اکسل</span>
@@ -1580,6 +1584,79 @@ function toggleExportFilters(apply) {
   const brandInput = document.getElementById('export_brand');
   if (catInput) catInput.disabled = !apply;
   if (brandInput) brandInput.disabled = !apply;
+}
+
+async function sendCatalogToTelegramGroup() {
+  const form = document.getElementById('exportExcelForm');
+  const btn = document.getElementById('btnSendToSupergroup');
+  if (!form || !btn) return;
+
+  const checkedBoxes = form.querySelectorAll('.export-col-cb:checked');
+  if (checkedBoxes.length === 0) {
+    if (typeof showToast === 'function') {
+      showToast('لطفاً حداقل یک ستون را برای خروجی انتخاب کنید.', 'warning');
+    } else {
+      alert('لطفاً حداقل یک ستون را برای خروجی انتخاب کنید.');
+    }
+    return;
+  }
+
+  const columns = Array.from(checkedBoxes).map(cb => cb.value);
+
+  const applyFilters = document.getElementById('export_apply_filters');
+  const useFilters = applyFilters ? applyFilters.checked : true;
+
+  const categoryInput = document.getElementById('export_category_id');
+  const brandInput = document.getElementById('export_brand');
+
+  const payload = {
+    columns: columns,
+    category_id: (useFilters && categoryInput && !categoryInput.disabled) ? categoryInput.value : null,
+    brand: (useFilters && brandInput && !brandInput.disabled) ? brandInput.value : null,
+  };
+
+  const originalContent = btn.innerHTML;
+  btn.disabled = true;
+  btn.style.opacity = '0.75';
+  btn.innerHTML = '<span>⏳</span> <span>در حال ارسال به تلگرام...</span>';
+
+  try {
+    const res = await fetch('/admin/products/send-to-supergroup', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+    if (res.ok && data.success) {
+      if (typeof showToast === 'function') {
+        showToast(data.message || 'لیست کالاها به گروه مدیریت ارسال شد.', 'success');
+      } else {
+        alert(data.message || 'لیست کالاها به گروه مدیریت ارسال شد.');
+      }
+      setTimeout(() => closeModal('export-excel-modal'), 800);
+    } else {
+      const errMsg = data.detail || data.message || 'خطا در ارسال لیست به تلگرام.';
+      if (typeof showToast === 'function') {
+        showToast(errMsg, 'danger');
+      } else {
+        alert('خطا: ' + errMsg);
+      }
+    }
+  } catch (err) {
+    console.error('Error sending catalog to telegram:', err);
+    if (typeof showToast === 'function') {
+      showToast('خطای شبکه در برقراری ارتباط با سرور.', 'danger');
+    } else {
+      alert('خطای شبکه در برقراری ارتباط با سرور.');
+    }
+  } finally {
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.innerHTML = originalContent;
+  }
 }
 </script>
 {% endblock %}
