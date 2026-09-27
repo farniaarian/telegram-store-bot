@@ -328,22 +328,27 @@
 
       <!-- Delivery Method Pills -->
       <div class="form-group" style="margin-bottom: 1.25rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.4rem;">
           <label class="form-label" style="font-weight: 700; margin: 0;">روش ارسال / تحویل مرسوله</label>
-          <span style="font-size: 0.72rem; color: #059669; font-weight: 600;">(خودکار روی گزینه مشتری قفل شده است)</span>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <span id="dispatch-lock-msg" style="font-size: 0.72rem; color: #059669; font-weight: 700;">🔒 قفل شده بر اساس انتخاب مشتری</span>
+            <button type="button" id="btn-toggle-dispatch-lock" onclick="toggleDispatchLock()" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px dashed rgba(245, 158, 11, 0.4); border-radius: 4px; padding: 0.15rem 0.5rem; font-size: 0.68rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease;">
+              🔓 تغییر اجباری
+            </button>
+          </div>
         </div>
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;" id="delivery-type-tabs">
-          <button type="button" class="btn btn-secondary btn-sm dispatch-tab-btn active" onclick="switchDispatchTab('POST')" id="tab-btn-POST" style="padding: 0.6rem 0.4rem; text-align: center; border-radius: 8px;">
+          <button type="button" class="btn btn-secondary btn-sm dispatch-tab-btn active" onclick="switchDispatchTab('POST')" id="tab-btn-POST" style="padding: 0.6rem 0.4rem; text-align: center; border-radius: 8px; transition: all 0.2s ease;">
             <div style="font-size: 1.1rem; margin-bottom: 0.2rem;">📮</div>
             <div style="font-weight: 700; font-size: 0.8rem;">پست / تیپاکس</div>
             <div id="tab-badge-POST" style="display: none; font-size: 0.65rem; margin-top: 0.2rem;"></div>
           </button>
-          <button type="button" class="btn btn-secondary btn-sm dispatch-tab-btn" onclick="switchDispatchTab('COURIER')" id="tab-btn-COURIER" style="padding: 0.6rem 0.4rem; text-align: center; border-radius: 8px;">
+          <button type="button" class="btn btn-secondary btn-sm dispatch-tab-btn" onclick="switchDispatchTab('COURIER')" id="tab-btn-COURIER" style="padding: 0.6rem 0.4rem; text-align: center; border-radius: 8px; transition: all 0.2s ease;">
             <div style="font-size: 1.1rem; margin-bottom: 0.2rem;">🛵</div>
             <div style="font-weight: 700; font-size: 0.8rem;">پیک موتوری</div>
             <div id="tab-badge-COURIER" style="display: none; font-size: 0.65rem; margin-top: 0.2rem;"></div>
           </button>
-          <button type="button" class="btn btn-secondary btn-sm dispatch-tab-btn" onclick="switchDispatchTab('IN_PERSON')" id="tab-btn-IN_PERSON" style="padding: 0.6rem 0.4rem; text-align: center; border-radius: 8px;">
+          <button type="button" class="btn btn-secondary btn-sm dispatch-tab-btn" onclick="switchDispatchTab('IN_PERSON')" id="tab-btn-IN_PERSON" style="padding: 0.6rem 0.4rem; text-align: center; border-radius: 8px; transition: all 0.2s ease;">
             <div style="font-size: 1.1rem; margin-bottom: 0.2rem;">🏪</div>
             <div style="font-weight: 700; font-size: 0.8rem;">تحویل حضوری</div>
             <div id="tab-badge-IN_PERSON" style="display: none; font-size: 0.65rem; margin-top: 0.2rem;"></div>
@@ -556,7 +561,10 @@ function openDispatchModal(orderId, orderNum, customerName, customerPhone, custo
 
   // Automatically resolve and fix to customer's chosen method
   const dType = resolveDeliveryType(deliveryType, shipTitle);
-  switchDispatchTab(dType, dType);
+  window.currentCustomerDeliveryType = dType;
+  window.isDeliveryTypeLocked = true;
+  switchDispatchTab(dType, true);
+  applyDispatchLockUI(true);
   updateDispatchPreview();
   document.getElementById('dispatch-tracking-modal').classList.add('active');
 
@@ -575,12 +583,80 @@ function openDispatchModal(orderId, orderNum, customerName, customerPhone, custo
   }, 100);
 }
 
-function switchDispatchTab(type, customerChosenType = null) {
+function applyDispatchLockUI(isLocked) {
+  const types = ['POST', 'COURIER', 'IN_PERSON'];
+  const customerType = window.currentCustomerDeliveryType || 'POST';
+  const lockMsg = document.getElementById('dispatch-lock-msg');
+  const toggleBtn = document.getElementById('btn-toggle-dispatch-lock');
+
+  types.forEach(t => {
+    const btn = document.getElementById(`tab-btn-${t}`);
+    if (!btn) return;
+    if (isLocked) {
+      if (t === customerType) {
+        btn.disabled = false;
+        btn.style.pointerEvents = 'auto';
+        btn.style.opacity = '1';
+        btn.style.cursor = 'default';
+        btn.style.filter = 'none';
+      } else {
+        btn.disabled = true;
+        btn.style.pointerEvents = 'none';
+        btn.style.opacity = '0.35';
+        btn.style.cursor = 'not-allowed';
+        btn.style.filter = 'grayscale(80%)';
+      }
+    } else {
+      btn.disabled = false;
+      btn.style.pointerEvents = 'auto';
+      btn.style.opacity = '1';
+      btn.style.cursor = 'pointer';
+      btn.style.filter = 'none';
+    }
+  });
+
+  if (lockMsg) {
+    if (isLocked) {
+      lockMsg.innerHTML = '🔒 قفل شده بر اساس انتخاب مشتری';
+      lockMsg.style.color = '#059669';
+    } else {
+      lockMsg.innerHTML = '⚠️ قفل باز شد (امکان تغییر دستی)';
+      lockMsg.style.color = '#f59e0b';
+    }
+  }
+
+  if (toggleBtn) {
+    if (isLocked) {
+      toggleBtn.innerHTML = '🔓 تغییر اجباری';
+      toggleBtn.style.color = '#f59e0b';
+      toggleBtn.style.background = 'rgba(245, 158, 11, 0.12)';
+      toggleBtn.style.borderColor = 'rgba(245, 158, 11, 0.4)';
+    } else {
+      toggleBtn.innerHTML = '🔒 قفل مجدد روی انتخاب مشتری';
+      toggleBtn.style.color = '#059669';
+      toggleBtn.style.background = 'rgba(16, 185, 129, 0.12)';
+      toggleBtn.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+    }
+  }
+}
+
+function toggleDispatchLock() {
+  window.isDeliveryTypeLocked = !window.isDeliveryTypeLocked;
+  applyDispatchLockUI(window.isDeliveryTypeLocked);
+  if (window.isDeliveryTypeLocked && window.currentCustomerDeliveryType) {
+    switchDispatchTab(window.currentCustomerDeliveryType, true);
+  }
+}
+
+function switchDispatchTab(type, bypassLockCheck = false) {
+  if (!bypassLockCheck && window.isDeliveryTypeLocked && type !== window.currentCustomerDeliveryType) {
+    return;
+  }
   document.getElementById('dispatch-delivery-type').value = type;
 
   // Update tabs style and customer choice badge
   const types = ['POST', 'COURIER', 'IN_PERSON'];
-  const chosen = customerChosenType || type;
+  const chosen = window.currentCustomerDeliveryType || type;
 
   types.forEach(t => {
     const btn = document.getElementById(`tab-btn-${t}`);
