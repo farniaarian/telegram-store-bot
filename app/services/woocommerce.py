@@ -1103,19 +1103,210 @@ async def delete_wc_product(
     """
     Bi-directional: Deletes/trashes a product on WooCommerce when deleted in Bot/Admin.
     """
-    conf = await get_wc_config(session)
-    if not conf["enabled"] or not conf["url"] or not wc_product_id:
+    if session is None:
+        try:
+            from app.database import AsyncSessionLocal
+            async with AsyncSessionLocal() as s:
+                conf = await get_wc_config(s)
+        except Exception:
+            conf = await get_wc_config(None)
+    else:
+        conf = await get_wc_config(session)
+
+    if not conf.get("enabled") or not conf.get("url") or not wc_product_id:
         return False
 
     try:
         async with get_wc_client(conf) as client:
             resp = await client.delete(
-                f"/products/{wc_product_id}", params={"force": False}
+                f"/products/{wc_product_id}", params={"force": True}
             )
             return resp.status_code in [200, 204]
     except Exception as e:
         logger.error(f"Failed to delete WC product #{wc_product_id}: {e}")
         return False
+
+
+async def delete_wc_products_batch(
+    wc_product_ids: list[int],
+    session: Optional[AsyncSession] = None,
+) -> int:
+    """
+    Bi-directional: Batch deletes products on WooCommerce using POST /products/batch {"delete": [...]}.
+    Chunks requests into batches of 100 and executes asynchronously in the background.
+    """
+    if not wc_product_ids:
+        return 0
+
+    if session is None:
+        try:
+            from app.database import AsyncSessionLocal
+            async with AsyncSessionLocal() as s:
+                conf = await get_wc_config(s)
+        except Exception:
+            conf = await get_wc_config(None)
+    else:
+        conf = await get_wc_config(session)
+
+    if not conf.get("enabled") or not conf.get("url"):
+        return 0
+
+    deleted_total = 0
+    try:
+        async with get_wc_client(conf) as client:
+            chunk_size = 100
+            for i in range(0, len(wc_product_ids), chunk_size):
+                chunk = wc_product_ids[i : i + chunk_size]
+                try:
+                    resp = await client.post(
+                        "/products/batch",
+                        params={"force": True},
+                        json={"delete": chunk},
+                    )
+                    if resp.status_code in [200, 201]:
+                        data = resp.json()
+                        deleted_total += len(data.get("delete", []))
+                        logger.info(
+                            f"WooCommerce batch deleted {len(chunk)} products successfully."
+                        )
+                    else:
+                        logger.warning(
+                            f"WooCommerce batch delete returned status {resp.status_code}: {resp.text[:200]}"
+                        )
+                except Exception as chunk_err:
+                    logger.error(f"Error in WooCommerce batch delete chunk: {chunk_err}")
+    except Exception as e:
+        logger.error(f"Failed to run delete_wc_products_batch: {e}")
+    return deleted_total
+
+
+async def delete_wc_variation(
+    parent_wc_id: int,
+    wc_variation_id: int,
+    session: Optional[AsyncSession] = None,
+) -> bool:
+    """
+    Bi-directional: Deletes a variation on WooCommerce when deleted in Bot/Admin.
+    """
+    conf = await get_wc_config(session)
+    if (
+        not conf["enabled"]
+        or not conf["url"]
+        or not parent_wc_id
+        or not wc_variation_id
+    ):
+        return False
+
+    try:
+        async with get_wc_client(conf) as client:
+            resp = await client.delete(
+                f"/products/{parent_wc_id}/variations/{wc_variation_id}",
+                params={"force": True},
+            )
+            return resp.status_code in [200, 204]
+    except Exception as e:
+        logger.error(
+            f"Failed to delete WC variation #{wc_variation_id} on parent #{parent_wc_id}: {e}"
+        )
+        return False
+
+
+async def push_all_products_to_wc(
+    session: AsyncSession,
+    force_images: bool = True,
+    client: Optional[WooCommerceClient] = None,
+) -> Dict[str, Any]:
+    """
+    Pushes all local products (and their categories, brands, images, variations) to WooCommerce.
+    Used when WooCommerce is empty, or when triggered manually by admin.
+    """
+    conf = await get_wc_config(session)
+    if not conf["enabled"]:
+        return {"success": False, "message": "یکپارچه‌سازی ووکامرس غیرفعال است."}
+    if not conf["url"] or not conf["consumer_key"] or not conf["consumer_secret"]:
+        return {
+            "success": False,
+            "message": "اطلاعات اتصال به ووکامرس در تنظیمات تکمیل نشده است.",
+        }
+
+    stmt = select(Product.id).order_by(Product.id.asc())
+    res = await session.execute(stmt)
+    product_ids = res.scalars().all()
+
+    if not product_ids:
+        return {
+            "success": True,
+            "pushed": 0,
+            "created": 0,
+            "updated": 0,
+            "failed": 0,
+            "message": "هیچ محصولی در دیتابیس محلی برای ارسال یافت نشد.",
+        }
+
+    created_count = 0
+    updated_count = 0
+    failed_count = 0
+    cat_cache: Dict[str, int] = {}
+
+    async def _run_push(cl: WooCommerceClient) -> Dict[str, Any]:
+        nonlocal created_count, updated_count, failed_count
+        for pid in product_ids:
+            p = await session.get(Product, pid)
+            if not p:
+                continue
+            was_new = p.wc_product_id is None
+            try:
+                wc_id = await push_product_to_wc(
+                    session=session,
+                    product=p,
+                    force_images=force_images,
+                    client=cl,
+                    cat_cache=cat_cache,
+                    commit=False,
+                )
+                if wc_id:
+                    if was_new:
+                        created_count += 1
+                    else:
+                        updated_count += 1
+                else:
+                    failed_count += 1
+            except Exception as p_err:
+                logger.error(
+                    f"Error pushing product #{p.id} ({p.title}) to WC: {p_err}"
+                )
+                failed_count += 1
+
+        await session.commit()
+        total_pushed = created_count + updated_count
+        msg = (
+            f"عملیات ارسال به ووکامرس پایان یافت: {total_pushed} محصول با موفقیت منتقل شدند "
+            f"({created_count} جدید، {updated_count} به‌روزرسانی)."
+        )
+        if failed_count > 0:
+            msg += f" ({failed_count} کالا با خطا مواجه شدند)."
+
+        return {
+            "success": True,
+            "pushed": total_pushed,
+            "created": created_count,
+            "updated": updated_count,
+            "failed": failed_count,
+            "message": msg,
+        }
+
+    try:
+        if client is not None:
+            return await _run_push(client)
+        else:
+            async with get_wc_client(conf) as cl:
+                return await _run_push(cl)
+    except Exception as e:
+        logger.error(f"Fatal error during push_all_products_to_wc: {e}")
+        return {
+            "success": False,
+            "message": f"خطا در ارسال کلی محصولات به ووکامرس: {e}",
+        }
 
 
 async def update_wc_order_status(

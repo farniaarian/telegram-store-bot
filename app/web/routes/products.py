@@ -17,9 +17,10 @@ from fastapi import (
     Query,
 )
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, JSONResponse
+import asyncio
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
-from sqlalchemy import desc, func
+from sqlalchemy import desc, func, update, delete
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
@@ -29,6 +30,9 @@ from pydantic import BaseModel, Field
 from app.config import settings
 from app.database import get_db
 from app.models.product import Product, Category, ProductVariation
+from app.models.order import OrderItem
+from app.models.wishlist import WishlistItem
+from app.models.review import Review
 from app.web.auth import require_admin, require_permission
 from app.models.admin_user import AdminUser
 from datetime import datetime
@@ -761,18 +765,49 @@ async def delete_product(
 ):
     prod = await db.get(Product, product_id)
     if prod:
-        if prod.wc_product_id:
-            try:
-                from app.services.woocommerce import get_wc_config, delete_wc_product
-                wc_conf = await get_wc_config(db)
-                if wc_conf.get("enabled"):
-                    await delete_wc_product(prod.wc_product_id, db)
-            except Exception:
-                pass
+        wc_id = prod.wc_product_id
 
+        # 1. Nullify OrderItem references to keep order history intact
+        await db.execute(
+            update(OrderItem)
+            .where(OrderItem.product_id == product_id)
+            .values(product_id=None)
+        )
+        res_v = await db.execute(
+            select(ProductVariation.id).where(ProductVariation.product_id == product_id)
+        )
+        var_ids = res_v.scalars().all()
+        if var_ids:
+            await db.execute(
+                update(OrderItem)
+                .where(OrderItem.variation_id.in_(var_ids))
+                .values(variation_id=None)
+            )
+            await db.execute(
+                delete(ProductVariation).where(ProductVariation.product_id == product_id)
+            )
+
+        # 2. Clean up wishlist & reviews
+        await db.execute(
+            delete(WishlistItem).where(WishlistItem.product_id == product_id)
+        )
+        await db.execute(
+            delete(Review).where(Review.product_id == product_id)
+        )
+
+        # 3. Delete product and commit immediately
         await db.delete(prod)
         await db.commit()
         await cache_delete("webapp_bootstrap_global")
+
+        # 4. Offload WooCommerce deletion to background task
+        if wc_id:
+            try:
+                from app.services.woocommerce import delete_wc_product
+                asyncio.create_task(delete_wc_product(wc_id))
+            except Exception as e:
+                logger.error(f"Failed to schedule WooCommerce product delete: {e}")
+
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 @router.get("/products/{product_id}/data")
@@ -983,12 +1018,57 @@ async def bulk_product_action(
     count = len(products)
 
     if payload.action == "delete":
-        for prod in products:
-            for v in prod.variations:
-                await db.delete(v)
-            await db.delete(prod)
+        # 1. Collect WooCommerce IDs to delete in background
+        wc_product_ids = [
+            prod.wc_product_id for prod in products if prod.wc_product_id
+        ]
+
+        # 2. Collect all variation IDs
+        all_variation_ids = [
+            v.id for prod in products for v in prod.variations if v.id
+        ]
+
+        # 3. Clean up OrderItem foreign keys to preserve order history and prevent integrity errors
+        await db.execute(
+            update(OrderItem)
+            .where(OrderItem.product_id.in_(unique_ids))
+            .values(product_id=None)
+        )
+        if all_variation_ids:
+            await db.execute(
+                update(OrderItem)
+                .where(OrderItem.variation_id.in_(all_variation_ids))
+                .values(variation_id=None)
+            )
+
+        # 4. Clean up related records (Wishlist, Review, Variations)
+        await db.execute(
+            delete(WishlistItem).where(WishlistItem.product_id.in_(unique_ids))
+        )
+        await db.execute(
+            delete(Review).where(Review.product_id.in_(unique_ids))
+        )
+        await db.execute(
+            delete(ProductVariation).where(ProductVariation.product_id.in_(unique_ids))
+        )
+
+        # 5. Delete products
+        await db.execute(
+            delete(Product).where(Product.id.in_(unique_ids))
+        )
+
+        # 6. Commit immediately to release database locks & complete local deletion in milliseconds
         await db.commit()
         await cache_delete("webapp_bootstrap_global")
+
+        # 7. Offload WooCommerce deletion to background task so admin UI never hangs or times out
+        if wc_product_ids:
+            try:
+                from app.services.woocommerce import delete_wc_products_batch
+                asyncio.create_task(delete_wc_products_batch(wc_product_ids))
+            except Exception as bg_err:
+                logger.error(f"Failed to start WooCommerce background bulk delete: {bg_err}")
+
         return {
             "success": True,
             "message": f"تعداد {count} کالا با موفقیت حذف گردیدند.",

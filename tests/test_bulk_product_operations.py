@@ -142,3 +142,108 @@ def test_bulk_unauthorized_access():
         )
         assert res.status_code in (302, 307, 401, 403)
 
+
+def test_bulk_delete_with_order_items_and_variations():
+    import asyncio
+    from app.database import AsyncSessionLocal
+    from app.models.product import Product, ProductVariation
+    from app.models.order import Order, OrderItem
+    from app.models.user import User
+
+    async def setup_data():
+        async with AsyncSessionLocal() as session:
+            # 1. Create product with variation
+            p = Product(
+                title="کالای تستی متصل به سفارش",
+                product_type="variable",
+                current_price_irr=50000,
+                wc_product_id=999991,
+            )
+            session.add(p)
+            await session.flush()
+
+            v = ProductVariation(
+                product_id=p.id,
+                title="سایز بزرگ",
+                current_price_irr=60000,
+                stock_quantity=10,
+            )
+            session.add(v)
+            await session.flush()
+
+            # 2. Create User and Order with OrderItem referencing p and v
+            import time, random
+            unique_uid = int(time.time() * 1000) % 1000000000 + random.randint(10000, 99999)
+            user = User(
+                telegram_id=unique_uid,
+                username=f"test_bulk_del_{unique_uid}",
+            )
+            session.add(user)
+            await session.flush()
+
+            order = Order(
+                user_id=user.id,
+                order_number=f"ORD-DEL-{unique_uid}",
+                total_amount_irr=60000,
+                status="pending",
+            )
+            session.add(order)
+            await session.flush()
+
+            item = OrderItem(
+                order_id=order.id,
+                product_id=p.id,
+                variation_id=v.id,
+                product_title="کالای تستی متصل به سفارش",
+                variation_title="سایز بزرگ",
+                unit_price_irr=60000,
+                total_price_irr=60000,
+                quantity=1,
+            )
+            session.add(item)
+            await session.commit()
+            return p.id, v.id, item.id
+
+    pid, vid, item_id = asyncio.run(setup_data())
+
+    with TestClient(app) as client:
+        login_res = client.post(
+            "/admin/login",
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
+        )
+        dev_cookie = login_res.cookies["store_admin_session"]
+
+        # Call bulk delete
+        del_res = client.post(
+            "/admin/products/bulk-action",
+            json={"action": "delete", "product_ids": [pid]},
+            cookies={"store_admin_session": dev_cookie},
+        )
+        assert del_res.status_code == 200
+        assert del_res.json()["success"] is True
+
+        # Verify product is deleted
+        get_res = client.get(
+            f"/admin/products/{pid}/data",
+            cookies={"store_admin_session": dev_cookie},
+        )
+        assert get_res.status_code == 404
+
+        # Verify OrderItem still exists, but product_id and variation_id are nullified
+        async def verify_order_item():
+            async with AsyncSessionLocal() as session:
+                oi = await session.get(OrderItem, item_id)
+                assert oi is not None
+                assert oi.product_id is None
+                assert oi.variation_id is None
+                assert oi.product_title == "کالای تستی متصل به سفارش"
+
+                v_check = await session.get(ProductVariation, vid)
+                assert v_check is None
+
+        asyncio.run(verify_order_item())
+
