@@ -21,43 +21,57 @@ logger = logging.getLogger("store_bot.excel_exporter")
 
 
 def resolve_product_image_path(image_url: Optional[str]) -> Optional[Path]:
-    """Resolves local filepath for a given product image_url string."""
+    """Resolves local filepath for a given product image_url string safely."""
     if not image_url or not str(image_url).strip():
         return None
     raw = str(image_url).strip()
+    if raw in ("—", "-", "None", "null"):
+        return None
+
+    # Guard: Linux/Unix max filename length is 255 bytes
+    try:
+        clean = raw.split("?")[0].split("#")[0]
+        filename = os.path.basename(clean)
+        if not filename or len(filename.encode("utf-8")) > 255:
+            return None
+    except Exception:
+        return None
 
     # 1. Direct path check
     try:
         p = Path(raw)
         if p.is_file():
             return p
-    except Exception:
+    except (OSError, Exception):
         pass
 
-    # 2. Extract clean filename (without query params or hashes)
-    clean = raw.split("?")[0].split("#")[0]
-    filename = os.path.basename(clean)
-    if not filename:
-        return None
+    # 2. Check in settings.UPLOAD_DIR / "products" / filename
+    try:
+        cand1 = settings.UPLOAD_DIR / "products" / filename
+        if cand1.is_file():
+            return cand1
+    except (OSError, Exception):
+        pass
 
-    # 3. Check in settings.UPLOAD_DIR / "products" / filename
-    cand1 = settings.UPLOAD_DIR / "products" / filename
-    if cand1.is_file():
-        return cand1
+    # 3. Check in settings.UPLOAD_DIR / filename
+    try:
+        cand2 = settings.UPLOAD_DIR / filename
+        if cand2.is_file():
+            return cand2
+    except (OSError, Exception):
+        pass
 
-    # 4. Check in settings.UPLOAD_DIR / filename
-    cand2 = settings.UPLOAD_DIR / filename
-    if cand2.is_file():
-        return cand2
-
-    # 5. Check in BASE_DIR / relative_path (e.g. app/web/static/... or uploads/...)
-    if raw.startswith("/"):
-        cand3 = BASE_DIR / raw.lstrip("/")
-        if cand3.is_file():
-            return cand3
-        cand4 = BASE_DIR / "app" / "web" / raw.lstrip("/")
-        if cand4.is_file():
-            return cand4
+    # 4. Check in BASE_DIR / relative_path (e.g. app/web/static/... or uploads/...)
+    try:
+        if raw.startswith("/"):
+            cand3 = BASE_DIR / raw.lstrip("/")
+            if cand3.is_file():
+                return cand3
+            cand4 = BASE_DIR / "app" / "web" / raw.lstrip("/")
+            if cand4.is_file():
+                return cand4
+    except (OSError, Exception):
+        pass
 
     return None
 
