@@ -7,6 +7,94 @@ from openpyxl.utils import get_column_letter
 from app.models.product import Product
 from app.models.order import Order, OrderStatus
 from app.models.card import BankCard
+import os
+import logging
+from pathlib import Path
+
+try:
+    from PIL import Image as PILImage
+except ImportError:
+    PILImage = None
+
+from app.config import BASE_DIR, settings
+
+logger = logging.getLogger("store_bot.excel_exporter")
+
+
+def resolve_product_image_path(image_url: Optional[str]) -> Optional[Path]:
+    """Resolves local filepath for a given product image_url string safely."""
+    if not image_url or not str(image_url).strip():
+        return None
+    raw = str(image_url).strip()
+    if raw in ("—", "-", "None", "null"):
+        return None
+
+    # Guard: Linux/Unix max filename length is 255 bytes
+    try:
+        clean = raw.split("?")[0].split("#")[0]
+        filename = os.path.basename(clean)
+        if not filename or len(filename.encode("utf-8")) > 255:
+            return None
+    except Exception:
+        return None
+
+    # 1. Direct path check
+    try:
+        p = Path(raw)
+        if p.is_file():
+            return p
+    except (OSError, Exception):
+        pass
+
+    # 2. Check in settings.UPLOAD_DIR / "products" / filename
+    try:
+        cand1 = settings.UPLOAD_DIR / "products" / filename
+        if cand1.is_file():
+            return cand1
+    except (OSError, Exception):
+        pass
+
+    # 3. Check in settings.UPLOAD_DIR / filename
+    try:
+        cand2 = settings.UPLOAD_DIR / filename
+        if cand2.is_file():
+            return cand2
+    except (OSError, Exception):
+        pass
+
+    # 4. Check in BASE_DIR / relative_path (e.g. app/web/static/... or uploads/...)
+    try:
+        if raw.startswith("/"):
+            cand3 = BASE_DIR / raw.lstrip("/")
+            if cand3.is_file():
+                return cand3
+            cand4 = BASE_DIR / "app" / "web" / raw.lstrip("/")
+            if cand4.is_file():
+                return cand4
+    except (OSError, Exception):
+        pass
+
+    return None
+
+
+def _generate_excel_thumbnail(
+    img_path: Path, max_size: int = 42
+) -> Optional[io.BytesIO]:
+    """Generates an in-memory PNG thumbnail preserving aspect ratio."""
+    if PILImage is None:
+        return None
+    try:
+        with PILImage.open(img_path) as im:
+            if im.mode in ("CMYK", "P"):
+                im = im.convert("RGBA")
+            im.thumbnail((max_size, max_size), PILImage.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            im.save(buf, format="PNG")
+            buf.seek(0)
+            return buf
+    except Exception as e:
+        logger.warning(f"Failed to generate Excel thumbnail for {img_path}: {e}")
+        return None
 
 # Palette and Typography
 HEADER_FILL = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")

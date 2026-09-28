@@ -230,3 +230,55 @@ def test_excel_exports_rbac_permissions():
 
         disp_users = client.get("/admin/users/export", cookies=disp_cookie)
         assert disp_users.status_code == 403
+
+
+
+def test_import_semicolon_delimited_csv_with_persian_and_long_fields():
+    with TestClient(app) as client:
+        login_res = client.post(
+            "/admin/login",
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
+        )
+        cookies = {"store_admin_session": login_res.cookies["store_admin_session"]}
+
+        csv_content = (
+            "کد محصول (ID);عنوان کالا;نوع محصول;شناسه والد;دسته;برند;برچسب;تصویر شاخص;آدرس تصویر;توضیحات;تاریخ ثبت;قیمت نهایی تک;قیمت ثابت (تومان);قیمت پایه ($);سود اختصاصی (٪);کارمزد ثابت (تومان);قیمت عمده (تومان);قیمت عمده ($);حداقل تعداد عمده;موجودی انبار;آستانه هشدار کسری;وضعیت فروشگاه;وضعیت در کانال;شناسه ووکامرس\n"
+            "99981;دستمال مرطوب سمی‌کولن تستی;ساده (واحد);—;بهداشتی > دستمال;برند تستی;برچسب_تست;;/uploads/products/wc_test_img.jpg;توضیحات بسیار طولانی محصول تستی;2026/09/25 16:34;260000;260000;2,65;سراسری;سراسری;208000;0.85;1;50;3;فعال;ارسال نشده;99981\n"
+        ).encode("utf-8")
+
+        res = client.post(
+            "/admin/products/import-excel",
+            files={"file": ("test_semicolon.csv", io.BytesIO(csv_content), "text/csv")},
+            cookies=cookies,
+            follow_redirects=False,
+        )
+        assert res.status_code == 302
+
+        # Verify product created
+        async def _verify_imported():
+            from sqlalchemy import select
+            from app.database import AsyncSessionLocal
+            from app.models.product import Product
+
+            async with AsyncSessionLocal() as session:
+                res = await session.execute(
+                    select(Product).where(Product.title == "دستمال مرطوب سمی‌کولن تستی")
+                )
+                prod = res.scalars().first()
+                assert prod is not None
+                assert prod.brand == "برند تستی"
+                assert prod.current_price_irr == 260000
+                assert abs(prod.base_price_usd - 2.65) < 0.01
+                assert prod.image_url == "/uploads/products/wc_test_img.jpg"
+                assert prod.wc_product_id == 99981
+                assert prod.is_active is True
+
+                await session.delete(prod)
+                await session.commit()
+
+        import asyncio
+        asyncio.run(_verify_imported())

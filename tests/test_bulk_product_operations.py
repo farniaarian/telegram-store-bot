@@ -183,7 +183,7 @@ def test_bulk_delete_with_order_items_and_variations():
 
             order = Order(
                 user_id=user.id,
-                order_number=f"ORD-DEL-{unique_uid}",
+                order_number=f"ORD-TEST-BULK-DEL-{unique_uid}",
                 total_amount_irr=60000,
                 status="pending",
             )
