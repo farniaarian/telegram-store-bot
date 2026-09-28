@@ -840,8 +840,34 @@ async def import_products_excel(
     embedded_images_by_row = {}
 
     if filename_lower.endswith(".csv"):
-        text = content.decode("utf-8-sig", errors="ignore")
-        reader = csv.reader(io.StringIO(text))
+        text = None
+        for enc in ("utf-8-sig", "utf-8", "cp1256", "latin1"):
+            try:
+                text = content.decode(enc)
+                break
+            except Exception:
+                continue
+        if text is None:
+            text = content.decode("utf-8", errors="ignore")
+
+        sample = text[:8192]
+        delimiter = ","
+        try:
+            dialect = csv.Sniffer().sniff(sample, delimiters=";,|\t,")
+            delimiter = dialect.delimiter
+        except Exception:
+            first_line = sample.split("\n")[0] if "\n" in sample else sample
+            counts = {
+                ";": first_line.count(";"),
+                ",": first_line.count(","),
+                "\t": first_line.count("\t"),
+                "|": first_line.count("|"),
+            }
+            best_d = max(counts, key=counts.get)
+            if counts[best_d] > 0:
+                delimiter = best_d
+
+        reader = csv.reader(io.StringIO(text), delimiter=delimiter)
         rows = list(reader)
     elif filename_lower.endswith(".xlsx") or filename_lower.endswith(".xls"):
         wb = openpyxl.load_workbook(io.BytesIO(content), data_only=True)
@@ -939,16 +965,16 @@ async def import_products_excel(
         "wc_product_id": ["wcproductid", "شناسهووکامرس"],
         "description": ["description", "توضیحات", "توضیحاتکامل"],
         "image_url": [
-            "imageurl",
             "آدرستصویر",
             "آدرسلینکتصویر",
             "لینکتصویر",
             "لینکوآدرستصویر",
+            "imageurl",
+            "image_url",
             "image",
-            "تصویر",
-            "عکس",
-            "تصویرشاخص",
             "تصویرمحصول",
+            "عکس",
+            "تصویر",
         ],
     }
 
@@ -963,10 +989,18 @@ async def import_products_excel(
     cleaned_headers = [_clean_str(h) for h in rows[0]]
     col_indexes = {}
     for field, aliases in FIELD_ALIASES.items():
+        # First exact match
         for idx, ch in enumerate(cleaned_headers):
-            if any(alias in ch for alias in aliases):
+            if ch in aliases:
                 col_indexes[field] = idx
                 break
+        # Fallback to substring match
+        if field not in col_indexes:
+            sorted_aliases = sorted(aliases, key=len, reverse=True)
+            for idx, ch in enumerate(cleaned_headers):
+                if any(alias in ch for alias in sorted_aliases):
+                    col_indexes[field] = idx
+                    break
 
     has_header_match = ("title" in col_indexes) or (
         "category" in col_indexes and "product_type" in col_indexes
@@ -1000,280 +1034,343 @@ async def import_products_excel(
         return default
 
     def _to_float(v):
+        if v is None:
+            return None
+        s = str(v).strip()
+        if not s or s in ("—", "-", "None", "null"):
+            return None
+        persian_digits = "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩"
+        english_digits = "01234567890123456789"
+        trans = str.maketrans(persian_digits, english_digits)
+        s = s.translate(trans)
+        s = s.replace("$", "").replace("٪", "").replace("%", "").strip()
+        if "," in s and "." not in s and re.search(r"^\d+,\d{1,2}$", s):
+            s = s.replace(",", ".")
+        else:
+            s = s.replace(",", "")
         try:
-            return (
-                float(str(v).replace(",", "").strip())
-                if v is not None and str(v).strip() and str(v).strip() not in ("—", "-")
-                else None
-            )
+            return float(s)
         except ValueError:
             return None
 
     def _to_int(v):
-        try:
-            return (
-                int(float(str(v).replace(",", "").strip()))
-                if v is not None and str(v).strip() and str(v).strip() not in ("—", "-")
-                else None
-            )
-        except ValueError:
-            return None
+        f = _to_float(v)
+        return int(f) if f is not None else None
 
     for idx, row in enumerate(rows[1:], start=2):
         if not row or not any(row):
             continue
 
-        raw_title = str(get_val(row, "title") or "").strip()
-        if not raw_title:
-            continue
+        try:
+            raw_title = str(get_val(row, "title") or "").strip()
+            if not raw_title:
+                continue
 
-        raw_type = get_val(row, "product_type")
-        p_type = "simple"
-        raw_t_lower = str(raw_type or "").strip().lower()
-        if (
-            "var" in raw_t_lower
-            or "تنوع" in raw_t_lower
-            or "مشخصه" in raw_t_lower
-            or "فرزند" in raw_t_lower
-            or "↳" in raw_title
-            or raw_title.startswith("تنوع:")
-        ):
-            p_type = "variation"
-        elif "متغیر" in raw_t_lower or "مدل" in raw_t_lower:
-            p_type = "variable"
+            raw_type = get_val(row, "product_type")
+            p_type = "simple"
+            raw_t_lower = str(raw_type or "").strip().lower()
+            if (
+                "var" in raw_t_lower
+                or "تنوع" in raw_t_lower
+                or "مشخصه" in raw_t_lower
+                or "فرزند" in raw_t_lower
+                or "↳" in raw_title
+                or raw_title.startswith("تنوع:")
+            ):
+                p_type = "variation"
+            elif "متغیر" in raw_t_lower or "مدل" in raw_t_lower:
+                p_type = "variable"
 
-        title = re.sub(r"^↳\s*تنوع:\s*", "", raw_title).strip()
+            title = re.sub(r"^↳\s*تنوع:\s*", "", raw_title).strip()
 
-        brand = str(get_val(row, "brand")).strip() if get_val(row, "brand") else None
-        if brand in ("—", "-", "None"):
-            brand = None
-        cat_name = (
-            str(get_val(row, "category")).strip() if get_val(row, "category") else None
-        )
-        if cat_name in ("—", "-", "None", "عمومی"):
-            cat_name = None
-        tags = str(get_val(row, "tags")).strip() if get_val(row, "tags") else None
-        if tags in ("—", "-", "None"):
-            tags = None
+            brand = str(get_val(row, "brand")).strip() if get_val(row, "brand") else None
+            if brand in ("—", "-", "None"):
+                brand = None
+            if brand:
+                brand = brand[:128]
 
-        base_usd = _to_float(get_val(row, "base_price_usd"))
-        fixed_irr = _to_int(get_val(row, "fixed_price_irr"))
-        current_irr = _to_int(get_val(row, "current_price_irr"))
-        custom_mrg = _to_float(get_val(row, "custom_margin"))
-        custom_fee = _to_int(get_val(row, "custom_fee"))
-        ws_usd = _to_float(get_val(row, "wholesale_price_usd"))
-        ws_irr = _to_int(get_val(row, "wholesale_price_irr"))
-        min_ws_qty = _to_int(get_val(row, "min_wholesale_quantity")) or 1
-        stock_qty = _to_int(get_val(row, "stock_quantity"))
-        if stock_qty is None:
-            stock_qty = 10
-        low_stock = _to_int(get_val(row, "low_stock_threshold")) or 3
-        description = (
-            str(get_val(row, "description")).strip()
-            if get_val(row, "description")
-            else None
-        )
-
-        eff_mrg = custom_mrg if custom_mrg is not None else global_margin
-        eff_fee = float(custom_fee) if custom_fee is not None else global_fee
-
-        # Resolve Category
-        cat_id = None
-        if cat_name:
-            cat_res = await db.execute(
-                select(Category).where(Category.name == cat_name)
+            cat_name = (
+                str(get_val(row, "category")).strip() if get_val(row, "category") else None
             )
-            cat = cat_res.scalar_one_or_none()
-            if not cat:
-                cat = Category(name=cat_name)
-                db.add(cat)
-                await db.flush()
-            cat_id = cat.id
+            if cat_name in ("—", "-", "None", "عمومی"):
+                cat_name = None
+            if cat_name:
+                cat_name = cat_name[:128]
 
-        if p_type == "variation":
-            p_parent_id = _to_int(get_val(row, "parent_id"))
-            target_prod = None
-            if p_parent_id:
-                target_prod = (
-                    id_map.get(p_parent_id)
-                    or id_map.get(str(p_parent_id))
-                    or (await db.get(Product, p_parent_id))
+            tags = str(get_val(row, "tags")).strip() if get_val(row, "tags") else None
+            if tags in ("—", "-", "None"):
+                tags = None
+            if tags:
+                tags = tags[:255]
+
+            base_usd = _to_float(get_val(row, "base_price_usd"))
+            fixed_irr = _to_int(get_val(row, "fixed_price_irr"))
+            current_irr = _to_int(get_val(row, "current_price_irr"))
+            custom_mrg = _to_float(get_val(row, "custom_margin"))
+            custom_fee = _to_int(get_val(row, "custom_fee"))
+            ws_usd = _to_float(get_val(row, "wholesale_price_usd"))
+            ws_irr = _to_int(get_val(row, "wholesale_price_irr"))
+            min_ws_qty = _to_int(get_val(row, "min_wholesale_quantity")) or 1
+            stock_qty = _to_int(get_val(row, "stock_quantity"))
+            if stock_qty is None:
+                stock_qty = 10
+            low_stock = _to_int(get_val(row, "low_stock_threshold")) or 3
+            description = (
+                str(get_val(row, "description")).strip()
+                if get_val(row, "description")
+                else None
+            )
+
+            raw_active = get_val(row, "is_active")
+            is_active = True
+            if raw_active is not None:
+                s_act = str(raw_active).strip().lower()
+                if s_act in ("غیرفعال", "غیر فعال", "false", "0", "no", "inactive", "خاموش"):
+                    is_active = False
+
+            wc_pid = _to_int(get_val(row, "wc_product_id"))
+
+            eff_mrg = custom_mrg if custom_mrg is not None else global_margin
+            eff_fee = float(custom_fee) if custom_fee is not None else global_fee
+
+            # Resolve Category
+            cat_id = None
+            if cat_name:
+                cat_res = await db.execute(
+                    select(Category).where(Category.name == cat_name)
                 )
-            if not target_prod:
-                target_prod = last_variable_product
+                cat = cat_res.scalar_one_or_none()
+                if not cat:
+                    cat = Category(name=cat_name)
+                    db.add(cat)
+                    await db.flush()
+                cat_id = cat.id
 
-            if target_prod:
-                target_prod.product_type = "variable"
+            if p_type == "variation":
+                p_parent_id = _to_int(get_val(row, "parent_id"))
+                target_prod = None
+                if p_parent_id:
+                    target_prod = (
+                        id_map.get(p_parent_id)
+                        or id_map.get(str(p_parent_id))
+                        or (await db.get(Product, p_parent_id))
+                    )
+                if not target_prod:
+                    target_prod = last_variable_product
+
+                if target_prod:
+                    target_prod.product_type = "variable"
+                    if fixed_irr and fixed_irr > 0:
+                        v_price = fixed_irr
+                    elif base_usd and base_usd > 0:
+                        v_price = compute_toman_price(
+                            base_usd, usd_rate, eff_mrg, eff_fee, margin_mode=margin_mode
+                        )
+                    elif current_irr and current_irr > 0:
+                        v_price = current_irr
+                    else:
+                        v_price = target_prod.current_price_irr
+
+                    if not ws_irr and ws_usd and ws_usd > 0:
+                        ws_irr = compute_toman_price(
+                            ws_usd, usd_rate, min(eff_mrg, 5.0), 0, margin_mode=margin_mode
+                        )
+
+                    # Update if variation with this title already exists on target_prod
+                    existing_var = None
+                    for existing_v in target_prod.variations:
+                        if existing_v.title == title:
+                            existing_var = existing_v
+                            break
+
+                    if existing_var:
+                        existing_var.base_price_usd = base_usd
+                        existing_var.fixed_price_irr = fixed_irr
+                        existing_var.current_price_irr = v_price
+                        existing_var.custom_margin_percent = custom_mrg
+                        existing_var.custom_fixed_fee = custom_fee
+                        existing_var.wholesale_price_usd = ws_usd
+                        existing_var.wholesale_price_irr = ws_irr
+                        existing_var.min_wholesale_quantity = max(1, min_ws_qty or 1)
+                        existing_var.stock_quantity = max(0, stock_qty or 0)
+                        existing_var.is_active = is_active
+                    else:
+                        var = ProductVariation(
+                            product_id=target_prod.id,
+                            title=title,
+                            base_price_usd=base_usd,
+                            fixed_price_irr=fixed_irr,
+                            current_price_irr=v_price,
+                            custom_margin_percent=custom_mrg,
+                            custom_fixed_fee=custom_fee,
+                            wholesale_price_usd=ws_usd,
+                            wholesale_price_irr=ws_irr,
+                            min_wholesale_quantity=max(1, min_ws_qty or 1),
+                            stock_quantity=max(0, stock_qty or 0),
+                            is_active=is_active,
+                        )
+                        db.add(var)
+                        created_count += 1
+            else:
+                # Simple or Variable Parent
                 if fixed_irr and fixed_irr > 0:
-                    v_price = fixed_irr
+                    p_price = fixed_irr
                 elif base_usd and base_usd > 0:
-                    v_price = compute_toman_price(
+                    p_price = compute_toman_price(
                         base_usd, usd_rate, eff_mrg, eff_fee, margin_mode=margin_mode
                     )
                 elif current_irr and current_irr > 0:
-                    v_price = current_irr
+                    p_price = current_irr
                 else:
-                    v_price = target_prod.current_price_irr
+                    p_price = 0
 
                 if not ws_irr and ws_usd and ws_usd > 0:
                     ws_irr = compute_toman_price(
                         ws_usd, usd_rate, min(eff_mrg, 5.0), 0, margin_mode=margin_mode
                     )
 
-                var = ProductVariation(
-                    product_id=target_prod.id,
-                    title=title,
-                    base_price_usd=base_usd,
-                    fixed_price_irr=fixed_irr,
-                    current_price_irr=v_price,
-                    custom_margin_percent=custom_mrg,
-                    custom_fixed_fee=custom_fee,
-                    wholesale_price_usd=ws_usd,
-                    wholesale_price_irr=ws_irr,
-                    min_wholesale_quantity=max(1, min_ws_qty or 1),
-                    stock_quantity=max(0, stock_qty or 0),
-                    is_active=True,
-                )
-                db.add(var)
-                created_count += 1
-        else:
-            # Simple or Variable Parent
-            if fixed_irr and fixed_irr > 0:
-                p_price = fixed_irr
-            elif base_usd and base_usd > 0:
-                p_price = compute_toman_price(
-                    base_usd, usd_rate, eff_mrg, eff_fee, margin_mode=margin_mode
-                )
-            elif current_irr and current_irr > 0:
-                p_price = current_irr
-            else:
-                p_price = 0
-
-            if not ws_irr and ws_usd and ws_usd > 0:
-                ws_irr = compute_toman_price(
-                    ws_usd, usd_rate, min(eff_mrg, 5.0), 0, margin_mode=margin_mode
-                )
-
-            # Image resolution
-            resolved_image_url = None
-            raw_img = get_val(row, "image_url")
-            if (
-                raw_img
-                and str(raw_img).strip()
-                and str(raw_img).strip() not in ("—", "-", "None")
-            ):
-                img_str = str(raw_img).strip()
-                if img_str.startswith("http://") or img_str.startswith("https://"):
-                    resolved_image_url = img_str
-                else:
-                    local_p = resolve_product_image_path(img_str)
-                    if local_p and local_p.is_file():
-                        resolved_image_url = f"/uploads/products/{local_p.name}"
-                    else:
+                # Image resolution
+                resolved_image_url = None
+                raw_img = get_val(row, "image_url")
+                if (
+                    raw_img
+                    and str(raw_img).strip()
+                    and str(raw_img).strip() not in ("—", "-", "None")
+                ):
+                    img_str = str(raw_img).strip()
+                    if img_str.startswith("http://") or img_str.startswith("https://"):
                         resolved_image_url = img_str
+                    else:
+                        try:
+                            local_p = resolve_product_image_path(img_str)
+                            if local_p and local_p.is_file():
+                                resolved_image_url = f"/uploads/products/{local_p.name}"
+                            else:
+                                resolved_image_url = img_str
+                        except Exception:
+                            resolved_image_url = img_str
 
-            # Check embedded drawing in Excel if image not found on disk/url
-            if not resolved_image_url and idx in embedded_images_by_row:
-                try:
-                    im = embedded_images_by_row[idx]
-                    img_bytes = im._data()
-                    if img_bytes:
-                        ext = ".png"
-                        if img_bytes.startswith(b"\xff\xd8\xff"):
-                            ext = ".jpg"
-                        elif img_bytes.startswith(b"\x89PNG"):
+                # Check embedded drawing in Excel if image not found on disk/url
+                if not resolved_image_url and idx in embedded_images_by_row:
+                    try:
+                        im = embedded_images_by_row[idx]
+                        img_bytes = im._data()
+                        if img_bytes:
                             ext = ".png"
-                        elif (
-                            img_bytes.startswith(b"RIFF") and b"WEBP" in img_bytes[:16]
-                        ):
-                            ext = ".webp"
-                        unique_name = f"restored_{uuid.uuid4().hex[:8]}{ext}"
-                        save_path = settings.UPLOAD_DIR / "products" / unique_name
-                        save_path.parent.mkdir(parents=True, exist_ok=True)
-                        with open(save_path, "wb") as f_img:
-                            f_img.write(img_bytes)
-                        resolved_image_url = f"/uploads/products/{unique_name}"
-                except Exception as e:
-                    logger.warning(
-                        f"Could not extract embedded Excel image for row {idx}: {e}"
+                            if img_bytes.startswith(b"\xff\xd8\xff"):
+                                ext = ".jpg"
+                            elif img_bytes.startswith(b"\x89PNG"):
+                                ext = ".png"
+                            elif (
+                                img_bytes.startswith(b"RIFF") and b"WEBP" in img_bytes[:16]
+                            ):
+                                ext = ".webp"
+                            unique_name = f"restored_{uuid.uuid4().hex[:8]}{ext}"
+                            save_path = settings.UPLOAD_DIR / "products" / unique_name
+                            save_path.parent.mkdir(parents=True, exist_ok=True)
+                            with open(save_path, "wb") as f_img:
+                                f_img.write(img_bytes)
+                            resolved_image_url = f"/uploads/products/{unique_name}"
+                    except Exception as e:
+                        logger.warning(
+                            f"Could not extract embedded Excel image for row {idx}: {e}"
+                        )
+
+                row_id = _to_int(get_val(row, "id"))
+                prod = None
+                if row_id:
+                    prod = await db.get(Product, row_id)
+
+                if prod:
+                    # Update existing product
+                    prod.title = title
+                    if brand is not None:
+                        prod.brand = brand
+                    if cat_id is not None:
+                        prod.category_id = cat_id
+                    if tags is not None:
+                        prod.tags = tags
+                    prod.product_type = p_type
+                    if base_usd is not None:
+                        prod.base_price_usd = base_usd
+                    if fixed_irr is not None:
+                        prod.fixed_price_irr = fixed_irr
+                    if p_price:
+                        prod.current_price_irr = p_price
+                    if custom_mrg is not None:
+                        prod.custom_margin_percent = custom_mrg
+                    if custom_fee is not None:
+                        prod.custom_fixed_fee = custom_fee
+                    if ws_usd is not None:
+                        prod.wholesale_price_usd = ws_usd
+                    if ws_irr is not None:
+                        prod.wholesale_price_irr = ws_irr
+                    if min_ws_qty is not None:
+                        prod.min_wholesale_quantity = max(1, min_ws_qty)
+                    if stock_qty is not None:
+                        prod.stock_quantity = max(0, stock_qty)
+                    if low_stock is not None:
+                        prod.low_stock_threshold = max(1, low_stock)
+                    if description:
+                        prod.description = sanitize_html_rich(description)
+                    if resolved_image_url:
+                        prod.image_url = resolved_image_url
+                    prod.is_active = is_active
+                    if wc_pid:
+                        res_wc = await db.execute(
+                            select(Product.id).where(Product.wc_product_id == wc_pid)
+                        )
+                        existing_pid = res_wc.scalar_one_or_none()
+                        if not existing_pid or existing_pid == prod.id:
+                            prod.wc_product_id = wc_pid
+                    updated_count += 1
+                else:
+                    # Create brand new product
+                    prod = Product(
+                        title=title,
+                        brand=brand,
+                        category_id=cat_id,
+                        tags=tags,
+                        product_type=p_type,
+                        base_price_usd=base_usd,
+                        fixed_price_irr=fixed_irr,
+                        current_price_irr=p_price,
+                        custom_margin_percent=custom_mrg,
+                        custom_fixed_fee=custom_fee,
+                        wholesale_price_usd=ws_usd,
+                        wholesale_price_irr=ws_irr,
+                        min_wholesale_quantity=max(1, min_ws_qty or 1),
+                        stock_quantity=max(0, stock_qty or 0),
+                        low_stock_threshold=max(1, low_stock or 3),
+                        description=sanitize_html_rich(description)
+                        if description
+                        else None,
+                        image_url=resolved_image_url,
+                        is_active=is_active,
                     )
+                    if wc_pid:
+                        res_wc = await db.execute(
+                            select(Product.id).where(Product.wc_product_id == wc_pid)
+                        )
+                        existing_pid = res_wc.scalar_one_or_none()
+                        if not existing_pid:
+                            prod.wc_product_id = wc_pid
+                    db.add(prod)
+                    await db.flush()
+                    created_count += 1
 
-            row_id = _to_int(get_val(row, "id"))
-            prod = None
-            if row_id:
-                prod = await db.get(Product, row_id)
+                if row_id:
+                    id_map[row_id] = prod
+                    id_map[str(row_id)] = prod
+                id_map[prod.id] = prod
+                id_map[str(prod.id)] = prod
 
-            if prod:
-                # Update existing product
-                prod.title = title
-                if brand is not None:
-                    prod.brand = brand
-                if cat_id is not None:
-                    prod.category_id = cat_id
-                if tags is not None:
-                    prod.tags = tags
-                prod.product_type = p_type
-                if base_usd is not None:
-                    prod.base_price_usd = base_usd
-                if fixed_irr is not None:
-                    prod.fixed_price_irr = fixed_irr
-                if p_price:
-                    prod.current_price_irr = p_price
-                if custom_mrg is not None:
-                    prod.custom_margin_percent = custom_mrg
-                if custom_fee is not None:
-                    prod.custom_fixed_fee = custom_fee
-                if ws_usd is not None:
-                    prod.wholesale_price_usd = ws_usd
-                if ws_irr is not None:
-                    prod.wholesale_price_irr = ws_irr
-                if min_ws_qty is not None:
-                    prod.min_wholesale_quantity = max(1, min_ws_qty)
-                if stock_qty is not None:
-                    prod.stock_quantity = max(0, stock_qty)
-                if low_stock is not None:
-                    prod.low_stock_threshold = max(1, low_stock)
-                if description:
-                    prod.description = sanitize_html_rich(description)
-                if resolved_image_url:
-                    prod.image_url = resolved_image_url
-                updated_count += 1
-            else:
-                # Create brand new product
-                prod = Product(
-                    title=title,
-                    brand=brand,
-                    category_id=cat_id,
-                    tags=tags,
-                    product_type=p_type,
-                    base_price_usd=base_usd,
-                    fixed_price_irr=fixed_irr,
-                    current_price_irr=p_price,
-                    custom_margin_percent=custom_mrg,
-                    custom_fixed_fee=custom_fee,
-                    wholesale_price_usd=ws_usd,
-                    wholesale_price_irr=ws_irr,
-                    min_wholesale_quantity=max(1, min_ws_qty or 1),
-                    stock_quantity=max(0, stock_qty or 0),
-                    low_stock_threshold=max(1, low_stock or 3),
-                    description=sanitize_html_rich(description)
-                    if description
-                    else None,
-                    image_url=resolved_image_url,
-                    is_active=True,
-                )
-                db.add(prod)
-                await db.flush()
-                created_count += 1
+                if p_type == "variable":
+                    last_variable_product = prod
 
-            if row_id:
-                id_map[row_id] = prod
-                id_map[str(row_id)] = prod
-            id_map[prod.id] = prod
-            id_map[str(prod.id)] = prod
-
-            if p_type == "variable":
-                last_variable_product = prod
+        except Exception as row_err:
+            logger.error(f"Error importing row #{idx}: {row_err}")
+            continue
 
     await db.commit()
     await cache_delete("webapp_bootstrap_global")
