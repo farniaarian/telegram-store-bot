@@ -1388,19 +1388,81 @@ async def delete_wc_product(
     """
     Bi-directional: Deletes/trashes a product on WooCommerce when deleted in Bot/Admin.
     """
-    conf = await get_wc_config(session)
-    if not conf["enabled"] or not conf["url"] or not wc_product_id:
+    if session is None:
+        try:
+            from app.database import AsyncSessionLocal
+            async with AsyncSessionLocal() as s:
+                conf = await get_wc_config(s)
+        except Exception:
+            conf = await get_wc_config(None)
+    else:
+        conf = await get_wc_config(session)
+
+    if not conf.get("enabled") or not conf.get("url") or not wc_product_id:
         return False
 
     try:
         async with get_wc_client(conf) as client:
             resp = await client.delete(
-                f"/products/{wc_product_id}", params={"force": False}
+                f"/products/{wc_product_id}", params={"force": True}
             )
             return resp.status_code in [200, 204]
     except Exception as e:
         logger.error(f"Failed to delete WC product #{wc_product_id}: {e}")
         return False
+
+
+async def delete_wc_products_batch(
+    wc_product_ids: list[int],
+    session: Optional[AsyncSession] = None,
+) -> int:
+    """
+    Bi-directional: Batch deletes products on WooCommerce using POST /products/batch {"delete": [...]}.
+    Chunks requests into batches of 100 and executes asynchronously in the background.
+    """
+    if not wc_product_ids:
+        return 0
+
+    if session is None:
+        try:
+            from app.database import AsyncSessionLocal
+            async with AsyncSessionLocal() as s:
+                conf = await get_wc_config(s)
+        except Exception:
+            conf = await get_wc_config(None)
+    else:
+        conf = await get_wc_config(session)
+
+    if not conf.get("enabled") or not conf.get("url"):
+        return 0
+
+    deleted_total = 0
+    try:
+        async with get_wc_client(conf) as client:
+            chunk_size = 100
+            for i in range(0, len(wc_product_ids), chunk_size):
+                chunk = wc_product_ids[i : i + chunk_size]
+                try:
+                    resp = await client.post(
+                        "/products/batch",
+                        params={"force": True},
+                        json={"delete": chunk},
+                    )
+                    if resp.status_code in [200, 201]:
+                        data = resp.json()
+                        deleted_total += len(data.get("delete", []))
+                        logger.info(
+                            f"WooCommerce batch deleted {len(chunk)} products successfully."
+                        )
+                    else:
+                        logger.warning(
+                            f"WooCommerce batch delete returned status {resp.status_code}: {resp.text[:200]}"
+                        )
+                except Exception as chunk_err:
+                    logger.error(f"Error in WooCommerce batch delete chunk: {chunk_err}")
+    except Exception as e:
+        logger.error(f"Failed to run delete_wc_products_batch: {e}")
+    return deleted_total
 
 
 async def delete_wc_variation(

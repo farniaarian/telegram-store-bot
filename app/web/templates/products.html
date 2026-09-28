@@ -1540,6 +1540,15 @@ async function executeBulkAction(action, payloadExtra = {}) {
     return;
   }
 
+  const deleteBtn = document.getElementById('btn-confirm-bulk-delete');
+  const catBtn = document.getElementById('btn-submit-bulk-cat');
+  const priceBtn = document.getElementById('btn-submit-bulk-price');
+
+  if (action === 'delete' && deleteBtn) {
+    deleteBtn.disabled = true;
+    deleteBtn.innerHTML = '⏳ در حال حذف کالاها... لطفاً صبر کنید';
+  }
+
   try {
     const payload = Object.assign({ action: action, product_ids: ids }, payloadExtra);
     const res = await fetch('/admin/products/bulk-action', {
@@ -1553,12 +1562,36 @@ async function executeBulkAction(action, payloadExtra = {}) {
       closeModal('bulk-delete-modal');
       closeModal('bulk-category-modal');
       closeModal('bulk-price-modal');
-      setTimeout(() => window.location.reload(), 700);
+      setTimeout(() => window.location.reload(), 600);
     } else {
       showToast(data.detail || data.message || 'خطا در پردازش عملیات', 'danger');
+      if (deleteBtn) {
+        deleteBtn.disabled = false;
+        deleteBtn.innerHTML = 'تایید و حذف دائمی کالاها';
+      }
+      if (catBtn) {
+        catBtn.disabled = false;
+        catBtn.innerHTML = 'اعمال تغییر دسته‌بندی';
+      }
+      if (priceBtn) {
+        priceBtn.disabled = false;
+        priceBtn.innerHTML = 'اعمال تغییر قیمت';
+      }
     }
   } catch (err) {
     showToast('خطای شبکه: ' + err.message, 'danger');
+    if (deleteBtn) {
+      deleteBtn.disabled = false;
+      deleteBtn.innerHTML = 'تایید و حذف دائمی کالاها';
+    }
+    if (catBtn) {
+      catBtn.disabled = false;
+      catBtn.innerHTML = 'اعمال تغییر دسته‌بندی';
+    }
+    if (priceBtn) {
+      priceBtn.disabled = false;
+      priceBtn.innerHTML = 'اعمال تغییر قیمت';
+    }
   }
 }
 
