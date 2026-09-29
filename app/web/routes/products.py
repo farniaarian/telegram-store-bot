@@ -3,6 +3,8 @@ import io
 import json
 import uuid
 import csv
+import hashlib
+import httpx
 import aiofiles
 import openpyxl
 from fastapi import (
@@ -822,6 +824,70 @@ async def send_products_to_supergroup_route(
         "product_count": len(products),
     }
 
+async def download_external_product_image(
+    image_url: Optional[str], identifier: Any = ""
+) -> Optional[str]:
+    """
+    Downloads product image from external website URL and stores it locally
+    in settings.UPLOAD_DIR / "products".
+    Returns local relative path '/uploads/products/{filename}'.
+    If download fails or URL is invalid, falls back safely to original image_url.
+    """
+    if not image_url or not isinstance(image_url, str):
+        return None
+    image_url = image_url.strip()
+    if not image_url or image_url in ("—", "-", "None", "null"):
+        return None
+    if not (image_url.startswith("http://") or image_url.startswith("https://")):
+        return image_url
+
+    try:
+        clean_url = image_url.split("?")[0].split("#")[0]
+        ext = os.path.splitext(clean_url)[1].lower()
+        if not ext or ext not in [".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]:
+            ext = ".jpg"
+
+        url_hash = hashlib.md5(image_url.encode("utf-8")).hexdigest()[:10]
+        safe_id = re.sub(r"[^\w\-]", "", str(identifier))[:16]
+        prefix = f"ext_{safe_id}_" if safe_id else "ext_"
+        filename = f"{prefix}{url_hash}{ext}"
+        save_dir = settings.UPLOAD_DIR / "products"
+        save_dir.mkdir(parents=True, exist_ok=True)
+        local_file = save_dir / filename
+
+        # Reuse if already downloaded
+        if local_file.exists() and local_file.stat().st_size > 0:
+            return f"/uploads/products/{filename}"
+
+        async with httpx.AsyncClient(
+            timeout=15.0,
+            follow_redirects=True,
+            verify=False,
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/120.0.0.0 Safari/537.36"
+                )
+            },
+        ) as client:
+            resp = await client.get(image_url)
+            if resp.status_code == 200 and len(resp.content) > 0:
+                async with aiofiles.open(local_file, "wb") as f:
+                    await f.write(resp.content)
+                logger.info(
+                    f"Successfully downloaded external product image from {image_url} -> {filename}"
+                )
+                return f"/uploads/products/{filename}"
+            else:
+                logger.warning(
+                    f"Failed downloading external image from {image_url}, status: {resp.status_code}"
+                )
+                return image_url
+    except Exception as e:
+        logger.warning(f"Error downloading external product image from {image_url}: {e}")
+        return image_url
+
 
 @router.post("/products/import-excel")
 async def import_products_excel(
@@ -896,6 +962,21 @@ async def import_products_excel(
     updated_count = 0
     last_variable_product = None
     id_map: dict[Any, Any] = {}
+
+    # Snapshot existing IDs and WC product IDs before loop starts to prevent newly created products
+    # in this batch from colliding with or overwriting rows later in the same batch
+    initial_existing_db_ids = set((await db.execute(select(Product.id))).scalars().all())
+    initial_wc_map = dict(
+        (
+            await db.execute(
+                select(Product.wc_product_id, Product.id).where(
+                    Product.wc_product_id.isnot(None)
+                )
+            )
+        ).all()
+    )
+    created_in_this_run = set()
+    updated_in_this_run = set()
 
     FIELD_ALIASES = {
         "id": ["id", "کدمحصولid", "کدمحصول", "شناسه", "کدکالا", "productid"],
@@ -1129,6 +1210,7 @@ async def import_products_excel(
                     is_active = False
 
             wc_pid = _to_int(get_val(row, "wc_product_id"))
+            row_id = _to_int(get_val(row, "id"))
 
             eff_mrg = custom_mrg if custom_mrg is not None else global_margin
             eff_fee = float(custom_fee) if custom_fee is not None else global_fee
@@ -1239,7 +1321,9 @@ async def import_products_excel(
                 ):
                     img_str = str(raw_img).strip()
                     if img_str.startswith("http://") or img_str.startswith("https://"):
-                        resolved_image_url = img_str
+                        resolved_image_url = await download_external_product_image(
+                            img_str, identifier=str(row_id or idx)
+                        )
                     else:
                         try:
                             local_p = resolve_product_image_path(img_str)
@@ -1276,10 +1360,17 @@ async def import_products_excel(
                             f"Could not extract embedded Excel image for row {idx}: {e}"
                         )
 
-                row_id = _to_int(get_val(row, "id"))
                 prod = None
-                if row_id:
+
+                # Check for existing product only among records that existed BEFORE this import run
+                if row_id and (row_id in initial_existing_db_ids) and (row_id not in updated_in_this_run):
                     prod = await db.get(Product, row_id)
+                    if prod:
+                        updated_in_this_run.add(row_id)
+                elif wc_pid and (wc_pid in initial_wc_map) and (initial_wc_map[wc_pid] not in updated_in_this_run):
+                    prod = await db.get(Product, initial_wc_map[wc_pid])
+                    if prod:
+                        updated_in_this_run.add(prod.id)
 
                 if prod:
                     # Update existing product
@@ -1326,7 +1417,17 @@ async def import_products_excel(
                     updated_count += 1
                 else:
                     # Create brand new product
+                    target_id = (
+                        row_id
+                        if (
+                            row_id
+                            and row_id not in initial_existing_db_ids
+                            and row_id not in created_in_this_run
+                        )
+                        else None
+                    )
                     prod = Product(
+                        id=target_id,
                         title=title,
                         brand=brand,
                         category_id=cat_id,
@@ -1357,6 +1458,7 @@ async def import_products_excel(
                             prod.wc_product_id = wc_pid
                     db.add(prod)
                     await db.flush()
+                    created_in_this_run.add(prod.id)
                     created_count += 1
 
                 if row_id:
