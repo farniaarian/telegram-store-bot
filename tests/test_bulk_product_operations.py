@@ -355,6 +355,13 @@ def test_import_products_excel_downloads_external_images():
             assert import_res.status_code == 302
 
     async def verify_db():
+        for _ in range(25):
+            async with AsyncSessionLocal() as session:
+                prod = await session.get(Product, 888)
+                if prod and prod.image_url and prod.image_url.startswith("/uploads/products/"):
+                    break
+            await asyncio.sleep(0.1)
+
         async with AsyncSessionLocal() as session:
             prod = await session.get(Product, 888)
             assert prod is not None
