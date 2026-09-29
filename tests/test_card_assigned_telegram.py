@@ -180,7 +180,7 @@ class TestCardAssignedTelegram(unittest.IsolatedAsyncioTestCase):
             caption = call_kwargs["caption"]
             # Verify the assigned telegram user is mentioned
             self.assertIn("@sarah_accountant", caption)
-            self.assertIn("مسئول کارت", caption)
-            self.assertIn("لطفاً فیش و واریزی به این کارت را هرچه سریع‌تر بررسی فرمایید", caption)
+            self.assertTrue("Account Manager" in caption or "مسئول کارت" in caption)
+            self.assertTrue("Please verify this deposit promptly" in caption or "لطفاً فیش" in caption)
 
         asyncio.run(_test_flow())

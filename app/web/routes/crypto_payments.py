@@ -59,10 +59,10 @@ async def crypto_payment_success(order_id: str = ""):
     safe_order_id = html.escape(str(order_id).strip())[:64]
     return HTMLResponse(content=f"""
     <!DOCTYPE html>
-    <html lang="fa" dir="rtl">
+    <html lang="en" dir="ltr">
     <head>
         <meta charset="UTF-8">
-        <title>پرداخت رمزارز با موفقیت انجام شد</title>
+        <title>Crypto Payment Received</title>
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <style>
             body {{
@@ -103,12 +103,12 @@ async def crypto_payment_success(order_id: str = ""):
     <body>
         <div class="card">
             <div class="icon">💎</div>
-            <h1>پرداخت رمزارز دریافت شد</h1>
+            <h1>Crypto Payment Received</h1>
             <p>
-                تراکنش شما با موفقیت در شبکه ثبت شد. به محض تایید تاییدیه در بلاک‌چین، وضعیت سفارش شما به صورت خودکار تایید شده و پیام اطلاع‌رسانی در تلگرام برای شما ارسال خواهد شد.
+                Your transaction has been submitted to the network. As soon as it is confirmed on the blockchain, your order status will be automatically approved and a notification will be sent.
             </p>
-            {f'<p>شناسه سفارش: <b>{safe_order_id}</b></p>' if safe_order_id else ''}
-            <a href="tg://resolve" class="btn">بازگشت به ربات تلگرام</a>
+            {f'<p>Order ID: <b>{safe_order_id}</b></p>' if safe_order_id else ''}
+            <a href="tg://resolve" class="btn">Return to Telegram</a>
         </div>
     </body>
     </html>

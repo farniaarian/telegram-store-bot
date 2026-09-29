@@ -15,6 +15,19 @@ class WalletTransactionType(str, enum.Enum):
     REFERRAL_POINTS = "REFERRAL_POINTS"   # امتیاز خرید زیرمجموعه
 
     @property
+    def en_title(self) -> str:
+        titles = {
+            "DEPOSIT": "➕ Wallet Deposit",
+            "WITHDRAW": "➖ Wallet Deduction",
+            "ORDER_PAYMENT": "🛒 Order Payment",
+            "ORDER_REFUND": "↩️ Order Refund",
+            "AFFILIATE_REWARD": "🎁 Referral Bonus",
+            "REDEEM_POINTS": "⭐ Points Redeemed",
+            "REFERRAL_POINTS": "👥 Referral Order Points",
+        }
+        return titles.get(self.value, self.value)
+
+    @property
     def fa_title(self) -> str:
         titles = {
             "DEPOSIT": "➕ شارژ کیف پول",

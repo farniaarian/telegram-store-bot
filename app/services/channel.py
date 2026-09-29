@@ -23,7 +23,7 @@ logger = logging.getLogger("store_bot.channel")
 def clean_hashtag(text: Optional[str]) -> str:
     """
     Format a category name, brand, or tag into a clean, valid Telegram hashtag.
-    Example: 'غذای سگ و گربه' -> '#غذای_سگ_و_گربه'
+    Example: 'Gaming Headset' -> '#Gaming_Headset'
              'Royal Canin' -> '#Royal_Canin'
     """
     if not text:
@@ -157,14 +157,14 @@ def format_channel_product_post(
         cat_tag = clean_hashtag(cat_name)
         if cat_tag:
             hashtags_list.append(
-                f"📁 <b>دسته‌بندی:</b> #{clean_hashtag('دسته_' + cat_name).lstrip('#')}"
+                f"📁 <b>Category:</b> #{clean_hashtag(cat_name).lstrip('#')}"
             )
 
     # Brand hashtag
     if product.brand and product.brand.strip():
         brand_clean = product.brand.strip()
         hashtags_list.append(
-            f"🏷️ <b>برند:</b> #{clean_hashtag('برند_' + brand_clean).lstrip('#')}"
+            f"🏷️ <b>Brand:</b> #{clean_hashtag(brand_clean).lstrip('#')}"
         )
 
     # Tags hashtags
@@ -172,7 +172,7 @@ def format_channel_product_post(
         raw_tags = [t.strip() for t in re.split(r"[,،\s]+", product.tags) if t.strip()]
         tag_hashtags = [clean_hashtag(t) for t in raw_tags if clean_hashtag(t)]
         if tag_hashtags:
-            hashtags_list.append(f"🔖 <b>برچسب‌ها:</b> {' '.join(tag_hashtags[:8])}")
+            hashtags_list.append(f"🔖 <b>Tags:</b> {' '.join(tag_hashtags[:8])}")
 
     meta_section = "\n".join(hashtags_list)
 
@@ -200,22 +200,22 @@ def format_channel_product_post(
         caption_parts.append(meta_section)
         caption_parts.append("━━━━━━━━━━━━━━━━━━━")
 
-    caption_parts.append("🛍️ <b>ثبت سفارش و خرید آنلاین:</b>")
+    caption_parts.append("🛍️ <b>Order Online:</b>")
     caption_parts.append(
-        f'👇 جهت مشاهده و ثبت سفارش مستقیم در مینی‌اپ کلیک کنید:\n🔗 <a href="{mini_app_url}">ورود به مینی‌اپ فروشگاه</a>'
+        f'👇 Tap below to view and order directly in the Mini App:\n🔗 <a href="{mini_app_url}">Open Store Mini App</a>'
     )
 
     caption = "\n".join(caption_parts)
 
     # 6. Inline keyboard with direct WebApp button
     inline_buttons = [
-        [InlineKeyboardButton(text="🛍️ ثبت سفارش در مینی‌اپ", url=mini_app_url)]
+        [InlineKeyboardButton(text="🛍️ Order in Mini App", url=mini_app_url)]
     ]
     if bot_username:
         inline_buttons.append(
             [
                 InlineKeyboardButton(
-                    text="🤖 ورود به ربات فروشگاه", url=f"https://t.me/{bot_username}"
+                    text="🤖 Open Store Bot", url=f"https://t.me/{bot_username}"
                 )
             ]
         )
@@ -231,7 +231,7 @@ async def test_channel_access(bot: Bot, channel_id: str) -> Dict[str, Any]:
     """
     clean_target = channel_id.strip()
     if not clean_target:
-        return {"success": False, "error": "شناسه یا یوزرنیم کانال خالی است."}
+        return {"success": False, "error": "Channel ID or username cannot be empty."}
 
     # Normalize @username or numeric chat_id
     if (
@@ -264,7 +264,7 @@ async def test_channel_access(bot: Bot, channel_id: str) -> Dict[str, Any]:
         logger.warning(f"Error testing channel access for {clean_target}: {e}")
         return {
             "success": False,
-            "error": f"خطا در برقراری ارتباط با کانال ({clean_target}): {str(e)}",
+            "error": f"Error connecting to channel ({clean_target}): {str(e)}",
         }
 
 
@@ -278,7 +278,7 @@ async def send_product_to_channel(
     conf = await get_channel_config(session)
     channel_id = conf["channel_id"]
     if not channel_id:
-        return {"success": False, "error": "کانال تلگرام در تنظیمات مشخص نشده است."}
+        return {"success": False, "error": "Telegram channel is not configured in settings."}
 
     # Normalize channel ID
     if not channel_id.startswith("@") and not channel_id.startswith("-"):
@@ -292,7 +292,7 @@ async def send_product_to_channel(
     )
     product = res.scalar_one_or_none()
     if not product:
-        return {"success": False, "error": "محصول مورد نظر یافت نشد."}
+        return {"success": False, "error": "Target product not found."}
 
     # Auto-resolve bot username if missing
     bot_user = conf["bot_username"]
@@ -356,13 +356,13 @@ async def send_product_to_channel(
             "channel": channel_id,
             "mini_app_url": mini_app_url,
             "is_channel_posted": True,
-            "channel_posted_at": product.channel_posted_at.strftime("%Y/%m/%d %H:%M"),
+            "channel_posted_at": product.channel_posted_at.strftime("%Y-%m-%d %H:%M"),
         }
     except Exception as e:
         logger.error(
             f"Failed to publish product #{product.id} to channel {channel_id}: {e}"
         )
-        return {"success": False, "error": f"خطا در ارسال به کانال: {str(e)}"}
+        return {"success": False, "error": f"Error sending product to channel: {str(e)}"}
 
 
 async def auto_post_product_if_enabled(
@@ -432,20 +432,20 @@ async def verify_product_channel_post(
     )
     product = res.scalar_one_or_none()
     if not product:
-        return {"success": False, "error": "محصول مورد نظر یافت نشد."}
+        return {"success": False, "error": "Target product not found."}
 
     if not product.is_channel_posted or not product.channel_message_id:
         return {
             "success": True,
             "status": "unposted",
             "is_channel_posted": False,
-            "message": "این کالا در حال حاضر در کانال منتشر نشده است.",
+            "message": "This product is not currently published to the channel.",
         }
 
     conf = await get_channel_config(session)
     channel_id = conf.get("channel_id")
     if not channel_id:
-        return {"success": False, "error": "شناسه کانال در تنظیمات مشخص نشده است."}
+        return {"success": False, "error": "Channel ID is not configured in settings."}
 
     bot_user = conf["bot_username"]
     if not bot_user:
@@ -477,7 +477,7 @@ async def verify_product_channel_post(
             "deleted": False,
             "is_channel_posted": True,
             "channel_message_id": product.channel_message_id,
-            "message": "پست این کالا در کانال تلگرام موجود و فعال است.",
+            "message": "Product post is active and verified in Telegram channel.",
         }
     elif exists is False:
         old_id = product.channel_message_id
@@ -495,12 +495,12 @@ async def verify_product_channel_post(
             "deleted": True,
             "is_channel_posted": False,
             "was_deleted": True,
-            "message": "پست این کالا در تلگرام حذف شده بود! وضعیت آن در پنل اصلاح شد و اکنون آماده ارسال مجدد است.",
+            "message": "Product post was deleted in Telegram! Status updated in panel and ready for reposting.",
         }
     else:
         return {
             "success": False,
-            "error": f"عدم امکان بررسی پیام در کانال: {reason}",
+            "error": f"Unable to verify channel message: {reason}",
         }
 
 
@@ -512,7 +512,7 @@ async def verify_all_channel_posts(bot: Bot, session: AsyncSession) -> Dict[str,
     conf = await get_channel_config(session)
     channel_id = conf.get("channel_id")
     if not channel_id:
-        return {"success": False, "error": "شناسه کانال در تنظیمات مشخص نشده است."}
+        return {"success": False, "error": "Channel ID is not configured in settings."}
 
     res = await session.execute(
         select(Product)
@@ -530,7 +530,7 @@ async def verify_all_channel_posts(bot: Bot, session: AsyncSession) -> Dict[str,
             "total_checked": 0,
             "alive_count": 0,
             "deleted_count": 0,
-            "message": "هیچ پست فعالی برای بررسی در کانال وجود ندارد.",
+            "message": "No active posts found to check in the channel.",
         }
 
     bot_user = conf["bot_username"]
@@ -579,5 +579,5 @@ async def verify_all_channel_posts(bot: Bot, session: AsyncSession) -> Dict[str,
         "deleted_count": deleted_count,
         "deleted_detected": deleted_count,
         "deleted_items": deleted_items,
-        "message": f"بررسی پایان یافت: {alive_count} پیام فعال، {deleted_count} پیام حذف‌شده در تلگرام شناسایی و در پنل اصلاح شدند.",
+        "message": f"Audit complete: {alive_count} active posts verified, {deleted_count} deleted posts synced.",
     }

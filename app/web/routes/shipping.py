@@ -69,7 +69,7 @@ async def toggle_shipping_method(
 ):
     method = await db.get(ShippingMethod, method_id)
     if not method:
-        raise HTTPException(status_code=404, detail="روش ارسال یافت نشد")
+        raise HTTPException(status_code=404, detail="Shipping method not found")
 
     method.is_active = not method.is_active
     await db.commit()
@@ -89,7 +89,7 @@ async def edit_shipping_method(
 ):
     method = await db.get(ShippingMethod, method_id)
     if not method:
-        raise HTTPException(status_code=404, detail="روش ارسال یافت نشد")
+        raise HTTPException(status_code=404, detail="Shipping method not found")
 
     method.title = title.strip()
     method.cost_irr = max(0, cost_irr)
@@ -108,7 +108,7 @@ async def delete_shipping_method(
 ):
     method = await db.get(ShippingMethod, method_id)
     if not method:
-        raise HTTPException(status_code=404, detail="روش ارسال یافت نشد")
+        raise HTTPException(status_code=404, detail="Shipping method not found")
 
     await db.delete(method)
     await db.commit()

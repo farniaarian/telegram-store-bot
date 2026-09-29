@@ -247,3 +247,107 @@ def test_bulk_delete_with_order_items_and_variations():
 
         asyncio.run(verify_order_item())
 
+
+def test_import_products_excel_no_id_collision_all_rows_preserved():
+    """
+    Verify that importing a CSV with non-sequential or reordered IDs (e.g. 50, 20, 5, 2)
+    imports 100% of rows without colliding with auto-increment IDs and overwriting rows.
+    """
+    import io
+    csv_content = (
+        "کد محصول (ID);عنوان کالا;نوع محصول;دسته;قیمت پایه ($);موجودی انبار\n"
+        "50;کالای تستی شماره پنجاه;ساده (واحد);عمومی;10.0;10\n"
+        "20;کالای تستی شماره بیست;ساده (واحد);عمومی;15.0;10\n"
+        "5;کالای تستی شماره پنج;ساده (واحد);عمومی;20.0;10\n"
+        "2;کالای تستی شماره دو;ساده (واحد);عمومی;25.0;10\n"
+        "1;کالای تستی شماره یک;ساده (واحد);عمومی;30.0;10\n"
+    )
+
+    with TestClient(app) as client:
+        login_res = client.post(
+            "/admin/login",
+            data={
+                "username": settings.WEB_ADMIN_USERNAME,
+                "password": settings.WEB_ADMIN_PASSWORD,
+            },
+            follow_redirects=False,
+        )
+        dev_cookie = login_res.cookies["store_admin_session"]
+
+        import_res = client.post(
+            "/admin/products/import-excel",
+            files={"file": ("test_no_collision.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")},
+            cookies={"store_admin_session": dev_cookie},
+            follow_redirects=False,
+        )
+        assert import_res.status_code == 302
+
+        # Verify all 5 products exist in products list
+        list_res = client.get("/admin/products", cookies={"store_admin_session": dev_cookie})
+        assert list_res.status_code == 200
+        assert "کالای تستی شماره پنجاه" in list_res.text
+        assert "کالای تستی شماره بیست" in list_res.text
+        assert "کالای تستی شماره پنج" in list_res.text
+        assert "کالای تستی شماره دو" in list_res.text
+        assert "کالای تستی شماره یک" in list_res.text
+
+
+def test_import_products_excel_downloads_external_images():
+    """
+    Verify that when product has an external HTTP/HTTPS image URL in CSV/Excel,
+    it is automatically downloaded and saved to local /uploads/products/ storage.
+    """
+    import io
+    from unittest.mock import patch, MagicMock
+    from app.database import AsyncSessionLocal
+    from app.models.product import Product
+    import asyncio
+
+    csv_content = (
+        "کد محصول (ID);عنوان کالا;نوع محصول;دسته;قیمت پایه ($);موجودی انبار;آدرس تصویر\n"
+        "888;کالای دانلود عکس;ساده (واحد);عمومی;12.0;5;https://cdn.example.com/p/special_cat.jpg\n"
+    )
+
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.content = b"\xff\xd8\xff\xe0\x00\x10JFIFfakeimagedata"
+
+    with patch("httpx.AsyncClient.get", return_value=mock_resp):
+        with TestClient(app) as client:
+            login_res = client.post(
+                "/admin/login",
+                data={
+                    "username": settings.WEB_ADMIN_USERNAME,
+                    "password": settings.WEB_ADMIN_PASSWORD,
+                },
+                follow_redirects=False,
+            )
+            dev_cookie = login_res.cookies["store_admin_session"]
+
+            import_res = client.post(
+                "/admin/products/import-excel",
+                files={"file": ("test_ext_image.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")},
+                cookies={"store_admin_session": dev_cookie},
+                follow_redirects=False,
+            )
+            assert import_res.status_code == 302
+
+    async def verify_db():
+        async with AsyncSessionLocal() as session:
+            prod = await session.get(Product, 888)
+            assert prod is not None
+            assert prod.image_url is not None
+            assert prod.image_url.startswith("/uploads/products/ext_")
+            assert prod.image_url.endswith(".jpg")
+            # Verify file exists on local filesystem
+            fname = prod.image_url.split("/")[-1]
+            fpath = settings.UPLOAD_DIR / "products" / fname
+            assert fpath.exists()
+            assert fpath.read_bytes() == mock_resp.content
+            # Cleanup
+            fpath.unlink(missing_ok=True)
+
+    asyncio.run(verify_db())
+
+
+

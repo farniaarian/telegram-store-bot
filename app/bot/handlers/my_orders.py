@@ -16,7 +16,7 @@ from app.services.currency import get_eur_rate, DEFAULT_EUR_USD_RATE
 logger = logging.getLogger("store_bot.my_orders")
 router = Router(name="my_orders_router")
 
-@router.message(F.text.in_(["📦 Track Orders", "📦 My Orders", "Track Orders", "📦 پیگیری سفارش‌ها", "پیگیری سفارش"]))
+@router.message(F.text.in_(["📦 Track Orders", "📦 My Orders", "Track Orders"]))
 @router.callback_query(F.data == "my_orders")
 async def show_my_orders(event: Message | CallbackQuery):
     """List recent orders placed by this customer with interactive actions"""

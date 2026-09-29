@@ -28,7 +28,7 @@ router = Router(name="catalog_router")
 
 PAGE_SIZE = 6
 
-@router.message(F.text.in_(["🛍 Product Catalog", "🛍 مشاهده محصولات و خرید", "🛍 کاتالوگ محصولات"]))
+@router.message(F.text.in_(["🛍 Product Catalog", "🛍 Catalog"]))
 async def show_catalog_menu(message: Message):
     """Show categories on menu click"""
     async with get_session_context() as session:
@@ -44,7 +44,7 @@ async def cb_view_categories(query: CallbackQuery):
         result = await session.execute(select(Category).where(Category.is_active.is_(True)))
         categories = result.scalars().all()
         kb = get_categories_keyboard(categories)
-        await query.message.edit_text("📂 <b>دسته‌بندی‌ها و فیلترهای محصولات:</b>", reply_markup=kb)
+        await query.message.edit_text("📂 <b>Product Categories & Filters:</b>", reply_markup=kb)
     await query.answer()
 
 @router.callback_query(F.data == "view_brands")
@@ -59,11 +59,11 @@ async def cb_view_brands(query: CallbackQuery):
         brands = [row[0] for row in result.all() if row[0]]
 
     if not brands:
-        await query.answer("در حال حاضر برندی تعریف نشده است.", show_alert=True)
+        await query.answer("No brands found currently.", show_alert=True)
         return
 
     kb = get_brands_keyboard(brands)
-    await query.message.edit_text("🏷 <b>فیلتر بر اساس برند کالا:</b>\nبرند مورد نظر خود را انتخاب فرمایید:", reply_markup=kb)
+    await query.message.edit_text("🏷 <b>Filter by Brand:</b>\nSelect a brand to view products:", reply_markup=kb)
     await query.answer()
 
 @router.callback_query(F.data.startswith("brand:"))
@@ -89,11 +89,11 @@ async def cb_show_brand_products(query: CallbackQuery):
         display_prods = prods[:PAGE_SIZE]
 
         if not display_prods:
-            await query.answer(f"محصولی برای برند «{brand_name}» یافت نشد.", show_alert=True)
+            await query.answer(f"No products found for brand '{brand_name}'.", show_alert=True)
             return
 
         kb = get_products_keyboard(display_prods, filter_type="brand", filter_val=brand_name, page=page, has_next=has_next)
-        text = f"🏷 محصولات برند <b>«{brand_name}»</b>:\nبرای خرید روی کالا کلیک کنید 👇"
+        text = f"🏷 Products by <b>{brand_name}</b>:\nSelect an item to view details & purchase 👇"
         await query.message.edit_text(text, reply_markup=kb)
     await query.answer()
 
@@ -118,11 +118,11 @@ async def cb_view_tags(query: CallbackQuery):
 
     tags = sorted(list(tags_set))
     if not tags:
-        await query.answer("در حال حاضر برچسبی تعریف نشده است.", show_alert=True)
+        await query.answer("No tags found currently.", show_alert=True)
         return
 
     kb = get_tags_keyboard(tags)
-    await query.message.edit_text("#️⃣ <b>فیلتر بر اساس برچسب کالا:</b>\nبرچسب مورد نظر خود را انتخاب نمایید:", reply_markup=kb)
+    await query.message.edit_text("#️⃣ <b>Filter by Tag:</b>\nSelect a tag to view products:", reply_markup=kb)
     await query.answer()
 
 @router.callback_query(F.data.startswith("tag:"))
@@ -148,11 +148,11 @@ async def cb_show_tag_products(query: CallbackQuery):
         display_prods = prods[:PAGE_SIZE]
 
         if not display_prods:
-            await query.answer(f"محصولی با برچسب #{tag_name} یافت نشد.", show_alert=True)
+            await query.answer(f"No products found with tag #{tag_name}.", show_alert=True)
             return
 
         kb = get_products_keyboard(display_prods, filter_type="tag", filter_val=tag_name, page=page, has_next=has_next)
-        text = f"#️⃣ محصولات دارای برچسب <b>#{tag_name}</b>:\nبرای مشاهده روی کالا ضربه بزنید 👇"
+        text = f"#️⃣ Products tagged <b>#{tag_name}</b>:\nSelect an item to view details 👇"
         await query.message.edit_text(text, reply_markup=kb)
     await query.answer()
 
@@ -166,7 +166,7 @@ async def cb_show_category_products(query: CallbackQuery):
 
     async with get_session_context() as session:
         category = await session.get(Category, cat_id)
-        cat_name = category.name if category else "محصولات"
+        cat_name = category.name if category else "Products"
 
         query_prods = (
             select(Product)
@@ -182,11 +182,11 @@ async def cb_show_category_products(query: CallbackQuery):
         display_prods = prods[:PAGE_SIZE]
 
         if not display_prods:
-            await query.answer("در این دسته‌بندی هنوز محصولی ثبت نشده است.", show_alert=True)
+            await query.answer("No products found in this category yet.", show_alert=True)
             return
 
         kb = get_products_keyboard(display_prods, filter_type="cat", filter_val=str(cat_id), page=page, has_next=has_next)
-        text = f"📂 محصولات دسته‌بندی <b>«{cat_name}»</b>:\nبرای مشاهده مشخصات و خرید روی محصول کلیک کنید 👇"
+        text = f"📂 Products in <b>{cat_name}</b>:\nSelect an item to view details 👇"
         await query.message.edit_text(text, reply_markup=kb)
     await query.answer()
 
@@ -211,11 +211,11 @@ async def cb_show_all_products(query: CallbackQuery):
         display_prods = prods[:PAGE_SIZE]
 
         if not display_prods:
-            await query.answer("هیچ محصول فعالی در فروشگاه یافت نشد.", show_alert=True)
+            await query.answer("No active products found in the store.", show_alert=True)
             return
 
         kb = get_products_keyboard(display_prods, filter_type="all", filter_val="0", page=page, has_next=has_next)
-        text = "🔍 <b>لیست تمامی محصولات فروشگاه:</b>\nبرای مشاهده توضیحات و خرید روی کالا کلیک کنید 👇"
+        text = "🔍 <b>All Store Products:</b>\nSelect an item to view details 👇"
         await query.message.edit_text(text, reply_markup=kb)
     await query.answer()
 
@@ -246,7 +246,7 @@ async def execute_product_search(keyword: str, page: int = 1):
         display_prods = prods[:PAGE_SIZE]
         return display_prods, has_next
 
-@router.message(F.text.in_(["🔍 Search Products", "🔍 جستجوی کالا"]))
+@router.message(F.text.in_(["🔍 Search Products", "🔍 Search"]))
 @router.callback_query(F.data == "start_search")
 async def start_search_flow(event: Message | CallbackQuery, state: FSMContext):
     """Prompt user for search keyword"""
@@ -349,7 +349,7 @@ async def cb_product_detail(query: CallbackQuery, state: FSMContext):
 
         is_cat = getattr(product, "is_catalog", False)
         if is_cat:
-            price_section = "💰 <b>Price:</b> 📞 <b>Price Inquiry / On Request (استعلام قیمت)</b>"
+            price_section = "💰 <b>Price:</b> 📞 <b>Price Inquiry / On Request</b>"
             stock_status = "📖 <b>Catalog Mode (Inquire for Availability & Price)</b>"
         else:
             price_str = product.formatted_price_usd if currency == "USD" else product.formatted_price_eur
@@ -407,7 +407,7 @@ async def cb_handle_catalog_inquiry(query: CallbackQuery):
     async with get_session_context() as session:
         product = await session.get(Product, prod_id)
         if not product or not product.is_active:
-            await query.answer("کالای مورد نظر در دسترس نیست.", show_alert=True)
+            await query.answer("Product is currently unavailable.", show_alert=True)
             return
 
         variation = await session.get(ProductVariation, var_id) if var_id else None
@@ -438,7 +438,7 @@ async def cb_handle_catalog_inquiry(query: CallbackQuery):
             items_total_irr=0,
             shipping_full_name=user.full_name or query.from_user.full_name,
             shipping_phone=user.phone_number,
-            customer_notes=f"استعلام قیمت برای: {item_display}"
+            customer_notes=f"Price inquiry for: {item_display}"
         )
         session.add(order)
         await session.flush()
@@ -459,7 +459,7 @@ async def cb_handle_catalog_inquiry(query: CallbackQuery):
         # Create linked Support Ticket
         ticket = Ticket(
             user_id=user.id,
-            subject=f"استعلام قیمت سفارش #{order_num} - {item_display}",
+            subject=f"Price Inquiry #{order_num} - {item_display}",
             status=TicketStatus.OPEN.value,
             priority=TicketPriority.HIGH.value
         )
@@ -469,7 +469,7 @@ async def cb_handle_catalog_inquiry(query: CallbackQuery):
         ticket_msg = TicketMessage(
             ticket_id=ticket.id,
             sender_type=TicketSenderType.USER.value,
-            message=f"سلام، من درخواست استعلام قیمت و هماهنگی خرید برای محصول «{item_display}» (شماره استعلام: #{order_num}) را دارم. لطفاً قیمت و شرایط تحویل را بفرمایید."
+            message=f"Hello, I would like to inquire about price and ordering details for '{item_display}' (Inquiry #{order_num}). Please let me know the final price and delivery options."
         )
         session.add(ticket_msg)
         await session.commit()
@@ -483,20 +483,20 @@ async def cb_handle_catalog_inquiry(query: CallbackQuery):
 
         # Send confirmation message to customer
         confirm_text = (
-            f"✅ <b>درخواست استعلام قیمت شما با موفقیت ثبت شد!</b>\n"
+            f"✅ <b>Your Price Inquiry has been submitted!</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
-            f"🔖 <b>شماره پیگیری:</b> <code>#{order_num}</code>\n"
-            f"🛍 <b>کالای درخواستی:</b> <b>{item_display}</b>\n"
-            f"🎫 <b>تیکت پشتیبانی:</b> #{ticket.id}\n"
+            f"🔖 <b>Tracking ID:</b> <code>#{order_num}</code>\n"
+            f"🛍 <b>Product:</b> <b>{item_display}</b>\n"
+            f"🎫 <b>Support Ticket:</b> #{ticket.id}\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
-            f"کارشناسان ما درخواست شما را بررسی کرده و به‌زودی قیمت نهایی، موجودی و روش‌های تحویل را از طریق تیکت و پیام در همین ربات به اطلاع شما می‌رسانند."
+            f"Our team is reviewing your request and will provide final pricing, availability, and shipping options shortly via ticket and bot notification."
         )
 
         from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
         confirm_kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="📦 مشاهده سفارش‌های من", callback_data="my_orders")],
-            [InlineKeyboardButton(text="📂 بازگشت به کاتالوگ", callback_data="view_categories")]
+            [InlineKeyboardButton(text="📦 My Orders", callback_data="my_orders")],
+            [InlineKeyboardButton(text="📂 Back to Catalog", callback_data="view_categories")]
         ])
 
         await query.message.answer(confirm_text, reply_markup=confirm_kb)
-        await query.answer("درخواست استعلام قیمت با موفقیت ثبت گردید. ✅", show_alert=True)
+        await query.answer("Price inquiry submitted successfully! ✅", show_alert=True)

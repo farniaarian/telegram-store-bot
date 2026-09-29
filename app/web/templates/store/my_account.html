@@ -1,7 +1,7 @@
 {% extends "store/base.html" %}
 
-{% block title %}حساب کاربری من | {{ store_name }}{% endblock %}
-{% block meta_desc %}داشبورد اختصاصی مشتریان، سوابق سفارشات، کیف پول، زیرمجموعه‌ها و امتیازات در {{ store_name }}{% endblock %}
+{% block title %}My Account | {{ store_name }}{% endblock %}
+{% block meta_desc %}Customer dashboard, order history, wallet balance, and referral network at {{ store_name }}{% endblock %}
 
 {% block content %}
 <div style="max-width: 1140px; margin: 1.5rem auto 3rem; padding: 0 1rem;">
@@ -18,33 +18,33 @@
         </div>
         <div>
           <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-            <h1 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin: 0;">{{ customer.full_name or 'مشتری گرامی' }}</h1>
+            <h1 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin: 0;">{{ customer.full_name or 'Valued Customer' }}</h1>
             
             {% if is_visitor %}
               <span style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.35) 100%); border: 1px solid #10b981; color: #34d399; font-size: 0.78rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 0.3rem;">
-                <span>🤝</span> {{ customer.role_title_fa }}
+                <span>🤝</span> Marketing Partner
               </span>
             {% elif is_wholesale %}
               <span style="background: rgba(56, 189, 248, 0.2); border: 1px solid #38bdf8; color: #38bdf8; font-size: 0.78rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px;">
-                🏢 {{ customer.role_title_fa }}
+                🏢 Wholesale Client
               </span>
             {% else %}
               <span style="background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border-glass); color: var(--text-muted); font-size: 0.78rem; font-weight: 700; padding: 0.2rem 0.65rem; border-radius: 999px;">
-                🛒 مشتری عادی
+                🛒 Retail Customer
               </span>
             {% endif %}
           </div>
 
           <div style="font-size: 0.82rem; color: var(--text-dim); margin-top: 0.35rem; display: flex; gap: 1rem; flex-wrap: wrap;">
             {% if customer.username %}
-              <span>آیدی تلگرام: <strong style="color: #cbd5e1; direction: ltr; display: inline-block;">@{{ customer.username }}</strong></span>
+              <span>Telegram: <strong style="color: #cbd5e1; direction: ltr; display: inline-block;">@{{ customer.username }}</strong></span>
             {% endif %}
-            <span>شناسه کاربری: <code style="color: var(--text-muted); background: rgba(0,0,0,0.25); padding: 0.1rem 0.4rem; border-radius: 4px;">{{ customer.telegram_id }}</code></span>
+            <span>User ID: <code style="color: var(--text-muted); background: rgba(0,0,0,0.25); padding: 0.1rem 0.4rem; border-radius: 4px;">{{ customer.telegram_id }}</code></span>
           </div>
 
           {% if is_visitor %}
           <div style="font-size: 0.8rem; color: #34d399; margin-top: 0.4rem; font-weight: 600;">
-            ✨ حساب شما دارای سطح ویزیتوری است؛ تخفیف‌های ویژه همکار در سبد خرید اعمال می‌گردد و از خریدهای زیرمجموعه‌تان امتیاز کسب می‌کنید.
+            ✨ Marketing tier active: enjoy partner discounts and earn referral reward commissions on all sub-network purchases.
           </div>
           {% endif %}
         </div>
@@ -72,63 +72,63 @@
       
       <!-- Wallet Balance -->
       <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem; position: relative;">
-        <span style="font-size: 0.78rem; color: var(--text-dim); display: block; font-weight: 700;">موجودی کیف پول</span>
+        <span style="font-size: 0.78rem; color: var(--text-dim); display: block; font-weight: 700;">Wallet Balance</span>
         <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
           <strong id="card-wallet-balance" style="font-size: 1.35rem; color: var(--primary); font-weight: 900;">
-            {{ "{:,.0f}".format(customer.wallet_balance_irr or 0) }}
+            ${{ "{:,.2f}".format((customer.wallet_balance_irr or 0) / 100.0) }}
           </strong>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">تومان</span>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">USD</span>
         </div>
-        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">قابل استفاده برای تسویه خریدها</span>
+        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">Available for checkout discounts</span>
       </div>
 
       <!-- Loyalty Points Card -->
       <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem; position: relative;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">امتیاز وفاداری و بازاریابی</span>
+          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">Loyalty & Reward Points</span>
           <span style="font-size: 1.1rem;">💎</span>
         </div>
         <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
           <strong id="card-loyalty-points" style="font-size: 1.35rem; color: #38bdf8; font-weight: 900;">
             {{ "{:,.0f}".format(customer.loyalty_points or 0) }}
           </strong>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">امتیاز</span>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">pts</span>
         </div>
         <span style="font-size: 0.72rem; color: #34d399; margin-top: 0.25rem; display: block;">
-          معادل <strong id="card-points-cash">{{ "{:,.0f}".format(points_cash_value) }}</strong> تومان وجه نقد
+          Worth <strong id="card-points-cash">${{ "{:,.2f}".format((points_cash_value or 0) / 100.0) }}</strong> in cash rewards
         </span>
       </div>
 
-      <!-- Sub-users Count (Especially for Visitor) -->
+      <!-- Sub-users Count -->
       <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">زیرمجموعه‌های مستقیم</span>
+          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">Direct Referrals</span>
           <span style="font-size: 1.1rem;">👥</span>
         </div>
         <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
           <strong style="font-size: 1.35rem; color: #fff; font-weight: 900;">
             {{ sub_users_count }}
           </strong>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">نفر</span>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">members</span>
         </div>
         <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">
-          {{ total_sub_orders_count }} سفارش ثبت‌شده توسط زیرمجموعه
+          {{ total_sub_orders_count }} orders completed by network
         </span>
       </div>
 
       <!-- Personal Orders Count -->
       <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem;">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">سفارشات شخصی من</span>
+          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">Personal Orders</span>
           <span style="font-size: 1.1rem;">📦</span>
         </div>
         <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
           <strong style="font-size: 1.35rem; color: #fff; font-weight: 900;">
             {{ orders|length }}
           </strong>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">سفارش</span>
+          <span style="font-size: 0.8rem; color: var(--text-muted);">orders</span>
         </div>
-        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">سوابق خرید و کدهای رهگیری</span>
+        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">Order history & tracking</span>
       </div>
 
     </div>
@@ -140,10 +140,10 @@
       <span style="font-size: 1.8rem;">💰</span>
       <div>
         <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 0.2rem;">
-          تبدیل امتیازات به موجودی نقد کیف پول
+          Convert Points to Wallet Balance
         </h3>
         <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">
-          نرخ تبدیل: هر ۱ امتیاز = <strong>{{ "{:,.0f}".format(point_value_irr) }} تومان</strong> | حداقل امتیاز جهت تبدیل: <strong>{{ min_redeem_points }} امتیاز</strong>
+          Exchange rate: 1 pt = <strong>${{ "{:,.2f}".format((point_value_irr or 0) / 100.0) }}</strong> | Min redeem requirement: <strong>{{ min_redeem_points }} pts</strong>
         </p>
       </div>
     </div>
@@ -152,7 +152,7 @@
       <button type="button" id="convert-points-btn" onclick="redeemAllPoints()" 
               {% if (customer.loyalty_points or 0) < min_redeem_points %}disabled{% endif %}
               style="background: #10b981; color: #000; font-weight: 800; border: none; padding: 0.7rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; transition: var(--transition); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);">
-        <span>⚡ تبدیل امتیازات به کیف پول</span>
+        <span>⚡ Convert Points to Wallet</span>
       </button>
     </div>
   </div>
@@ -160,28 +160,28 @@
   <!-- Navigation Tabs -->
   <div style="display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border-glass); margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 0.25rem;">
     <button class="account-tab-btn active" onclick="switchAccountTab('referrals')" id="tab-btn-referrals">
-      <span>🤝 زیرمجموعه‌ها و بازاریابی</span>
+      <span>🤝 Referral Network</span>
       <span style="background: rgba(245, 158, 11, 0.2); color: var(--primary); padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ sub_users_count }}</span>
     </button>
     <button class="account-tab-btn" onclick="switchAccountTab('orders')" id="tab-btn-orders">
-      <span>📦 سفارشات من</span>
+      <span>📦 My Orders</span>
       <span style="background: rgba(255, 255, 255, 0.1); color: #cbd5e1; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ orders|length }}</span>
     </button>
     <button class="account-tab-btn" onclick="switchAccountTab('transactions')" id="tab-btn-transactions">
-      <span>💳 گردش حساب و تراکنش‌ها</span>
+      <span>💳 Wallet Transactions</span>
     </button>
   </div>
 
-  <!-- TAB 1: Referrals & Network (Zir-Majmooeh) -->
+  <!-- TAB 1: Referrals & Network -->
   <div id="tab-pane-referrals" class="account-tab-pane active">
     
     {% if customer.is_visitor %}
     <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem;">
       <span style="font-size: 2rem;">🤝</span>
       <div>
-        <h4 style="font-size: 0.95rem; font-weight: 800; color: #38bdf8; margin: 0 0 0.3rem 0;">حساب کاربری همکار ویزیتور / بازاریاب</h4>
+        <h4 style="font-size: 0.95rem; font-weight: 800; color: #38bdf8; margin: 0 0 0.3rem 0;">Marketing Partner Account</h4>
         <p style="font-size: 0.84rem; color: #e2e8f0; margin: 0; line-height: 1.5;">
-          نرخ پاداش اختصاصی شما: به ازای هر <strong>{{ "{:,.0f}".format(loyalty_config.visitor_spend_per_point_irr) }} تومان</strong> خرید توسط زیرمجموعه‌هایتان، <strong>{{ loyalty_config.visitor_points_per_unit }} امتیاز نقدشونده</strong> (معادل {{ "{:,.0f}".format(loyalty_config.visitor_points_per_unit * loyalty_config.point_value_irr) }} تومان وجه نقد در کیف پول) دریافت می‌فرمایید.
+          Your exclusive commission tier: For every <strong>${{ "{:,.2f}".format((loyalty_config.visitor_spend_per_point_irr or 0) / 100.0) }}</strong> spent by your sub-network, you earn <strong>{{ loyalty_config.visitor_points_per_unit }} redeemable points</strong>.
         </p>
       </div>
     </div>
@@ -190,10 +190,10 @@
     <!-- Referral Link Box -->
     <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1.75rem;">
       <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
-        <span>🔗 لینک اختصاصی دعوت و عضوگیری شما</span>
+        <span>🔗 Your Unique Invite & Referral Link</span>
       </h3>
       <p style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">
-        این لینک را برای دوستان، همکاران یا مشتریان خود ارسال کنید. هر فردی که با این لینک وارد ربات شود، به عنوان زیرمجموعه دائمی شما ثبت شده و از هر خرید موفق او امتیاز دریافت خواهید کرد.
+        Share this personal link with your colleagues, audience, or clients. Anyone who joins through this link becomes your permanent referral, earning you rewards on every completed order.
       </p>
 
       <div style="display: flex; gap: 0.5rem; max-width: 650px;">
@@ -201,35 +201,35 @@
                style="flex: 1; background: var(--bg-card); border: 1px solid var(--border-glass); color: #38bdf8; padding: 0.7rem 1rem; border-radius: var(--radius-sm); font-size: 0.88rem; direction: ltr; font-family: monospace;">
         <button type="button" onclick="copyReferralLink()" 
                 style="background: var(--primary); color: #000; font-weight: 800; border: none; padding: 0.7rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; white-space: nowrap;">
-          📋 کپی لینک
+          📋 Copy Link
         </button>
       </div>
       <div id="copy-success-msg" style="display: none; color: #10b981; font-size: 0.78rem; margin-top: 0.5rem;">
-        ✅ لینک اختصاصی در حافظه کپی شد.
+        ✅ Personal referral link copied to clipboard!
       </div>
     </div>
 
     <!-- Network Statistics Highlights -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
       <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
-        <span style="font-size: 0.78rem; color: var(--text-dim);">تعداد کل زیرمجموعه‌ها</span>
-        <strong style="display: block; font-size: 1.3rem; color: #fff; margin-top: 0.25rem;">{{ sub_users_count }} نفر</strong>
+        <span style="font-size: 0.78rem; color: var(--text-dim);">Total Direct Referrals</span>
+        <strong style="display: block; font-size: 1.3rem; color: #fff; margin-top: 0.25rem;">{{ sub_users_count }} members</strong>
       </div>
       <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
-        <span style="font-size: 0.78rem; color: var(--text-dim);">تعداد خریدهای موفق زیرمجموعه</span>
-        <strong style="display: block; font-size: 1.3rem; color: #38bdf8; margin-top: 0.25rem;">{{ total_sub_orders_count }} فاکتور</strong>
+        <span style="font-size: 0.78rem; color: var(--text-dim);">Network Completed Orders</span>
+        <strong style="display: block; font-size: 1.3rem; color: #38bdf8; margin-top: 0.25rem;">{{ total_sub_orders_count }} orders</strong>
       </div>
       <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
-        <span style="font-size: 0.78rem; color: var(--text-dim);">مجموع فروش زیرمجموعه‌ها</span>
-        <strong style="display: block; font-size: 1.3rem; color: #10b981; margin-top: 0.25rem;">{{ "{:,.0f}".format(total_sub_orders_amount) }} تومان</strong>
+        <span style="font-size: 0.78rem; color: var(--text-dim);">Total Referral Sales</span>
+        <strong style="display: block; font-size: 1.3rem; color: #10b981; margin-top: 0.25rem;">${{ "{:,.2f}".format((total_sub_orders_amount or 0) / 100.0) }}</strong>
       </div>
     </div>
 
     <!-- Sub-users List with Order Details -->
     <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
       <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between;">
-        <span>👥 لیست زیرمجموعه‌ها و سوابق خرید هر فرد</span>
-        <span style="font-size: 0.8rem; color: var(--text-dim); font-weight: 500;">شفافیت کامل جهت پیگیری بازاریابی</span>
+        <span>👥 Referral List & Purchase History</span>
+        <span style="font-size: 0.8rem; color: var(--text-dim); font-weight: 500;">Transparent affiliate reporting</span>
       </h3>
 
       {% if sub_users %}
@@ -245,26 +245,26 @@
                     👤
                   </div>
                   <div>
-                    <strong style="color: #fff; font-size: 0.95rem; display: block;">{{ su.full_name or 'کاربر تلگرام' }}</strong>
+                    <strong style="color: #fff; font-size: 0.95rem; display: block;">{{ su.full_name or 'Telegram User' }}</strong>
                     <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.15rem;">
                       {% if su.username %}@{{ su.username }} • {% endif %}
-                      شناسه: {{ su.telegram_id }}
+                      ID: {{ su.telegram_id }}
                     </div>
                   </div>
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 1.5rem; text-align: left;">
+                <div style="display: flex; align-items: center; gap: 1.5rem; text-align: right;">
                   <div>
-                    <span style="font-size: 0.74rem; color: var(--text-dim); display: block;">تعداد سفارشات</span>
-                    <strong style="color: #cbd5e1; font-size: 0.95rem;">{{ item.orders_count }} سفارش</strong>
+                    <span style="font-size: 0.74rem; color: var(--text-dim); display: block;">Total Orders</span>
+                    <strong style="color: #cbd5e1; font-size: 0.95rem;">{{ item.orders_count }} orders</strong>
                   </div>
                   <div>
-                    <span style="font-size: 0.74rem; color: var(--text-dim); display: block;">مجموع خرید</span>
-                    <strong style="color: #10b981; font-size: 0.95rem;">{{ "{:,.0f}".format(item.total_spend_irr) }} تومان</strong>
+                    <span style="font-size: 0.74rem; color: var(--text-dim); display: block;">Total Spent</span>
+                    <strong style="color: #10b981; font-size: 0.95rem;">${{ "{:,.2f}".format((item.total_spend_irr or 0) / 100.0) }}</strong>
                   </div>
                   <button type="button" onclick="toggleSubUserOrders('sub-orders-{{ su.id }}')" 
                           style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-glass); color: var(--primary); padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.78rem; font-weight: 700; cursor: pointer;">
-                    مشاهده ریز خریدها ▾
+                    View Orders ▾
                   </button>
                 </div>
               </div>
@@ -273,26 +273,26 @@
               <div id="sub-orders-{{ su.id }}" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border-glass);">
                 {% if item.orders %}
                   <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem;">
-                    ریز فاکتورهای ثبت‌شده توسط این زیرمجموعه:
+                    Completed orders by this referral:
                   </div>
                   <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                     {% for o in item.orders %}
                     <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.04); border-radius: 6px; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
                       <div>
                         <span style="color: var(--primary); font-family: monospace; font-size: 0.85rem; font-weight: 800;">#{{ o.order_number }}</span>
-                        <span style="color: var(--text-dim); font-size: 0.75rem; margin-right: 0.5rem;">({{ o.created_at_fa }})</span>
-                        <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; margin-right: 0.5rem;">{{ o.status_title }}</span>
+                        <span style="color: var(--text-dim); font-size: 0.75rem; margin-left: 0.5rem;">({{ o.created_at.strftime('%b %d, %Y') if o.created_at else '' }})</span>
+                        <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; margin-left: 0.5rem;">{{ o.status_title }}</span>
                       </div>
                       <div>
-                        <span style="color: var(--text-muted); font-size: 0.78rem;">مبلغ فاکتور:</span>
-                        <strong style="color: #fff; font-size: 0.88rem; margin-right: 0.25rem;">{{ "{:,.0f}".format(o.total_amount_irr) }} تومان</strong>
+                        <span style="color: var(--text-muted); font-size: 0.78rem;">Order Total:</span>
+                        <strong style="color: #fff; font-size: 0.88rem; margin-left: 0.25rem;">${{ "{:,.2f}".format((o.total_amount_irr or 0) / 100.0) }}</strong>
                       </div>
                     </div>
                     {% endfor %}
                   </div>
                 {% else %}
                   <div style="font-size: 0.78rem; color: var(--text-dim); text-align: center; padding: 0.75rem;">
-                    این زیرمجموعه هنوز خریدی را نهایی نکرده است.
+                    This member has not completed an order yet.
                   </div>
                 {% endif %}
               </div>
@@ -303,8 +303,8 @@
       {% else %}
         <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
           <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;">👥</span>
-          <p style="font-size: 0.92rem; font-weight: 700; color: #fff; margin-bottom: 0.35rem;">هنوز زیرمجموعه‌ای برای شما ثبت نشده است</p>
-          <p style="font-size: 0.8rem; color: var(--text-dim);">لینک اختصاصی خود در بالای صفحه را به اشتراک بگذارید تا از هر خرید زیرمجموعه‌ها امتیاز دریافت کنید.</p>
+          <p style="font-size: 0.92rem; font-weight: 700; color: #fff; margin-bottom: 0.35rem;">No referrals registered yet</p>
+          <p style="font-size: 0.8rem; color: var(--text-dim);">Share your personal invite link above to start earning reward commissions on purchases.</p>
         </div>
       {% endif %}
     </div>
@@ -315,7 +315,7 @@
   <div id="tab-pane-orders" class="account-tab-pane" style="display: none;">
     <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
       <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">
-        سوابق سفارشات شخصی من
+        Personal Order History
       </h3>
 
       {% if orders %}
@@ -324,9 +324,9 @@
           <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1.25rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
               <div>
-                <span style="font-size: 0.75rem; color: var(--text-dim);">شماره فاکتور:</span>
+                <span style="font-size: 0.75rem; color: var(--text-dim);">Order Ref:</span>
                 <strong style="color: var(--primary); font-family: monospace; font-size: 1rem;">{{ o.order_number }}</strong>
-                <span style="font-size: 0.75rem; color: var(--text-dim); margin-right: 0.5rem;">({{ o.created_at_fa }})</span>
+                <span style="font-size: 0.75rem; color: var(--text-dim); margin-left: 0.5rem;">({{ o.created_at.strftime('%b %d, %Y') if o.created_at else '' }})</span>
               </div>
               <div>
                 <span style="background: rgba(245, 158, 11, 0.15); border: 1px solid var(--border-accent); color: var(--primary); padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.78rem; font-weight: 800;">
@@ -335,11 +335,11 @@
               </div>
             </div>
 
-            <!-- Postal tracking if present -->
+            <!-- Tracking code if present -->
             {% if o.tracking_code %}
             <div style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 0.6rem 0.85rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
-              <span>کد رهگیری پست: <strong style="color: #fff; font-family: monospace; letter-spacing: 1px;">{{ o.tracking_code }}</strong></span>
-              <a href="https://tracking.post.ir/?id={{ o.tracking_code }}" target="_blank" rel="noopener" style="color: #38bdf8; font-weight: 700;">رهگیری مرسوله ←</a>
+              <span>Courier Tracking: <strong style="color: #fff; font-family: monospace; letter-spacing: 1px;">{{ o.tracking_code }}</strong></span>
+              <a href="/order-tracking?q={{ o.order_number }}" style="color: #38bdf8; font-weight: 700;">Track Shipment →</a>
             </div>
             {% endif %}
 
@@ -347,15 +347,15 @@
             <div style="display: flex; flex-direction: column; gap: 0.4rem;">
               {% for it in o.items %}
               <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text-muted);">
-                <span>{{ it.product.title if it.product else 'کالا' }} {% if it.variation %}({{ it.variation.title }}){% endif %} × {{ it.quantity }}</span>
-                <span style="color: #fff;">{{ "{:,.0f}".format((it.price_at_order or 0) * it.quantity) }} تومان</span>
+                <span>{{ it.product.title if it.product else 'Product' }} {% if it.variation %}({{ it.variation.title }}){% endif %} × {{ it.quantity }}</span>
+                <span style="color: #fff;">${{ "{:,.2f}".format(((it.price_at_order or 0) * it.quantity) / 100.0) }}</span>
               </div>
               {% endfor %}
             </div>
 
             <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 0.82rem; color: var(--text-dim);">مبلغ کل پرداختی:</span>
-              <strong style="color: var(--primary); font-size: 1.05rem; font-weight: 900;">{{ "{:,.0f}".format(o.total_amount_irr) }} تومان</strong>
+              <span style="font-size: 0.82rem; color: var(--text-dim);">Total Paid:</span>
+              <strong style="color: var(--primary); font-size: 1.05rem; font-weight: 900;">${{ "{:,.2f}".format((o.total_amount_irr or 0) / 100.0) }}</strong>
             </div>
           </div>
           {% endfor %}
@@ -363,9 +363,9 @@
       {% else %}
         <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
           <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;">🛍️</span>
-          <p style="font-size: 0.92rem; font-weight: 700; color: #fff;">شما هنوز سفارشی در سایت ثبت نکرده‌اید.</p>
+          <p style="font-size: 0.92rem; font-weight: 700; color: #fff;">You have not placed any orders yet.</p>
           <a href="/products" class="btn-primary" style="display: inline-block; margin-top: 1rem; padding: 0.6rem 1.25rem; font-size: 0.85rem; font-weight: 800; background: var(--primary); color: #000; border-radius: var(--radius-sm);">
-            مشاهده کاتالوگ محصولات
+            Browse Products
           </a>
         </div>
       {% endif %}
@@ -376,7 +376,7 @@
   <div id="tab-pane-transactions" class="account-tab-pane" style="display: none;">
     <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
       <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">
-        گردش حساب و تراکنش‌های کیف پول
+        Wallet Balance & Transaction Log
       </h3>
 
       {% if wallet_transactions %}
@@ -385,13 +385,13 @@
           <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
             <div>
               <strong style="font-size: 0.88rem; color: #fff; display: block;">{{ tx.description or tx.transaction_type.value }}</strong>
-              <span style="font-size: 0.74rem; color: var(--text-dim);">{{ tx.created_at }}</span>
+              <span style="font-size: 0.74rem; color: var(--text-dim);">{{ tx.created_at.strftime('%b %d, %Y %H:%M') if tx.created_at else '' }}</span>
             </div>
-            <div style="text-align: left;">
+            <div style="text-align: right;">
               {% if tx.amount_irr >= 0 %}
-                <strong style="color: #10b981; font-size: 0.95rem;">+{{ "{:,.0f}".format(tx.amount_irr) }} تومان</strong>
+                <strong style="color: #10b981; font-size: 0.95rem;">+${{ "{:,.2f}".format(tx.amount_irr / 100.0) }}</strong>
               {% else %}
-                <strong style="color: #ef4444; font-size: 0.95rem;">{{ "{:,.0f}".format(tx.amount_irr) }} تومان</strong>
+                <strong style="color: #ef4444; font-size: 0.95rem;">-${{ "{:,.2f}".format((-tx.amount_irr) / 100.0) }}</strong>
               {% endif %}
             </div>
           </div>
@@ -399,7 +399,7 @@
         </div>
       {% else %}
         <div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.88rem;">
-          تراکنشی در کیف پول شما ثبت نشده است.
+          No transactions recorded in your wallet yet.
         </div>
       {% endif %}
     </div>
@@ -472,11 +472,11 @@ async function redeemAllPoints() {
   const btn = document.getElementById('convert-points-btn');
   if (!btn || btn.disabled) return;
 
-  const confirmed = confirm("آیا مایلید تمام امتیازات وفاداری خود را به موجودی نقدی کیف پول تبدیل کنید؟");
+  const confirmed = confirm("Convert all your loyalty points to wallet balance?");
   if (!confirmed) return;
 
   btn.disabled = true;
-  btn.innerHTML = '<span>⏳ در حال تبدیل...</span>';
+  btn.innerHTML = '<span>⏳ Converting...</span>';
 
   try {
     const res = await fetch('/api/customer/convert-points', {
@@ -487,29 +487,28 @@ async function redeemAllPoints() {
     const data = await res.json();
 
     if (res.ok && data.success) {
-      alert(data.message);
-      // Update UI numbers dynamically
+      alert(data.message || "Points converted successfully!");
       if (data.new_wallet_balance_irr !== undefined) {
         const wbEl = document.getElementById('card-wallet-balance');
-        if (wbEl) wbEl.textContent = Number(data.new_wallet_balance_irr).toLocaleString('fa-IR');
+        if (wbEl) wbEl.textContent = '$' + (Number(data.new_wallet_balance_irr) / 100.0).toFixed(2);
       }
       if (data.new_loyalty_points !== undefined) {
         const lpEl = document.getElementById('card-loyalty-points');
-        if (lpEl) lpEl.textContent = Number(data.new_loyalty_points).toLocaleString('fa-IR');
+        if (lpEl) lpEl.textContent = Number(data.new_loyalty_points).toLocaleString();
         const pcEl = document.getElementById('card-points-cash');
-        if (pcEl) pcEl.textContent = '۰';
+        if (pcEl) pcEl.textContent = '$0.00';
       }
-      btn.innerHTML = '<span>✅ امتیازات تبدیل شد</span>';
+      btn.innerHTML = '<span>✅ Points Converted</span>';
     } else {
-      alert(data.detail || data.message || "خطا در تبدیل امتیازات.");
+      alert(data.detail || data.message || "Failed to convert points.");
       btn.disabled = false;
-      btn.innerHTML = '<span>⚡ تبدیل امتیازات به کیف پول</span>';
+      btn.innerHTML = '<span>⚡ Convert Points to Wallet</span>';
     }
   } catch (err) {
     console.error(err);
-    alert("خطای ارتباط با سرور. لطفاً مجدداً امتحان کنید.");
+    alert("Connection error. Please try again.");
     btn.disabled = false;
-    btn.innerHTML = '<span>⚡ تبدیل امتیازات به کیف پول</span>';
+    btn.innerHTML = '<span>⚡ Convert Points to Wallet</span>';
   }
 }
 </script>

@@ -49,13 +49,13 @@ async def set_loyalty_config(
 ):
     from app.services.currency import set_setting_value
 
-    await set_setting_value(db, "loyalty_enabled", "true" if enabled else "false", "فعال/غیرفعال بودن سیستم امتیاز وفاداری")
-    await set_setting_value(db, "loyalty_spend_per_point", str(spend_per_point_irr), "مبلغ خرید برای هر ۱ امتیاز (تومان)")
-    await set_setting_value(db, "loyalty_point_value_irr", str(point_value_irr), "ارزش ریالی هر امتیاز هنگام تبدیل به کیف پول (تومان)")
-    await set_setting_value(db, "loyalty_referral_bonus_points", str(referral_bonus_points), "امتیاز هدیه به معرف در اولین خرید")
-    await set_setting_value(db, "loyalty_min_redeem_points", str(min_redeem_points), "حداقل امتیاز مجاز برای نقد کردن")
-    await set_setting_value(db, "visitor_spend_per_point_irr", str(visitor_spend_per_point_irr), "مبلغ خرید زیرمجموعه برای دریافت پاداش ویزیتور (تومان)")
-    await set_setting_value(db, "visitor_points_per_unit", str(visitor_points_per_unit), "تعداد امتیاز دریافتی ویزیتور به ازای مبلغ مبنا")
+    await set_setting_value(db, "loyalty_enabled", "true" if enabled else "false", "Loyalty points system status")
+    await set_setting_value(db, "loyalty_spend_per_point", str(spend_per_point_irr), "Order spend per 1 loyalty point (USD)")
+    await set_setting_value(db, "loyalty_point_value_irr", str(point_value_irr), "Monetary value per point when converting to wallet (USD)")
+    await set_setting_value(db, "loyalty_referral_bonus_points", str(referral_bonus_points), "Referral bonus points on first purchase")
+    await set_setting_value(db, "loyalty_min_redeem_points", str(min_redeem_points), "Minimum points required to redeem")
+    await set_setting_value(db, "visitor_spend_per_point_irr", str(visitor_spend_per_point_irr), "Referral spend amount for visitor bonus")
+    await set_setting_value(db, "visitor_points_per_unit", str(visitor_points_per_unit), "Visitor points awarded per spend unit")
 
 
 async def award_loyalty_points(db: AsyncSession, order_or_id) -> int:
@@ -125,22 +125,22 @@ async def award_loyalty_points(db: AsyncSession, order_or_id) -> int:
                         if referrer.telegram_id:
                             try:
                                 from app.bot.bot_instance import bot
-                                sub_name = user.full_name or user.username or "یکی از کاربران"
-                                role_badge = " [حساب ویزیتور] 🤝" if referrer.is_visitor else ""
+                                sub_name = user.full_name or user.username or "A referred customer"
+                                role_badge = " [Affiliate Account] 🤝" if referrer.is_visitor else ""
                                 rate_detail = ""
                                 if referrer.is_visitor:
                                     v_spend = config.get("visitor_spend_per_point_irr") or spend_per_point
                                     v_pts = config.get("visitor_points_per_unit") or 1
-                                    rate_detail = f"\n📊 <b>نرخ محاسبه پاداش:</b> هر {v_spend:,.0f} تومان خرید = {v_pts} امتیاز\n"
+                                    rate_detail = f"\n📊 <b>Reward rate:</b> every ${v_spend:,.2f} spent = {v_pts} points\n"
 
                                 ref_text = (
-                                    f"⭐ <b>امتیاز پاداش زیرمجموعه‌گیری به حساب شما افزوده شد!</b>{role_badge}\n"
+                                    f"⭐ <b>Referral reward points added to your account!</b>{role_badge}\n"
                                     f"━━━━━━━━━━━━━━━━━━━\n"
-                                    f"یکی از زیرمجموعه‌های شما (<b>{sub_name}</b>) سفارشی به ارزش <b>{order.total_amount_irr:,.0f} تومان</b> ثبت کرد.{rate_detail}\n"
-                                    f"🎁 <b>امتیاز پاداش کسب‌شده:</b> +{ref_pts} امتیاز\n"
-                                    f"🌟 <b>مجموع امتیازات شما:</b> {referrer.loyalty_points} امتیاز\n"
+                                    f"Your referral (<b>{sub_name}</b>) placed an order of <b>${order.total_amount_irr:,.2f}</b>.{rate_detail}\n"
+                                    f"🎁 <b>Points earned:</b> +{ref_pts} pts\n"
+                                    f"🌟 <b>Total Points:</b> {referrer.loyalty_points} pts\n"
                                     f"━━━━━━━━━━━━━━━━━━━\n"
-                                    f"💡 <i>می‌توانید در بخش کیف پول ربات یا سایت، با زدن دکمه «تبدیل امتیاز»، امتیازات خود را به موجودی نقدی کیف پول تبدیل فرمایید.</i>"
+                                    f"💡 <i>You can convert your points into wallet credit anytime in the Mini App or account page.</i>"
                                 )
                                 await bot.send_message(chat_id=referrer.telegram_id, text=ref_text, parse_mode="HTML")
                             except Exception as notif_err:
@@ -170,26 +170,26 @@ async def convert_loyalty_points_to_wallet(
     try:
         user = await db.get(User, user_id)
         if not user:
-            return False, "کاربر یافت نشد.", 0, 0
+            return False, "User not found.", 0, 0
 
         config = await get_loyalty_config(db)
         if not config["enabled"]:
-            return False, "سیستم امتیازدهی در حال حاضر غیرفعال است.", 0, 0
+            return False, "Loyalty system is currently disabled.", 0, 0
 
         available_points = user.loyalty_points or 0
         if available_points <= 0:
-            return False, "شما در حال حاضر امتیازی برای تبدیل ندارید.", 0, 0
+            return False, "You do not have any loyalty points to redeem.", 0, 0
 
         # If None or <= 0, convert all available points
         if points_to_convert is None or points_to_convert <= 0:
             points_to_convert = available_points
 
         if points_to_convert > available_points:
-            return False, f"تعداد امتیاز درخواستی ({points_to_convert}) بیش از موجودی امتیاز شما ({available_points}) است.", 0, 0
+            return False, f"Requested points ({points_to_convert}) exceed your available balance ({available_points}).", 0, 0
 
         min_redeem = config["min_redeem_points"]
         if points_to_convert < min_redeem:
-            return False, f"حداقل امتیاز مجاز جهت تبدیل {min_redeem} امتیاز می‌باشد.", 0, 0
+            return False, f"Minimum points required to redeem is {min_redeem} points.", 0, 0
 
         point_value = config["point_value_irr"]
         credited_irr = int(points_to_convert * point_value)
@@ -203,18 +203,18 @@ async def convert_loyalty_points_to_wallet(
             amount_irr=credited_irr,
             balance_after_irr=user.wallet_balance_irr,
             transaction_type=WalletTransactionType.REDEEM_POINTS.value,
-            description=f"تبدیل {points_to_convert} امتیاز به {credited_irr:,.0f} تومان اعتبار کیف پول"
+            description=f"Redeemed {points_to_convert} points for ${credited_irr:,.2f} wallet credit"
         )
         db.add(tx)
         await db.commit()
 
-        msg = f"تعداد {points_to_convert} امتیاز با موفقیت به {credited_irr:,.0f} تومان موجودی کیف پول تبدیل شد."
-        logger.info(f"User {user.id} converted {points_to_convert} points to {credited_irr} Tomans.")
+        msg = f"Successfully redeemed {points_to_convert} points into ${credited_irr:,.2f} wallet credit."
+        logger.info(f"User {user.id} converted {points_to_convert} points to {credited_irr}.")
         return True, msg, points_to_convert, credited_irr
 
     except Exception as e:
         logger.error(f"Error converting loyalty points to wallet for user {user_id}: {e}")
-        return False, f"خطا در تبدیل امتیاز به کیف پول: {str(e)}", 0, 0
+        return False, f"Error converting points to wallet credit: {str(e)}", 0, 0
 
 
 async def refund_order_wallet_if_needed(db: AsyncSession, order: Order, reason: str = "") -> bool:
@@ -234,9 +234,9 @@ async def refund_order_wallet_if_needed(db: AsyncSession, order: Order, reason: 
         refund_amount = order.wallet_paid_amount_irr
         user.wallet_balance_irr = (user.wallet_balance_irr or 0) + refund_amount
 
-        desc = f"استرداد مبلغ کیف پول بابت رد یا لغو سفارش #{order.order_number}"
+        desc = f"Wallet balance refunded for rejected or cancelled order #{order.order_number}"
         if reason:
-            desc += f" (علت: {reason})"
+            desc += f" (Reason: {reason})"
 
         tx = WalletTransaction(
             user_id=user.id,
@@ -248,7 +248,7 @@ async def refund_order_wallet_if_needed(db: AsyncSession, order: Order, reason: 
         )
         db.add(tx)
         order.wallet_paid_amount_irr = 0
-        logger.info(f"Refunded {refund_amount} Tomans to user {user.id} for order {order.order_number}")
+        logger.info(f"Refunded {refund_amount} to user {user.id} for order {order.order_number}")
         return True
     except Exception as e:
         logger.error(f"Error refunding order wallet: {e}")

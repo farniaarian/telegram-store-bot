@@ -17,7 +17,7 @@ from app.config import settings
 logger = logging.getLogger("store_bot.wallet_referral")
 router = Router(name="wallet_referral_router")
 
-@router.message(F.text.in_(["💰 My Wallet", "💰 کیف پول من"]))
+@router.message(F.text.in_(["💰 My Wallet", "Wallet"]))
 async def show_my_wallet(message: Message):
     """Display user wallet balance, tier, and transaction history in USD"""
     tg_id = message.from_user.id
@@ -78,7 +78,7 @@ async def show_my_wallet(message: Message):
         kb = InlineKeyboardMarkup(inline_keyboard=buttons)
         await message.answer(text, reply_markup=kb, parse_mode="HTML")
 
-@router.message(F.text.in_(["👥 Referrals & Rewards", "👥 زیرمجموعه‌گیری و درآمد"]))
+@router.message(F.text.in_(["👥 Referrals & Rewards", "Referrals", "Rewards"]))
 async def show_my_referrals(message: Message):
     """Display referral program, personal invite link, sub-user stats, and transparency"""
     tg_id = message.from_user.id

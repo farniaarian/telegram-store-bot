@@ -127,7 +127,7 @@ async def save_channel_settings(
     )
 
     return RedirectResponse(
-        url="/admin/channel?msg=تنظیمات کانال با موفقیت ذخیره گردید.",
+        url="/admin/channel?msg=Channel+settings+saved+successfully.",
         status_code=status.HTTP_302_FOUND,
     )
 
@@ -160,11 +160,11 @@ async def post_single_product_to_channel(
 
     if result.get("success"):
         return RedirectResponse(
-            url="/admin/channel?msg=محصول با موفقیت در کانال منتشر شد.",
+            url="/admin/channel?msg=Product+successfully+published+to+channel.",
             status_code=status.HTTP_302_FOUND,
         )
     else:
-        err = result.get("error", "خطا در ارسال محصول به کانال.")
+        err = result.get("error", "Error publishing product to channel.")
         return RedirectResponse(
             url=f"/admin/channel?error={err}", status_code=status.HTTP_302_FOUND
         )
@@ -200,11 +200,11 @@ async def batch_post_active_products(
                 {
                     "success": False,
                     "already_all_posted": True,
-                    "error": "تمام کالاهای فعال قبلاً در کانال منتشر شده‌اند و کالای جدیدی برای انتشار وجود ندارد.",
+                    "error": "All active products have already been published to the channel. No new products to post.",
                 }
             )
         return JSONResponse(
-            {"success": False, "error": "هیچ محصول فعالی برای انتشار یافت نشد."}
+            {"success": False, "error": "No active products found to publish."}
         )
 
     success_count = 0
@@ -225,7 +225,7 @@ async def batch_post_active_products(
             "total": len(product_ids),
             "success_count": success_count,
             "failed_count": failed_count,
-            "message": f"{success_count} کالای جدید با موفقیت در کانال منتشر شدند. (خطا: {failed_count})",
+            "message": f"{success_count} new products successfully published to the channel. (Failed: {failed_count})",
         }
     )
 

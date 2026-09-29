@@ -1,5 +1,7 @@
-from datetime import datetime, timezone
-from fastapi import APIRouter, Request, Depends, Body, status, HTTPException
+from datetime import datetime, timezone, timedelta
+from typing import Optional, List, Tuple
+import re
+from fastapi import APIRouter, Request, Depends, Body, status, HTTPException, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -8,7 +10,6 @@ from sqlalchemy import desc, func
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
-from typing import Optional
 
 from app.database import get_db
 from app.models.order import Order, OrderStatus
@@ -16,7 +17,13 @@ from app.web.auth import require_permission
 from app.models.admin_user import AdminUser
 from app.bot.bot_instance import bot
 from app.services.inventory import deduct_order_inventory, restore_order_inventory
-from app.services.reporting import update_receipt_status_in_group, send_low_stock_alert, send_active_order_card
+from app.services.reporting import (
+    update_receipt_status_in_group,
+    send_low_stock_alert,
+    send_active_order_card,
+    format_order_telegram_block,
+    send_orders_to_supergroup,
+)
 from app.services.order_followup import send_order_followup_to_customer
 from app.services.excel_exporter import export_orders_to_excel
 from app.services.gamification import award_loyalty_points, refund_order_wallet_if_needed
@@ -96,38 +103,338 @@ async def orders_list(
         }
     )
 
-@router.get("/orders/export")
-async def export_orders_excel(
+
+def _build_orders_date_filter(
+    date_range: Optional[str],
+    from_date_str: Optional[str] = None,
+    to_date_str: Optional[str] = None,
+) -> Tuple[Optional[datetime], Optional[datetime], str]:
+    """Helper to build start_dt, end_dt in UTC from date_range or custom range."""
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    today_start_utc = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    start_dt = None
+    end_dt = None
+    desc = "All Orders"
+
+    dr = (date_range or "all").lower().strip()
+
+    if dr == "today":
+        start_dt = today_start_utc
+        desc = "Today's Orders"
+    elif dr == "yesterday":
+        start_dt = today_start_utc - timedelta(days=1)
+        end_dt = today_start_utc
+        desc = "Yesterday's Orders"
+    elif dr == "last_7_days":
+        start_dt = today_start_utc - timedelta(days=7)
+        desc = "Last 7 Days"
+    elif dr == "last_30_days":
+        start_dt = today_start_utc - timedelta(days=30)
+        desc = "Last 30 Days"
+    elif dr == "this_month":
+        start_dt = today_start_utc.replace(day=1)
+        desc = f"This Month ({now_utc.strftime('%B')})"
+    elif dr == "custom" or from_date_str or to_date_str:
+        desc_parts = []
+        if from_date_str and str(from_date_str).strip():
+            f_clean = str(from_date_str).strip()
+            try:
+                start_dt = datetime.strptime(f_clean, "%Y-%m-%d")
+                desc_parts.append(f"from {f_clean}")
+            except Exception:
+                pass
+        if to_date_str and str(to_date_str).strip():
+            t_clean = str(to_date_str).strip()
+            try:
+                end_dt = datetime.strptime(t_clean, "%Y-%m-%d") + timedelta(days=1)
+                desc_parts.append(f"to {t_clean}")
+            except Exception:
+                pass
+        if desc_parts:
+            desc = "Custom Range (" + " ".join(desc_parts) + ")"
+
+    return start_dt, end_dt, desc
+
+
+async def _fetch_filtered_orders(
+    db: AsyncSession,
     status: Optional[str] = None,
-    admin: AdminUser = Depends(require_permission("orders")),
-    db: AsyncSession = Depends(get_db)
-):
-    """Generate and download comprehensive orders list in Excel format"""
-    query = select(Order).options(
-        selectinload(Order.items),
-        selectinload(Order.user),
-        selectinload(Order.bank_card)
-    ).order_by(desc(Order.created_at))
+    date_range: Optional[str] = "all",
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None,
+) -> Tuple[List[Order], str]:
+    query = (
+        select(Order)
+        .options(
+            selectinload(Order.items),
+            selectinload(Order.user),
+            selectinload(Order.bank_card),
+        )
+        .order_by(desc(Order.created_at))
+    )
 
-    if status and status in OrderStatus.__members__:
-        query = query.where(Order.status == status)
+    clean_status = status.strip() if status else None
+    if clean_status and clean_status != "all" and clean_status in OrderStatus.__members__:
+        query = query.where(Order.status == clean_status)
 
-    # Prevent Memory Leak/OOM on large exports using yield_per and chunking
+    start_dt, end_dt, date_desc = _build_orders_date_filter(
+        date_range, from_date, to_date
+    )
+    if start_dt:
+        query = query.where(Order.created_at >= start_dt)
+    if end_dt:
+        query = query.where(Order.created_at < end_dt)
+
     query = query.execution_options(yield_per=1000)
     res = await db.stream_scalars(query)
-    
+
     orders = []
     async for partition in res.partitions(100):
         orders.extend(partition)
 
-    excel_bytes = export_orders_to_excel(orders)
-    status_suffix = f"_{status.lower()}" if status else ""
-    filename = f"orders_report{status_suffix}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    filter_desc_parts = [date_desc]
+    if clean_status and clean_status != "all" and clean_status in OrderStatus.__members__:
+        status_enum = getattr(OrderStatus, clean_status, None)
+        st_title = status_enum.en_title if status_enum else clean_status
+        filter_desc_parts.append(f"Status: {st_title}")
+
+    full_filter_desc = " | ".join(filter_desc_parts)
+    return orders, full_filter_desc
+
+
+@router.get("/orders/export")
+async def export_orders_excel(
+    status: Optional[str] = None,
+    date_range: Optional[str] = "all",
+    from_date: Optional[str] = None,
+    to_date: Optional[str] = None,
+    cols: Optional[str] = None,
+    columns: Optional[List[str]] = Query(None),
+    admin: AdminUser = Depends(require_permission("orders")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Generate and download customizable orders list in Excel format"""
+    orders, filter_desc = await _fetch_filtered_orders(
+        db, status=status, date_range=date_range, from_date=from_date, to_date=to_date
+    )
+
+    selected_cols: Optional[List[str]] = None
+    if columns:
+        selected_cols = [c.strip() for c in columns if c.strip()]
+    elif cols:
+        selected_cols = [c.strip() for c in cols.split(",") if c.strip()]
+
+    excel_bytes = export_orders_to_excel(orders, selected_columns=selected_cols)
+    status_suffix = f"_{status.lower()}" if (status and status != "all") else ""
+    date_suffix = f"_{date_range}" if (date_range and date_range != "all") else ""
+    filename = f"orders_report{status_suffix}{date_suffix}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
     return Response(
         content=excel_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename={filename}"}
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
+
+
+@router.post("/orders/send-to-supergroup")
+async def send_orders_to_supergroup_route(
+    request: Request,
+    admin: AdminUser = Depends(require_permission("orders")),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Format selected orders columns into readable text messages and send them
+    directly to the management supergroup orders topic.
+    """
+    status_filter: Optional[str] = None
+    date_range: Optional[str] = "all"
+    from_date: Optional[str] = None
+    to_date: Optional[str] = None
+    selected_cols: Optional[List[str]] = None
+
+    if request.headers.get("content-type", "").startswith("application/json"):
+        try:
+            body = await request.json()
+            status_filter = body.get("status")
+            date_range = body.get("date_range", "all")
+            from_date = body.get("from_date")
+            to_date = body.get("to_date")
+            if body.get("columns"):
+                selected_cols = [
+                    str(c).strip() for c in body.get("columns") if str(c).strip()
+                ]
+            elif body.get("cols"):
+                selected_cols = [
+                    str(c).strip()
+                    for c in str(body.get("cols")).split(",")
+                    if str(c).strip()
+                ]
+        except Exception:
+            pass
+    else:
+        form = await request.form()
+        status_filter = form.get("status")
+        date_range = form.get("date_range", "all")
+        from_date = form.get("from_date")
+        to_date = form.get("to_date")
+        cols_list = form.getlist("columns")
+        if cols_list:
+            selected_cols = [str(c).strip() for c in cols_list if str(c).strip()]
+        elif form.get("cols"):
+            selected_cols = [
+                str(c).strip()
+                for c in str(form.get("cols")).split(",")
+                if str(c).strip()
+            ]
+
+    orders, filter_desc = await _fetch_filtered_orders(
+        db,
+        status=status_filter,
+        date_range=date_range,
+        from_date=from_date,
+        to_date=to_date,
+    )
+    if not orders:
+        return JSONResponse(
+            status_code=400,
+            content={"success": False, "detail": "No orders found matching the selected filters."},
+        )
+
+    admin_name = admin.full_name or admin.username or "Admin"
+    success, message, sent_count = await send_orders_to_supergroup(
+        bot=bot,
+        session=db,
+        orders=orders,
+        selected_columns=selected_cols,
+        filter_desc=filter_desc,
+        admin_name=admin_name,
+    )
+
+    if not success:
+        return JSONResponse(
+            status_code=400,
+            content={"success": False, "detail": message},
+        )
+
+    return {
+        "success": True,
+        "message": message,
+        "sent_count": sent_count,
+        "order_count": len(orders),
+    }
+
+
+@router.post("/orders/export-text")
+async def export_orders_text_route(
+    request: Request,
+    admin: AdminUser = Depends(require_permission("orders")),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Generate plain text summary of filtered orders with selected columns for viewing and copying.
+    """
+    status_filter: Optional[str] = None
+    date_range: Optional[str] = "all"
+    from_date: Optional[str] = None
+    to_date: Optional[str] = None
+    selected_cols: Optional[List[str]] = None
+
+    if request.headers.get("content-type", "").startswith("application/json"):
+        try:
+            body = await request.json()
+            status_filter = body.get("status")
+            date_range = body.get("date_range", "all")
+            from_date = body.get("from_date")
+            to_date = body.get("to_date")
+            if body.get("columns"):
+                selected_cols = [
+                    str(c).strip() for c in body.get("columns") if str(c).strip()
+                ]
+            elif body.get("cols"):
+                selected_cols = [
+                    str(c).strip()
+                    for c in str(body.get("cols")).split(",")
+                    if str(c).strip()
+                ]
+        except Exception:
+            pass
+    else:
+        form = await request.form()
+        status_filter = form.get("status")
+        date_range = form.get("date_range", "all")
+        from_date = form.get("from_date")
+        to_date = form.get("to_date")
+        cols_list = form.getlist("columns")
+        if cols_list:
+            selected_cols = [str(c).strip() for c in cols_list if str(c).strip()]
+        elif form.get("cols"):
+            selected_cols = [
+                str(c).strip()
+                for c in str(form.get("cols")).split(",")
+                if str(c).strip()
+            ]
+
+    orders, filter_desc = await _fetch_filtered_orders(
+        db,
+        status=status_filter,
+        date_range=date_range,
+        from_date=from_date,
+        to_date=to_date,
+    )
+
+    valid_cols = (
+        [c.strip() for c in selected_cols if c and c.strip()]
+        if selected_cols
+        else [
+            "order_number",
+            "created_at",
+            "status",
+            "customer_name",
+            "customer_phone",
+            "total_amount_irr",
+            "delivery_type",
+            "items_summary",
+        ]
+    )
+
+    date_now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    header = (
+        f"📋 Orders Text Report\n"
+        f"🗓 Generated: {date_now_str}\n"
+        f"🔍 Filter: {filter_desc}\n"
+        f"🧾 Total Orders: {len(orders)}\n"
+        f"━━━━━━━━━━━━━━━━━━━\n\n"
+    )
+
+    if not orders:
+        full_text = (
+            header + "No orders found matching the selected filters.\n\n━━━━━━━━━━━━━━━━━━━\n🤖 Store Management System"
+        )
+        return {
+            "success": True,
+            "text": full_text,
+            "order_count": 0,
+            "filter_desc": filter_desc,
+        }
+
+    blocks = []
+    for idx, o in enumerate(orders, 1):
+        raw_block = format_order_telegram_block(o, valid_cols, idx)
+        # Strip HTML tags for clean clipboard copying
+        clean_block = re.sub(r"<[^>]+>", "", raw_block)
+        blocks.append(clean_block)
+
+    full_text = (
+        header + "\n\n".join(blocks) + "\n\n━━━━━━━━━━━━━━━━━━━\n🤖 Store Management System"
+    )
+
+    return {
+        "success": True,
+        "text": full_text,
+        "order_count": len(orders),
+        "filter_desc": filter_desc,
+    }
+
 
 @router.post("/api/orders/{order_id}/edit")
 async def api_edit_order(
@@ -138,7 +445,7 @@ async def api_edit_order(
 ):
     """Admin manual update of order status, tracking code, and customer notification"""
     if payload.status not in OrderStatus.__members__:
-        raise HTTPException(status_code=400, detail=f"وضعیت نامعتبر است: {payload.status}")
+        raise HTTPException(status_code=400, detail=f"Invalid status: {payload.status}")
 
     res = await db.execute(
         select(Order)
@@ -151,7 +458,7 @@ async def api_edit_order(
     )
     order = res.scalar_one_or_none()
     if not order:
-        raise HTTPException(status_code=404, detail="سفارش مورد نظر یافت نشد")
+        raise HTTPException(status_code=404, detail="Order not found")
 
     old_status = order.status
     new_status = payload.status
@@ -174,7 +481,7 @@ async def api_edit_order(
     if new_status == OrderStatus.APPROVED.value:
         if not order.approved_at:
             order.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
-        order.approved_by = f"وب‌پنل ({admin})"
+        order.approved_by = f"WebPanel ({admin})"
 
         # Deduct inventory if not previously approved
         if old_status in [OrderStatus.PENDING_PAYMENT.value, OrderStatus.PENDING_APPROVAL.value]:
@@ -197,7 +504,7 @@ async def api_edit_order(
     elif new_status == OrderStatus.SHIPPED.value:
         if not order.shipped_at:
             order.shipped_at = datetime.now(timezone.utc).replace(tzinfo=None)
-        order.shipped_by = f"وب‌پنل ({admin})"
+        order.shipped_by = f"WebPanel ({admin})"
 
     elif new_status in [OrderStatus.REJECTED.value, OrderStatus.CANCELLED.value]:
         if payload.admin_note:
@@ -221,7 +528,7 @@ async def api_edit_order(
             session=db,
             order=order,
             new_status=OrderStatus(new_status),
-            admin_name=f"وب‌پنل ({admin})",
+            admin_name=f"WebPanel ({admin})",
             reason=payload.admin_note
         )
     except Exception:
@@ -242,7 +549,7 @@ async def api_edit_order(
 
     return JSONResponse({
         "success": True,
-        "message": f"وضعیت سفارش {order.order_number} با موفقیت به روزرسانی شد.",
+        "message": f"Order #{order.order_number} status updated successfully.",
         "status": order.status,
         "tracking_code": order.tracking_code
     })
@@ -260,11 +567,11 @@ async def api_approve_order(
     )
     order = res.scalar_one_or_none()
     if not order:
-        raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+        raise HTTPException(status_code=404, detail="Order not found")
 
     admin_display = admin.full_name or admin.username
     order.status = OrderStatus.APPROVED.value
-    order.approved_by = f"وب‌پنل ({admin_display})"
+    order.approved_by = f"WebPanel ({admin_display})"
     order.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
     await db.commit()
     
@@ -288,7 +595,7 @@ async def api_approve_order(
             session=db,
             order=order,
             new_status=OrderStatus.APPROVED,
-            admin_name=f"وب‌پنل ({admin_display})"
+            admin_name=f"WebPanel ({admin_display})"
         )
     except Exception:
         pass
@@ -321,7 +628,7 @@ async def api_reject_order(
     admin: AdminUser = Depends(require_permission("receipts")),
     db: AsyncSession = Depends(get_db)
 ):
-    reason = payload.get("reason", "فیش نامعتبر")
+    reason = payload.get("reason", "Invalid payment receipt")
     res = await db.execute(
         select(Order)
         .options(selectinload(Order.user), selectinload(Order.bank_card), selectinload(Order.items))
@@ -329,11 +636,11 @@ async def api_reject_order(
     )
     order = res.scalar_one_or_none()
     if not order:
-        raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+        raise HTTPException(status_code=404, detail="Order not found")
 
     admin_display = admin.full_name or admin.username
     order.status = OrderStatus.REJECTED.value
-    order.approved_by = f"وب‌پنل ({admin_display})"
+    order.approved_by = f"WebPanel ({admin_display})"
     order.reject_reason = reason
     await refund_order_wallet_if_needed(db, order, reason=reason)
     await db.commit()
@@ -351,7 +658,7 @@ async def api_reject_order(
             session=db,
             order=order,
             new_status=OrderStatus.REJECTED,
-            admin_name=f"وب‌پنل ({admin_display})",
+            admin_name=f"WebPanel ({admin_display})",
             reason=reason
         )
     except Exception:
@@ -380,7 +687,7 @@ async def mark_order_shipped(
     if order:
         admin_display = admin.full_name or admin.username
         order.status = OrderStatus.SHIPPED.value
-        order.shipped_by = f"وب‌پنل ({admin_display})"
+        order.shipped_by = f"WebPanel ({admin_display})"
         if not order.shipped_at:
             order.shipped_at = datetime.now(timezone.utc).replace(tzinfo=None)
         await db.commit()
@@ -419,7 +726,7 @@ async def api_dispatch_tracking(
     )
     order = res.scalar_one_or_none()
     if not order:
-        raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+        raise HTTPException(status_code=404, detail="Order not found")
 
     admin_display = admin.full_name or admin.username
 
@@ -445,7 +752,7 @@ async def api_dispatch_tracking(
         order.status = target_status
         status_changed = True
         if target_status == OrderStatus.SHIPPED.value:
-            order.shipped_by = f"وب‌پنل ({admin_display})"
+            order.shipped_by = f"WebPanel ({admin_display})"
             if not order.shipped_at:
                 order.shipped_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -466,7 +773,7 @@ async def api_dispatch_tracking(
                 session=db,
                 order=order,
                 new_status=OrderStatus(order.status),
-                admin_name=f"وب‌پنل ({admin_display})"
+                admin_name=f"WebPanel ({admin_display})"
             )
         except Exception:
             pass
@@ -483,7 +790,7 @@ async def api_dispatch_tracking(
 
     return JSONResponse({
         "success": True,
-        "message": f"اطلاعات تحویل برای سفارش {order.order_number} ثبت گردید.",
+        "message": f"Fulfillment and tracking information saved for order #{order.order_number}.",
         "order_number": order.order_number,
         "status": order.status,
         "delivery_type": order.delivery_type,

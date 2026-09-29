@@ -46,7 +46,7 @@ def is_admin(telegram_id: int) -> bool:
 @router.message(Command("id"))
 @router.message(Command("check_group"))
 @router.message(Command("check_supergroup"))
-@router.message(F.text.in_(["🆔 My Telegram ID (/myid)", "🆔 شناسه اکانت من (/myid)"]))
+@router.message(F.text.in_(["🆔 My Telegram ID (/myid)", "🆔 My Telegram ID"]))
 async def cmd_my_id(message: Message):
     """Returns the user's Telegram ID, group diagnostics if in a group, and admin status"""
     user_id = message.from_user.id
@@ -90,7 +90,7 @@ async def cmd_my_id(message: Message):
     await message.answer(text, parse_mode="HTML")
 
 @router.message(Command("admin"))
-@router.message(F.text.in_(["👑 Admin Dashboard", "👑 پنل مدیریت (ادمین)", "👑 پنل مدیریت فروشگاه"]))
+@router.message(F.text.in_(["👑 Admin Dashboard"]))
 async def show_admin_panel(message: Message):
     """Show in-bot admin menu"""
     if not (await check_is_admin(message.from_user.id)):
@@ -297,39 +297,39 @@ async def cb_admin_send_report(query: CallbackQuery):
     await query.answer("Daily sales report sent to supergroup! 🚀", show_alert=True)
 
 @router.callback_query(F.data == "admin_get_backup")
-@router.message(F.text.in_(["💾 Download Database Backup", "💾 دانلود فوری بکاپ دیتابیس"]))
+@router.message(F.text.in_(["💾 Download Database Backup", "💾 Download Backup"]))
 @router.message(Command("backup"))
 async def handle_get_backup(event: Message | CallbackQuery):
     """Generates an on-demand database or full system backup menu"""
     user_id = event.from_user.id
     if not (await check_is_admin(user_id)):
         if isinstance(event, CallbackQuery):
-            await event.answer("عدم دسترسی! / Unauthorized!", show_alert=True)
+            await event.answer("Access denied. / Unauthorized.", show_alert=True)
         else:
-            await event.answer("⛔️ شما دسترسی به این بخش را ندارید. / Access denied.")
+            await event.answer("⛔️ Access denied. You do not have permission for this section.")
         return
 
     text = (
-        "💾 <b>انتخاب نوع نسخه پشتیبان (Backup)</b>\n"
+        "💾 <b>Select Backup Type</b>\n"
         "━━━━━━━━━━━━━━━━━━━\n"
-        "لطفاً نوع فایل پشتیبان مورد نظر خود را انتخاب کنید:\n\n"
-        "۱. <b>💾 نسخه پایگاه داده (.sqlite.gz):</b>\n"
-        "• فوق‌العاده سریع و کم‌حجم\n"
-        "• شامل کلیه اطلاعات متنی، محصولات، قیمت‌ها، سفارشات، مشتریان و تنظیمات برند\n\n"
-        "۲. <b>📦 نسخه کامل سیستم (.zip):</b>\n"
-        "• فایل آرشیو جامع\n"
-        "• شامل پایگاه داده + کلیه تصاویر فیزیکی برند، لوگو، تصاویر کالاها و فیش‌های واریزی"
+        "Please select the backup archive you wish to download:\n\n"
+        "1. <b>💾 Database Only (.sqlite.gz):</b>\n"
+        "• Ultra-fast & lightweight\n"
+        "• Contains all products, prices, orders, customers & settings\n\n"
+        "2. <b>📦 Full System Archive (.zip):</b>\n"
+        "• Complete archive\n"
+        "• Includes database + all product images, brand assets & payment receipts"
     )
 
     kb = InlineKeyboardMarkup(inline_keyboard=[
         [
-            InlineKeyboardButton(text="💾 دریافت بکاپ دیتابیس (Gz)", callback_data="admin_do_backup:db"),
+            InlineKeyboardButton(text="💾 Database Backup (.gz)", callback_data="admin_do_backup:db"),
         ],
         [
-            InlineKeyboardButton(text="📦 دریافت بکاپ کامل سیستم (Zip)", callback_data="admin_do_backup:full"),
+            InlineKeyboardButton(text="📦 Full System Backup (.zip)", callback_data="admin_do_backup:full"),
         ],
         [
-            InlineKeyboardButton(text="🔙 بازگشت به منوی ادمین", callback_data="admin_home")
+            InlineKeyboardButton(text="🔙 Back to Admin Menu", callback_data="admin_home")
         ]
     ])
 
@@ -345,14 +345,14 @@ async def handle_do_backup(call: CallbackQuery):
     """Executes the backup generation and transmits the document to the admin"""
     user_id = call.from_user.id
     if not (await check_is_admin(user_id)):
-        await call.answer("عدم دسترسی! / Unauthorized!", show_alert=True)
+        await call.answer("Access denied. / Unauthorized.", show_alert=True)
         return
 
     backup_type = call.data.split(":")[-1]  # "db" or "full"
     bot = call.bot
     chat_id = call.message.chat.id
 
-    msg_wait = "در حال ایجاد و فشرده‌سازی نسخه کامل سیستم (دیتابیس + تصاویر)... ⏳" if backup_type == "full" else "در حال آماده‌سازی فایل دیتابیس... ⏳"
+    msg_wait = "Generating and compressing full system archive (database + media)... ⏳" if backup_type == "full" else "Preparing database backup file... ⏳"
     await call.answer(msg_wait)
     wait_msg = await bot.send_message(chat_id, f"⏳ {msg_wait}")
 
@@ -365,11 +365,11 @@ async def handle_do_backup(call: CallbackQuery):
     if not success:
         await bot.send_message(
             chat_id,
-            "❌ در ایجاد یا ارسال فایل پشتیبان مشکلی پیش آمد. برای فایل‌های بسیار حجیم، لطفاً مستقیماً از بخش تنظیمات وب‌پنل مدیریت دانلود نمایید."
+            "❌ An error occurred while generating or sending the backup archive. For large files, please download directly from the Web Admin Settings."
         )
 
 @router.callback_query(F.data == "admin_view_as_customer")
-@router.message(F.text.in_(["🛍 View Customer Storefront", "🛍 مشاهده نمای مشتری"]))
+@router.message(F.text.in_(["🛍 View Customer Storefront"]))
 async def handle_view_as_customer(event: Message | CallbackQuery):
     """Switches the admin view to normal customer storefront view"""
     user_id = event.from_user.id
@@ -474,7 +474,7 @@ async def handle_setup_topics(event: Message | CallbackQuery):
         await event.answer(res_text, parse_mode="HTML")
 
 # Admin Reply Keyboard Actions
-@router.message(F.text.in_(["📊 Real-Time Sales Stats", "📊 آمار لحظه‌ای فروش"]))
+@router.message(F.text.in_(["📊 Real-Time Sales Stats", "📊 Sales Stats"]))
 async def handle_admin_stats_msg(message: Message):
     if not (await check_is_admin(message.from_user.id)):
         return
@@ -504,7 +504,7 @@ async def handle_admin_stats_msg(message: Message):
     )
     await message.answer(msg, parse_mode="HTML")
 
-@router.message(F.text.in_(["⏳ Pending Orders & Payments", "⏳ فیش‌های در انتظار بررسی"]))
+@router.message(F.text.in_(["⏳ Pending Orders & Payments", "⏳ Pending Orders"]))
 async def handle_pending_receipts_msg(message: Message):
     if not (await check_is_admin(message.from_user.id)):
         return
@@ -528,7 +528,7 @@ async def handle_pending_receipts_msg(message: Message):
     text += "\n💡 You can approve or reject orders in the supergroup Receipts topic or web dashboard."
     await message.answer(text, parse_mode="HTML")
 
-@router.message(F.text.in_(["💵 Exchange Rates & FX", "💵 استعلام نرخ ارز و سود"]))
+@router.message(F.text.in_(["💵 Exchange Rates & FX", "💵 FX Rates"]))
 async def handle_pricing_info_msg(message: Message):
     if not (await check_is_admin(message.from_user.id)):
         return
@@ -548,7 +548,7 @@ async def handle_pricing_info_msg(message: Message):
     )
     await message.answer(text, parse_mode="HTML")
 
-@router.message(F.text.in_(["⚠️ Low Inventory Alerts", "⚠️ هشدار کسری موجودی انبار"]))
+@router.message(F.text.in_(["⚠️ Low Inventory Alerts", "⚠️ Low Stock Alerts"]))
 async def handle_stock_alerts_msg(message: Message):
     if not (await check_is_admin(message.from_user.id)):
         return

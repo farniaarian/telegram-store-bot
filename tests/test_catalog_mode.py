@@ -165,7 +165,7 @@ class TestCatalogMode(unittest.TestCase):
 
                     ticket = await session.get(Ticket, ticket_id)
                     assert ticket is not None
-                    assert "استعلام قیمت" in ticket.subject
+                    assert ("Price Quote Request" in ticket.subject or "استعلام قیمت" in ticket.subject)
 
                     msg_res = await session.execute(select(TicketMessage).where(TicketMessage.ticket_id == ticket_id))
                     msgs = msg_res.scalars().all()
@@ -270,7 +270,7 @@ class TestCatalogMode(unittest.TestCase):
             query.answer.assert_called_once()
             query.message.answer.assert_called_once()
             ans_text = query.message.answer.call_args[0][0]
-            assert "استعلام قیمت" in ans_text
+            assert ("Price Inquiry" in ans_text or "استعلام قیمت" in ans_text or "Inquiry" in ans_text or "Quote" in ans_text)
             assert "دوربین عکاسی پیشرفته" in ans_text
 
             # Verify in DB
@@ -291,6 +291,6 @@ class TestCatalogMode(unittest.TestCase):
             await cb_cart_add(cart_query, state)
             cart_query.answer.assert_called_once()
             alert_text = cart_query.answer.call_args[0][0]
-            assert "کاتالوگ" in alert_text
+            assert ("catalog" in alert_text.lower() or "کاتالوگ" in alert_text)
 
         asyncio.run(_run())

@@ -1,6 +1,6 @@
 {% extends "store/base.html" %}
 
-{% block title %}سفارش شما با موفقیت ثبت شد | شماره {{ order.order_number }}{% endblock %}
+{% block title %}Order Confirmed | #{{ order.order_number }}{% endblock %}
 {% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
@@ -8,96 +8,90 @@
   <!-- Success Banner -->
   <div style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(11, 15, 25, 0.9) 100%); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: var(--radius-lg); padding: 2.5rem 1.5rem; text-align: center; margin-bottom: 2rem;">
     <span style="font-size: 3.5rem; display: block; margin-bottom: 0.75rem;">🎉</span>
-    <h1 style="font-size: 1.65rem; font-weight: 900; color: #fff; margin-bottom: 0.5rem;">سفارش شما با موفقیت ثبت گردید!</h1>
+    <h1 style="font-size: 1.65rem; font-weight: 900; color: #fff; margin-bottom: 0.5rem;">Your Order has been Placed Successfully!</h1>
     <p style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 1.25rem;">
-      شماره پیگیری فاکتور شما:
+      Order Reference Number:
       <strong style="color: var(--primary); font-size: 1.25rem; font-family: monospace; letter-spacing: 1px;">{{ order.order_number }}</strong>
     </p>
     <div style="display: inline-flex; align-items: center; gap: 0.5rem; background: rgba(245, 158, 11, 0.15); border: 1px solid var(--border-accent); padding: 0.4rem 1rem; border-radius: 999px; font-size: 0.82rem; color: var(--primary);">
-      <span>وضعیت فعلی:</span>
+      <span>Current Status:</span>
       <strong>{{ status_title }}</strong>
     </div>
   </div>
 
-  <!-- Step 2: Payment Instructions Card (If PENDING_PAYMENT) -->
+  <!-- Step 2: Payment Instructions Card (If PENDING_PAYMENT or PENDING_APPROVAL) -->
   {% if bank_card and order.status in ['PENDING_PAYMENT', 'PENDING_APPROVAL'] %}
   <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 2rem;">
     <h2 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
       <span>{% if bank_card.gateway_type == 'CRYPTO_WALLET' %}💎{% else %}💳{% endif %}</span>
-      <span>{% if bank_card.gateway_type == 'CRYPTO_WALLET' %}مشخصات کیف‌پول جهت واریز رمزارز (Crypto / USDT){% else %}مشخصات حساب جهت واریز کارت به کارت{% endif %}</span>
+      <span>{% if bank_card.gateway_type == 'CRYPTO_WALLET' %}Crypto Wallet Details (USDT / Crypto){% else %}Payment Account Details (Bank Wire / Card){% endif %}</span>
     </h2>
 
     <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.25rem;">
-      لطفاً مبلغ فاکتور (<strong style="color: var(--primary); font-size: 1.05rem;">{{ "{:,.0f}".format(order.total_amount_irr) }} تومان</strong>) را به آدرس یا شماره کارت زیر واریز فرمایید:
+      Please transfer the invoice total (<strong style="color: var(--primary); font-size: 1.05rem;">${{ "%.2f".format(order.total_amount_currency or (order.total_amount_irr / 100.0 if order.total_amount_irr else 0.0)) }} {{ order.currency or 'USD' }}</strong>) to the designated payment address below:
     </p>
 
-    {% if order.payment_delta_irr and order.payment_delta_irr > 0 %}
-    <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.84rem; color: #34d399; line-height: 1.6;">
-      ⚡ <b>تایید خودکار ۳ ثانیه‌ای با پیامک بانک:</b> لطفاً مبلغ را <b>دقیقاً معادل {{ "{:,.0f}".format(order.total_amount_irr) }} تومان</b> واریز فرمایید تا سفارش شما به صورت کاملاً خودکار تایید و ارسال شود.
-    </div>
-    {% endif %}
-
-    <!-- Bank Card Visual Display -->
+    <!-- Bank / Crypto Account Visual Display -->
     <div style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1px solid var(--border-accent); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1.5rem; position: relative;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-        <span style="font-size: 0.9rem; color: var(--text-muted);">{{ bank_card.bank_name or ('شبکه رمزارز' if bank_card.gateway_type == 'CRYPTO_WALLET' else 'بانک') }}</span>
+        <span style="font-size: 0.9rem; color: var(--text-muted);">{{ bank_card.bank_name or ('Crypto Network' if bank_card.gateway_type == 'CRYPTO_WALLET' else 'Bank / Gateway') }}</span>
         <span style="font-size: 1.2rem;">{% if bank_card.gateway_type == 'CRYPTO_WALLET' %}💎{% else %}💳{% endif %}</span>
       </div>
 
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
         <span style="font-size: clamp(0.95rem, 2.5vw, 1.3rem); font-weight: 900; font-family: monospace; color: #fbbf24; word-break: break-all;" id="card-num-text">
-          {{ bank_card.formatted_card_number }}
+          {{ bank_card.formatted_card_number or bank_card.card_number }}
         </span>
         <button onclick="copyCardNumber('{{ bank_card.card_number }}')" style="background: rgba(245, 158, 11, 0.2); border: 1px solid var(--border-accent); color: var(--primary); font-weight: 700; padding: 0.4rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.82rem; cursor: pointer; white-space: nowrap;">
-          📋 کپی {% if bank_card.gateway_type == 'CRYPTO_WALLET' %}آدرس ولت{% else %}شماره کارت{% endif %}
+          📋 Copy {% if bank_card.gateway_type == 'CRYPTO_WALLET' %}Wallet Address{% else %}Account Number{% endif %}
         </button>
       </div>
 
       <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #cbd5e1;">
-        <span>{% if bank_card.gateway_type == 'CRYPTO_WALLET' %}نام ولت:{% else %}صاحب حساب:{% endif %} <strong>{{ bank_card.cardholder_name }}</strong></span>
+        <span>{% if bank_card.gateway_type == 'CRYPTO_WALLET' %}Wallet Network / Label:{% else %}Account Holder:{% endif %} <strong>{{ bank_card.cardholder_name }}</strong></span>
       </div>
       {% if bank_card.iban %}
       <div style="font-size: 0.85rem; color: #cbd5e1; margin-top: 0.5rem;">
-        <span>{% if bank_card.gateway_type == 'CRYPTO_WALLET' %}ممو / Tag:{% else %}شماره شبا:{% endif %} <strong>{{ bank_card.iban }}</strong></span>
+        <span>{% if bank_card.gateway_type == 'CRYPTO_WALLET' %}Memo / Tag:{% else %}IBAN / SWIFT:{% endif %} <strong>{{ bank_card.iban }}</strong></span>
       </div>
       {% endif %}
     </div>
 
-    <!-- Receipt Upload Form -->
+    <!-- Receipt / TXID Submission Form -->
     <div style="background: var(--bg-card); padding: 1.25rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
       <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">
-        {% if bank_card.gateway_type == 'CRYPTO_WALLET' %}💎 ثبت اطلاعات واریز رمزارز{% else %}📸 آپلود تصویر فیش یا رسید واریزی{% endif %}
+        {% if bank_card.gateway_type == 'CRYPTO_WALLET' %}💎 Submit Transaction Hash (TXID){% else %}📸 Upload Payment Receipt / Proof{% endif %}
       </h3>
       <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1rem;">
         {% if bank_card.gateway_type == 'CRYPTO_WALLET' %}
-          هش تراکنش (TXID) یا تصویر رسید واریزی را ارسال کنید تا سفارش تایید شود.
+          Enter your transaction hash (TXID) or upload a confirmation screenshot to verify your payment.
         {% else %}
-          پس از انجام واریز، عکس رسید را انتخاب و روی دکمه ارسال کلیک کنید تا سفارش شما تایید و آماده ارسال شود.
+          After completing the wire transfer or payment, upload the confirmation slip or receipt image.
         {% endif %}
       </p>
 
       {% if order.crypto_txid %}
         <div style="display: flex; align-items: center; gap: 0.75rem; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); padding: 0.75rem; border-radius: var(--radius-sm); color: #34d399; font-size: 0.85rem;">
           <span>✅</span>
-          <span>هش تراکنش (TXID) ثبت شده و در صف بررسی قرار دارد: <code>{{ order.crypto_txid }}</code></span>
+          <span>Transaction hash (TXID) submitted and under review: <code>{{ order.crypto_txid }}</code></span>
         </div>
       {% elif order.receipt_image_url %}
         <div style="display: flex; align-items: center; gap: 0.75rem; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); padding: 0.75rem; border-radius: var(--radius-sm); color: #34d399; font-size: 0.85rem;">
           <span>✅</span>
-          <span>فیش واریزی برای این سفارش ثبت شده و در صف بررسی واحد مالی قرار دارد.</span>
+          <span>Payment receipt has been uploaded and is queued for verification.</span>
         </div>
       {% else %}
         {% if bank_card.gateway_type == 'CRYPTO_WALLET' %}
         <form id="txid-form" onsubmit="handleTxidSubmit(event)" style="display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1rem;">
           <input type="hidden" id="txid-order-id" value="{{ order.id }}">
-          <label style="font-size: 0.82rem; color: #fff;">🔗 هش تراکنش (TXID):</label>
-          <input type="text" id="txid-input" placeholder="مثال: 0xabc... یا 7a9f..." required style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm); font-size: 0.84rem; direction: ltr; font-family: monospace;">
+          <label style="font-size: 0.82rem; color: #fff;">🔗 Transaction Hash (TXID):</label>
+          <input type="text" id="txid-input" placeholder="e.g. 0xabc... or 7a9f..." required style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm); font-size: 0.84rem; direction: ltr; font-family: monospace;">
           <button type="submit" id="btn-submit-txid" style="background: #3b82f6; color: #fff; font-weight: 800; border: none; padding: 0.65rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
             <span>💎</span>
-            <span>ثبت هش تراکنش (TXID)</span>
+            <span>Submit Transaction TXID</span>
           </button>
         </form>
-        <div style="text-align: center; color: var(--text-dim); font-size: 0.8rem; margin: 0.5rem 0;">— یا ارسال اسکرین‌شات رسید —</div>
+        <div style="text-align: center; color: var(--text-dim); font-size: 0.8rem; margin: 0.5rem 0;">— OR Upload Payment Screenshot —</div>
         {% endif %}
 
         <form id="receipt-upload-form" onsubmit="handleReceiptUpload(event)" style="display: flex; flex-direction: column; gap: 0.85rem;">
@@ -105,7 +99,7 @@
           <input type="file" id="rcpt-file" accept="image/*" required style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.6rem; border-radius: var(--radius-sm); font-size: 0.84rem;">
           <button type="submit" id="btn-upload-rcpt" style="background: var(--primary); color: #000; font-weight: 800; border: none; padding: 0.75rem; border-radius: var(--radius-sm); font-size: 0.92rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
             <span>📤</span>
-            <span>ارسال عکس رسید</span>
+            <span>Upload Payment Receipt</span>
           </button>
         </form>
       {% endif %}
@@ -116,28 +110,28 @@
   <!-- Order Details & Shipping Info -->
   <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 2rem;">
     <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-glass);">
-      📦 جزئیات تحویل گیرنده
+      📦 Delivery & Recipient Details
     </h3>
 
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.88rem; margin-bottom: 1.25rem;">
       <div>
-        <span style="color: var(--text-dim); display: block; font-size: 0.78rem;">تحویل‌گیرنده:</span>
-        <strong style="color: #fff;">{{ order.shipping_full_name }}</strong>
+        <span style="color: var(--text-dim); display: block; font-size: 0.78rem;">Recipient Name:</span>
+        <strong style="color: #fff;">{{ order.shipping_full_name or '—' }}</strong>
       </div>
       <div>
-        <span style="color: var(--text-dim); display: block; font-size: 0.78rem;">تلفن تماس:</span>
-        <strong style="color: #fff; direction: ltr; display: inline-block;">{{ order.shipping_phone }}</strong>
+        <span style="color: var(--text-dim); display: block; font-size: 0.78rem;">Phone Number:</span>
+        <strong style="color: #fff; direction: ltr; display: inline-block;">{{ order.shipping_phone or '—' }}</strong>
       </div>
     </div>
 
     <div style="font-size: 0.88rem; margin-bottom: 1rem;">
-      <span style="color: var(--text-dim); display: block; font-size: 0.78rem; margin-bottom: 0.2rem;">نشانی پستی:</span>
-      <p style="color: #f1f5f9; line-height: 1.6;">{{ order.shipping_address }}</p>
+      <span style="color: var(--text-dim); display: block; font-size: 0.78rem; margin-bottom: 0.2rem;">Shipping Address:</span>
+      <p style="color: #f1f5f9; line-height: 1.6;">{{ order.shipping_address or '—' }}</p>
     </div>
 
     {% if order.customer_notes %}
     <div style="font-size: 0.84rem; background: var(--bg-card); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-glass);">
-      <span style="color: var(--text-dim); display: block; font-size: 0.76rem; margin-bottom: 0.2rem;">یادداشت مشتری:</span>
+      <span style="color: var(--text-dim); display: block; font-size: 0.76rem; margin-bottom: 0.2rem;">Customer Notes:</span>
       <span style="color: #cbd5e1;">{{ order.customer_notes }}</span>
     </div>
     {% endif %}
@@ -145,13 +139,13 @@
 
   <!-- Actions -->
   <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-    <a href="/order/track?order_number={{ order.order_number }}" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.75rem 1.5rem; border-radius: var(--radius-sm); font-size: 0.9rem; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 0.5rem;">
+    <a href="/order-tracking?q={{ order.order_number }}" style="background: var(--bg-surface); border: 1px solid var(--border-glass); color: #fff; padding: 0.75rem 1.5rem; border-radius: var(--radius-sm); font-size: 0.9rem; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 0.5rem;">
       <span>🔍</span>
-      <span>پیگیری وضعیت سفارش</span>
+      <span>Track Order Status</span>
     </a>
-    <a href="/" style="background: var(--primary); color: #000; padding: 0.75rem 1.5rem; border-radius: var(--radius-sm); font-size: 0.9rem; text-decoration: none; font-weight: 800; display: inline-flex; align-items: center; gap: 0.5rem;">
+    <a href="/products" style="background: var(--primary); color: #000; padding: 0.75rem 1.5rem; border-radius: var(--radius-sm); font-size: 0.9rem; text-decoration: none; font-weight: 800; display: inline-flex; align-items: center; gap: 0.5rem;">
       <span>🛍</span>
-      <span>بازگشت به فروشگاه</span>
+      <span>Continue Shopping</span>
     </a>
   </div>
 </div>
@@ -159,9 +153,9 @@
 <script>
   function copyCardNumber(cardNum) {
     navigator.clipboard.writeText(cardNum).then(() => {
-      showToast('در حافظه کپی شد! ✅', '📋');
+      showToast('Copied to clipboard! ✅', '📋');
     }).catch(() => {
-      showToast('خطا در کپی', '⚠️');
+      showToast('Failed to copy', '⚠️');
     });
   }
 
@@ -173,7 +167,7 @@
 
     const btn = document.getElementById('btn-submit-txid');
     btn.disabled = true;
-    btn.innerHTML = '<span>⏳</span><span>در حال ثبت...</span>';
+    btn.innerHTML = '<span>⏳</span><span>Submitting...</span>';
 
     try {
       const res = await fetch('/api/store/submit-txid', {
@@ -187,15 +181,15 @@
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.detail || 'خطا در ثبت هش تراکنش');
+        throw new Error(data.detail || 'Failed to submit TXID');
       }
 
-      showToast('هش تراکنش با موفقیت ثبت شد! 🎉', '✅');
+      showToast('Transaction hash submitted successfully! 🎉', '✅');
       setTimeout(() => location.reload(), 1500);
     } catch (err) {
       showToast(err.message, '❌');
       btn.disabled = false;
-      btn.innerHTML = '<span>💎</span><span>ثبت هش تراکنش (TXID)</span>';
+      btn.innerHTML = '<span>💎</span><span>Submit Transaction TXID</span>';
     }
   }
 
@@ -206,7 +200,7 @@
 
     const btn = document.getElementById('btn-upload-rcpt');
     btn.disabled = true;
-    btn.innerHTML = '<span>⏳</span><span>در حال ارسال فیش...</span>';
+    btn.innerHTML = '<span>⏳</span><span>Uploading receipt...</span>';
 
     const formData = new FormData();
     formData.append('order_id', document.getElementById('rcpt-order-id').value);
@@ -220,15 +214,15 @@
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.detail || 'خطا در آپلود فیش');
+        throw new Error(data.detail || 'Failed to upload receipt');
       }
 
-      showToast('فیش با موفقیت ثبت شد! وضعیت سفارش بروزرسانی گردید. 🎉', '✅');
+      showToast('Receipt uploaded successfully! Order status updated. 🎉', '✅');
       setTimeout(() => location.reload(), 1500);
     } catch (err) {
       showToast(err.message, '❌');
       btn.disabled = false;
-      btn.innerHTML = '<span>📤</span><span>ارسال فیش واریز</span>';
+      btn.innerHTML = '<span>📤</span><span>Upload Payment Receipt</span>';
     }
   }
 </script>

@@ -47,7 +47,7 @@ async def process_login(
             return templates.TemplateResponse(
                 request=request,
                 name="login.html",
-                context={"error": "دسترسی شما به دلیل تلاش‌های ناموفق مکرر مسدود شده است. لطفاً ۱۵ دقیقه دیگر تلاش کنید."},
+                context={"error": "Access temporarily blocked due to repeated failed login attempts. Please try again in 15 minutes."},
                 status_code=429
             )
         if lockout_until and now > lockout_until:
@@ -65,7 +65,7 @@ async def process_login(
             return templates.TemplateResponse(
                 request=request,
                 name="login.html",
-                context={"error": "حساب کاربری شما مسدود یا غیرفعال شده است."},
+                context={"error": "Your account has been deactivated or blocked."},
                 status_code=400
             )
         if verify_password(password, admin.password_hash):
@@ -77,7 +77,7 @@ async def process_login(
         admin = AdminUser(
             username=settings.WEB_ADMIN_USERNAME,
             password_hash=hash_password(settings.WEB_ADMIN_PASSWORD),
-            full_name="مدیر ارشد و توسعه‌دهنده (Developer)",
+            full_name="Lead Developer",
             role=AdminRole.DEVELOPER,
             permissions_json="[]",
             is_active=True,
@@ -131,7 +131,7 @@ async def process_login(
     return templates.TemplateResponse(
         request=request,
         name="login.html",
-        context={"error": "نام کاربری یا رمز عبور اشتباه است!"},
+        context={"error": "Invalid username or password!"},
         status_code=400
     )
 

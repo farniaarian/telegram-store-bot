@@ -1,6 +1,6 @@
 {% extends "store/base.html" %}
 
-{% block title %}Telegram Login | ورود سریع و امن با تلگرام | {{ store_name }}{% endblock %}
+{% block title %}Telegram Login | Fast & Secure Auth | {{ store_name }}{% endblock %}
 {% block meta_desc %}Fast, secure Telegram login at {{ store_name }}.{% endblock %}
 
 {% block content %}
@@ -16,7 +16,7 @@
 
     <!-- Title & Subtitle -->
     <h1 class="text-xl sm:text-2xl font-black text-gray-950 mb-2">
-      ورود سریع و امن با تلگرام
+      Log In with Telegram
     </h1>
     <p class="text-xs sm:text-sm text-gray-500 max-w-md mx-auto mb-8 leading-relaxed">
       No password needed! Instant, secure authentication via official Telegram OpenID connect.
@@ -31,7 +31,7 @@
         <script async src="https://telegram.org/js/telegram-login.js"
                 data-client-id="{{ telegram_bot_id }}"
                 data-request-access="profile phone write"
-                data-lang="fa"
+                data-lang="en"
                 data-onauth="onTelegramAuth(data)">
         </script>
 
@@ -39,7 +39,7 @@
         <button type="button" id="btn-tg-login"
                 class="bg-[#229ED9] hover:bg-[#1b8ec5] text-white px-8 py-3.5 rounded-2xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 cursor-pointer">
           <i class="ri-telegram-fill text-xl"></i>
-          <span>Log in with Telegram / ورود با تلگرام</span>
+          <span>Log in with Telegram</span>
         </button>
 
         <!-- Status & Loading -->

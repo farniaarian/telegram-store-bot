@@ -123,16 +123,16 @@ async def create_full_system_backup(prefix: str = "full_store_backup") -> Option
             manifest = {
                 "backup_type": "full_system",
                 "timestamp": timestamp,
-                "shamsi_date": j_now,
-                "store_name": getattr(settings, "STORE_NAME", "فروشگاه آنلاین"),
+                "utc_date": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+                "store_name": getattr(settings, "STORE_NAME", "Global Store"),
                 "has_database": bool(db_file and db_file.exists()),
                 "has_env": has_env,
                 "total_media_files": media_count,
                 "system_version": "2.0",
                 "contents": [
-                    "database/store.db: کل اطلاعات دیتابیس (محصولات، سفارش‌ها، کاربران، تنظیمات برند)",
-                    ".env / config/.env: کلیه متغیرهای محیطی، توکن ربات و کلیدهای امنیتی سرور",
-                    "uploads/: تصاویر لوگو و برند، عکس محصولات، فیش‌های واریزی و برودکست‌ها"
+                    "database/store.db: Complete SQLite database (products, orders, users, settings)",
+                    ".env / config/.env: Environment configuration and credentials",
+                    "uploads/: Branding, product media, order receipts, and broadcasts"
                 ]
             }
             zipf.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
@@ -180,18 +180,18 @@ async def send_daily_backup_to_telegram(bot: Bot, backup_type: Literal["db", "fu
             return await send_daily_backup_to_telegram(bot, backup_type="db")
         return
 
-    j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    type_title = "کامل سیستم (دیتابیس + .env + مدیا و برند)" if is_full else "دیتابیس فروشگاه"
-    contents_desc = "دیتابیس کامل + فایل تنظیمات .env + کلیه تصاویر کالاها، لوگوی برند و فیش‌های واریزی" if is_full else "اطلاعات کاربران، سفارشات، محصولات، تراکنش‌ها و تنظیمات برند"
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    type_title = "Full System (Database + Media + Config)" if is_full else "Store Database"
+    contents_desc = "Complete SQLite DB, environment config, and all media uploads" if is_full else "Users, orders, products, transactions, and settings"
 
     caption = (
-        f"💾 <b>پشتیبان‌گیری {type_title}</b>\n"
+        f"💾 <b>Automated Backup: {type_title}</b>\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
-        f"🗓 <b>تاریخ تهیه بکاپ:</b> {j_now}\n"
-        f"📁 <b>حجم فایل:</b> {file_size_mb:.2f} مگابایت ({file_size_bytes / 1024:.1f} KB)\n"
-        f"🛡 <b>محتویات:</b> {contents_desc}\n"
+        f"🗓 <b>Created At:</b> {now_str}\n"
+        f"📁 <b>File Size:</b> {file_size_mb:.2f} MB ({file_size_bytes / 1024:.1f} KB)\n"
+        f"🛡 <b>Contents:</b> {contents_desc}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
-        f"✨ فایل پشتیبان به صورت امن در تاپیک بکاپ‌ها آرشیو شد."
+        f"✨ Backup file securely archived in backups topic."
     )
 
     try:
@@ -231,24 +231,24 @@ async def send_backup_to_chat(bot: Bot, chat_id: int, backup_type: Literal["db",
         logger.warning(f"Backup file exceeds 49MB ({file_size_mb:.2f} MB). Cannot send via Telegram.")
         await bot.send_message(
             chat_id,
-            f"⚠️ <b>حجم فایل پشتیبان ({file_size_mb:.1f} MB) از سقف ۵۰ مگابایت تلگرام بیشتر است.</b>\n\n"
-            f"لطفاً فایل بکاپ کامل را مستقیماً از بخش تنظیمات وب‌پنل مدیریت دانلود فرمایید.",
+            f"⚠️ <b>Backup file size ({file_size_mb:.1f} MB) exceeds Telegram's 50 MB limit.</b>\n\n"
+            f"Please download the backup directly from the admin web panel settings.",
             parse_mode="HTML"
         )
         return False
 
-    j_now = jdatetime.datetime.now().strftime("%Y/%m/%d - %H:%M")
-    type_title = "کامل سیستم (دیتابیس + .env + مدیا و برند)" if is_full else "دیتابیس فروشگاه"
-    format_desc = "آرشیو فشرده ZIP حاوی دیتابیس، فایل .env و پوشه uploads" if is_full else "SQLite فشرده شده با Gzip (.sqlite.gz)"
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    type_title = "Full System (Database + Media + Config)" if is_full else "Store Database"
+    format_desc = "ZIP archive containing database, .env, and uploads" if is_full else "Gzip-compressed SQLite (.sqlite.gz)"
 
     caption = (
-        f"💾 <b>فایل پشتیبان {type_title} (درخواست مدیریت)</b>\n"
+        f"💾 <b>System Backup: {type_title} (Admin Request)</b>\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
-        f"🗓 <b>زمان:</b> {j_now}\n"
-        f"📁 <b>حجم:</b> {file_size_mb:.2f} MB\n"
-        f"📦 <b>فرمت:</b> {format_desc}\n"
+        f"🗓 <b>Time:</b> {now_str}\n"
+        f"📁 <b>Size:</b> {file_size_mb:.2f} MB\n"
+        f"📦 <b>Format:</b> {format_desc}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
-        f"✅ نسخه پشتیبان با موفقیت ایجاد شد."
+        f"✅ Backup created successfully."
     )
 
     try:
@@ -302,15 +302,15 @@ async def restore_system_backup(
     7. Flushes application caches.
     """
     if not backup_file_path.exists():
-        raise FileNotFoundError(f"فایل بکاپ جهت بازیابی یافت نشد: {backup_file_path}")
+        raise FileNotFoundError(f"Backup file not found for restore: {backup_file_path}")
 
     db_file = get_database_file_path()
     if not db_file:
-        raise ValueError("بازیابی خودکار فقط برای پایگاه داده SQLite پشتیبانی می‌شود.")
+        raise ValueError("Automatic restore is only supported for SQLite database.")
 
     # 1. Create Pre-Restore Safety Backup
     safety_backup = await create_full_system_backup(prefix="pre_restore_safety_backup")
-    safety_name = safety_backup.name if safety_backup else "نامشخص"
+    safety_name = safety_backup.name if safety_backup else "Unknown"
 
     temp_extract_dir = settings.DATA_DIR / "backups" / f"restore_temp_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}"
     temp_extract_dir.mkdir(parents=True, exist_ok=True)
@@ -347,7 +347,7 @@ async def restore_system_backup(
                         shutil.copyfileobj(src, dst)
 
                     if not is_valid_sqlite_file(extracted_db):
-                        raise ValueError("فایل دیتابیس موجود در آرشیو ZIP فاقد ساختار استاندارد SQLite است.")
+                        raise ValueError("Database file in ZIP archive is not a valid SQLite database.")
 
                     # Safely replace database
                     await engine.dispose()
@@ -366,7 +366,7 @@ async def restore_system_backup(
 
                     db_restored = True
                 else:
-                    raise ValueError("هیچ فایل پایگاه داده‌ای (.db یا .sqlite) داخل فایل ZIP یافت نشد.")
+                    raise ValueError("No database file (.db or .sqlite) found inside ZIP archive.")
 
                 # 2. Extract media uploads if present
                 for name in namelist:
@@ -443,7 +443,7 @@ async def restore_system_backup(
 
                 db_restored = True
             else:
-                raise ValueError("فرمت فایل بکاپ نامعتبر است. تنها فایل‌های .zip یا .sqlite.gz یا .sqlite استاندارد مجاز می‌باشند.")
+                raise ValueError("Invalid backup file format. Only .zip, .sqlite.gz, or .sqlite files are allowed.")
 
         # Invalidate dynamic storefront cache
         try:
@@ -460,7 +460,7 @@ async def restore_system_backup(
             "media_files_restored": media_restored_count,
             "env_restored": env_restored,
             "safety_backup": safety_name,
-            "message": "بازیابی نسخه پشتیبان با موفقیت انجام شد."
+            "message": "Backup successfully restored."
         }
 
     finally:

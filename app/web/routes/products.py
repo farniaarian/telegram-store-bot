@@ -3,6 +3,8 @@ import io
 import json
 import uuid
 import csv
+import hashlib
+import httpx
 import aiofiles
 import openpyxl
 from fastapi import (
@@ -74,7 +76,7 @@ async def products_list(
     if not (admin.has_permission("products") or admin.has_permission("products_view")):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="شما دسترسی لازم برای مشاهده محصولات و انبار را ندارید."
+            detail="You do not have permission to view products and inventory."
         )
 
     clean_category_id: Optional[int] = None
@@ -149,7 +151,7 @@ async def products_list(
 
     pricing_conf = await get_extended_pricing_config(db)
     base_currency = pricing_conf.get("base_currency", "USD")
-    currency_label_fa = "درهم امارات" if base_currency == "AED" else "دلار آمریکا"
+    currency_label_fa = "UAE Dirham (AED)" if base_currency == "AED" else "US Dollar ($)"
     currency_symbol = "AED" if base_currency == "AED" else "$"
 
     return templates.TemplateResponse(
@@ -206,7 +208,7 @@ async def add_product(
     if image and image.filename:
         content = await image.read()
         if not is_valid_image(content):
-            raise HTTPException(status_code=400, detail="فرمت تصویر نامعتبر است. تنها تصاویر JPEG، PNG و WEBP مجاز هستند.")
+            raise HTTPException(status_code=400, detail="Invalid image format. Allowed formats: JPEG, PNG, WEBP.")
         ext = os.path.splitext(image.filename)[1].lower()
         if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
             ext = ".jpg"
@@ -388,7 +390,7 @@ async def add_product_variation(
 ):
     prod = await db.get(Product, product_id)
     if not prod:
-        raise HTTPException(status_code=404, detail="محصول یافت نشد")
+        raise HTTPException(status_code=404, detail="Product not found")
 
     prod.product_type = "variable"
 
@@ -446,47 +448,47 @@ async def add_product_variation(
 
 @router.get("/products/export-template")
 async def export_products_template(admin: AdminUser = Depends(require_permission("products"))):
-    """Generate and download a clean Excel template with Persian headers and sample rows"""
+    """Generate and download a clean Excel template with English headers and sample rows"""
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Products Template"
 
     headers = [
-        "نوع محصول (simple/variable/variation)",
-        "شناسه والد (برای تنوع)",
-        "عنوان کالا یا مدل",
-        "برند",
-        "دسته‌بندی",
-        "برچسب‌ها (با کاما)",
-        "قیمت دلاری ($)",
-        "قیمت ثابت تومانی",
-        "حاشیه سود اختصاصی (٪)",
-        "کارمزد اختصاصی (تومان)",
-        "قیمت عمده دلاری ($)",
-        "قیمت عمده تومانی",
-        "حداقل تعداد عمده",
-        "موجودی انبار",
-        "آستانه هشدار انبار",
-        "توضیحات"
+        "Product Type (simple/variable/variation)",
+        "Parent ID (for variation)",
+        "Product Title / Model",
+        "Brand",
+        "Category",
+        "Tags (comma separated)",
+        "Base Price USD ($)",
+        "Fixed Price",
+        "Custom Margin (%)",
+        "Custom Fixed Fee",
+        "Wholesale Price USD ($)",
+        "Wholesale Fixed Price",
+        "Min Wholesale Qty",
+        "Stock Quantity",
+        "Low Stock Threshold",
+        "Description"
     ]
     ws.append(headers)
 
     # Sample rows
     ws.append([
-        "simple", "", "پاوربانک 20000 فست شارژ", "Xiaomi", "لوازم جانبی", "پرفروش,شارژ_سریع",
-        18.5, "", 15.0, 20000, 16.0, "", 5, 25, 3, "پاوربانک با دو خروجی USB"
+        "simple", "", "Power Bank 20000mAh Fast Charge", "Xiaomi", "Accessories", "best_seller,fast_charge",
+        18.5, "", 15.0, 5.0, 16.0, "", 5, 25, 3, "20000mAh portable charger with dual USB output"
     ])
     ws.append([
-        "variable", "", "غذای سگ رفلکس پلاس", "Reflex", "غذای سگ", "پریمیوم,سگ_بالغ",
-        "", "", 15.0, 25000, "", "", 1, 0, 3, "غذای خشک بالانس شده سگ"
+        "variable", "", "Reflex Plus Adult Dog Food", "Reflex", "Pet Food", "premium,adult_dog",
+        "", "", 15.0, 5.0, "", "", 1, 0, 3, "Complete balanced nutrition dry dog food"
     ])
     ws.append([
-        "variation", "", "طعم بره و برنج - ۳ کیلوگرم", "", "", "",
-        14.0, "", 15.0, 25000, 12.5, "", 5, 12, 2, ""
+        "variation", "", "Lamb & Rice Flavor - 3kg", "", "", "",
+        14.0, "", 15.0, 5.0, 12.5, "", 5, 12, 2, ""
     ])
     ws.append([
-        "variation", "", "طعم سالمون - ۱۵ کیلوگرم", "", "", "",
-        72.0, "", 15.0, 25000, 65.0, "", 3, 6, 2, ""
+        "variation", "", "Salmon Flavor - 15kg", "", "", "",
+        72.0, "", 15.0, 5.0, 65.0, "", 3, 6, 2, ""
     ])
 
     stream = io.BytesIO()
@@ -512,7 +514,7 @@ async def export_products_excel(
     if not (admin.has_permission("products") or admin.has_permission("products_view")):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="شما دسترسی لازم برای دریافت خروجی اکسل محصولات را ندارید."
+            detail="You do not have permission to export products."
         )
 
     clean_category_id: Optional[int] = None
@@ -549,6 +551,195 @@ async def export_products_excel(
     )
 
 
+@router.post("/products/send-to-supergroup")
+async def send_products_to_supergroup_route(
+    request: Request,
+    admin: AdminUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Format selected product catalog columns into text messages and send them
+    directly to the management supergroup (inventory topic).
+    """
+    if not (admin.has_permission("products") or admin.has_permission("products_view")):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have permission to view or export products.",
+        )
+
+    category_id: Optional[str] = None
+    brand: Optional[str] = None
+    selected_cols: Optional[List[str]] = None
+
+    if request.headers.get("content-type", "").startswith("application/json"):
+        try:
+            body = await request.json()
+            category_id = body.get("category_id")
+            brand = body.get("brand")
+            if body.get("columns"):
+                selected_cols = [
+                    str(c).strip() for c in body.get("columns") if str(c).strip()
+                ]
+            elif body.get("cols"):
+                selected_cols = [
+                    str(c).strip()
+                    for c in str(body.get("cols")).split(",")
+                    if str(c).strip()
+                ]
+        except Exception:
+            pass
+    else:
+        form = await request.form()
+        category_id = form.get("category_id")
+        brand = form.get("brand")
+        cols_list = form.getlist("columns")
+        if cols_list:
+            selected_cols = [str(c).strip() for c in cols_list if str(c).strip()]
+        elif form.get("cols"):
+            selected_cols = [
+                str(c).strip()
+                for c in str(form.get("cols")).split(",")
+                if str(c).strip()
+            ]
+
+    clean_category_id: Optional[int] = None
+    category_name: Optional[str] = None
+    if category_id is not None:
+        cat_str = str(category_id).strip()
+        if cat_str.isdigit():
+            clean_category_id = int(cat_str)
+            cat_res = await db.execute(
+                select(Category).where(Category.id == clean_category_id)
+            )
+            cat_obj = cat_res.scalar_one_or_none()
+            if cat_obj:
+                category_name = cat_obj.name
+
+    query = (
+        select(Product)
+        .options(selectinload(Product.category), selectinload(Product.variations))
+        .order_by(desc(Product.id))
+    )
+    if clean_category_id:
+        query = query.where(Product.category_id == clean_category_id)
+    if brand and str(brand).strip():
+        query = query.where(Product.brand == str(brand).strip())
+
+    query = query.execution_options(yield_per=1000)
+    result = await db.stream_scalars(query)
+
+    products = []
+    async for partition in result.partitions(100):
+        products.extend(partition)
+
+    if not products:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "detail": "No products found matching the selected filters.",
+            },
+        )
+
+    filter_desc_parts = []
+    if category_name:
+        filter_desc_parts.append(f"Category: {category_name}")
+    if brand and str(brand).strip():
+        filter_desc_parts.append(f"Brand: {str(brand).strip()}")
+    filter_desc = " | ".join(filter_desc_parts) if filter_desc_parts else "All Products"
+
+    from app.bot.bot_instance import bot
+    from app.services.reporting import send_product_catalog_to_supergroup
+
+    admin_name = admin.full_name or admin.username or "Admin"
+    success, message, sent_count = await send_product_catalog_to_supergroup(
+        bot=bot,
+        session=db,
+        products=products,
+        selected_columns=selected_cols,
+        filter_desc=filter_desc,
+        admin_name=admin_name,
+    )
+
+    if not success:
+        return JSONResponse(
+            status_code=400,
+            content={"success": False, "detail": message},
+        )
+
+    return {
+        "success": True,
+        "message": message,
+        "sent_count": sent_count,
+        "product_count": len(products),
+    }
+
+
+async def download_external_product_image(
+    image_url: Optional[str], identifier: Any = ""
+) -> Optional[str]:
+    """
+    Downloads product image from external website URL and stores it locally
+    in settings.UPLOAD_DIR / "products".
+    Returns local relative path '/uploads/products/{filename}'.
+    If download fails or URL is invalid, falls back safely to original image_url.
+    """
+    if not image_url or not isinstance(image_url, str):
+        return None
+    image_url = image_url.strip()
+    if not image_url or image_url in ("—", "-", "None", "null"):
+        return None
+    if not (image_url.startswith("http://") or image_url.startswith("https://")):
+        return image_url
+
+    try:
+        clean_url = image_url.split("?")[0].split("#")[0]
+        ext = os.path.splitext(clean_url)[1].lower()
+        if not ext or ext not in [".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]:
+            ext = ".jpg"
+
+        url_hash = hashlib.md5(image_url.encode("utf-8")).hexdigest()[:10]
+        safe_id = re.sub(r"[^\w\-]", "", str(identifier))[:16]
+        prefix = f"ext_{safe_id}_" if safe_id else "ext_"
+        filename = f"{prefix}{url_hash}{ext}"
+        save_dir = settings.UPLOAD_DIR / "products"
+        save_dir.mkdir(parents=True, exist_ok=True)
+        local_file = save_dir / filename
+
+        # Reuse if already downloaded
+        if local_file.exists() and local_file.stat().st_size > 0:
+            return f"/uploads/products/{filename}"
+
+        async with httpx.AsyncClient(
+            timeout=15.0,
+            follow_redirects=True,
+            verify=False,
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/120.0.0.0 Safari/537.36"
+                )
+            },
+        ) as client:
+            resp = await client.get(image_url)
+            if resp.status_code == 200 and len(resp.content) > 0:
+                async with aiofiles.open(local_file, "wb") as f:
+                    await f.write(resp.content)
+                logger.info(
+                    f"Successfully downloaded external product image from {image_url} -> {filename}"
+                )
+                return f"/uploads/products/{filename}"
+            else:
+                logger.warning(
+                    f"Failed downloading external image from {image_url}, status: {resp.status_code}"
+                )
+                return image_url
+    except Exception as e:
+        logger.warning(f"Error downloading external product image from {image_url}: {e}")
+        return image_url
+
+
 @router.post("/products/import-excel")
 async def import_products_excel(
     file: UploadFile = File(...),
@@ -557,7 +748,7 @@ async def import_products_excel(
 ):
     """Import products and variations from Excel (.xlsx) or CSV file with full image support"""
     if not file.filename:
-        raise HTTPException(status_code=400, detail="فایلی ارسال نشده است.")
+        raise HTTPException(status_code=400, detail="No file uploaded.")
 
     content = await file.read()
     filename_lower = file.filename.lower()
@@ -609,11 +800,11 @@ async def import_products_excel(
                     embedded_images_by_row[r_idx] = im
     else:
         raise HTTPException(
-            status_code=400, detail="فرمت فایل باید .xlsx یا .csv باشد."
+            status_code=400, detail="File format must be .xlsx or .csv."
         )
 
     if len(rows) < 2:
-        raise HTTPException(status_code=400, detail="فایل فاقد ردیف اطلاعاتی است.")
+        raise HTTPException(status_code=400, detail="File contains no data rows.")
 
     usd_rate, global_margin, global_fee = await get_pricing_config(db)
     margin_mode = await get_setting_value(db, "margin_mode", "MARKUP")
@@ -622,6 +813,18 @@ async def import_products_excel(
     updated_count = 0
     last_variable_product = None
     id_map: dict[Any, Any] = {}
+
+    # Capture pre-existing database records to prevent auto-increment collisions during import
+    res_existing_ids = await db.execute(select(Product.id))
+    initial_existing_db_ids = set(res_existing_ids.scalars().all())
+
+    res_wc = await db.execute(
+        select(Product.id, Product.wc_product_id).where(Product.wc_product_id.isnot(None))
+    )
+    initial_wc_map = {wc_id: pid for pid, wc_id in res_wc.all()}
+
+    updated_in_this_run = set()
+    created_in_this_run = set()
 
     FIELD_ALIASES = {
         "id": ["id", "کدمحصولid", "کدمحصول", "شناسه", "کدکالا", "productid"],
@@ -855,6 +1058,7 @@ async def import_products_excel(
                     is_active = False
 
             wc_pid = _to_int(get_val(row, "wc_product_id"))
+            row_id = _to_int(get_val(row, "id"))
 
             eff_mrg = custom_mrg if custom_mrg is not None else global_margin
             eff_fee = float(custom_fee) if custom_fee is not None else global_fee
@@ -965,7 +1169,9 @@ async def import_products_excel(
                 ):
                     img_str = str(raw_img).strip()
                     if img_str.startswith("http://") or img_str.startswith("https://"):
-                        resolved_image_url = img_str
+                        resolved_image_url = await download_external_product_image(
+                            img_str, identifier=str(row_id or idx)
+                        )
                     else:
                         try:
                             local_p = resolve_product_image_path(img_str)
@@ -1002,10 +1208,17 @@ async def import_products_excel(
                             f"Could not extract embedded Excel image for row {idx}: {e}"
                         )
 
-                row_id = _to_int(get_val(row, "id"))
                 prod = None
-                if row_id:
+
+                # Check for existing product only among records that existed BEFORE this import run
+                if row_id and (row_id in initial_existing_db_ids) and (row_id not in updated_in_this_run):
                     prod = await db.get(Product, row_id)
+                    if prod:
+                        updated_in_this_run.add(row_id)
+                elif wc_pid and (wc_pid in initial_wc_map) and (initial_wc_map[wc_pid] not in updated_in_this_run):
+                    prod = await db.get(Product, initial_wc_map[wc_pid])
+                    if prod:
+                        updated_in_this_run.add(prod.id)
 
                 if prod:
                     # Update existing product
@@ -1052,7 +1265,17 @@ async def import_products_excel(
                     updated_count += 1
                 else:
                     # Create brand new product
+                    target_id = (
+                        row_id
+                        if (
+                            row_id
+                            and row_id not in initial_existing_db_ids
+                            and row_id not in created_in_this_run
+                        )
+                        else None
+                    )
                     prod = Product(
+                        id=target_id,
                         title=title,
                         brand=brand,
                         category_id=cat_id,
@@ -1083,6 +1306,7 @@ async def import_products_excel(
                             prod.wc_product_id = wc_pid
                     db.add(prod)
                     await db.flush()
+                    created_in_this_run.add(prod.id)
                     created_count += 1
 
                 if row_id:
@@ -1222,7 +1446,7 @@ async def get_product_data(
     db: AsyncSession = Depends(get_db)
 ):
     if not (admin.has_permission("products") or admin.has_permission("products_view")):
-        raise HTTPException(status_code=403, detail="دسترسی غیرمجاز")
+        raise HTTPException(status_code=403, detail="Unauthorized access")
 
     res = await db.execute(
         select(Product)
@@ -1231,7 +1455,7 @@ async def get_product_data(
     )
     prod = res.scalar_one_or_none()
     if not prod:
-        raise HTTPException(status_code=404, detail="محصول یافت نشد")
+        raise HTTPException(status_code=404, detail="Product not found")
 
     return JSONResponse({
         "id": prod.id,
@@ -1287,13 +1511,13 @@ async def edit_product(
 ):
     prod = await db.get(Product, product_id)
     if not prod:
-        raise HTTPException(status_code=404, detail="محصول یافت نشد")
+        raise HTTPException(status_code=404, detail="Product not found")
 
     # Handle image upload if provided
     if image and image.filename:
         content = await image.read()
         if not is_valid_image(content):
-            raise HTTPException(status_code=400, detail="فرمت تصویر نامعتبر است. تنها تصاویر JPEG، PNG و WEBP مجاز هستند.")
+            raise HTTPException(status_code=400, detail="Invalid image format. Only JPEG, PNG, and WEBP are supported.")
         ext = os.path.splitext(image.filename)[1].lower()
         if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
             ext = ".jpg"
@@ -1406,7 +1630,7 @@ async def bulk_product_action(
     - change_category: moves products to a new category
     """
     if not payload.product_ids:
-        raise HTTPException(status_code=400, detail="هیچ محصولی انتخاب نشده است.")
+        raise HTTPException(status_code=400, detail="No products selected.")
 
     # Unique list of IDs
     unique_ids = list(dict.fromkeys(payload.product_ids))
@@ -1418,7 +1642,7 @@ async def bulk_product_action(
     )
     products = res.scalars().all()
     if not products:
-        raise HTTPException(status_code=404, detail="کالاهای انتخاب شده یافت نشدند.")
+        raise HTTPException(status_code=404, detail="Selected products not found.")
 
     count = len(products)
 
@@ -1476,13 +1700,13 @@ async def bulk_product_action(
 
         return {
             "success": True,
-            "message": f"تعداد {count} کالا با موفقیت حذف گردیدند.",
+            "message": f"Successfully deleted {count} product(s).",
             "affected_count": count
         }
 
     elif payload.action == "adjust_price":
         if payload.percent is None:
-            raise HTTPException(status_code=400, detail="درصد تغییر قیمت مشخص نشده است.")
+            raise HTTPException(status_code=400, detail="Price adjustment percentage is not specified.")
 
         factor = 1.0 + (payload.percent / 100.0)
         pricing_conf = await get_extended_pricing_config(db)
@@ -1560,10 +1784,10 @@ async def bulk_product_action(
 
         await db.commit()
         await cache_delete("webapp_bootstrap_global")
-        direction = "افزایش" if payload.percent >= 0 else "کاهش"
+        direction = "increased" if payload.percent >= 0 else "decreased"
         return {
             "success": True,
-            "message": f"قیمت {count} کالا با موفقیت {abs(payload.percent)}٪ {direction} یافت.",
+            "message": f"Prices of {count} product(s) successfully {direction} by {abs(payload.percent)}%.",
             "affected_count": count
         }
 
@@ -1573,23 +1797,23 @@ async def bulk_product_action(
             prod.is_active = new_status
         await db.commit()
         await cache_delete("webapp_bootstrap_global")
-        status_fa = "فعال" if new_status else "غیرفعال"
+        status_en = "Active" if new_status else "Inactive"
         return {
             "success": True,
-            "message": f"وضعیت {count} کالا به «{status_fa}» تغییر یافت.",
+            "message": f"Status of {count} product(s) updated to '{status_en}'.",
             "affected_count": count
         }
 
     elif payload.action == "change_category":
         if not payload.category_id or payload.category_id <= 0:
-            raise HTTPException(status_code=400, detail="شناسه دسته‌بندی نامعتبر است.")
+            raise HTTPException(status_code=400, detail="Invalid category ID.")
         for prod in products:
             prod.category_id = payload.category_id
         await db.commit()
         await cache_delete("webapp_bootstrap_global")
         return {
             "success": True,
-            "message": f"دسته‌بندی {count} کالا با موفقیت به‌روزرسانی گردید.",
+            "message": f"Category updated for {count} product(s).",
             "affected_count": count
         }
 
@@ -1601,16 +1825,16 @@ async def bulk_product_action(
                 prod.is_catalog = not prod.is_catalog
         await db.commit()
         await cache_delete("webapp_bootstrap_global")
-        status_txt = "کاتالوگ (استعلام قیمت)" if payload.is_catalog else "فروش آنلاین عادی"
+        status_txt = "Catalog Mode (Quote Request)" if payload.is_catalog else "Regular Online Store"
         if payload.is_catalog is None:
-            status_txt = "معکوس شد"
+            status_txt = "Toggled"
         return {
             "success": True,
-            "message": f"وضعیت کاتالوگ {count} کالا با موفقیت به «{status_txt}» تغییر یافت.",
+            "message": f"Catalog mode for {count} product(s) updated to '{status_txt}'.",
             "affected_count": count
         }
 
     else:
-        raise HTTPException(status_code=400, detail="عملیات درخواستی پشتیبانی نمی‌شود.")
+        raise HTTPException(status_code=400, detail="Unsupported bulk operation.")
 
 

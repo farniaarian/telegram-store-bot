@@ -60,7 +60,7 @@ async def view_ticket(
     ticket = res.scalar_one_or_none()
     
     if not ticket:
-        raise HTTPException(status_code=404, detail="تیکت پیدا نشد")
+        raise HTTPException(status_code=404, detail="Ticket not found")
         
     # Sort messages chronologically
     messages = sorted(ticket.messages, key=lambda m: m.created_at)
@@ -88,7 +88,7 @@ async def reply_ticket(
     ticket = res.scalar_one_or_none()
     
     if not ticket:
-        raise HTTPException(status_code=404, detail="تیکت پیدا نشد")
+        raise HTTPException(status_code=404, detail="Ticket not found")
         
     new_msg = TicketMessage(
         ticket_id=ticket.id,
@@ -112,7 +112,7 @@ async def reply_ticket(
             safe_subj = html.escape(ticket.subject or "")
             await bot.send_message(
                 chat_id=tg_id,
-                text=f"✉️ <b>پاسخ جدید به تیکت شما</b>\n\nموضوع: {safe_subj}\n\nجهت مشاهده و پاسخ به مینی‌اپ مراجعه کنید.",
+                text=f"✉️ <b>New reply to your ticket</b>\n\nSubject: {safe_subj}\n\nPlease open the Mini App or account portal to view and respond.",
                 parse_mode="HTML"
             )
     except Exception as e:

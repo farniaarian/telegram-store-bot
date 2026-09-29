@@ -264,7 +264,7 @@ class TestWebAppOrderResilience(unittest.IsolatedAsyncioTestCase):
                     },
                 )
                 self.assertEqual(upload_res.status_code, 403)
-                self.assertIn("عدم دسترسی", upload_res.json()["detail"])
+                self.assertTrue("Access denied" in upload_res.json()["detail"] or "عدم دسترسی" in upload_res.json()["detail"])
             finally:
                 app.dependency_overrides.pop(get_current_webapp_user, None)
 

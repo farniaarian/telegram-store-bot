@@ -71,18 +71,19 @@ MAIN_MENU_ESCAPE_TEXTS = {
     "📱 Online Store (Mini App)", "🛍 Product Catalog", "🔍 Search Products",
     "🛒 Cart", "📦 Track Orders", "💰 My Wallet", "👥 Referrals & Rewards",
     "💱 Currency (USD / EUR)", "📞 Support & Contact", "👑 Admin Dashboard",
-    "🛒 سبد خرید", "🛍 محصولات", "📦 سفارش‌های من", "انصراف", "لغو", "خروج", "بازگشت", "cancel",
+    "cancel", "exit", "back", "stop",
     "📊 Real-Time Sales Stats", "⏳ Pending Orders & Payments", "💾 Download Database Backup",
     "💵 Exchange Rates & FX", "⚠️ Low Inventory Alerts", "🛍 View Customer Storefront", "🆔 My Telegram ID (/myid)"
 }
 
 async def check_escape_checkout(message: Message, state: FSMContext) -> bool:
     text = (message.text or "").strip()
-    if text.startswith("/") or text in MAIN_MENU_ESCAPE_TEXTS or text.lower() in ["cancel", "exit", "stop"]:
+    if text.startswith("/") or text in MAIN_MENU_ESCAPE_TEXTS or text.lower() in ["cancel", "exit", "stop", "back"]:
         await state.set_state(None)
         await message.answer(
-            "❌ ثبت سفارش لغو شد و به منوی اصلی بازگشتید.\n<i>Checkout cancelled. Returned to main menu.</i>",
-            reply_markup=get_main_reply_keyboard()
+            "❌ <b>Checkout cancelled.</b> Returned to main menu.",
+            reply_markup=get_main_reply_keyboard(),
+            parse_mode="HTML"
         )
         return True
     return False

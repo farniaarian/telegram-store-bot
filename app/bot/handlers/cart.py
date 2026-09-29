@@ -86,7 +86,7 @@ async def get_user_currency_context(user_id: int) -> Tuple[str, float, float]:
         eur_rate = await get_eur_rate(session)
         return currency, 1.0, eur_rate
 
-@router.message(F.text.in_(["🛒 Cart", "🛒 سبد خرید"]))
+@router.message(F.text == "🛒 Cart")
 async def show_cart_from_menu(message: Message, state: FSMContext):
     """View cart from bottom reply menu"""
     data = await state.get_data()
@@ -145,7 +145,7 @@ async def cb_show_product_variations(query: CallbackQuery):
             if not v.is_active:
                 continue
             if is_cat:
-                btn_text = f"📩 {v.title} | Price Inquiry / استعلام"
+                btn_text = f"📩 {v.title} | Price Inquiry"
                 cb_data = f"inquire_var:{product.id}:{v.id}"
             else:
                 stock_badge = f"{v.stock_quantity} in stock" if v.stock_quantity > 0 else "Out of stock"
@@ -194,7 +194,7 @@ async def cb_var_add(query: CallbackQuery, state: FSMContext):
             await query.answer("This product or variation is no longer available.", show_alert=True)
             return
         if getattr(product, "is_catalog", False):
-            await query.answer("این کالا در حالت کاتالوگ (استعلام قیمت) است.", show_alert=True)
+            await query.answer("This product is in catalog mode (price inquiry only).", show_alert=True)
             return
         if variation.stock_quantity <= 0:
             await query.answer("Sorry, this option is currently out of stock.", show_alert=True)
@@ -232,7 +232,7 @@ async def cb_cart_add(query: CallbackQuery, state: FSMContext):
             await query.answer("This product is no longer available.", show_alert=True)
             return
         if getattr(product, "is_catalog", False):
-            await query.answer("این کالا در حالت کاتالوگ (استعلام قیمت) است و امکان افزودن به سبد خرید را ندارد.", show_alert=True)
+            await query.answer("This product is in catalog mode (price inquiry only) and cannot be added to cart.", show_alert=True)
             return
 
         if var_id:
@@ -263,7 +263,11 @@ async def cb_cart_add(query: CallbackQuery, state: FSMContext):
 
     # Refresh cart view if user was viewing cart
     items, total_amount = await get_cart_details(cart, user_telegram_id=query.from_user.id)
-    if query.message.text and ("Your Cart" in query.message.text or "سبد خرید" in query.message.text):
+    if query.message.text and "Your Cart" in query.message.text:
+        currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
+        text = format_cart_message(items, total_amount, currency, eur_rate)
+        kb = get_cart_keyboard(items)
+        await query.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
         currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
         text = format_cart_message(items, total_amount, currency, eur_rate)
         kb = get_cart_keyboard(items)

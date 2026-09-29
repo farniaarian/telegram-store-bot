@@ -19,6 +19,7 @@ from app.services.currency import (
     get_setting_value,
     set_setting_value,
     get_pricing_config,
+    get_extended_pricing_config,
     fetch_live_usd_rate,
     update_all_product_prices,
     get_pricing_breakdown
@@ -39,7 +40,15 @@ async def settings_view(
     admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
-    usd_rate, margin_percent, fixed_fee = await get_pricing_config(db)
+    pricing_conf = await get_extended_pricing_config(db)
+    usd_rate = pricing_conf["usd_rate"]
+    aed_rate = pricing_conf["aed_rate"]
+    pricing_base_currency = pricing_conf["base_currency"]
+    rate_change_threshold = pricing_conf["rate_change_threshold"]
+    auto_update_prices = pricing_conf["auto_update_enabled"]
+    margin_percent = pricing_conf["margin_percent"]
+    fixed_fee = pricing_conf["fixed_fee"]
+
     sg_conf = await get_supergroup_config(db)
     daily_hour = await get_setting_value(db, "daily_hour", str(settings.DAILY_UPDATE_HOUR))
     admin_ids_str = await get_setting_value(db, "admin_ids", settings.ADMIN_IDS)
@@ -72,6 +81,10 @@ async def settings_view(
             "active_page": "settings",
             "current_admin": admin,
             "usd_rate": usd_rate,
+            "aed_rate": aed_rate,
+            "pricing_base_currency": pricing_base_currency,
+            "rate_change_threshold": rate_change_threshold,
+            "auto_update_prices": auto_update_prices,
             "margin_percent": margin_percent,
             "fixed_fee": fixed_fee,
             "daily_hour": daily_hour,
@@ -79,6 +92,7 @@ async def settings_view(
             "margin_scope": margin_scope,
             "custom_usd_api_url": custom_usd_api_url,
             "loyalty_conf": loyalty_conf,
+            "sample_foreign_price": 20.0,
             "sample_breakdown": sample_breakdown,
             "supergroup_id": sg_conf["supergroup_id"],
             "topic_orders_id": sg_conf["topic_orders_id"],
@@ -100,6 +114,9 @@ async def settings_view(
 @router.post("/settings/pricing")
 async def update_pricing_settings(
     usd_rate: float = Form(...),
+    aed_rate: Optional[float] = Form(None),
+    pricing_base_currency: Optional[str] = Form(None),
+    rate_change_threshold: Optional[float] = Form(None),
     margin_percent: float = Form(...),
     fixed_fee: float = Form(...),
     daily_hour: int = Form(9),
@@ -109,9 +126,15 @@ async def update_pricing_settings(
     admin: AdminUser = Depends(require_developer),
     db: AsyncSession = Depends(get_db)
 ):
-    await set_setting_value(db, "usd_rate", str(usd_rate), "Dollar rate in Tomans")
+    await set_setting_value(db, "usd_rate", str(usd_rate), "Dollar rate")
+    if aed_rate is not None:
+        await set_setting_value(db, "aed_rate", str(aed_rate), "AED rate")
+    if pricing_base_currency is not None:
+        await set_setting_value(db, "pricing_base_currency", pricing_base_currency, "Base currency")
+    if rate_change_threshold is not None:
+        await set_setting_value(db, "rate_change_threshold", str(rate_change_threshold), "Rate change threshold")
     await set_setting_value(db, "margin_percent", str(margin_percent), "Profit margin percentage")
-    await set_setting_value(db, "fixed_fee", str(fixed_fee), "Fixed fee in Tomans")
+    await set_setting_value(db, "fixed_fee", str(fixed_fee), "Fixed fee")
     await set_setting_value(db, "daily_hour", str(daily_hour), "Daily morning update hour")
     await set_setting_value(db, "margin_mode", margin_mode, "Calculation mode: MARKUP or MARGIN")
     await set_setting_value(db, "margin_scope", margin_scope, "Margin scope: GLOBAL or PER_PRODUCT")
@@ -235,7 +258,7 @@ async def api_trigger_backup(
         return JSONResponse({
             "success": True,
             "type": backup_type,
-            "message": "فایل پشتیبان با موفقیت تهیه و به تاپیک تلگرام ارسال گردید."
+            "message": "Backup created successfully and sent to Telegram topic."
         })
     except Exception as e:
         return JSONResponse({"success": False, "detail": str(e)}, status_code=500)
@@ -260,7 +283,7 @@ async def download_backup(
         media_type = "application/gzip"
 
     if not file_path or not file_path.exists():
-        raise HTTPException(status_code=500, detail="خطا در ایجاد فایل پشتیبان")
+        raise HTTPException(status_code=500, detail="Error creating backup file")
 
     return FileResponse(
         path=str(file_path),
@@ -283,11 +306,11 @@ async def restore_backup_endpoint(
     - Restores .env if requested and present in ZIP
     """
     if not backup_file.filename:
-        raise HTTPException(status_code=400, detail="فایل بکاپ جهت بازیابی انتخاب نشده است.")
+        raise HTTPException(status_code=400, detail="No backup file selected for restore.")
 
     valid_exts = (".zip", ".gz", ".sqlite", ".db")
     if not any(backup_file.filename.lower().endswith(ext) for ext in valid_exts):
-        raise HTTPException(status_code=400, detail="فرمت فایل نامعتبر است. تنها فایل‌های با پسوند .zip، .sqlite.gz یا .sqlite مجاز هستند.")
+        raise HTTPException(status_code=400, detail="Invalid file format. Only .zip, .sqlite.gz, or .sqlite files are allowed.")
 
     backup_dir = settings.DATA_DIR / "backups"
     backup_dir.mkdir(parents=True, exist_ok=True)
@@ -296,16 +319,16 @@ async def restore_backup_endpoint(
     temp_upload_path = backup_dir / f"upload_restore_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{safe_name}"
     try:
         if not temp_upload_path.resolve().is_relative_to(backup_dir.resolve()):
-            raise HTTPException(status_code=400, detail="مسیر فایل ارسالی نامعتبر است.")
+            raise HTTPException(status_code=400, detail="Invalid upload file path.")
     except AttributeError:
         # Fallback for older python Pathlib
         if not str(temp_upload_path.resolve()).startswith(str(backup_dir.resolve())):
-            raise HTTPException(status_code=400, detail="مسیر فایل ارسالی نامعتبر است.")
+            raise HTTPException(status_code=400, detail="Invalid upload file path.")
 
     try:
         content = await backup_file.read()
         if len(content) < 100:
-            raise HTTPException(status_code=400, detail="فایل ارسالی خالی یا ناقص است.")
+            raise HTTPException(status_code=400, detail="Uploaded file is empty or corrupted.")
 
         with open(temp_upload_path, "wb") as f:
             f.write(content)
@@ -314,14 +337,14 @@ async def restore_backup_endpoint(
         result = await restore_system_backup(temp_upload_path, restore_env=restore_env)
         return JSONResponse({
             "success": True,
-            "message": "نسخه پشتیبان با موفقیت بازیابی شد.",
+            "message": "Backup successfully restored.",
             "details": result
         })
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
         logger.error(f"Backup restore failed: {e}")
-        raise HTTPException(status_code=500, detail=f"خطا در بازیابی نسخه پشتیبان: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error restoring backup: {str(e)}")
     finally:
         try:
             if temp_upload_path.exists():
@@ -342,12 +365,12 @@ async def settings_save_storefront(
     db: AsyncSession = Depends(get_db)
 ):
     """Save storefront identity, SEO description, and custom domain settings"""
-    await set_setting_value(db, "store_name", store_name.strip(), "نام فروشگاه اینترنتی")
-    await set_setting_value(db, "store_description", store_description.strip(), "توضیحات متای فروشگاه")
-    await set_setting_value(db, "store_phone", store_phone.strip(), "تلفن تماس فروشگاه")
-    await set_setting_value(db, "store_address", store_address.strip(), "آدرس فروشگاه")
-    await set_setting_value(db, "storefront_domain", storefront_domain.strip(), "دامنه یا ساب‌دامنه اختصاصی سایت")
-    await set_setting_value(db, "storefront_url", storefront_url.strip(), "آدرس اینترنتی کامل سایت")
+    await set_setting_value(db, "store_name", store_name.strip(), "Online Store Name")
+    await set_setting_value(db, "store_description", store_description.strip(), "Store Meta Description")
+    await set_setting_value(db, "store_phone", store_phone.strip(), "Store Phone Number")
+    await set_setting_value(db, "store_address", store_address.strip(), "Store Address")
+    await set_setting_value(db, "storefront_domain", storefront_domain.strip(), "Storefront Custom Domain")
+    await set_setting_value(db, "storefront_url", storefront_url.strip(), "Storefront Full URL")
 
     # Update runtime settings
     settings.STORE_NAME = store_name.strip()
@@ -358,6 +381,6 @@ async def settings_save_storefront(
     settings.STOREFRONT_URL = storefront_url.strip()
 
     return RedirectResponse(
-        url="/admin/storefront?msg=تنظیمات+وب‌سایت+با+موفقیت+ذخیره+شد",
+        url="/admin/storefront?msg=Website+settings+saved+successfully",
         status_code=status.HTTP_303_SEE_OTHER,
     )

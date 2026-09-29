@@ -112,6 +112,26 @@ def validate_iranian_phone(phone: Optional[str]) -> Optional[str]:
     return None
 
 
+def validate_international_phone(phone: Optional[str]) -> Optional[str]:
+    """
+    Validates and normalizes international phone numbers (E.164 compatible or standard local format).
+    Accepts 7 to 16 digits, optionally starting with '+'.
+    """
+    if not phone:
+        return None
+    cleaned = re.sub(r"[^\d+]", "", str(phone).strip())
+    persian_digits = "۰۱۲۳۴۵۶۷۸۹"
+    arabic_digits = "٠١٢٣٤٥٦٧۸۹"
+    for i in range(10):
+        cleaned = cleaned.replace(persian_digits[i], str(i)).replace(
+            arabic_digits[i], str(i)
+        )
+    digits_only = re.sub(r"\D", "", cleaned)
+    if 7 <= len(digits_only) <= 16:
+        return cleaned
+    return None
+
+
 def _is_private_ip(ip: str) -> bool:
     """Returns True if IP is loopback or RFC-1918 private (trusted reverse proxy)."""
     import ipaddress

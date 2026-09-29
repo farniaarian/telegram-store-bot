@@ -26,17 +26,17 @@ async def check_cart_stock(
 
         product = await session.get(Product, product_id)
         if not product or not product.is_active:
-            return False, f"محصول با شناسه {product_id} دیگر در دسترس نیست."
+            return False, f"Product #{product_id} is no longer available."
 
         if variation_id:
             variation = await session.get(ProductVariation, variation_id)
             if not variation or not variation.is_active:
-                return False, f"ویژگی انتخابی برای محصول «{product.title}» دیگر در دسترس نیست."
+                return False, f"Selected variation for '{product.title}' is no longer available."
             if variation.stock_quantity < qty:
-                return False, f"موجودی «{product.title} ({variation.title})» کافی نیست (موجودی فعلی: {variation.stock_quantity} عدد)."
+                return False, f"Insufficient stock for '{product.title} ({variation.title})' (only {variation.stock_quantity} available)."
         else:
             if product.stock_quantity < qty:
-                return False, f"موجودی کالای «{product.title}» کافی نیست (موجودی فعلی: {product.stock_quantity} عدد)."
+                return False, f"Insufficient stock for '{product.title}' (only {product.stock_quantity} available)."
 
     return True, ""
 

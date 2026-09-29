@@ -13,24 +13,24 @@ CACHE_KEY_STOREFRONT = "storefront_dynamic_settings"
 
 DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     # Brand & Identity (100% Variable)
-    "store_name": getattr(settings, "STORE_NAME", "فروشگاه آنلاین") or "فروشگاه آنلاین",
+    "store_name": getattr(settings, "STORE_NAME", "Global Store") or "Global Store",
     "store_slogan": getattr(
-        settings, "STORE_SLOGAN", "تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور"
+        settings, "STORE_SLOGAN", "100% Authenticity Guaranteed • Fast Worldwide Shipping"
     ),
     "store_description": getattr(
         settings,
         "STORE_DESCRIPTION",
-        "مرجع تخصصی خرید آنلاین کالا با ضمانت اصالت و ارسال سریع",
+        "Premier international storefront offering premium goods with authenticity warranty and rapid delivery",
     ),
     "store_keywords": getattr(
         settings,
         "STORE_KEYWORDS",
-        "فروشگاه آنلاین, خرید اینترنتی, فروشگاه تلگرام, سفارش آنلاین",
+        "online store, global shopping, telegram shop, fast shipping, crypto ecommerce",
     ),
-    "store_phone": getattr(settings, "STORE_PHONE", "021-12345678"),
-    "store_address": getattr(settings, "STORE_ADDRESS", "تهران، خیابان ولیعصر"),
+    "store_phone": getattr(settings, "STORE_PHONE", "+1 (800) 555-0199"),
+    "store_address": getattr(settings, "STORE_ADDRESS", "100 Innovation Blvd, Suite 400"),
     "store_hours": getattr(
-        settings, "STORE_HOURS", "شنبه تا پنجشنبه ۹ الی ۲۱ • جمعه‌ها ۱۰ الی ۱۶"
+        settings, "STORE_HOURS", "Mon - Sat: 9:00 AM - 9:00 PM • Sun: 10:00 AM - 5:00 PM UTC"
     ),
     "store_logo_url": getattr(settings, "STORE_LOGO_URL", ""),
     "store_favicon_url": getattr(settings, "STORE_FAVICON_URL", ""),
@@ -42,42 +42,42 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     "storefront_domain": getattr(settings, "STOREFRONT_DOMAIN", "") or "",
     "storefront_url": getattr(settings, "STOREFRONT_URL", "") or "",
     # Currency
-    "currency": getattr(settings, "STORE_CURRENCY", "IRT"),
-    "currency_symbol": getattr(settings, "STORE_CURRENCY_SYMBOL", "تومان"),
+    "currency": getattr(settings, "STORE_CURRENCY", "USD"),
+    "currency_symbol": getattr(settings, "STORE_CURRENCY_SYMBOL", "$"),
     # Telegram Bot
     "bot_welcome_message": getattr(settings, "BOT_WELCOME_MESSAGE", ""),
     # Hero Banner
-    "hero_badge": "✨ جشنواره تخفیف‌های شگفت‌انگیز فروشگاه",
-    "hero_title": "بهترین انتخاب‌ها با بالاترین کیفیت و ضمانت",
-    "hero_subtitle": "تنوع گسترده کالاها، ارسال سریع و تضمین ۱۰۰٪ اصالت سفارش‌ها",
-    "hero_cta_primary_text": "🛍 مشاهده محصولات و خرید",
+    "hero_badge": "✨ Exclusive Seasonal Offers & Deals",
+    "hero_title": "Top Selections with Guaranteed Quality",
+    "hero_subtitle": "Extensive catalog, rapid international shipping, and 100% verified authentic orders",
+    "hero_cta_primary_text": "🛍 Browse Catalog",
     "hero_cta_primary_link": "/products",
-    "hero_cta_secondary_text": "🔥 پرفروش‌ترین کالاها",
+    "hero_cta_secondary_text": "🔥 Best Sellers",
     "hero_cta_secondary_link": "/products?sort=popular",
     "hero_image_url": "",
     # Top Announcement Bar
     "announcement_enabled": "true",
-    "announcement_text": "✨ تضمین ۱۰۰٪ اصالت کالا و تاریخ مصرف معتبر • ارسال فوری با بسته‌بندی ایمن به سراسر کشور",
+    "announcement_text": "✨ Certified 100% genuine products • Fast worldwide dispatch with insured shipping",
     "announcement_link": "",
     # Value Props / Features
-    "feature_1_title": "ضمانت ۱۰۰٪ اصالت کالا",
-    "feature_1_desc": "ارائه کالاها با تضمین اصالت و بسته‌بندی اورجینال",
-    "feature_2_title": "ارسال سریع و مطمئن",
-    "feature_2_desc": "تحویل روزانه در تهران و پست پیشتاز به تمام شهرهای ایران",
-    "feature_3_title": "پشتیبانی تخصصی و ۲۴ ساعته",
-    "feature_3_desc": "مشاوره خرید و پیگیری سفارش‌ها توسط کارشناسان در تلگرام و تلفن",
-    "feature_4_title": "تضمین بهترین قیمت",
-    "feature_4_desc": "قیمت‌گذاری منصفانه و تخفیف‌های ویژه همراهان و مشتریان وفادار",
+    "feature_1_title": "100% Authentic Guarantee",
+    "feature_1_desc": "Certified genuine products with sealed manufacturer packaging",
+    "feature_2_title": "Express Global Delivery",
+    "feature_2_desc": "Tracked courier and express dispatch with end-to-end status updates",
+    "feature_3_title": "24/7 Dedicated Support",
+    "feature_3_desc": "Expert shopping advice and rapid assistance via Telegram & web",
+    "feature_4_title": "Secure Global Payments",
+    "feature_4_desc": "Multi-currency and crypto checkout with instant automated confirmation",
     # Footer
-    "footer_about_text": "فروشگاه اینترنتی ما مرجع تخصصی عرضه باکیفیت‌ترین محصولات با ضمانت اصالت کالا، بهترین قیمت و ارسال سریع به سراسر کشور است.",
-    "footer_copyright": "تمامی حقوق مادی و معنوی برای این فروشگاه محفوظ است.",
-    # Trust Badges & Enamad
+    "footer_about_text": "Our international storefront provides premium goods with authenticity warranty, competitive rates, and swift worldwide delivery.",
+    "footer_copyright": "All rights reserved.",
+    # Trust Badges & Certifications
     "trust_badges_enabled": "true",
-    "trust_badges_title": "نماد اعتماد و مجوزها",
+    "trust_badges_title": "Trust & Security Certifications",
     "enamad_code": "",
     "samandehi_code": "",
     "custom_trust_html": "",
-    "trust_security_text": "خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی",
+    "trust_security_text": "Secure shopping protected by TLS 1.3 encryption and trusted payment gateways",
 }
 
 _memory_sf_cache: Optional[Dict[str, str]] = None

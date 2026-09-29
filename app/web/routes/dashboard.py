@@ -32,7 +32,7 @@ async def dashboard_view(
     pricing_conf = await get_extended_pricing_config(db)
     base_currency = pricing_conf.get("base_currency", "USD")
     currency_symbol = "AED" if base_currency == "AED" else "$"
-    currency_label_fa = "درهم امارات" if base_currency == "AED" else "دلار آمریکا"
+    currency_label_fa = "UAE Dirham (AED)" if base_currency == "AED" else "US Dollar (USD)"
     usd_rate = pricing_conf["usd_rate"]
     aed_rate = pricing_conf["aed_rate"]
     margin_percent = pricing_conf["margin_percent"]

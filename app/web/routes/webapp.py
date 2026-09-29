@@ -153,7 +153,7 @@ async def webapp_bootstrap(
         categories = [
             {
                 "id": c.id,
-                "name": c.name or "دسته‌بندی",
+                "name": c.name or "Category",
                 "description": c.description or "",
             }
             for c in cat_res.scalars().all()
@@ -224,7 +224,7 @@ async def webapp_bootstrap(
                             variations_data.append(
                                 {
                                     "id": v.id,
-                                    "title": v.title or "متغیر",
+                                    "title": v.title or "Variant",
                                     "base_price_usd": v.base_price_usd or v_usd,
                                     "current_price_irr": v_irr,
                                     "price_usd": v_usd,
@@ -264,7 +264,7 @@ async def webapp_bootstrap(
                     products.append(
                         {
                             "id": p.id,
-                            "title": p.title or "محصول",
+                            "title": p.title or "Product",
                             "brand": p_brand,
                             "tags": p_tags,
                             "category_id": p.category_id,
@@ -296,9 +296,9 @@ async def webapp_bootstrap(
 
         # Fallback generic brands and tags if none found yet
         if not brands_set:
-            brands_set.update(["برند نمونه الف", "برند نمونه ب", "برند نمونه ج"])
+            brands_set.update(["Sample Brand A", "Sample Brand B", "Sample Brand C"])
         if not tags_set:
-            tags_set.update(["پرفروش", "جدید", "ویژه", "تخفیف"])
+            tags_set.update(["Featured", "New", "Best Seller", "Sale"])
 
         # Shipping Methods
         shipping_methods = []
@@ -311,12 +311,12 @@ async def webapp_bootstrap(
             shipping_methods = [
                 {
                     "id": s.id,
-                    "title": s.title or "ارسال",
-                    "name": s.title or "ارسال",
+                    "title": s.title or "Shipping",
+                    "name": s.title or "Shipping",
                     "cost_irr": s.cost_irr or 0,
                     "formatted_cost": s.formatted_cost
                     if hasattr(s, "formatted_cost")
-                    else f"{s.cost_irr or 0:,} تومان",
+                    else f"${((s.cost_irr or 0) / (usd_rate or 1)):.2f}",
                     "description": s.description or "",
                 }
                 for s in ship_res.scalars().all()
@@ -325,7 +325,7 @@ async def webapp_bootstrap(
             logger.error(f"Error querying shipping methods in webapp_bootstrap: {e}")
 
         # Active payment gateways in system
-        active_gateways = ["IRANIAN_CARD"]
+        active_gateways = ["BANK_TRANSFER", "CRYPTO"]
         try:
             gw_res = await db.execute(
                 select(BankCard.gateway_type)
@@ -362,7 +362,7 @@ async def webapp_bootstrap(
         "phone_number": "",
         "address": "",
         "postal_code": "",
-        "preferred_currency": "IRT",
+        "preferred_currency": "USD",
         "username": "",
     }
     # Only expose sensitive user profile data if authenticated via Telegram Mini App initData
@@ -447,7 +447,7 @@ async def webapp_wishlist_toggle(
         tg_id = int(payload.telegram_id)
 
     if not tg_id:
-        raise HTTPException(status_code=400, detail="شناسه تلگرام یافت نشد")
+        raise HTTPException(status_code=400, detail="Telegram ID not found")
 
     u_res = await db.execute(select(User).where(User.telegram_id == tg_id))
     user = u_res.scalar_one_or_none()
@@ -490,19 +490,19 @@ async def webapp_update_profile(
     if not tg_user or not isinstance(tg_user, dict) or "id" not in tg_user:
         raise HTTPException(
             status_code=401,
-            detail="برای ویرایش مشخصات در مینی‌اپ، احراز هویت تلگرام الزامی است.",
+            detail="Telegram authentication is required to edit profile.",
         )
 
     effective_tg_id = int(tg_user["id"])
     if payload.telegram_id and payload.telegram_id != effective_tg_id:
-        raise HTTPException(status_code=403, detail="عدم تطابق شناسه کاربری تلگرام")
+        raise HTTPException(status_code=403, detail="Telegram user ID mismatch")
 
     u_res = await db.execute(select(User).where(User.telegram_id == effective_tg_id))
     user = u_res.scalar_one_or_none()
 
-    curr = (payload.preferred_currency or "IRT").upper()
-    if curr not in ["IRT", "USD", "EUR"]:
-        curr = "IRT"
+    curr = (payload.preferred_currency or "USD").upper()
+    if curr not in ["USD", "EUR"]:
+        curr = "USD"
 
     if not user:
         user = User(
@@ -540,7 +540,7 @@ async def webapp_update_profile(
     return JSONResponse(
         {
             "success": True,
-            "message": "اطلاعات با موفقیت ذخیره شد",
+            "message": "Information saved successfully",
             "user": {
                 "telegram_id": user.telegram_id,
                 "username": user.username or "",
@@ -548,7 +548,7 @@ async def webapp_update_profile(
                 "phone_number": user.phone_number or "",
                 "address": user.address or "",
                 "postal_code": user.postal_code or "",
-                "preferred_currency": user.preferred_currency or "IRT",
+                "preferred_currency": user.preferred_currency or "USD",
                 "wallet_balance_irr": user.wallet_balance_irr or 0,
                 "customer_type": str(c_type),
                 "is_wholesale": (str(c_type) == str(CustomerType.WHOLESALE)),
@@ -567,7 +567,7 @@ async def webapp_get_orders(
     if not tg_user or not isinstance(tg_user, dict) or "id" not in tg_user:
         raise HTTPException(
             status_code=401,
-            detail="برای مشاهده سوابق سفارشات در مینی‌اپ، احراز هویت تلگرام الزامی است.",
+            detail="Telegram authentication is required to view order history.",
         )
 
     clean_tg_id = int(tg_user["id"])
@@ -648,7 +648,7 @@ async def webapp_get_orders(
                 "total_amount_irr": o.total_amount_irr,
                 "items_total_irr": o.items_total_irr,
                 "shipping_cost_irr": o.shipping_cost_irr,
-                "shipping_method_title": o.shipping_method_title or "ارسال عادی",
+                "shipping_method_title": o.shipping_method_title or "Standard Shipping",
                 "discount_amount_irr": o.discount_amount_irr,
                 "wallet_paid_amount_irr": o.wallet_paid_amount_irr,
                 "currency": o.currency,
@@ -682,13 +682,13 @@ async def webapp_create_order(
 ):
     """Create order from Telegram Mini App, support wallet payment and coupons"""
     if not payload.items:
-        raise HTTPException(status_code=400, detail="سبد خرید خالی است")
+        raise HTTPException(status_code=400, detail="Shopping cart is empty")
 
     for it in payload.items:
         if not isinstance(it.quantity, int) or it.quantity < 1 or it.quantity > 100:
             raise HTTPException(
                 status_code=400,
-                detail="تعداد سفارش هر کالا باید عددی بین ۱ تا ۱۰۰ باشد.",
+                detail="Quantity per item must be between 1 and 100.",
             )
 
     try:
@@ -821,7 +821,7 @@ async def webapp_create_order(
             p = await db.get(Product, item.product_id)
             if not p or not p.is_active:
                 raise HTTPException(
-                    status_code=400, detail="کالای انتخاب شده دیگر فعال نیست"
+                    status_code=400, detail="Selected product is no longer active"
                 )
 
             var_obj = None
@@ -829,7 +829,7 @@ async def webapp_create_order(
                 var_obj = await db.get(ProductVariation, item.variation_id)
                 if not var_obj or not var_obj.is_active:
                     raise HTTPException(
-                        status_code=400, detail="ویژگی انتخابی کالا دیگر در دسترس نیست"
+                        status_code=400, detail="Selected variation is no longer available"
                     )
 
                 # Check wholesale condition
@@ -874,7 +874,7 @@ async def webapp_create_order(
 
         # Resolve shipping method
         shipping_cost = 0
-        shipping_title = "ارسال عادی"
+        shipping_title = "Standard Shipping"
         resolved_shipping_id = None
         if payload.shipping_method_id:
             ship_method = await db.get(ShippingMethod, payload.shipping_method_id)
@@ -915,7 +915,7 @@ async def webapp_create_order(
             if not tg_user or "id" not in tg_user or user.telegram_id != tg_user["id"]:
                 raise HTTPException(
                     status_code=401,
-                    detail="برای استفاده از موجودی کیف پول، ورود از طریق مینی‌اپ تلگرام الزامی است.",
+                    detail="Telegram Mini App login is required to use wallet balance.",
                 )
             full_stmt = (
                 update(User)
@@ -943,10 +943,8 @@ async def webapp_create_order(
         remaining_to_pay_irr = final_bill_irr - wallet_paid
         is_fully_paid_by_wallet = remaining_to_pay_irr == 0 and wallet_paid > 0
 
-        currency = (payload.currency or "IRT").upper()
-        gateway_type = payload.gateway_type or (
-            "IRANIAN_CARD" if currency == "IRT" else "PAYPAL"
-        )
+        currency = (payload.currency or "USD").upper()
+        gateway_type = payload.gateway_type or "BANK_TRANSFER"
 
         usd_rate, _, _ = await get_pricing_config(db)
         eur_rate = await get_eur_rate(db)
@@ -962,11 +960,11 @@ async def webapp_create_order(
         if not is_fully_paid_by_wallet:
             card = await get_next_payment_account(db, gateway_type=gateway_type)
             if not card:
-                card = await get_next_payment_account(db, gateway_type="IRANIAN_CARD")
+                card = await get_next_payment_account(db)
                 if not card:
                     raise HTTPException(
                         status_code=503,
-                        detail="در حال حاضر هیچ حساب فعالی جهت واریز وجود ندارد.",
+                        detail="No active payment account available at the moment.",
                     )
 
         order_num = f"ORD-{uuid.uuid4().hex[:8].upper()}"
@@ -977,8 +975,8 @@ async def webapp_create_order(
             currency=currency,
             payment_gateway_type="WALLET"
             if is_fully_paid_by_wallet
-            else (card.gateway_type if card else "IRANIAN_CARD"),
-            payment_account_identifier="کیف پول کاربر"
+            else (card.gateway_type if card else "BANK_TRANSFER"),
+            payment_account_identifier="User Wallet"
             if is_fully_paid_by_wallet
             else (card.card_number if card else ""),
             total_amount_currency=currency_amount,
@@ -1010,7 +1008,7 @@ async def webapp_create_order(
                 balance_after_irr=user.wallet_balance_irr,
                 tx_type=WalletTransactionType.ORDER_PAYMENT.value,
                 order_id=new_order.id,
-                description=f"کسر از کیف پول برای سفارش {order_num}",
+                description=f"Wallet deduction for order {order_num}",
             )
             db.add(w_tx)
 
@@ -1052,7 +1050,7 @@ async def webapp_create_order(
                     "wallet_paid": wallet_paid,
                     "shipping_cost": shipping_cost,
                     "final_total": final_bill_irr,
-                    "message": "سفارش شما با موفقیت از محل کیف پول پرداخت گردید و ثبت شد.",
+                    "message": "Your order has been paid via wallet and placed successfully.",
                 }
             )
 
@@ -1091,7 +1089,7 @@ async def webapp_create_order(
         logger.exception(f"Unexpected error in webapp_create_order: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"خطا در ثبت سفارش: {str(e)}",
+            detail=f"Error placing order: {str(e)}",
         )
 
 
@@ -1109,7 +1107,7 @@ async def webapp_upload_receipt(
         )
         order = order_res.scalar_one_or_none()
         if not order:
-            raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+            raise HTTPException(status_code=404, detail="Order not found")
 
         if order.status not in [
             OrderStatus.PENDING_PAYMENT.value,
@@ -1117,26 +1115,26 @@ async def webapp_upload_receipt(
         ]:
             raise HTTPException(
                 status_code=400,
-                detail="امکان ارسال فیش برای این سفارش با وضعیت فعلی وجود ندارد.",
+                detail="Cannot upload receipt for order in current status.",
             )
 
         # Ownership check for Telegram Mini App users
         if not tg_user or not isinstance(tg_user, dict) or "id" not in tg_user:
             raise HTTPException(
                 status_code=401,
-                detail="برای ارسال فیش در مینی‌اپ، احراز هویت تلگرام الزامی است.",
+                detail="Telegram authentication is required to upload receipt.",
             )
 
         user_tg_id = int(tg_user["id"])
         order_tg_id = order.user.telegram_id if order.user else None
         if not order_tg_id or order_tg_id != user_tg_id:
-            raise HTTPException(status_code=403, detail="عدم دسترسی به این سفارش")
+            raise HTTPException(status_code=403, detail="Access denied to this order")
 
         content = await receipt.read()
         if not is_valid_image(content):
             raise HTTPException(
                 status_code=400,
-                detail="فایل نامعتبر است. فقط تصاویر قابل قبول هستند (JPG, PNG, WEBP, HEIC).",
+                detail="Invalid file format. Only image formats (JPG, PNG, WEBP, HEIC) are accepted.",
             )
 
         # Reset cursor for future reads if needed
@@ -1177,7 +1175,7 @@ async def webapp_upload_receipt(
             {
                 "success": True,
                 "order_number": order.order_number,
-                "message": "فیش پرداخت با موفقیت ثبت شد و در حال بررسی توسط بخش مالی می‌باشد.",
+                "message": "Payment receipt uploaded successfully and is under review.",
             }
         )
     except HTTPException:
@@ -1188,7 +1186,7 @@ async def webapp_upload_receipt(
         logger.exception(f"Unexpected error in webapp_upload_receipt: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"خطا در بارگذاری فیش پرداخت: {str(e)}",
+            detail=f"Error uploading payment receipt: {str(e)}",
         )
 
 
@@ -1303,7 +1301,7 @@ async def webapp_get_ticket_details(
     ticket = res.scalar_one_or_none()
 
     if not ticket:
-        raise HTTPException(status_code=404, detail="تیکت پیدا نشد")
+        raise HTTPException(status_code=404, detail="Ticket not found")
 
     messages = sorted(ticket.messages, key=lambda m: m.created_at)
 
@@ -1318,7 +1316,7 @@ async def webapp_get_ticket_details(
                 "sender_type": m.sender_type,
                 "sender_name": m.sender_admin_name
                 if m.sender_type == "ADMIN"
-                else "شما",
+                else "You",
                 "message": m.message,
                 "created_at": m.created_at.strftime("%Y-%m-%d %H:%M"),
             }
@@ -1349,10 +1347,10 @@ async def webapp_reply_ticket(
     ticket = res.scalar_one_or_none()
 
     if not ticket:
-        raise HTTPException(status_code=404, detail="تیکت پیدا نشد")
+        raise HTTPException(status_code=404, detail="Ticket not found")
 
     if ticket.status == TicketStatus.CLOSED.value:
-        raise HTTPException(status_code=400, detail="این تیکت بسته شده است")
+        raise HTTPException(status_code=400, detail="This ticket is closed")
 
     new_msg = TicketMessage(
         ticket_id=ticket.id,
@@ -1383,31 +1381,31 @@ async def redeem_loyalty_points(
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     if points <= 0:
-        raise HTTPException(status_code=400, detail="تعداد امتیاز نامعتبر است")
+        raise HTTPException(status_code=400, detail="Invalid point amount")
 
     config = await get_loyalty_config(db)
     if not config.get("enabled", True):
         raise HTTPException(
             status_code=400,
-            detail="باشگاه مشتریان و سیستم امتیازدهی در حال حاضر غیرفعال است",
+            detail="Loyalty reward system is currently disabled",
         )
 
     min_pts = config.get("min_redeem_points", 10)
     if points < min_pts:
         raise HTTPException(
             status_code=400,
-            detail=f"حداقل امتیاز مجاز برای تبدیل، {min_pts} امتیاز می‌باشد",
+            detail=f"Minimum points required to redeem is {min_pts}",
         )
 
     res = await db.execute(select(User).where(User.telegram_id == tg_user["id"]))
     user = res.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=404, detail="کاربر یافت نشد")
+        raise HTTPException(status_code=404, detail="User not found")
 
     user_pts = getattr(user, "loyalty_points", 0) or 0
     if user_pts < points:
         raise HTTPException(
-            status_code=400, detail="امتیاز شما برای این عملیات کافی نیست"
+            status_code=400, detail="Insufficient points for redemption"
         )
 
     conversion_rate = config.get("point_value_irr", 1000)
@@ -1423,7 +1421,7 @@ async def redeem_loyalty_points(
         transaction_type=WalletTransactionType.DEPOSIT.value,
         amount_irr=added_balance,
         balance_after_irr=user.wallet_balance_irr,
-        description=f"تبدیل {points} امتیاز وفاداری (نرخ هر امتیاز: {conversion_rate:,} تومان)",
+        description=f"Redeemed {points} loyalty points",
     )
     db.add(tx)
     await db.commit()
@@ -1449,7 +1447,7 @@ async def create_review(
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     if rating < 1 or rating > 5:
-        raise HTTPException(status_code=400, detail="امتیاز باید بین ۱ تا ۵ باشد")
+        raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
 
     res = await db.execute(select(User).where(User.telegram_id == tg_user["id"]))
     user = res.scalar_one_or_none()
@@ -1469,7 +1467,7 @@ async def create_review(
     if not order_check.scalars().first():
         raise HTTPException(
             status_code=400,
-            detail="شما تنها می‌توانید روی محصولاتی که خریداری کرده‌اید نظر ثبت کنید.",
+            detail="You can only review products you have purchased.",
         )
 
     review = Review(
@@ -1480,7 +1478,7 @@ async def create_review(
 
     return {
         "status": "success",
-        "message": "نظر شما ثبت شد و پس از تایید مدیریت نمایش داده می‌شود.",
+        "message": "Your review has been submitted and will appear once approved.",
     }
 
 
@@ -1498,7 +1496,7 @@ async def get_product_reviews(product_id: int, db: AsyncSession = Depends(get_db
     return [
         {
             "id": r.id,
-            "user_name": r.user.full_name or r.user.username or "کاربر",
+            "user_name": r.user.full_name or r.user.username or "Customer",
             "rating": r.rating,
             "comment": r.comment,
             "created_at": r.created_at.strftime("%Y-%m-%d"),
@@ -1532,7 +1530,7 @@ async def webapp_submit_inquiry(
         user_tg_id = int(payload.telegram_id)
 
     if not user_tg_id:
-        raise HTTPException(status_code=400, detail="شناسه تلگرام کاربر الزامی است.")
+        raise HTTPException(status_code=400, detail="User Telegram ID is required.")
 
     # Find or create user
     res = await db.execute(select(User).where(User.telegram_id == user_tg_id))
@@ -1546,7 +1544,7 @@ async def webapp_submit_inquiry(
             or (
                 f"{tg_user.get('first_name', '')} {tg_user.get('last_name', '')}".strip()
                 if isinstance(tg_user, dict)
-                else "کاربر مینی‌اپ"
+                else "Customer"
             ),
             phone_number=payload.phone,
         )
@@ -1562,7 +1560,7 @@ async def webapp_submit_inquiry(
     prod_res = await db.execute(select(Product).where(Product.id == payload.product_id))
     product = prod_res.scalar_one_or_none()
     if not product or not product.is_active:
-        raise HTTPException(status_code=404, detail="محصول یافت نشد یا غیرفعال است.")
+        raise HTTPException(status_code=404, detail="Product not found or is inactive.")
 
     variation = None
     if payload.variation_id:
@@ -1586,7 +1584,7 @@ async def webapp_submit_inquiry(
         items_total_irr=0,
         shipping_full_name=payload.customer_name or user.full_name,
         shipping_phone=payload.phone or user.phone_number,
-        customer_notes=payload.notes or f"استعلام قیمت برای: {item_display}",
+        customer_notes=payload.notes or f"Price quote inquiry for: {item_display}",
     )
     db.add(order)
     await db.flush()
@@ -1614,16 +1612,16 @@ async def webapp_submit_inquiry(
 
     ticket = Ticket(
         user_id=user.id,
-        subject=f"استعلام قیمت سفارش #{order_num} - {item_display}",
+        subject=f"Price Quote Request #{order_num} - {item_display}",
         status=TicketStatus.OPEN.value,
         priority=TicketPriority.HIGH.value,
     )
     db.add(ticket)
     await db.flush()
 
-    msg_body = f"سلام، من درخواست استعلام قیمت برای محصول «{item_display}» به تعداد {max(1, payload.quantity)} عدد با شماره پیگیری #{order_num} را ثبت کردم."
+    msg_body = f"Hello, I would like to request a price quote for '{item_display}' (Quantity: {max(1, payload.quantity)}) under tracking #{order_num}."
     if payload.notes:
-        msg_body += f"\nتوضیحات: {payload.notes}"
+        msg_body += f"\nNotes: {payload.notes}"
 
     ticket_msg = TicketMessage(
         ticket_id=ticket.id, sender_type=TicketSenderType.USER.value, message=msg_body
@@ -1644,5 +1642,5 @@ async def webapp_submit_inquiry(
         "order_number": order_num,
         "order_id": order.id,
         "ticket_id": ticket.id,
-        "message": f"درخواست استعلام قیمت برای «{item_display}» با موفقیت ثبت شد.",
+        "message": f"Price quote request for '{item_display}' submitted successfully.",
     }

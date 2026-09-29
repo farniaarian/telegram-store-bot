@@ -114,16 +114,16 @@ async def create_category(
     clean_name = sanitize_input(name, 120)
     clean_desc = sanitize_input(description, 255)
     if not clean_name:
-        return RedirectResponse("/admin/taxonomy?active_tab=categories&error=نام+دسته‌بندی+الزامی+است", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=categories&error=Category+name+is+required", status_code=status.HTTP_303_SEE_OTHER)
 
     existing = await db.execute(select(Category).where(func.lower(Category.name) == clean_name.lower()))
     if existing.scalars().first():
-        return RedirectResponse("/admin/taxonomy?active_tab=categories&error=دسته‌بندی+با+این+نام+قبلا+ثبت+شده+است", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=categories&error=A+category+with+this+name+already+exists", status_code=status.HTTP_303_SEE_OTHER)
 
     cat = Category(name=clean_name, description=clean_desc, is_active=True)
     db.add(cat)
     await db.commit()
-    return RedirectResponse("/admin/taxonomy?active_tab=categories&msg=دسته‌بندی+جدید+با+موفقیت+ایجاد+شد", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/admin/taxonomy?active_tab=categories&msg=Category+created+successfully", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/categories/{category_id}/edit")
@@ -137,23 +137,23 @@ async def edit_category(
     clean_name = sanitize_input(name, 120)
     clean_desc = sanitize_input(description, 255)
     if not clean_name:
-        return RedirectResponse("/admin/taxonomy?active_tab=categories&error=نام+دسته‌بندی+نمی‌تواند+خالی+باشد", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=categories&error=Category+name+cannot+be+empty", status_code=status.HTTP_303_SEE_OTHER)
 
     cat = await db.get(Category, category_id)
     if not cat:
-        return RedirectResponse("/admin/taxonomy?active_tab=categories&error=دسته‌بندی+یافت+نشد", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=categories&error=Category+not+found", status_code=status.HTTP_303_SEE_OTHER)
 
     # Check unique
     existing = await db.execute(
         select(Category).where(func.lower(Category.name) == clean_name.lower(), Category.id != category_id)
     )
     if existing.scalars().first():
-        return RedirectResponse("/admin/taxonomy?active_tab=categories&error=نام+دسته‌بندی+تکراری+است", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=categories&error=Category+name+already+exists", status_code=status.HTTP_303_SEE_OTHER)
 
     cat.name = clean_name
     cat.description = clean_desc
     await db.commit()
-    return RedirectResponse("/admin/taxonomy?active_tab=categories&msg=تغییرات+دسته‌بندی+با+موفقیت+ذخیره+شد", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/admin/taxonomy?active_tab=categories&msg=Category+updated+successfully", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/categories/{category_id}/toggle")
@@ -166,7 +166,7 @@ async def toggle_category(
     if cat:
         cat.is_active = not cat.is_active
         await db.commit()
-    return RedirectResponse("/admin/taxonomy?active_tab=categories&msg=وضعیت+دسته‌بندی+به‌روزرسانی+شد", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/admin/taxonomy?active_tab=categories&msg=Category+status+updated", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/categories/{category_id}/delete")
@@ -183,8 +183,8 @@ async def delete_category(
         )
         await db.delete(cat)
         await db.commit()
-        return RedirectResponse("/admin/taxonomy?active_tab=categories&msg=دسته‌بندی+حذف+شد+و+کالاهای+آن+به+بدون+دسته‌بندی+منتقل+شدند", status_code=status.HTTP_303_SEE_OTHER)
-    return RedirectResponse("/admin/taxonomy?active_tab=categories&error=دسته‌بندی+یافت+نشد", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=categories&msg=Category+deleted+and+associated+products+unassigned", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/admin/taxonomy?active_tab=categories&error=Category+not+found", status_code=status.HTTP_303_SEE_OTHER)
 
 
 # ==========================================
@@ -206,11 +206,11 @@ async def create_brand(
     featured = bool(is_featured and is_featured.lower() in ("true", "1", "on", "yes"))
 
     if not clean_name:
-        return RedirectResponse("/admin/taxonomy?active_tab=brands&error=نام+برند+الزامی+است", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=brands&error=Brand+name+is+required", status_code=status.HTTP_303_SEE_OTHER)
 
     existing = await db.execute(select(Brand).where(func.lower(Brand.name) == clean_name.lower()))
     if existing.scalars().first():
-        return RedirectResponse("/admin/taxonomy?active_tab=brands&error=برند+با+این+نام+قبلا+ثبت+شده+است", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=brands&error=A+brand+with+this+name+already+exists", status_code=status.HTTP_303_SEE_OTHER)
 
     base_slug = persian_slugify(clean_name) or "brand"
     slug = base_slug
@@ -229,7 +229,7 @@ async def create_brand(
     )
     db.add(b)
     await db.commit()
-    return RedirectResponse("/admin/taxonomy?active_tab=brands&msg=برند+جدید+با+موفقیت+ایجاد+شد", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/admin/taxonomy?active_tab=brands&msg=Brand+created+successfully", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/brands/{brand_id}/edit")
@@ -248,11 +248,11 @@ async def edit_brand(
     featured = bool(is_featured and is_featured.lower() in ("true", "1", "on", "yes"))
 
     if not clean_name:
-        return RedirectResponse("/admin/taxonomy?active_tab=brands&error=نام+برند+نمی‌تواند+خالی+باشد", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=brands&error=Brand+name+cannot+be+empty", status_code=status.HTTP_303_SEE_OTHER)
 
     b = await db.get(Brand, brand_id)
     if not b:
-        return RedirectResponse("/admin/taxonomy?active_tab=brands&error=برند+یافت+نشد", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=brands&error=Brand+not+found", status_code=status.HTTP_303_SEE_OTHER)
 
     old_name = b.name
     # Check unique
@@ -260,7 +260,7 @@ async def edit_brand(
         select(Brand).where(func.lower(Brand.name) == clean_name.lower(), Brand.id != brand_id)
     )
     if existing.scalars().first():
-        return RedirectResponse("/admin/taxonomy?active_tab=brands&error=نام+برند+تکراری+است", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=brands&error=Brand+name+already+exists", status_code=status.HTTP_303_SEE_OTHER)
 
     b.name = clean_name
     b.slug = persian_slugify(clean_name)
@@ -275,7 +275,7 @@ async def edit_brand(
         )
 
     await db.commit()
-    return RedirectResponse("/admin/taxonomy?active_tab=brands&msg=تغییرات+برند+با+موفقیت+ثبت+و+در+محصولات+اعمال+شد", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/admin/taxonomy?active_tab=brands&msg=Brand+updated+successfully+and+applied+to+products", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/brands/{brand_id}/toggle")
@@ -288,7 +288,7 @@ async def toggle_brand(
     if b:
         b.is_active = not b.is_active
         await db.commit()
-    return RedirectResponse("/admin/taxonomy?active_tab=brands&msg=وضعیت+برند+به‌روزرسانی+شد", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/admin/taxonomy?active_tab=brands&msg=Brand+status+updated", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/brands/{brand_id}/delete")
@@ -305,8 +305,8 @@ async def delete_brand(
         )
         await db.delete(b)
         await db.commit()
-        return RedirectResponse("/admin/taxonomy?active_tab=brands&msg=برند+حذف+شد+و+از+محصولات+مربوطه+برداشته+شد", status_code=status.HTTP_303_SEE_OTHER)
-    return RedirectResponse("/admin/taxonomy?active_tab=brands&error=برند+یافت+نشد", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse("/admin/taxonomy?active_tab=brands&msg=Brand+deleted+and+removed+from+products", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse("/admin/taxonomy?active_tab=brands&error=Brand+not+found", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/brands/sync")
@@ -340,7 +340,7 @@ async def sync_brands_from_products(
             new_b = Brand(
                 name=b_name,
                 slug=slug,
-                description=f"برند تخصصی {b_name}",
+                description=f"Official brand for {b_name}",
                 is_active=True,
                 is_featured=True
             )
@@ -350,8 +350,8 @@ async def sync_brands_from_products(
 
     if added_count > 0:
         await db.commit()
-        msg = f"{added_count}+برند+جدید+از+محصولات+موجود+شناسایی+و+ایجاد+شد."
+        msg = f"{added_count}+new+brands+discovered+and+created+from+products."
     else:
-        msg = "تمامی+برندهای+محصولات+قبلاً+در+سیستم+ثبت+شده‌اند."
+        msg = "All+product+brands+are+already+registered+in+the+system."
 
     return RedirectResponse(f"/admin/taxonomy?active_tab=brands&msg={msg}", status_code=status.HTTP_303_SEE_OTHER)

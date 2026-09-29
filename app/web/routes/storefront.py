@@ -32,6 +32,7 @@ from app.utils.security import (
     is_valid_image,
     sanitize_text,
     validate_iranian_phone,
+    validate_international_phone,
     get_client_ip,
     check_rate_limit,
 )
@@ -442,19 +443,19 @@ async def storefront_catalog(
 
     # Custom SEO Titles
     if q:
-        ctx["page_title"] = f"نتایج جستجو برای {q} (تعداد {total_count})"
+        ctx["page_title"] = f"Search Results for {q} ({total_count} products)"
         ctx["page_meta_desc"] = (
-            f"خرید آنلاین بهترین کالاهای مرتبط با {q} در فروشگاه {settings.STORE_NAME}"
+            f"Shop online for the best items matching {q} at {settings.STORE_NAME}"
         )
     elif current_category:
-        ctx["page_title"] = f"خرید محصولات دسته‌بندی {current_category.name}"
+        ctx["page_title"] = f"Shop {current_category.name}"
         ctx["page_meta_desc"] = (
-            f"خرید آنلاین انواع محصولات و ملزومات در دسته {current_category.name} با ضمانت اصالت و ارسال سریع"
+            f"Browse and buy products in {current_category.name} with fast shipping"
         )
     elif brand:
-        ctx["page_title"] = f"خرید محصولات برند {brand}"
+        ctx["page_title"] = f"Shop {brand}"
         ctx["page_meta_desc"] = (
-            f"مشاهده و خرید تمامی غذاها و ملزومات حیوانات خانگی برند معتبر {brand} با اصالت ۱۰۰٪ کالا"
+            f"Browse and buy all authentic {brand} products with 100% guarantee"
         )
 
     return templates.TemplateResponse(
@@ -469,7 +470,7 @@ async def storefront_product_detail(
     """SEO-Optimized Product Detail Page with Rich Schema & Variations"""
     match = re.match(r"^(\d+)", product_identifier)
     if not match:
-        raise HTTPException(status_code=404, detail="محصول مورد نظر یافت نشد")
+        raise HTTPException(status_code=404, detail="Product not found")
     product_id = int(match.group(1))
     ctx = await get_common_context(request, db)
 
@@ -480,7 +481,7 @@ async def storefront_product_detail(
     )
     product = res.scalar_one_or_none()
     if not product:
-        raise HTTPException(status_code=404, detail="محصول مورد نظر یافت نشد")
+        raise HTTPException(status_code=404, detail="Product not found")
 
     product.slug = persian_slugify(product.title)
     if product.brand:
@@ -510,7 +511,7 @@ async def storefront_product_detail(
     if img_full and not img_full.startswith("http"):
         img_full = f"{base_url}/{img_full.lstrip('/')}"
 
-    crumbs = [{"name": "خانه", "url": "/"}]
+    crumbs = [{"name": "Home", "url": "/"}]
     if product.category:
         crumbs.append(
             {
@@ -573,7 +574,7 @@ async def storefront_category_view(
     """Dedicated category archive page"""
     match = re.match(r"^(\d+)", category_identifier)
     if not match:
-        raise HTTPException(status_code=404, detail="دسته‌بندی مورد نظر یافت نشد")
+        raise HTTPException(status_code=404, detail="Category not found")
     category_id = int(match.group(1))
     return await storefront_catalog(
         request=request,
@@ -688,7 +689,7 @@ async def storefront_order_success(
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد درخواست‌های مشاهده سفارش بیش از حد مجاز است. لطفاً چند دقیقه دیگر تلاش فرمایید.",
+            detail="Too many order view requests. Please try again in a few minutes.",
         )
 
     ctx = await get_common_context(request, db)
@@ -700,7 +701,7 @@ async def storefront_order_success(
     )
     order = res.scalar_one_or_none()
     if not order:
-        raise HTTPException(status_code=404, detail="سفارش مورد نظر یافت نشد")
+        raise HTTPException(status_code=404, detail="Order not found")
 
     current_cust = ctx.get("current_customer")
     is_owner = bool(current_cust and order.user_id == current_cust.id)
@@ -766,7 +767,7 @@ async def storefront_order_tracking(
         )
         if not is_allowed:
             ctx["error"] = (
-                "تعداد درخواست‌های استعلام سفارش بیش از حد مجاز است. لطفاً دقایقی بعد مجدداً تلاش فرمایید."
+                "Too many order tracking requests. Please try again in a few minutes."
             )
             return templates.TemplateResponse(
                 request=request, name="store/order_tracking.html", context=ctx
@@ -801,7 +802,7 @@ async def storefront_order_tracking(
                 tracking_code = o.tracking_code
                 order_items = [
                     {
-                        "product_title": it.product.title if it.product else "کالا",
+                        "product_title": it.product.title if it.product else "Product",
                         "variation_title": it.variation.title if it.variation else None,
                         "quantity": it.quantity,
                         "unit_price_irr": it.unit_price_irr,
@@ -814,7 +815,7 @@ async def storefront_order_tracking(
                 display_name = (
                     f"{parts[0]} {parts[1][0]}."
                     if len(parts) > 1
-                    else (parts[0][:3] + "***" if parts else "مشتری")
+                    else (parts[0][:3] + "***" if parts else "Customer")
                 )
                 tracking_code = (
                     (o.tracking_code[:3] + "****" + o.tracking_code[-2:])
@@ -830,14 +831,12 @@ async def storefront_order_tracking(
                     "customer_name": display_name,
                     "total_amount_irr": o.total_amount_irr if is_exact_order else None,
                     "status": o.status,
-                    "status_title": OrderStatus(o.status).fa_title
-                    if o.status in OrderStatus._value2member_map_
-                    else o.status,
+                    "status_title": o.status,
                     "tracking_code": tracking_code,
                     "courier_name": o.courier_name,
                     "courier_phone": o.courier_phone,
                     "masked_phone": masked_phone,
-                    "created_at_fa": o.created_at.strftime("%Y/%m/%d - %H:%M")
+                    "created_at_fa": o.created_at.strftime("%Y-%m-%d %H:%M")
                     if o.created_at
                     else "-",
                     "order_items": order_items,
@@ -864,24 +863,22 @@ async def storefront_order_tracking(
                     {
                         "id": o.id,
                         "order_number": o.order_number,
-                        "customer_name": o.shipping_full_name or "شما",
+                        "customer_name": o.shipping_full_name or "You",
                         "total_amount_irr": o.total_amount_irr,
                         "status": o.status,
-                        "status_title": OrderStatus(o.status).fa_title
-                        if o.status in OrderStatus._value2member_map_
-                        else o.status,
+                        "status_title": o.status,
                         "tracking_code": o.tracking_code,
                         "courier_name": o.courier_name,
                         "courier_phone": o.courier_phone,
                         "masked_phone": o.shipping_phone or "",
-                        "created_at_fa": o.created_at.strftime("%Y/%m/%d - %H:%M")
+                        "created_at_fa": o.created_at.strftime("%Y-%m-%d %H:%M")
                         if o.created_at
                         else "-",
                         "order_items": [
                             {
                                 "product_title": it.product.title
                                 if it.product
-                                else "کالا",
+                                else "Product",
                                 "variation_title": it.variation.title
                                 if it.variation
                                 else None,
@@ -919,18 +916,18 @@ async def store_create_order(
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد تلاش‌های ثبت سفارش بیش از حد مجاز است. لطفاً چند دقیقه دیگر مجدداً اقدام فرمایید.",
+            detail="Too many checkout attempts. Please try again in a few minutes.",
         )
 
     if not payload.items:
-        raise HTTPException(status_code=400, detail="سبد خرید خالی است")
+        raise HTTPException(status_code=400, detail="Shopping cart is empty")
 
     # Validate item quantities (strictly between 1 and 100)
     for it in payload.items:
         if not isinstance(it.quantity, int) or it.quantity < 1 or it.quantity > 100:
             raise HTTPException(
                 status_code=400,
-                detail="تعداد سفارش هر کالا باید عددی بین ۱ تا ۱۰۰ باشد.",
+                detail="Quantity per item must be between 1 and 100.",
             )
 
     # 1. Validate stock availability
@@ -941,24 +938,24 @@ async def store_create_order(
     if not is_valid:
         raise HTTPException(status_code=400, detail=err_msg)
 
-    # 2. Strict Iranian phone number validation
-    clean_phone = validate_iranian_phone(payload.phone)
+    # 2. International phone number validation
+    clean_phone = validate_international_phone(payload.phone)
     if not clean_phone:
         raise HTTPException(
             status_code=400,
-            detail="شماره موبایل وارد شده نامعتبر است. لطفاً یک شماره همراه معتبر ۱۱ رقمی (مانند ۰۹۱۲۳۴۵۶۷۸۹) وارد نمایید.",
+            detail="Invalid phone number format. Please provide a valid phone number (7-16 digits).",
         )
 
     # Input sanitization against Stored XSS
     customer_name = sanitize_text(payload.customer_name, max_length=128)
     if not customer_name:
         raise HTTPException(
-            status_code=400, detail="لطفاً نام و نام خانوادگی را وارد نمایید."
+            status_code=400, detail="Please enter customer name."
         )
     address = sanitize_text(payload.address, max_length=500)
     if not address:
         raise HTTPException(
-            status_code=400, detail="لطفاً نشانی کامل پستی را وارد نمایید."
+            status_code=400, detail="Please enter full shipping address."
         )
     postal_code = (
         sanitize_text(payload.postal_code, max_length=16)
@@ -994,7 +991,7 @@ async def store_create_order(
             phone_number=clean_phone,
             address=address,
             postal_code=postal_code,
-            preferred_currency="IRT",
+            preferred_currency="USD",
             customer_type=CustomerType.RETAIL.value,
             user_source="STOREFRONT_GUEST",
         )
@@ -1039,7 +1036,7 @@ async def store_create_order(
         if not prod or not prod.is_active:
             raise HTTPException(
                 status_code=400,
-                detail=f"محصول با شناسه {item.product_id} در دسترس نیست",
+                detail=f"Product with ID {item.product_id} is unavailable",
             )
 
         var = None
@@ -1047,7 +1044,7 @@ async def store_create_order(
             var = await db.get(ProductVariation, item.variation_id)
             if not var or var.product_id != prod.id or not var.is_active:
                 raise HTTPException(
-                    status_code=400, detail="تنوع محصول انتخاب شده معتبر نیست"
+                    status_code=400, detail="Selected product variation is invalid"
                 )
             unit_price = var.get_effective_price(
                 is_wholesale=is_user_wholesale,
@@ -1078,7 +1075,7 @@ async def store_create_order(
 
     # 4. Shipping method & calculation
     shipping_cost = 0
-    shipping_title = "ارسال پستی"
+    shipping_title = "Standard Shipping"
     if payload.shipping_method_id:
         ship_method = await db.get(ShippingMethod, payload.shipping_method_id)
         if ship_method and ship_method.is_active:
@@ -1236,16 +1233,16 @@ async def store_upload_receipt(
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد تلاش‌های ارسال فیش بیش از حد مجاز است. لطفاً چند دقیقه دیگر مجدداً تلاش فرمایید.",
+            detail="Too many receipt upload attempts. Please try again in a few minutes.",
         )
 
     order = await db.get(Order, order_id)
     if not order:
-        raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+        raise HTTPException(status_code=404, detail="Order not found")
 
     # Verify order ownership: order_number is strictly required
     if not order_number or order_number.strip() != order.order_number:
-        raise HTTPException(status_code=403, detail="شماره سفارش نامعتبر است.")
+        raise HTTPException(status_code=403, detail="Invalid order number.")
 
     # SEC-06: Only allow uploading receipt if order is in valid pending state
     if order.status not in [
@@ -1254,7 +1251,7 @@ async def store_upload_receipt(
     ]:
         raise HTTPException(
             status_code=400,
-            detail="امکان ارسال یا تغییر فیش برای این سفارش وجود ندارد (وضعیت سفارش نامعتبر است).",
+            detail="Cannot upload or update receipt for this order (invalid order status).",
         )
 
     # SEC-05: Enforce strict file size limits (Max 10 MB)
@@ -1263,14 +1260,14 @@ async def store_upload_receipt(
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(
             status_code=413,
-            detail="حجم تصویر فیش بیش از حد مجاز است (حداکثر حجم مجاز ۱۰ مگابایت می‌باشد).",
+            detail="Receipt image exceeds maximum allowed size (10 MB).",
         )
 
     # SEC-05: Magic bytes verification (JPEG, PNG, WEBP)
     if not is_valid_image(content):
         raise HTTPException(
             status_code=400,
-            detail="فایل ارسالی تصویر معتبر نمی‌باشد (فرمت‌های مجاز: JPEG, PNG, WEBP).",
+            detail="Uploaded file is not a valid image (Allowed: JPEG, PNG, WEBP).",
         )
 
     # SEC-05: Whitelist extensions and generate cryptographically unguessable token
@@ -1296,7 +1293,7 @@ async def store_upload_receipt(
             f"Could not send receipt approval alert for order {order.id}: {e}"
         )
 
-    return {"success": True, "message": "رسید با موفقیت ثبت شد و در صف بررسی قرار گرفت"}
+    return {"success": True, "message": "Receipt submitted successfully and queued for review"}
 
 
 class SubmitTxidRequest(BaseModel):
@@ -1312,23 +1309,23 @@ async def store_submit_txid(
     """Submit blockchain transaction hash (TXID) for crypto order"""
     order = await db.get(Order, payload.order_id)
     if not order:
-        raise HTTPException(status_code=404, detail="سفارش یافت نشد")
+        raise HTTPException(status_code=404, detail="Order not found")
 
     # Verify order ownership: order_number is strictly required
     if not payload.order_number or payload.order_number.strip() != order.order_number:
-        raise HTTPException(status_code=403, detail="شماره سفارش نامعتبر است.")
+        raise HTTPException(status_code=403, detail="Invalid order number.")
 
     if order.status not in [
         OrderStatus.PENDING_PAYMENT.value,
         OrderStatus.PENDING_APPROVAL.value,
     ]:
         raise HTTPException(
-            status_code=400, detail="امکان ثبت هش برای این سفارش وجود ندارد"
+            status_code=400, detail="Cannot submit TXID for this order"
         )
 
     clean_txid = sanitize_text(payload.txid.strip())
     if len(clean_txid) < 8:
-        raise HTTPException(status_code=400, detail="هش تراکنش نامعتبر است")
+        raise HTTPException(status_code=400, detail="Invalid transaction hash (TXID)")
 
     order.crypto_txid = clean_txid
     order.status = OrderStatus.PENDING_APPROVAL.value
@@ -1343,7 +1340,7 @@ async def store_submit_txid(
 
     return {
         "success": True,
-        "message": "هش تراکنش با موفقیت ثبت و در صف بررسی قرار گرفت",
+        "message": "Transaction hash submitted successfully and queued for review",
     }
 
 
@@ -1360,11 +1357,11 @@ async def store_validate_coupon(
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد استعلام‌های کد تخفیف بیش از حد مجاز است. لطفاً کمی بعد مجدداً امتحان کنید.",
+            detail="Too many coupon validation attempts. Please try again in a few minutes.",
         )
 
     if not payload.code or not payload.code.strip():
-        raise HTTPException(status_code=400, detail="کد تخفیف را وارد فرمایید")
+        raise HTTPException(status_code=400, detail="Please enter a discount code")
 
     clean_code = sanitize_text(payload.code, max_length=32).upper()
     c_res = await db.execute(
@@ -1372,13 +1369,13 @@ async def store_validate_coupon(
     )
     coupon = c_res.scalar_one_or_none()
     if not coupon:
-        raise HTTPException(status_code=400, detail="کد تخفیف نامعتبر یا منقضی شده است")
+        raise HTTPException(status_code=400, detail="Discount code is invalid or has expired")
 
     subtotal = payload.cart_subtotal
     is_c_valid, c_err = coupon.is_valid(subtotal)
     if not is_c_valid:
         raise HTTPException(
-            status_code=400, detail=c_err or "کد تخفیف نامعتبر یا منقضی شده است"
+            status_code=400, detail=c_err or "Discount code is invalid or has expired"
         )
 
     discount = coupon.calculate_discount(subtotal)
@@ -1398,21 +1395,21 @@ async def store_submit_review(
     if not is_allowed:
         raise HTTPException(
             status_code=429,
-            detail="تعداد ثبت دیدگاه بیش از حد مجاز است. لطفاً دقایقی دیگر مجدداً امتحان فرمایید.",
+            detail="Too many review submissions. Please try again in a few minutes.",
         )
 
     prod = await db.get(Product, payload.product_id)
     if not prod or not prod.is_active:
-        raise HTTPException(status_code=404, detail="محصول یافت نشد")
+        raise HTTPException(status_code=404, detail="Product not found")
 
     if not isinstance(payload.rating, int) or payload.rating < 1 or payload.rating > 5:
-        raise HTTPException(status_code=400, detail="امتیاز باید عددی بین ۱ تا ۵ باشد")
+        raise HTTPException(status_code=400, detail="Rating must be between 1 and 5")
 
     # Anti-XSS Sanitization
-    author = sanitize_text(payload.author_name, max_length=64) or "کاربر سایت"
+    author = sanitize_text(payload.author_name, max_length=64) or "Customer"
     comment = sanitize_text(payload.comment, max_length=1000)
     if not comment:
-        raise HTTPException(status_code=400, detail="متن دیدگاه نمی‌تواند خالی باشد")
+        raise HTTPException(status_code=400, detail="Review comment cannot be empty")
 
     # Find or create anonymous/guest web user
     dummy_tg = -abs(int(hashlib.md5(author.encode()).hexdigest()[:8], 16))
@@ -1440,7 +1437,7 @@ async def store_submit_review(
 
     return {
         "success": True,
-        "message": "دیدگاه ارزشمند شما با موفقیت ثبت شد و پس از بررسی و تایید مدیریت در سایت نمایش داده خواهد شد.",
+        "message": "Your review has been submitted and will appear once approved by management.",
     }
 
 
@@ -1473,7 +1470,7 @@ async def api_wishlist_toggle(
 
     prod = await db.get(Product, payload.product_id)
     if not prod:
-        raise HTTPException(status_code=404, detail="محصول یافت نشد")
+        raise HTTPException(status_code=404, detail="Product not found")
 
     res = await db.execute(
         select(WishlistItem).where(

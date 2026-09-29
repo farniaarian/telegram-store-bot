@@ -46,7 +46,7 @@ class CryptoGatewayService:
         if provider == "OXAPAY":
             api_key = settings.OXAPAY_API_KEY
             if not api_key:
-                return {"success": False, "error": "کلید درگاه OxaPay تنظیم نشده است."}
+                return {"success": False, "error": "OxaPay API key is not configured."}
 
             url = "https://api.oxapay.com/merchants/request"
             payload = {
@@ -82,7 +82,7 @@ class CryptoGatewayService:
         elif provider == "NOWPAYMENTS":
             api_key = settings.NOWPAYMENTS_API_KEY
             if not api_key:
-                return {"success": False, "error": "کلید درگاه NowPayments تنظیم نشده است."}
+                return {"success": False, "error": "NowPayments API key is not configured."}
 
             url = "https://api.nowpayments.io/v1/invoice"
             headers = {
@@ -118,7 +118,7 @@ class CryptoGatewayService:
                 logger.error(f"Exception creating NowPayments invoice: {e}")
                 return {"success": False, "error": str(e)}
 
-        return {"success": False, "error": f"درگاه نامعتبر: {provider}"}
+        return {"success": False, "error": f"Unsupported crypto provider: {provider}"}
 
     @staticmethod
     def verify_webhook_signature(provider: str, raw_body: bytes, headers: Dict[str, str]) -> bool:
@@ -218,7 +218,7 @@ class CryptoGatewayService:
 
         # Approve order
         order.status = OrderStatus.APPROVED.value
-        order.approved_by = f"درگاه خودکار {provider}"
+        order.approved_by = f"Automated Gateway ({provider})"
         order.approved_at = datetime.now(timezone.utc).replace(tzinfo=None)
         order.payment_gateway_type = "CRYPTO_AUTOMATED"
         if tx_id:
@@ -246,12 +246,12 @@ class CryptoGatewayService:
         if bot and order.user and order.user.telegram_id:
             try:
                 success_msg = (
-                    f"✅ <b>پرداخت رمزارز شما تایید شد!</b>\n"
+                    f"✅ <b>Crypto Payment Confirmed!</b>\n"
                     f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"📦 شماره سفارش: <code>{order.order_number}</code>\n"
-                    f"💎 شناسه تراکنش: <code>{tx_id or 'تایید آنی'}</code>\n"
-                    f"✨ پرداخت شما با موفقیت در شبکه بلاک‌چین تایید شد و سفارش وارد مرحله آماده‌سازی و ارسال گردید.\n\n"
-                    f"از خرید و اعتماد شما سپاسگزاریم! 🛍"
+                    f"📦 Order Number: <code>{order.order_number}</code>\n"
+                    f"💎 Transaction Hash: <code>{tx_id or 'Instant Verification'}</code>\n"
+                    f"✨ Your payment has been confirmed on the blockchain network and your order is now being processed.\n\n"
+                    f"Thank you for shopping with us! 🛍"
                 )
                 await bot.send_message(chat_id=order.user.telegram_id, text=success_msg, parse_mode="HTML")
             except Exception as e:

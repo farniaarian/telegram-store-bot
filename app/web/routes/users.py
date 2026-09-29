@@ -232,7 +232,7 @@ async def api_get_user_details(
     )
     user = res.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=404, detail="کاربر یافت نشد")
+        raise HTTPException(status_code=404, detail="User not found")
 
     # Fetch referrals
     ref_res = await db.execute(
@@ -250,7 +250,7 @@ async def api_get_user_details(
             "order_number": o.order_number,
             "total_amount_irr": o.total_amount_irr,
             "status": o.status,
-            "status_title": OrderStatus(o.status).fa_title if o.status in OrderStatus._value2member_map_ else o.status,
+            "status_title": OrderStatus(o.status).en_title if o.status in OrderStatus._value2member_map_ else o.status,
             "created_at": o.created_at.strftime("%Y/%m/%d %H:%M") if o.created_at else "-"
         }
         for o in sorted(user.orders, key=lambda x: x.id, reverse=True)
@@ -263,7 +263,7 @@ async def api_get_user_details(
             "amount_irr": tx.amount_irr,
             "balance_after_irr": tx.balance_after_irr,
             "tx_type": tx.transaction_type,
-            "tx_title": WalletTransactionType(tx.transaction_type).fa_title if tx.transaction_type in WalletTransactionType._value2member_map_ else tx.transaction_type,
+            "tx_title": WalletTransactionType(tx.transaction_type).en_title if tx.transaction_type in WalletTransactionType._value2member_map_ else tx.transaction_type,
             "description": tx.description or "-",
             "created_at": tx.created_at.strftime("%Y/%m/%d %H:%M") if tx.created_at else "-"
         }
@@ -275,7 +275,7 @@ async def api_get_user_details(
         {
             "id": r.id,
             "telegram_id": r.telegram_id,
-            "full_name": r.full_name or "بدون نام",
+            "full_name": r.full_name or "Anonymous",
             "username": f"@{r.username}" if r.username else "-",
             "orders_count": len(r.orders),
             "created_at": r.created_at.strftime("%Y/%m/%d") if r.created_at else "-"
@@ -289,11 +289,11 @@ async def api_get_user_details(
             "id": user.id,
             "telegram_id": user.telegram_id,
             "username": user.username,
-            "full_name": user.full_name or "بدون نام",
+            "full_name": user.full_name or "Anonymous",
             "phone_number": user.phone_number or "-",
             "address": user.address or "-",
             "postal_code": user.postal_code or "-",
-            "preferred_currency": user.preferred_currency or "IRT",
+            "preferred_currency": user.preferred_currency or "USD",
             "wallet_balance_irr": user.wallet_balance_irr,
             "loyalty_points": user.loyalty_points or 0,
             "customer_type": user.customer_type,
@@ -301,7 +301,7 @@ async def api_get_user_details(
             "referral_code": user.referral_code or "-",
             "referrer": {
                 "id": user.referrer.id,
-                "full_name": user.referrer.full_name or "بدون نام",
+                "full_name": user.referrer.full_name or "Anonymous",
                 "username": user.referrer.username
             } if user.referrer else None,
             "created_at": user.created_at.strftime("%Y/%m/%d %H:%M") if user.created_at else "-"
@@ -320,12 +320,12 @@ async def api_adjust_user_wallet(
 ):
     """Adjust user wallet balance (deposit or withdraw) with transaction record"""
     if payload.amount <= 0:
-        raise HTTPException(status_code=400, detail="مبلغ باید بزرگتر از صفر باشد")
+        raise HTTPException(status_code=400, detail="Amount must be greater than zero")
 
     res = await db.execute(select(User).where(User.id == user_id))
     user = res.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=404, detail="کاربر یافت نشد")
+        raise HTTPException(status_code=404, detail="User not found")
 
     current_bal = user.wallet_balance_irr or 0
     action = payload.action.lower()
@@ -333,16 +333,16 @@ async def api_adjust_user_wallet(
         user.wallet_balance_irr = current_bal + payload.amount
         tx_type = WalletTransactionType.DEPOSIT.value
         amount_signed = payload.amount
-        default_desc = f"شارژ دستی توسط ادمین ({admin})"
+        default_desc = f"Manual deposit by admin ({admin})"
     elif action == "withdraw":
         if current_bal < payload.amount:
-            raise HTTPException(status_code=400, detail="موجودی کیف پول کاربر کمتر از مبلغ کسر درخواستی است")
+            raise HTTPException(status_code=400, detail="Insufficient user wallet balance for deduction")
         user.wallet_balance_irr = current_bal - payload.amount
         tx_type = WalletTransactionType.WITHDRAW.value
         amount_signed = -payload.amount
-        default_desc = f"کسر موجودی توسط ادمین ({admin})"
+        default_desc = f"Manual deduction by admin ({admin})"
     else:
-        raise HTTPException(status_code=400, detail="نوع عملیات نامعتبر است (deposit یا withdraw)")
+        raise HTTPException(status_code=400, detail="Invalid operation type (deposit or withdraw)")
 
     desc_text = payload.description.strip() if payload.description and payload.description.strip() else default_desc
 
@@ -362,18 +362,18 @@ async def api_adjust_user_wallet(
             safe_desc = html.escape(desc_text)
             if action == "deposit":
                 msg = (
-                    f"🎉 <b>کیف پول شما شارژ شد!</b>\n\n"
-                    f"💰 مبلغ: <b>{payload.amount:,.0f} تومان</b>\n"
-                    f"📝 توضیح: {safe_desc}\n"
-                    f"💳 موجودی جدید: <b>{user.wallet_balance_irr:,.0f} تومان</b>\n\n"
-                    f"اکنون می‌توانید با موجودی کیف پول خود از فروشگاه خرید کنید."
+                    f"🎉 <b>Your wallet has been credited!</b>\n\n"
+                    f"💰 Amount: <b>${payload.amount:,.2f}</b>\n"
+                    f"📝 Note: {safe_desc}\n"
+                    f"💳 New Balance: <b>${user.wallet_balance_irr:,.2f}</b>\n\n"
+                    f"You can now use your wallet balance to shop on the store."
                 )
             else:
                 msg = (
-                    f"ℹ️ <b>کسر از موجودی کیف پول</b>\n\n"
-                    f"🔻 مبلغ: <b>{payload.amount:,.0f} تومان</b>\n"
-                    f"📝 علت: {safe_desc}\n"
-                    f"💳 موجودی فعلی: <b>{user.wallet_balance_irr:,.0f} تومان</b>"
+                    f"ℹ️ <b>Wallet deduction notice</b>\n\n"
+                    f"🔻 Amount: <b>-${payload.amount:,.2f}</b>\n"
+                    f"📝 Reason: {safe_desc}\n"
+                    f"💳 Current Balance: <b>${user.wallet_balance_irr:,.2f}</b>"
                 )
             await bot.send_message(chat_id=user.telegram_id, text=msg, parse_mode="HTML")
     except Exception as e:
@@ -381,9 +381,9 @@ async def api_adjust_user_wallet(
 
     return JSONResponse({
         "success": True,
-        "message": f"عملیات {action} با موفقیت انجام شد.",
+        "message": f"Wallet {action} completed successfully.",
         "new_balance": user.wallet_balance_irr,
-        "formatted_balance": f"{user.wallet_balance_irr:,.0f} تومان"
+        "formatted_balance": f"${user.wallet_balance_irr:,.2f}"
     })
 
 @router.post("/api/users/{user_id}/adjust-points")
@@ -395,12 +395,12 @@ async def api_adjust_user_points(
 ):
     """Adjust user loyalty points (add or deduct) with optional Telegram notification"""
     if payload.points <= 0:
-        raise HTTPException(status_code=400, detail="تعداد امتیاز باید بزرگتر از صفر باشد")
+        raise HTTPException(status_code=400, detail="Points must be greater than zero")
 
     res = await db.execute(select(User).where(User.id == user_id))
     user = res.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=404, detail="کاربر یافت نشد")
+        raise HTTPException(status_code=404, detail="User not found")
 
     current_points = user.loyalty_points or 0
     action = payload.action.lower()
@@ -408,14 +408,14 @@ async def api_adjust_user_points(
 
     if action == "add":
         user.loyalty_points = current_points + payload.points
-        msg_action = f"افزایش {payload.points} امتیاز وفاداری"
+        msg_action = f"Added {payload.points} loyalty points"
     elif action == "deduct":
         if current_points < payload.points:
-            raise HTTPException(status_code=400, detail=f"موجودی امتیاز کاربر ({current_points}) کمتر از تعداد کسر درخواستی است")
+            raise HTTPException(status_code=400, detail=f"User points balance ({current_points}) is less than the requested deduction")
         user.loyalty_points = current_points - payload.points
-        msg_action = f"کسر {payload.points} امتیاز وفاداری"
+        msg_action = f"Deducted {payload.points} loyalty points"
     else:
-        raise HTTPException(status_code=400, detail="نوع عملیات نامعتبر است (add یا deduct)")
+        raise HTTPException(status_code=400, detail="Invalid operation type (add or deduct)")
 
     await db.commit()
     await db.refresh(user)
@@ -426,18 +426,18 @@ async def api_adjust_user_points(
             safe_desc = html.escape(desc_text) if desc_text else ""
             if action == "add":
                 msg = (
-                    f"🎉 <b>امتیاز وفاداری جدید برای شما ثبت شد!</b>\n\n"
-                    f"⭐ امتیاز افزوده شده: <b>+{payload.points} امتیاز</b>\n"
-                    f"{f'📝 علت: {safe_desc}' if safe_desc else ''}\n"
-                    f"🌟 مجموع امتیازات شما: <b>{user.loyalty_points} امتیاز</b>\n\n"
-                    f"می‌توانید در مینی‌اپ فروشگاه، این امتیاز را به شارژ کیف پول تبدیل نمایید."
+                    f"🎉 <b>Loyalty points credited!</b>\n\n"
+                    f"⭐ Added: <b>+{payload.points} points</b>\n"
+                    f"{f'📝 Reason: {safe_desc}' if safe_desc else ''}\n"
+                    f"🌟 Total Points: <b>{user.loyalty_points} points</b>\n\n"
+                    f"You can convert your loyalty points into wallet balance in the Mini App."
                 )
             else:
                 msg = (
-                    f"ℹ️ <b>کسر از امتیازات وفاداری</b>\n\n"
-                    f"🔻 امتیاز کسر شده: <b>-{payload.points} امتیاز</b>\n"
-                    f"{f'📝 علت: {safe_desc}' if safe_desc else ''}\n"
-                    f"🌟 موجودی فعلی امتیازات: <b>{user.loyalty_points} امتیاز</b>"
+                    f"ℹ️ <b>Loyalty points deduction</b>\n\n"
+                    f"🔻 Deducted: <b>-{payload.points} points</b>\n"
+                    f"{f'📝 Reason: {safe_desc}' if safe_desc else ''}\n"
+                    f"🌟 Current Points: <b>{user.loyalty_points} points</b>"
                 )
             await bot.send_message(chat_id=user.telegram_id, text=msg, parse_mode="HTML")
         except Exception as e:
@@ -445,10 +445,10 @@ async def api_adjust_user_points(
 
     return JSONResponse({
         "success": True,
-        "message": f"{msg_action} با موفقیت ثبت شد.",
+        "message": f"{msg_action} successfully.",
         "new_points": user.loyalty_points,
         "loyalty_points": user.loyalty_points,
-        "formatted_points": f"{user.loyalty_points:,} امتیاز"
+        "formatted_points": f"{user.loyalty_points:,} pts"
     })
 
 @router.post("/api/users/{user_id}/role")
@@ -461,12 +461,12 @@ async def api_update_user_role(
     """Change customer type between RETAIL and WHOLESALE"""
     valid_roles = [CustomerType.RETAIL.value, CustomerType.WHOLESALE.value, CustomerType.VISITOR.value, "RETAIL", "WHOLESALE", "VISITOR"]
     if payload.role not in valid_roles:
-        raise HTTPException(status_code=400, detail="نوع مشتری نامعتبر است")
+        raise HTTPException(status_code=400, detail="Invalid customer role")
 
     res = await db.execute(select(User).where(User.id == user_id))
     user = res.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=404, detail="کاربر یافت نشد")
+        raise HTTPException(status_code=404, detail="User not found")
 
     user.customer_type = payload.role
     await db.commit()
@@ -476,20 +476,20 @@ async def api_update_user_role(
         if user.telegram_id:
             if payload.role == CustomerType.VISITOR.value or payload.role == "VISITOR":
                 msg = (
-                    f"🌟 <b>ارتقای حساب کاربری به ویزیتور / بازاریاب</b>\n\n"
-                    f"همکار گرامی، سطح دسترسی شما به <b>ویزیتور</b> ارتقا یافت.\n"
-                    f"از این پس قیمت‌های ویژه ویزیتوری برای شما محاسبه خواهد شد و از خریدهای تمام زیرمجموعه‌های خود امتیاز کسب می‌فرمایید."
+                    f"🌟 <b>Account Upgraded to Affiliate / Marketer</b>\n\n"
+                    f"Dear partner, your account level has been upgraded to <b>Affiliate</b>.\n"
+                    f"You now receive special affiliate commissions and partner pricing."
                 )
             elif payload.role == CustomerType.WHOLESALE.value or payload.role == "WHOLESALE":
                 msg = (
-                    f"🌟 <b>ارتقای حساب کاربری به همکار / عمده‌فروش</b>\n\n"
-                    f"همکار گرامی، سطح دسترسی شما به <b>عمده‌فروش</b> ارتقا یافت.\n"
-                    f"از این پس تمام قیمت‌ها در ربات و مینی‌اپ با نرخ ویژه عمده‌فروشی محاسبه خواهند شد."
+                    f"🌟 <b>Account Upgraded to Wholesale Partner</b>\n\n"
+                    f"Dear customer, your account level has been upgraded to <b>Wholesale</b>.\n"
+                    f"All wholesale tier prices and discounts are now unlocked for your account."
                 )
             else:
                 msg = (
-                    f"ℹ️ <b>تغییر سطح حساب کاربری</b>\n\n"
-                    f"سطح حساب کاربری شما به <b>مشتری عادی</b> تغییر یافت."
+                    f"ℹ️ <b>Account Tier Updated</b>\n\n"
+                    f"Your account level has been set to <b>Retail Customer</b>."
                 )
             await bot.send_message(chat_id=user.telegram_id, text=msg, parse_mode="HTML")
     except Exception as e:
@@ -497,7 +497,7 @@ async def api_update_user_role(
 
     return JSONResponse({
         "success": True,
-        "message": f"سطح مشتری به {payload.role} تغییر یافت.",
+        "message": f"Customer role updated to {payload.role}.",
         "role": user.customer_type
     })
 
@@ -511,7 +511,7 @@ async def api_toggle_user_block(
     res = await db.execute(select(User).where(User.id == user_id))
     user = res.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=404, detail="کاربر یافت نشد")
+        raise HTTPException(status_code=404, detail="User not found")
 
     user.is_blocked = not user.is_blocked
     await db.commit()
@@ -519,7 +519,7 @@ async def api_toggle_user_block(
     return JSONResponse({
         "success": True,
         "is_blocked": user.is_blocked,
-        "message": "کاربر مسدود شد" if user.is_blocked else "مسدودیت کاربر لغو شد"
+        "message": "User has been blocked" if user.is_blocked else "User has been unblocked"
     })
 
 @router.post("/api/users/{user_id}/send-message")
@@ -531,32 +531,32 @@ async def api_send_user_message(
 ):
     """Send direct Telegram message to customer via the store bot"""
     if not payload.message or not payload.message.strip():
-        raise HTTPException(status_code=400, detail="متن پیام نمی‌تواند خالی باشد")
+        raise HTTPException(status_code=400, detail="Message text cannot be empty")
 
     res = await db.execute(select(User).where(User.id == user_id))
     user = res.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=404, detail="کاربر یافت نشد")
+        raise HTTPException(status_code=404, detail="User not found")
 
     if not user.telegram_id:
-        raise HTTPException(status_code=400, detail="کاربر فاقد شناسه تلگرام است")
+        raise HTTPException(status_code=400, detail="User does not have a linked Telegram account")
 
     text_to_send = (
-        f"📩 <b>پیام از طرف مدیریت فروشگاه:</b>\n\n"
+        f"📩 <b>Message from Store Support:</b>\n\n"
         f"{payload.message.strip()}\n\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
-        f"در صورت نیاز می‌توانید با بخش پشتیبانی در ارتباط باشید."
+        f"If you have any questions, you can reply directly or contact support."
     )
 
     try:
         await bot.send_message(chat_id=user.telegram_id, text=text_to_send, parse_mode="HTML")
         return JSONResponse({
             "success": True,
-            "message": "پیام با موفقیت به تلگرام کاربر ارسال شد."
+            "message": "Message sent successfully to the user's Telegram."
         })
     except Exception as e:
         logger.warning(f"Failed to send direct message to user {user.telegram_id}: {e}")
         return JSONResponse({
             "success": False,
-            "detail": f"ارسال پیام ناموفق بود (احتمالاً کاربر ربات را بلاک کرده یا توکن ربات فعال نیست): {str(e)}"
+            "detail": f"Failed to deliver message (user may have blocked the bot): {str(e)}"
         }, status_code=400)

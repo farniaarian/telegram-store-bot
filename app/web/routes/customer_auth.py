@@ -285,7 +285,7 @@ async def telegram_login_callback(
         logger.warning(f"Invalid Telegram auth attempt for tg_id={id}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="اعتبارسنجی ورود با تلگرام ناموفق بود. لطفاً مجدداً امتحان فرمایید."
+            detail="Telegram login validation failed. Please try again."
         )
 
     # Find or create User
@@ -300,7 +300,7 @@ async def telegram_login_callback(
             username=username,
             full_name=full_name,
             customer_type=CustomerType.RETAIL.value,
-            preferred_currency="IRT"
+            preferred_currency="USD"
         )
         db.add(user)
         await db.commit()
@@ -315,7 +315,7 @@ async def telegram_login_callback(
         await db.commit()
 
     if user.is_blocked:
-        raise HTTPException(status_code=403, detail="حساب کاربری شما مسدود شده است.")
+        raise HTTPException(status_code=403, detail="Your account has been suspended.")
 
     token = generate_customer_session_token(user.id)
     dest_url = next or "/my-account"
@@ -344,10 +344,11 @@ async def telegram_oidc_login_callback(
     Receives id_token, verifies signature with Telegram JWKS, and establishes customer session.
     """
     id_token = payload.get("id_token")
+    id_token = payload.get("id_token")
     if not id_token:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="توکن شناسایی تلگرام ارسال نشده است."
+            detail="Telegram ID token was not provided."
         )
 
     try:
@@ -356,7 +357,7 @@ async def telegram_oidc_login_callback(
         logger.warning(f"Failed to verify Telegram ID token: {e}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="اعتبارسنجی ورود با تلگرام ناموفق بود. لطفاً مجدداً امتحان فرمایید."
+            detail="Telegram login validation failed. Please try again."
         )
 
     # Extract user information from verified claims
@@ -364,7 +365,7 @@ async def telegram_oidc_login_callback(
     if not tg_id_val:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="شناسه کاربری تلگرام در توکن یافت نشد."
+            detail="Telegram user ID not found in token."
         )
 
     try:
@@ -372,7 +373,7 @@ async def telegram_oidc_login_callback(
     except (ValueError, TypeError):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="شناسه تلگرام نامعتبر است."
+            detail="Invalid Telegram ID."
         )
 
     username = claims.get("preferred_username")
@@ -394,7 +395,7 @@ async def telegram_oidc_login_callback(
             full_name=full_name,
             phone_number=str(phone_number) if phone_number else None,
             customer_type=CustomerType.RETAIL.value,
-            preferred_currency="IRT"
+            preferred_currency="USD"
         )
         db.add(user)
         await db.commit()
@@ -411,7 +412,7 @@ async def telegram_oidc_login_callback(
         await db.commit()
 
     if user.is_blocked:
-        raise HTTPException(status_code=403, detail="حساب کاربری شما مسدود شده است.")
+        raise HTTPException(status_code=403, detail="Your account has been suspended.")
 
     token = generate_customer_session_token(user.id)
     dest_url = payload.get("next") or "/my-account"
@@ -420,7 +421,7 @@ async def telegram_oidc_login_callback(
 
     response = JSONResponse({
         "success": True,
-        "message": f"خوش آمدید، {user.full_name}!",
+        "message": f"Welcome, {user.full_name}!",
         "redirect_url": dest_url
     })
     response.set_cookie(
@@ -448,7 +449,7 @@ async def telegram_ajax_login(
     if not verify_telegram_authorization(payload, bot_token):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="اطلاعات احراز هویت تلگرام معتبر نیست."
+            detail="Invalid Telegram authentication data."
         )
 
     tg_id = int(payload.get("id"))
@@ -466,7 +467,7 @@ async def telegram_ajax_login(
             username=username,
             full_name=full_name,
             customer_type=CustomerType.RETAIL.value,
-            preferred_currency="IRT"
+            preferred_currency="USD"
         )
         db.add(user)
         await db.commit()
@@ -479,12 +480,12 @@ async def telegram_ajax_login(
         await db.commit()
 
     if user.is_blocked:
-        raise HTTPException(status_code=403, detail="حساب کاربری شما مسدود شده است.")
+        raise HTTPException(status_code=403, detail="Your account has been suspended.")
 
     token = generate_customer_session_token(user.id)
     response = JSONResponse({
         "success": True,
-        "message": f"خوش آمدید، {user.full_name}!",
+        "message": f"Welcome, {user.full_name}!",
         "redirect_url": "/my-account"
     })
     response.set_cookie(
@@ -603,7 +604,7 @@ async def api_customer_convert_points(
 ):
     """Converts customer loyalty points to wallet balance"""
     if not customer:
-        raise HTTPException(status_code=401, detail="لطفاً ابتدا وارد حساب کاربری خود شوید.")
+        raise HTTPException(status_code=401, detail="Please sign in to your account first.")
 
     points_req = payload.get("points")
     points_to_convert = int(points_req) if points_req is not None else None

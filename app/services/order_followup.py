@@ -19,7 +19,7 @@ def format_order_followup_message(
     extra_data: Optional[dict] = None
 ) -> Tuple[str, Optional[InlineKeyboardMarkup]]:
     """
-    Constructs an informative, polite, Persian HTML message and inline keyboard
+    Constructs an informative, polite, English HTML message and inline keyboard
     for customer order lifecycle follow-up notifications.
     """
     extra = extra_data or {}
@@ -30,27 +30,29 @@ def format_order_followup_message(
         for it in order.items:
             var_txt = f" ({it.variation_title})" if it.variation_title else ""
             items_list.append(f"▫️ {it.product_title}{var_txt} (×{it.quantity})")
-    items_summary = "\n".join(items_list) if items_list else "اقلام ثبت‌شده در سفارش"
+    items_summary = "\n".join(items_list) if items_list else "Registered order items"
 
-    total_price = f"{order.total_amount_irr:,.0f} تومان"
-    if order.currency and order.currency != "IRT" and order.total_amount_currency:
-        total_price = f"{order.total_amount_currency:,.2f} {order.currency} (معادل {order.total_amount_irr:,.0f} تومان)"
+    currency = order.currency or "USD"
+    if order.total_amount_currency:
+        total_price = f"${order.total_amount_currency:,.2f} {currency}"
+    else:
+        total_price = f"${order.total_amount_irr:,.2f}"
 
     keyboard_buttons = []
 
     if status_str == OrderStatus.APPROVED.value:
-        title = "🎉 <b>سفارش شما تایید شد!</b>"
+        title = "🎉 <b>Order Approved!</b>"
         body = (
-            f"فیش واریزی شما توسط بخش مالی تایید گردید و فاکتور نهایی شد. ✨\n\n"
-            f"📦 <b>وضعیت کنونی:</b> در صف پردازش و بسته‌بندی انبار\n"
-            f"به محض آماده‌سازی و ارسال مرسوله، مشخصات تحویل به اطلاع شما خواهد رسید."
+            f"Your payment has been successfully confirmed and verified. ✨\n\n"
+            f"📦 <b>Status:</b> Queued for warehouse processing and packaging\n"
+            f"You will receive a notification with tracking details as soon as your package ships."
         )
 
     elif status_str == OrderStatus.PROCESSING.value:
-        title = "📦 <b>سفارش شما در حال پردازش و بسته‌بندی است</b>"
+        title = "📦 <b>Your order is being processed</b>"
         body = (
-            f"اقلام سفارش شما توسط تیم انبارداری در حال جمع‌آوری، کنترل اصالت و بسته‌بندی نهایی است. ⏳\n\n"
-            f"به زودی مرسوله جهت ارسال تحویل شرکت حمل‌ونقل یا پیک خواهد شد."
+            f"Our fulfillment team is currently collecting, inspecting, and carefully packaging your order items. ⏳\n\n"
+            f"Your package will be handed over to the carrier shortly."
         )
 
     elif status_str == OrderStatus.SHIPPED.value:
@@ -58,29 +60,29 @@ def format_order_followup_message(
         deliv_type = deliv_type.upper()
 
         if deliv_type == "COURIER":
-            title = "🛵 <b>سفارش شما تحویل پیک موتوری شد!</b>"
+            title = "🛵 <b>Your order is out for delivery!</b>"
             c_name = getattr(order, "courier_name", None)
             c_phone = getattr(order, "courier_phone", None)
             s_note = getattr(order, "shipping_note", None)
             c_info = []
             if c_name:
-                c_info.append(f"👤 <b>سفیر / پیک:</b> {c_name}")
+                c_info.append(f"👤 <b>Courier / Driver:</b> {c_name}")
             if c_phone:
-                c_info.append(f"📞 <b>شماره تماس راننده پیک:</b> <code>{c_phone}</code>")
+                c_info.append(f"📞 <b>Contact Number:</b> <code>{c_phone}</code>")
             if s_note:
-                c_info.append(f"⏱ <b>توضیحات و هماهنگی:</b> {s_note}")
+                c_info.append(f"⏱ <b>Delivery Note:</b> {s_note}")
 
-            info_block = "\n".join(c_info) if c_info else "مرسوله تحویل پیک گردید."
-            addr_block = f"\n📍 <b>آدرس تحویل:</b> {order.shipping_address or '-'}"
+            info_block = "\n".join(c_info) if c_info else "Package assigned to courier."
+            addr_block = f"\n📍 <b>Delivery Address:</b> {order.shipping_address or '-'}"
             body = (
-                f"سفارش شما بسته‌بندی شده و جهت تحویل سریع به سفیر پیک موتوری تحویل داده شد.\n\n"
+                f"Your package has been packed and handed to the local courier.\n\n"
                 f"{info_block}"
                 f"{addr_block}\n\n"
-                f"لطفاً در زمان تحویل در دسترس باشید. با تشکر از خرید شما! 🌹"
+                f"Please ensure someone is available at the address. Thank you for your order! 🌹"
             )
 
         elif deliv_type == "IN_PERSON":
-            title = "🏪 <b>سفارش شما آماده تحویل حضوری است!</b>"
+            title = "🏪 <b>Your order is ready for in-store pickup!</b>"
             p_addr = getattr(order, "pickup_address", None)
             p_hours = getattr(order, "pickup_hours", None)
             p_phone = getattr(order, "courier_phone", None)
@@ -88,77 +90,77 @@ def format_order_followup_message(
 
             p_info = []
             if p_addr:
-                p_info.append(f"📍 <b>آدرس تحویل حضوری:</b> {p_addr}")
+                p_info.append(f"📍 <b>Pickup Address:</b> {p_addr}")
             if p_hours:
-                p_info.append(f"🕒 <b>ساعات مراجعه:</b> {p_hours}")
+                p_info.append(f"🕒 <b>Pickup Hours:</b> {p_hours}")
             if p_phone:
-                p_info.append(f"📞 <b>تلفن هماهنگی تحویل:</b> <code>{p_phone}</code>")
+                p_info.append(f"📞 <b>Store Phone:</b> <code>{p_phone}</code>")
             if s_note:
-                p_info.append(f"📝 <b>یادداشت مراجعه:</b> {s_note}")
+                p_info.append(f"📝 <b>Note:</b> {s_note}")
 
-            info_block = "\n".join(p_info) if p_info else "بسته شما در فروشگاه آماده تحویل است."
+            info_block = "\n".join(p_info) if p_info else "Your package is ready at the store."
             body = (
-                f"بسته سفارش شما بسته‌بندی شده و آماده تحویل به شما می‌باشد.\n\n"
+                f"Your order has been packaged and is ready for pickup.\n\n"
                 f"{info_block}\n\n"
-                f"🔑 <b>شماره فاکتور جهت ارائه در محل:</b> <code>{order.order_number}</code>\n"
-                f"منتظر دیدار شما هستیم! ✨"
+                f"🔑 <b>Invoice Number for Pickup:</b> <code>{order.order_number}</code>\n"
+                f"We look forward to seeing you! ✨"
             )
 
-        else:  # POST or CUSTOM
-            title = "🚚 <b>سفارش شما تحویل اداره پست / تیپاکس شد!</b>"
+        else:  # POST or CARRIER
+            title = "🚚 <b>Your order has been shipped!</b>"
             tr_code = getattr(order, "tracking_code", None)
             s_note = getattr(order, "shipping_note", None)
 
             tr_lines = []
             if tr_code:
-                tr_lines.append(f"📮 <b>کد رهگیری پستی (۲۴ رقمی):</b>\n<code>{tr_code}</code>")
-                post_url = f"https://tracking.post.ir/?id={tr_code}"
-                tr_lines.append(f"🔗 <a href='{post_url}'>کلیک جهت رهگیری در سامانه شرکت ملی پست</a>")
+                tr_lines.append(f"📮 <b>Tracking Number:</b>\n<code>{tr_code}</code>")
+                post_url = f"https://www.17track.net/en/track?nums={tr_code}"
+                tr_lines.append(f"🔗 <a href='{post_url}'>Track Package Online</a>")
                 keyboard_buttons.append([
-                    InlineKeyboardButton(text="🔎 سامانه آنلاین رهگیری پست", url=post_url)
+                    InlineKeyboardButton(text="🔎 Track Package Online", url=post_url)
                 ])
             if s_note:
-                tr_lines.append(f"📝 <b>توضیحات ارسال:</b> {s_note}")
+                tr_lines.append(f"📝 <b>Shipping Note:</b> {s_note}")
 
             tr_block = ("\n\n" + "\n".join(tr_lines)) if tr_lines else ""
-            addr_block = f"\n📍 <b>آدرس مقصد:</b> {order.shipping_address or '-'}"
+            addr_block = f"\n📍 <b>Destination:</b> {order.shipping_address or '-'}"
             body = (
-                f"مرسوله شما بسته‌بندی شده و به شرکت پست / تیپاکس تحویل داده شد."
+                f"Your package has been packaged and dispatched to the carrier."
                 f"{tr_block}"
                 f"{addr_block}\n\n"
-                f"با تشکر از اعتماد و خرید شما! 🌹"
+                f"Thank you for shopping with us! 🌹"
             )
 
     elif status_str == OrderStatus.REJECTED.value:
-        title = "❌ <b>عدم تایید فیش / سفارش</b>"
-        reason = extra.get("reason") or order.reject_reason or "فیش واریزی مورد تایید قرار نگرفت."
+        title = "❌ <b>Payment Verification Issue</b>"
+        reason = extra.get("reason") or order.reject_reason or "Payment verification was unsuccessful."
         body = (
-            f"فیش واریزی ارسال‌شده برای سفارش شما تایید نگردید.\n\n"
-            f"⚠️ <b>علت:</b> {reason}\n\n"
-            f"در صورتی که مبلغ از حسابتان کسر شده یا نیاز به ارسال مجدد فیش دارید، لطفاً از طریق بخش پیگیری سفارشات یا پشتیبانی در ارتباط باشید."
+            f"The payment confirmation for your order could not be approved.\n\n"
+            f"⚠️ <b>Reason:</b> {reason}\n\n"
+            f"If you were charged or need assistance, please reply directly or contact support."
         )
 
     elif status_str == OrderStatus.CANCELLED.value:
-        title = "🚫 <b>سفارش شما لغو شد</b>"
-        reason = extra.get("reason") or order.reject_reason or "سفارش توسط مدیریت یا عدم واریز لغو گردید."
+        title = "🚫 <b>Your order has been cancelled</b>"
+        reason = extra.get("reason") or order.reject_reason or "Order cancelled by store administration."
         body = (
-            f"این سفارش لغو شده است.\n\n"
-            f"علت: {reason}\n\n"
-            f"جهت کسب اطلاعات بیشتر می‌توانید با پشتیبانی هماهنگ فرمایید."
+            f"This order has been cancelled.\n\n"
+            f"Reason: {reason}\n\n"
+            f"For further questions or information, please contact support."
         )
 
     else:
-        status_fa = OrderStatus(status_str).fa_title if status_str in OrderStatus.__members__ else status_str
-        title = f"🔔 <b>بروزرسانی وضعیت سفارش: {status_fa}</b>"
-        body = f"وضعیت سفارش شما به <b>{status_fa}</b> تغییر یافت."
+        status_en = OrderStatus(status_str).en_title if status_str in OrderStatus._value2member_map_ else status_str
+        title = f"🔔 <b>Order Status Update: {status_en}</b>"
+        body = f"Your order status has been updated to <b>{status_en}</b>."
 
     # Build final message text
     msg = (
         f"{title}\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"🔖 <b>شماره سفارش:</b> <code>{order.order_number}</code>\n"
-        f"💰 <b>مبلغ کل:</b> {total_price}\n"
-        f"🛍 <b>اقلام سفارش:</b>\n{items_summary}\n"
+        f"🔖 <b>Order Number:</b> <code>{order.order_number}</code>\n"
+        f"💰 <b>Total Amount:</b> {total_price}\n"
+        f"🛍 <b>Items:</b>\n{items_summary}\n"
         f"━━━━━━━━━━━━━━━━━━━━\n"
         f"{body}"
     )
@@ -168,7 +170,7 @@ def format_order_followup_message(
     if sup_user:
         sup_user = str(sup_user).lstrip("@")
         keyboard_buttons.append([
-            InlineKeyboardButton(text="💬 ارتباط با پشتیبانی", url=f"https://t.me/{sup_user}")
+            InlineKeyboardButton(text="💬 Customer Support", url=f"https://t.me/{sup_user}")
         ])
 
     kb = InlineKeyboardMarkup(inline_keyboard=keyboard_buttons) if keyboard_buttons else None

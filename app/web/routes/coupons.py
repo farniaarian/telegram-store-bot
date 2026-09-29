@@ -59,7 +59,7 @@ async def add_coupon(
     clean_code = code.strip().upper()
     existing = await db.execute(select(Coupon).where(Coupon.code == clean_code))
     if existing.scalar_one_or_none():
-        raise HTTPException(status_code=400, detail="این کد تخفیف قبلاً ثبت شده است.")
+        raise HTTPException(status_code=400, detail="This coupon code already exists.")
 
     expires_at = None
     if expires_at_str and expires_at_str.strip():
@@ -119,7 +119,7 @@ async def api_validate_coupon(
     coupon = result.scalar_one_or_none()
 
     if not coupon:
-        return JSONResponse({"valid": False, "message": "کد تخفیف وارد شده معتبر نیست."}, status_code=400)
+        return JSONResponse({"valid": False, "message": "Invalid discount coupon code."}, status_code=400)
 
     is_valid, err_msg = coupon.is_valid(payload.order_amount_irr)
     if not is_valid:
@@ -133,6 +133,6 @@ async def api_validate_coupon(
         "discount_type": coupon.discount_type,
         "discount_value": coupon.discount_value,
         "discount_amount_irr": discount,
-        "formatted_discount": f"{discount:,.0f} تومان",
-        "message": f"کد تخفیف با موفقیت اعمال شد ({discount:,.0f} تومان کسر شد)."
+        "formatted_discount": f"${discount:,.2f}",
+        "message": f"Coupon applied successfully (${discount:,.2f} discounted)."
     })

@@ -178,8 +178,8 @@
     <!-- Currency Switcher & Cart Action -->
     <div class="flex items-center gap-2.5">
       <div class="segmented-control">
-        <button id="curr-irt" onclick="setCurrency('IRT')" class="segmented-item active">تومان</button>
-        <button id="curr-usd" onclick="setCurrency('USD')" class="segmented-item">USD</button>
+        <button id="curr-usd" onclick="setCurrency('USD')" class="segmented-item active">USD ($)</button>
+        <button id="curr-eur" onclick="setCurrency('EUR')" class="segmented-item">EUR (€)</button>
       </div>
       <button onclick="switchTab('cart')" class="relative w-9 h-9 rounded-full bg-white shadow-xs border border-black/5 flex items-center justify-center text-black active:scale-95 transition-transform">
         <i class="ri-shopping-bag-3-fill text-base text-[#007AFF]"></i>
@@ -477,7 +477,7 @@
 
       <div class="bg-ios-gray6 rounded-2xl p-4 text-center space-y-1.5">
         <span class="text-xs text-ios-secondaryLabel font-medium">Total Amount Due</span>
-        <div id="pay-modal-amount" class="text-2xl font-black text-black">0 تومان</div>
+        <div id="pay-modal-amount" class="text-2xl font-black text-black">$0.00 USD</div>
         <div class="inline-block bg-amber-100 text-amber-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
           Pending Transfer / Verification
         </div>
@@ -636,14 +636,14 @@
     // Currency Formatting & Calculation
     function setCurrency(curr) {
       currentCurrency = curr;
-      const tBtn = document.getElementById('curr-irt');
       const uBtn = document.getElementById('curr-usd');
-      if (curr === 'USD') {
-        uBtn?.classList.add('active');
-        tBtn?.classList.remove('active');
-      } else {
-        tBtn?.classList.add('active');
+      const eBtn = document.getElementById('curr-eur');
+      if (curr === 'EUR') {
+        eBtn?.classList.add('active');
         uBtn?.classList.remove('active');
+      } else {
+        uBtn?.classList.add('active');
+        eBtn?.classList.remove('active');
       }
       updateWalletDisplay();
       renderProducts();
@@ -654,36 +654,37 @@
     function updateWalletDisplay() {
       const el = document.getElementById('wallet-display-balance');
       if (!el) return;
-      if (currentCurrency === 'USD') {
-        const usd = (userWalletIrr > 0 && allUsdRate > 0) ? (userWalletIrr / allUsdRate) : 0;
-        el.textContent = `$${usd.toFixed(2)} USD`;
+      const usd = (userWalletIrr > 0) ? (userWalletIrr / 100.0) : 0;
+      if (currentCurrency === 'EUR') {
+        const eur = usd * (eurUsdRate || 0.92);
+        el.textContent = `€${eur.toFixed(2)} EUR`;
       } else {
-        el.textContent = `${Math.round(userWalletIrr).toLocaleString('fa-IR')} تومان`;
+        el.textContent = `$${usd.toFixed(2)} USD`;
       }
     }
 
     function getProductPrice(p) {
       if (!p) return 0;
-      if (currentCurrency === 'USD') {
-        if (p.price_usd && Number(p.price_usd) > 0) return Number(p.price_usd);
-        if (p.base_price_usd && Number(p.base_price_usd) > 0) return Number(p.base_price_usd);
-        const irr = Number(p.price_irr || p.current_price_irr || p.min_price_irr || 0);
-        return (irr > 0 && allUsdRate > 0) ? (irr / allUsdRate) : 0;
-      } else {
-        // Toman (IRT)
-        const irr = Number(p.price_irr || p.current_price_irr || p.min_price_irr || 0);
-        if (irr > 0) return irr;
-        const usd = Number(p.price_usd || p.base_price_usd || 0);
-        return (usd > 0 && allUsdRate > 0) ? (usd * allUsdRate) : 0;
+      let usd = 0;
+      if (p.price_usd && Number(p.price_usd) > 0) {
+        usd = Number(p.price_usd);
+      } else if (p.base_price_usd && Number(p.base_price_usd) > 0) {
+        usd = Number(p.base_price_usd);
+      } else if (p.price_irr) {
+        usd = Number(p.price_irr) / 100.0;
       }
+      if (currentCurrency === 'EUR') {
+        return usd * (eurUsdRate || 0.92);
+      }
+      return usd;
     }
 
     function formatPrice(val) {
       const p = Number(val || 0);
-      if (currentCurrency === 'USD') {
-        return `$${p.toFixed(2)}`;
+      if (currentCurrency === 'EUR') {
+        return `€${p.toFixed(2)}`;
       }
-      return `${Math.round(p).toLocaleString('fa-IR')} تومان`;
+      return `$${p.toFixed(2)}`;
     }
 
     // App Initialization
@@ -840,8 +841,8 @@
               : 'bg-white text-black border border-black/10 hover:bg-gray-50 active:scale-95'
           }"
         >
-          <i class="ri-arrow-right-s-line"></i>
-          <span>قبلی</span>
+          <i class="ri-arrow-left-s-line"></i>
+          <span>Previous</span>
         </button>
 
         <div class="flex items-center gap-1">
@@ -857,8 +858,8 @@
               : 'bg-white text-black border border-black/10 hover:bg-gray-50 active:scale-95'
           }"
         >
-          <span>بعدی</span>
-          <i class="ri-arrow-left-s-line"></i>
+          <span>Next</span>
+          <i class="ri-arrow-right-s-line"></i>
         </button>
       `;
     }
@@ -881,13 +882,13 @@
         );
       }
 
-      if (countBadge) countBadge.textContent = `${list.length} کالا`;
+      if (countBadge) countBadge.textContent = `${list.length} products`;
 
       if (list.length === 0) {
         grid.innerHTML = `
           <div class="col-span-2 text-center py-16 text-ios-secondaryLabel text-xs ios-card">
             <i class="ri-search-line text-2xl block mb-2 text-ios-gray"></i>
-            کالایی با این مشخصات یافت نشد.
+            No products found matching your search.
           </div>
         `;
         renderPagination(0, 1);
@@ -935,7 +936,7 @@
                 ` : `
                   <button onclick="updateCartQty(${p.id}, 1)" class="w-full py-2 bg-[#007AFF]/10 text-[#007AFF] hover:bg-[#007AFF] hover:text-white text-xs font-bold rounded-xl transition-all active:scale-95 flex items-center justify-center gap-1.5">
                     <i class="ri-add-line text-sm"></i>
-                    <span>افزودن</span>
+                    <span>Add to Bag</span>
                   </button>
                 `}
               </div>
@@ -1075,28 +1076,29 @@
       if (!container) return;
 
       if (allShippingMethods.length === 0) {
-        container.innerHTML = `<div class="text-[11px] text-ios-secondaryLabel">ارسال عادی فروشگاه (رایگان)</div>`;
+        container.innerHTML = `<div class="text-[11px] text-ios-secondaryLabel">Standard Delivery (Free)</div>`;
         return;
       }
 
       container.innerHTML = allShippingMethods.map(m => {
         const isSel = m.id === selectedShippingId;
         let cost = 0;
-        if (currentCurrency === 'USD') {
-          cost = (m.cost_usd && m.cost_usd > 0) ? m.cost_usd : ((m.cost_irr || 0) / (allUsdRate || 650000));
+        if (currentCurrency === 'EUR') {
+          const usdCost = (m.cost_usd && m.cost_usd > 0) ? m.cost_usd : ((m.cost_irr || 0) / 100.0);
+          cost = usdCost * (eurUsdRate || 0.92);
         } else {
-          cost = (m.cost_irr && m.cost_irr > 0) ? m.cost_irr : ((m.cost_usd || 0) * (allUsdRate || 650000));
+          cost = (m.cost_usd && m.cost_usd > 0) ? m.cost_usd : ((m.cost_irr || 0) / 100.0);
         }
         return `
           <label onclick="selectShipping(${m.id})" class="flex items-center justify-between p-2.5 bg-ios-gray6 rounded-xl cursor-pointer transition-all ${isSel ? 'ring-2 ring-[#007AFF] bg-white' : ''}">
             <div class="flex items-center gap-2">
               <input type="radio" name="shipping" ${isSel ? 'checked' : ''} class="accent-[#007AFF]">
               <div>
-                <span class="text-xs font-semibold text-black">${m.title || m.name || 'روش ارسال'}</span>
+                <span class="text-xs font-semibold text-black">${m.title || m.name || 'Shipping Method'}</span>
                 ${m.description ? `<p class="text-[10px] text-ios-secondaryLabel">${m.description}</p>` : ''}
               </div>
             </div>
-            <span class="text-xs font-bold text-black">${cost > 0 ? (currentCurrency === 'IRT' && m.formatted_cost ? m.formatted_cost : formatPrice(cost)) : 'رایگان'}</span>
+            <span class="text-xs font-bold text-black">${cost > 0 ? formatPrice(cost) : 'Free'}</span>
           </label>
         `;
       }).join('');
@@ -1157,11 +1159,11 @@
       haptic('light');
 
       const defaultPlaceholder = '/static/images/default-product.svg';
-      document.getElementById('modal-brand').textContent = p.brand || 'فروشگاه';
+      document.getElementById('modal-brand').textContent = p.brand || 'Store';
       document.getElementById('modal-title').textContent = p.title;
       const price = getProductPrice(p);
       document.getElementById('modal-price').textContent = formatPrice(price);
-      document.getElementById('modal-desc').textContent = p.description || 'محصول با کیفیت بالا و تضمین اصالت کالا.';
+      document.getElementById('modal-desc').textContent = p.description || 'Premium quality guaranteed.';
       const mImg = document.getElementById('modal-img');
       mImg.src = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
       mImg.onerror = () => { mImg.src = defaultPlaceholder; };

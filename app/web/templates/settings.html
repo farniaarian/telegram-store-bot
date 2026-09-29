@@ -165,7 +165,7 @@
       <!-- Transparent Breakdown Preview -->
       <div style="background: #f0fdf4; border: 1px dashed #86efac; border-radius: 10px; padding: 1rem; margin-top: 1rem;">
         <div style="font-weight: 800; font-size: 0.85rem; color: #166534; margin-bottom: 0.5rem;">
-          📊 نمونه محاسبه شفاف قیمت (برای کالای {{ sample_foreign_price|int }} <span id="sample-currency-label">{% if pricing_base_currency == 'AED' %}درهمی{% else %}دلاری{% endif %}</span>):
+          📊 نمونه محاسبه شفاف قیمت (برای کالای {{ sample_foreign_price|default(20)|int }} <span id="sample-currency-label">{% if pricing_base_currency == 'AED' %}درهمی{% else %}دلاری{% endif %}</span>):
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.82rem; color: #1e293b;">
           <div>قیمت خرید خام: <strong>{{ "{:,.0f}".format(sample_breakdown.base_toman) }} ت</strong></div>

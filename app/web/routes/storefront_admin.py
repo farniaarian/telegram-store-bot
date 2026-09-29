@@ -142,11 +142,11 @@ async def update_storefront_manager(
     try:
         await update_storefront_settings(db, data_to_update)
         return RedirectResponse(
-            url="/admin/storefront?saved=1&msg=تنظیمات+با+موفقیت+ذخیره+و+در+سایت+اعمال+شد",
+            url="/admin/storefront?saved=1&msg=Storefront+settings+saved+successfully",
             status_code=status.HTTP_303_SEE_OTHER,
         )
     except Exception as e:
         return RedirectResponse(
-            url=f"/admin/storefront?error=خطا+در+ذخیره+تنظیمات:+{e}",
+            url=f"/admin/storefront?error=Error+saving+settings:+{e}",
             status_code=status.HTTP_303_SEE_OTHER,
         )

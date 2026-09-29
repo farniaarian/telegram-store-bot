@@ -216,7 +216,7 @@ async def save_wc_settings(
     await db.commit()
     logger.info("Updated WooCommerce settings in database.")
     return RedirectResponse(
-        url="/admin/woocommerce?msg=تنظیمات ووکامرس با موفقیت ذخیره شد.",
+        url="/admin/woocommerce?msg=WooCommerce settings saved successfully.",
         status_code=302,
     )
 
@@ -232,11 +232,11 @@ async def trigger_wc_sync(
     if result.get("success"):
         msg = (
             result.get("message")
-            or f"همگام‌سازی کامل شد: {result.get('created', 0)} کالای جدید و {result.get('updated', 0)} کالای به‌روزرسانی‌شده."
+            or f"Sync completed: {result.get('created', 0)} new and {result.get('updated', 0)} updated product(s)."
         )
         return RedirectResponse(url=f"/admin/woocommerce?msg={msg}", status_code=302)
     else:
-        err = result.get("message", "خطا در همگام‌سازی با ووکامرس.")
+        err = result.get("message", "Error syncing with WooCommerce.")
         return RedirectResponse(url=f"/admin/woocommerce?error={err}", status_code=302)
 
 

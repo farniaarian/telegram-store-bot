@@ -54,20 +54,17 @@ async def broadcast_page(
     # Pre-format logs for template
     formatted_logs = []
     for l in logs:
-        j_date = ""
+        created_date = ""
         if l.created_at:
-            try:
-                j_date = jdatetime.datetime.fromgregorian(datetime=l.created_at).strftime("%Y/%m/%d %H:%M")
-            except Exception:
-                j_date = str(l.created_at)[:16]
+            created_date = l.created_at.strftime("%Y-%m-%d %H:%M")
 
         target_titles = {
-            "ALL": "📢 همگانی (همه کاربران)",
-            "RETAIL": "👤 مشتریان عادی",
-            "WHOLESALE": "💼 همکاران / عمده‌فروشان",
-            "HAS_ORDERS": "🛍️ خریداران قبلی",
-            "HAS_WALLET": "💰 دارندگان کیف پول",
-            "DIRECT_USER": f"🎯 کاربر انتخابی ({l.target_user.full_name if l.target_user else l.target_user_id})"
+            "ALL": "📢 All Users",
+            "RETAIL": "👤 Retail Customers",
+            "WHOLESALE": "💼 Wholesale Partners",
+            "HAS_ORDERS": "🛍️ Previous Buyers",
+            "HAS_WALLET": "💰 Wallet Holders",
+            "DIRECT_USER": f"🎯 Direct User ({l.target_user.full_name if l.target_user else l.target_user_id})"
         }
 
         formatted_logs.append({
@@ -84,7 +81,7 @@ async def broadcast_page(
             "sent_count": l.sent_count,
             "failed_count": l.failed_count,
             "sender_admin": l.sender_admin,
-            "created_at": j_date
+            "created_at": created_date
         })
 
     return templates.TemplateResponse(
@@ -143,11 +140,11 @@ async def api_users_search(
     users = res.scalars().all()
     data = []
     for u in users:
-        role_title = "همکار" if u.customer_type == CustomerType.WHOLESALE else "عادی"
+        role_title = "Wholesale" if u.customer_type == CustomerType.WHOLESALE else "Retail"
         data.append({
             "id": u.id,
             "telegram_id": u.telegram_id,
-            "full_name": u.full_name or "بدون نام",
+            "full_name": u.full_name or "Anonymous",
             "username": f"@{u.username}" if u.username else "-",
             "phone_number": u.phone_number or "-",
             "role": role_title,
@@ -170,14 +167,14 @@ async def api_send_broadcast(
     """Send broadcast or direct message to targeted Telegram users"""
     clean_text = message_text.strip()
     if not clean_text:
-        raise HTTPException(status_code=400, detail="متن پیام نمی‌تواند خالی باشد.")
+        raise HTTPException(status_code=400, detail="Message text cannot be empty.")
 
     valid_targets = ["ALL", "RETAIL", "WHOLESALE", "HAS_ORDERS", "HAS_WALLET", "DIRECT_USER"]
     if target_type not in valid_targets:
-        raise HTTPException(status_code=400, detail="نوع مخاطب نامعتبر است.")
+        raise HTTPException(status_code=400, detail="Invalid audience target type.")
 
     if target_type == "DIRECT_USER" and not target_user_id:
-        raise HTTPException(status_code=400, detail="لطفاً کاربر مقصد را انتخاب فرمایید.")
+        raise HTTPException(status_code=400, detail="Please select a target user.")
 
     # Process optional photo upload
     photo_path = None
@@ -190,14 +187,14 @@ async def api_send_broadcast(
             if not is_valid_image(content):
                 raise HTTPException(
                     status_code=400,
-                    detail="فایل تصویر ارسالی معتبر نیست (فرمت‌های مجاز: JPEG, PNG, WEBP)."
+                    detail="Invalid image format (supported: JPEG, PNG, WEBP)."
                 )
             # SEC: Enforce max 5 MB on broadcast photos
             MAX_PHOTO_SIZE = 5 * 1024 * 1024
             if len(content) > MAX_PHOTO_SIZE:
                 raise HTTPException(
                     status_code=413,
-                    detail="حجم تصویر انتخابی بیش از حد مجاز است (حداکثر ۵ مگابایت)."
+                    detail="Image file size exceeds limit (max 5 MB)."
                 )
             saved_filename = f"bc_{uuid.uuid4().hex[:12]}{ext}"
             file_dest = UPLOAD_DIR / saved_filename
@@ -209,7 +206,7 @@ async def api_send_broadcast(
     # Get target users
     users = await get_audience_users(db, target_type, target_user_id)
     if not users:
-        raise HTTPException(status_code=404, detail="هیچ کاربر فعالی با مشخصات انتخاب‌شده یافت نشد.")
+        raise HTTPException(status_code=404, detail="No active users found for the selected criteria.")
 
     # Validate button if provided
     clean_btn_text = button_text.strip() if button_text and button_text.strip() else None
@@ -220,7 +217,7 @@ async def api_send_broadcast(
     if clean_btn_url and not clean_btn_url.lower().startswith(("https://", "http://", "tg://", "tel:", "mailto:")):
         raise HTTPException(
             status_code=400,
-            detail="آدرس دکمه پیام باید با https://, http://, tg://, tel: یا mailto: شروع شود."
+            detail="Button URL must start with https://, http://, tg://, tel:, or mailto:."
         )
 
     # Dispatch messages
@@ -253,7 +250,7 @@ async def api_send_broadcast(
 
     return JSONResponse({
         "success": True,
-        "message": f"پیام با موفقیت به {sent_count} کاربر ارسال گردید. (خطا: {failed_count})",
+        "message": f"Broadcast successfully sent to {sent_count} users. (Failed: {failed_count})",
         "sent_count": sent_count,
         "failed_count": failed_count,
         "total": len(users)

@@ -23,9 +23,9 @@ async def process_full_wallet_payment(
         order_number=order_num,
         user_id=user.id,
         bank_card_id=None,
-        currency="IRT",
+        currency="USD",
         payment_gateway_type="WALLET",
-        payment_account_identifier="کیف پول کاربر",
+        payment_account_identifier="User Wallet",
         total_amount_currency=0.0,
         total_amount_irr=final_total,
         items_total_irr=items_total,
@@ -52,7 +52,7 @@ async def process_full_wallet_payment(
         balance_after_irr=user.wallet_balance_irr,
         tx_type=WalletTransactionType.ORDER_PAYMENT.value,
         order_id=new_order.id,
-        description=f"پرداخت کامل سفارش {order_num} از کیف پول",
+        description=f"Full payment for order {order_num} via wallet",
     )
     session.add(w_tx)
 

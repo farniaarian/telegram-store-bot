@@ -72,7 +72,7 @@ async def register_or_update_user(msg: Message, ref_code: str = None) -> tuple[U
         return user, is_new
 
 @router.message(Command("cancel"))
-@router.message(F.text.casefold().in_(["cancel", "انصراف", "لغو", "خروج", "بازگشت", "/cancel"]))
+@router.message(F.text.casefold().in_(["cancel", "exit", "back", "/cancel"]))
 async def cmd_cancel(message: Message, state: FSMContext = None):
     """Cancel any active conversational state and return customer to main menu"""
     if state:
@@ -80,7 +80,7 @@ async def cmd_cancel(message: Message, state: FSMContext = None):
     from app.bot.handlers.admin import check_is_admin
     is_admin = await check_is_admin(message.from_user.id)
     await message.answer(
-        "✅ عملیات قبلی با موفقیت لغو شد و سشن خاتمه یافت.\n<i>Previous action cancelled. Returned to main menu.</i>",
+        "✅ <b>Previous action cancelled.</b> Returned to main menu.",
         reply_markup=get_main_reply_keyboard(is_admin=is_admin),
         parse_mode="HTML"
     )
@@ -163,7 +163,7 @@ async def cmd_start(message: Message, command: CommandObject = None, state: FSMC
     reply_kb = get_main_reply_keyboard(is_admin=False)
     await message.answer(welcome_text, reply_markup=reply_kb, parse_mode="HTML")
 
-@router.message(F.text.in_(["📱 Online Store (Mini App)", "📱 فروشگاه آنلاین (Mini App)"]))
+@router.message(F.text == "📱 Online Store (Mini App)")
 async def tma_clicked_handler(message: Message):
     """Fallback handler when WEBAPP_URL is HTTP/localhost or clicked as regular text button"""
     url = settings.clean_webapp_url
@@ -190,7 +190,7 @@ async def tma_clicked_handler(message: Message):
         ])
         await message.answer(text, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
 
-@router.message(F.text.in_(["📞 Support & Contact", "📞 پشتیبانی و درباره ما"]))
+@router.message(F.text == "📞 Support & Contact")
 async def support_info(message: Message):
     """About & Contact text"""
     text = (
@@ -209,7 +209,7 @@ from app.bot.keyboards.inline import get_categories_keyboard, get_currency_keybo
 from app.services.currency import get_pricing_config, get_eur_rate
 
 @router.message(Command("currency"))
-@router.message(F.text.in_(["💱 Currency (USD / EUR)", "💱 تغییر واحد پول (ارز)"]))
+@router.message(F.text == "💱 Currency (USD / EUR)")
 async def select_currency_menu(message: Message):
     """Prompt user to choose their preferred display & payment currency"""
     async with get_session_context() as session:
