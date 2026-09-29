@@ -17,6 +17,7 @@ from fastapi import (
     HTTPException,
     status,
     Query,
+    BackgroundTasks,
 )
 from fastapi.responses import HTMLResponse, RedirectResponse, Response, JSONResponse
 import asyncio
@@ -26,8 +27,8 @@ from sqlalchemy import desc, func, update, delete
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
-from typing import Optional, List, Literal, Any
-from pydantic import BaseModel
+from typing import Optional, List, Literal, Any, Tuple
+from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.database import get_db
@@ -860,7 +861,7 @@ async def download_external_product_image(
             return f"/uploads/products/{filename}"
 
         async with httpx.AsyncClient(
-            timeout=15.0,
+            timeout=httpx.Timeout(8.0, connect=4.0),
             follow_redirects=True,
             verify=False,
             headers={
@@ -889,9 +890,44 @@ async def download_external_product_image(
         return image_url
 
 
+async def download_external_images_in_background(tasks: List[Tuple[int, str]]):
+    """
+    Downloads external product images in the background and updates product image_url.
+    tasks: list of (product_id, external_image_url)
+    """
+    if not tasks:
+        return
+    sem = asyncio.Semaphore(5)
+
+    async def _process_item(prod_id: int, url: str):
+        async with sem:
+            try:
+                local_url = await download_external_product_image(url, identifier=str(prod_id))
+                if local_url and local_url != url:
+                    from app.database import AsyncSessionLocal
+                    async with AsyncSessionLocal() as session:
+                        p = await session.get(Product, prod_id)
+                        if p:
+                            p.image_url = local_url
+                            await session.commit()
+            except Exception as e:
+                logger.warning(
+                    f"Background image download failed for product {prod_id} ({url}): {e}"
+                )
+
+    try:
+        await asyncio.gather(
+            *[_process_item(pid, u) for pid, u in tasks], return_exceptions=True
+        )
+        await cache_delete("webapp_bootstrap_global")
+    except Exception as e:
+        logger.error(f"Error in background image downloading worker: {e}")
+
+
 @router.post("/products/import-excel")
 async def import_products_excel(
     file: UploadFile = File(...),
+    background_tasks: BackgroundTasks = BackgroundTasks(),
     admin: AdminUser = Depends(require_permission("products")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -977,6 +1013,7 @@ async def import_products_excel(
     )
     created_in_this_run = set()
     updated_in_this_run = set()
+    external_image_tasks: List[Tuple[int, str]] = []
 
     FIELD_ALIASES = {
         "id": ["id", "کدمحصولid", "کدمحصول", "شناسه", "کدکالا", "productid"],
@@ -1321,9 +1358,7 @@ async def import_products_excel(
                 ):
                     img_str = str(raw_img).strip()
                     if img_str.startswith("http://") or img_str.startswith("https://"):
-                        resolved_image_url = await download_external_product_image(
-                            img_str, identifier=str(row_id or idx)
-                        )
+                        resolved_image_url = img_str
                     else:
                         try:
                             local_p = resolve_product_image_path(img_str)
@@ -1467,6 +1502,9 @@ async def import_products_excel(
                 id_map[prod.id] = prod
                 id_map[str(prod.id)] = prod
 
+                if prod and resolved_image_url and (resolved_image_url.startswith("http://") or resolved_image_url.startswith("https://")):
+                    external_image_tasks.append((prod.id, resolved_image_url))
+
                 if p_type == "variable":
                     last_variable_product = prod
 
@@ -1476,6 +1514,10 @@ async def import_products_excel(
 
     await db.commit()
     await cache_delete("webapp_bootstrap_global")
+
+    if external_image_tasks:
+        background_tasks.add_task(download_external_images_in_background, external_image_tasks)
+
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
 
