@@ -1,180 +1,31 @@
-# 🛍️ پلتفرم یکپارچه تجارت الکترونیک تلگرام، وب‌سایت سئو و مینی‌اپ
-### Enterprise Omnichannel E-Commerce Ecosystem: Telegram Bot + Mini App + Web Storefront + Admin Panel
+# 🛍️ Omnichannel E-Commerce Ecosystem
+### Telegram Bot + Web App (TMA) + SEO Storefront + Admin Panel
 
 [![Python Version](https://img.shields.io/badge/Python-3.12%2B-blue.svg)](https://python.org)
 [![Framework](https://img.shields.io/badge/Framework-FastAPI%20%7C%20Aiogram%203-009688.svg)](https://fastapi.tiangolo.com/)
 [![Database](https://img.shields.io/badge/Database-SQLite%20Async%20%7C%20SQLAlchemy%202.0-red.svg)](https://sqlalchemy.org)
 [![Cache](https://img.shields.io/badge/Cache-Redis%207-dc382d.svg)](https://redis.io)
 [![Container](https://img.shields.io/badge/Docker-Compose%20Ready-2496ed.svg)](https://docker.com)
-[![Tests](https://img.shields.io/badge/Tests-65%20Passed%20(100%25)-success.svg)](tests/)
 [![Status](https://img.shields.io/badge/Status-Production%20Ready-brightgreen.svg)]()
 
-> 🇬🇧 **[English Documentation (README_EN.md)](README_EN.md)** | 🐧 **[راهنمای نصب کامل اوبونتو (UBUNTU_DEPLOYMENT_GUIDE.md)](UBUNTU_DEPLOYMENT_GUIDE.md)** | 📑 **[پروپوزال فنی و معماری پلتفرم (PLATFORM_PROPOSAL.md)](PLATFORM_PROPOSAL.md)**
+> 🐧 **[Ubuntu Deployment Guide (UBUNTU_DEPLOYMENT_GUIDE.md)](UBUNTU_DEPLOYMENT_GUIDE.md)** | 📑 **[Platform Proposal (PLATFORM_PROPOSAL.md)](PLATFORM_PROPOSAL.md)**
 
 ---
 
-## 🌟 معرفی پلتفرم
+## 🌟 Introduction
 
-این پروژه یک **اکوسیستم جامع و مدرن فروشگاهی (Omnichannel)** است که تمامی کانال‌های فروش اینترنتی شامل **ربات تعاملی تلگرام**، **مینی‌اپ شیشه‌ای تلگرام (TMA)**، **سایت فروشگاهی مستقل با سئوی پیشرفته (Google Schema.org)** و **اتصال دوطرفه به ووکامرس (WordPress)** را تحت یک پایگاه داده و پنل مدیریت متمرکز ارائه می‌دهد.
+This project is a comprehensive **Omnichannel E-Commerce Ecosystem** providing multiple sales channels including an **Interactive Telegram Bot**, a **Telegram Mini App (TMA)**, an **Independent SEO-optimized Web Storefront (Schema.org ready)**, and a **two-way integration with WooCommerce**. All platforms are seamlessly managed under a unified database and a robust Web Admin Panel.
 
-کسب‌وکار شما با این سیستم می‌تواند به صورت خودکار قیمت‌ها را از روی دلار روزانه نوبیتکس محاسبه کند، فیش‌های بانکی کارت‌به‌کارت را با چرخش نوبتی واریزها (Round-Robin) در سوپرگروه پرسنل تایید یا رد کند، کالاهای رو به اتمام را هشدار دهد، و سفارش‌ها را به همراه کد پیگیری پست یا شماره پیک به خریداران گزارش نماید.
+This system fully automates workflows such as real-time dynamic pricing based on foreign exchange rates, automated receipt verification with Round-Robin queueing in staff supergroups, low-stock alerts, and order shipment tracking.
 
----
+## 🚀 Key Features
 
-## 🚀 ماژول‌ها و قابلیت‌های کلیدی سیستم
+- **🛒 Web App & SPA:** Mobile-First UI, live search, smart categories, shopping cart, and user profiles.
+- **🤖 Smart Telegram Bot:** Direct in-chat ordering, tracking order status, customer support ticketing, and system notifications.
+- **⚙️ Advanced Admin Panel:** Complete catalog management (add, edit, bulk delete), order fulfillment, receipt verification, and sales analytics.
+- **🔄 WooCommerce Sync:** Two-way synchronization of products, inventory, and orders with WordPress.
+- **💸 Dynamic Pricing Engine:** Set prices dynamically based on live FX rates, with fixed or percentage margins, separating retail and wholesale prices.
+- **🏢 Staff Supergroup Management:** Round-Robin task distribution for order approvals and ticket resolution via Telegram topic threads.
 
-### ۱. 🤖 ربات فروشگاهی تلگرام (Storefront Bot - Aiogram 3)
-- **کاتالوگ محصولات و دسته‌بندی‌ها**: نمایش درختی محصولات همراه با عکس، مشخصات، قیمت زنده و موجودی.
-- **جستجوی هوشمند کالا (`/search <عبارت>`)**: جستجوی برخط در نام، برند، توضیحات و برچسب‌ها.
-- **فیلترهای پیشرفته**: تفکیک کالاها بر اساس برند تجاری یا هشتگ‌های تخصصی (#غذای_خشک، #کنسرو).
-- **سبد خرید پویا (FSM Cart)**: افزایش/کاهش تیراژ، حذف اقلام و پیش‌فاکتور زنده.
-- **سوییچ ارزی ۳ گانه (`/currency`)**: تغییر آنی واحد نمایش قیمت‌ها بین **تومان (IRT)**، **دلار ($)** و **یورو (€)**.
-- **فرآیند تسویه حساب و دریافت فیش**: ثبت آدرس، تخصیص هوشمند کارت بانکی شتاب یا حساب ارزی (پی‌پال، ویزا، مسترکارت) با قابلیت کپی ۱۶ رقمی، و دریافت عکس فیش.
-- **پیگیری سفارشات و ارسال مجدد فیش (`/myorders`)**: مشاهده بج وضعیت، کد پیگیری و امکان ارسال مجدد رسید در صورت رد اولیه.
-- **پنل ادمین درون تلگرام (`/admin`)**: بررسی آمار فروش روزانه و صف فیش‌ها مستقیماً در تلگرام برای مدیران ارشد.
-
-### ۲. 📱 مینی‌اپ مدرن تلگرام (Telegram Mini App - SPA)
-- **طراحی شیشه‌ای لوکس (Dark Glassmorphism)** با تایپوگرافی استاندارد فارسی و لرزش لمسی (Haptic Feedback).
-- **سوییچ کپسولی ۳ ارزی در هدر**: تبدیل آنی کلیه مبالغ، تخفیف‌ها و هزینه‌های ارسال بین تومان، دلار و یورو.
-- **جستجوی زنده (Live Search)**: فیلتر شدن آنی کارت‌های کالا همگام با تایپ کردن کاربر.
-- **پشتیبانی از کالاهای متغیر (Variable Products Modal)**: انتخاب سایز، طعم، وزن و محاسبه آنی قیمت و موجودی انبار.
-- **کشوی مشخصات و ذخیره اطلاعات خریدار**: ذخیره خودکار آدرس و شماره تلفن در گوشی جهت خریدهای بعدی.
-- **رهگیری سفارشات با تب‌های تخصصی**: باکس اختصاصی رهگیری پستی (با لینک به سامانه رهگیری پست) و باکس پیک موتوری (با دکمه تماس مستقیم با راننده `tel:`).
-- **آپلود مستقیم عکس فیش**: انتخاب تصویر از گالری یا دوربین بدون خروج از تلگرام.
-
-### ۳. 🌐 وب‌سایت فروشگاهی مستقل و موتور سئو (Public Web Storefront & SEO Engine)
-- **سرعت لود بسیار بالا با رندر سمت سرور (SSR Jinja2)**.
-- **اسکیماهای رسمی گوگل (Schema.org)**: داده‌های ساختاریافته `Product`، `Organization` و `BreadcrumbList` جهت رتبه‌گیری در صفحه اول نتایج جستجوی گوگل.
-- **سازگاری کامل با شبکه‌های اجتماعی**: تگ‌های Open Graph و Twitter Cards برای پیش‌نمایش زیبا در واتساپ و تلگرام.
-- **صفحات تخصصی**:
-  - صفحه اصلی با هیرو بنر، اسلایدر دسته‌بندی‌ها و کالاهای پرفروش.
-  - کاتالوگ جامع محصولات (`/products`) با مرتب‌سازی بر اساس محبوب‌ترین، ارزان‌ترین و گران‌ترین.
-  - صفحات مجزای دسته‌بندی (`/category/{id}`) و برند اختصاصی (`/brand/{name}`).
-  - صفحه محصول (`/product/{slug}`)، سبد خرید تحت وب (`/cart`)، صفحه تسویه حساب (`/checkout`) و پیگیری سفارش با کد ملی (`/track`).
-- **نقشه سایت داینامیک (`/sitemap.xml`) و فایل ربات‌ها (`/robots.txt`)**.
-
-### ۴. 🎨 مدیریت سایت فروشگاهی از پنل ادمین (Storefront Manager)
-- تغییر لحظه‌ای بنر هیرو، عنوان و متن صفحه اصلی بدون نیاز به دستکاری کد در آدرس `/admin/storefront`.
-- ویرایش نوار اعلان بالای سایت (Announcement Bar) برای کدهای تخفیف و جشنواره‌ها.
-- تنظیم اطلاعات تماس، آدرس فیزیکی، شماره تلفن و لینک‌های شبکه‌های اجتماعی (اینستاگرام، تلگرام، واتساپ).
-- شخصی‌سازی آیکون‌ها و توضیحات ۴ باکس اعتماد (ارسال سریع، تضمین اصالت، درگاه امن و پشتیبانی).
-- فیلد اختصاصی کدهای سفارشی CSS و ترکینگ اسکریپت‌های گوگل آنالیتیکس یا یکتانت.
-
-### ۵. 👥 سوپرگروه عملیاتی با ۶ تاپیک اختصاصی (Supergroup Operations)
-ربات تمامی فرآیندهای کسب‌وکار را به صورت خودکار در ۶ تاپیک تخصصی سوپرگروه پرسنل سازماندهی می‌کند:
-1. 🛒 **سفارشات و گزارش‌های فروش**: صدور آنی فاکتور خریدها + گزارش مالی شبانه ساعت ۲۳:۵۵.
-2. 💳 **فیش‌های واریزی و حسابداری**: ارسال عکس فیش مشتری، تگ خودکار دارنده حساب با دکمه‌های «✅ تایید فیش» و «❌ رد فیش».
-3. 🚚 **سفارش‌های فعال و ارسال**: ارسال کارت کالا برای انبار با آدرس گیرنده و دکمه «[📦 اعلام ارسال شد]».
-4. ⚠️ **هشدار موجودی و انبار**: اخطار خودکار کالاهایی که موجودی آن‌ها به پایان رسیده یا به آستانه بحرانی رسیده است.
-5. 💾 **بکاپ‌های پایگاه داده**: ارسال فایل فشرده بکاپ دیتابیس هر شب ساعت ۲۳:۵۸ به تلگرام.
-6. 👥 **کاربران و باشگاه مشتریان**: گزارش عضویت اعضای جدید، ثبت معرف و شارژ کیف پول.
-
-### ۶. 💵 موتور هوشمند قیمت‌گذاری دلاری و نرخ روز ارز (Live Multi-Currency Pricing)
-- استعلام زنده نرخ تتر/دلار از صرافی آنلاین نوبیتکس.
-- فرمول سود داینامیک:
-  $$\text{قیمت نهایی تومانی} = \Big(\text{قیمت دلاری کالا} \times \text{نرخ روز ارز} \times (1 + \frac{\text{درصد حاشیه سود}}{100})\Big) + \text{هزینه بسته‌بندی}$$
-- آپدیت خودکار قیمت تمام کالاها در دیتابیس هر روز صبح رأس ساعت ۰۹:۳۰ با کران‌جاب زمان‌بندی‌شده.
-- دکمه استعلام و اعمال آنی قیمت‌ها در وب‌پنل مدیریت.
-
-### ۷. 🔄 چرخش نوبتی کارت‌ها و درگاه‌های ارزی (Round-Robin Payment System)
-- مدیریت ۴ دسته حساب مجزا: کارت‌های شتاب ایران (IRT)، پی‌پال (PayPal)، ویزا کارت (Visa) و مسترکارت (MasterCard).
-- الگوریتم توزیع عادلانه بر اساس کمترین استفاده اخیر (`last_used_at`) جهت پیشگیری از مسدودی حساب‌های بانکی.
-- تگ خودکار دارنده حساب (`assigned_telegram_user`) در پیام فیش‌های سوپرگروه.
-
-### ۸. 🤝 یکپارچه‌سازی متقارن دوطرفه با ووکامرس (WooCommerce 2-Way Peer-to-Peer Sync)
-- ارتباط هم‌رده: ثبت یا ویرایش کالا در پنل ربات، فوراً آن را در سایت وردپرس می‌سازد؛ ثبت کالا در وردپرس نیز با وب‌هوک به ربات منتقل می‌شود.
-- انبار مشترک: ثبت سفارش در ربات از انبار سایت کسر می‌کند و بالعکس.
-- امنیت پیشرفته با تایید امضای HMAC-SHA256 وبهوک (`WOOCOMMERCE_WEBHOOK_SECRET`) و پشتیبانی از تست پینگ ووکامرس.
-- آپدیت خودکار قیمت‌های تومانی در وردپرس بر اساس نرخ روز دلار ساعت ۰۹:۳۰ صبح.
-
-### ۹. 🎁 بازاریابی معرف، رفرال و باشگاه مشتریان (Affiliate & Referral)
-- لینک دعوت اختصاصی برای هر کاربر (`/start ref_...`).
-- واریز خودکار پورسانت درصدی به کیف پول خریدار و معرف پس از اولین خرید موفق.
-- امکان خرید مستقیم از موجودی کیف پول و تفکیک سطوح کاربری همکاران عمده‌فروش.
-
-### ۱۰. 📊 موتور اکسل ۲۲ ستونه کاتالوگ و ۱۶ ستونه ورود سریع (Excel & CSV Bulk Engine)
-- ورود و ویرایش دسته‌ای صدها محصول با فایل اکسل (`.xlsx`) یا `.csv`.
-- پشتیبانی کامل از محصولات ساده، محصولات متغیر و تنوع‌های ویژگی‌دار.
-- خروجی اکسل زنده از لیست کالاها، سفارش‌ها و کاربران.
-
----
-
-## 🛠 راه‌اندازی سریع با داکر (Quickstart Deployment)
-
-### ۱. کپی کردن تمپلیت تنظیمات
-```bash
-cp .env.template .env
-nano .env
-```
-اطلاعات ربات (`BOT_TOKEN`، `ADMIN_IDS`)، سوپرگروه (`SUPERGROUP_ID`) و پسورد مدیریت را وارد کنید.
-
-### ۲. بیلد و اجرای کانتینرها با یک دستور
-```bash
-docker compose up -d --build
-```
-
-### ۳. بررسی سلامت سیستم
-```bash
-docker compose ps
-docker compose logs -f app
-```
-
-### ۴. دسترسی به پنل مدیریت
-مرورگر را باز کرده و وارد شوید:
-```text
-http://localhost:8000/admin/login
-یا
-https://yourdomain.com/admin/login
-```
-
-### ۵. ساخت خودکار ۶ تاپیک در تلگرام
-ربات را در سوپرگروه ادمین کنید و دستور `/setup_topics` را بفرستید تا تمامی ۶ تاپیک تخصصی به صورت خودکار با آیکون‌های رسمی ایجاد شوند.
-
----
-
-## 📁 ساختار دایرکتوری‌های پروژه
-
-```text
-store-bot/
-├── .env.template               # قالب استاندارد و پروداکشن متغیرهای محیطی
-├── .env.example                # نمونه متغیرهای محیطی
-├── docker-compose.yml          # ارکستراسیون کانتینرهای اپلیکیشن و ردیس
-├── Dockerfile                  # بیلد کانتینر رسمی پایتون ۳.۱۲
-├── requirements.txt            # کتابخانه‌ها (FastAPI, Aiogram 3, SQLAlchemy 2.0, ...)
-├── main.py                     # نقطه ورود هماهنگ وب‌سرور، ربات تلگرام و زمان‌بند
-├── app/
-│   ├── config.py               # اعتبارسنجی متغیرهای محیطی (Pydantic Settings)
-│   ├── database.py             # اتصال دیتابیس غیرهمگام با مهاجرت خودکار
-│   ├── models/                 # مدل‌های دیتابیس (محصولات، سفارشات، کاربران، کارت‌ها و...)
-│   ├── services/               # هسته منطق تجاری:
-│   │   ├── currency.py         # موتور نرخ زنده دلار و فرمول قیمت
-│   │   ├── round_robin.py      # چرخش نوبتی کارت‌های بانکی و ارزی
-│   │   ├── storefront_settings.py # مدیریت پویا و تنظیمات سایت فروشگاهی
-│   │   ├── woocommerce.py      # کلاینت ارتباطی و سینک دوطرفه ووکامرس
-│   │   ├── inventory.py        # سیستم کنترل و هشدار موجودی انبار
-│   │   ├── reporting.py        # ارسال گزارشات به تاپیک‌های سوپرگروه
-│   │   ├── backup.py           # پشتیبان‌گیری خودکار دیتابیس
-│   │   └── scheduler.py        # کران‌جاب‌های روزانه آپدیت ارز و بکاپ
-│   ├── bot/                    # منطق ربات تلگرام (Aiogram 3 Routers & FSM)
-│   └── web/                    # وب‌سرور FastAPI:
-│       ├── routes/             # مسیرهای وب، پنل ادمین، استورفرانت و وبهوک‌ها
-│       ├── middlewares/        # مسیریابی دامنه‌ها، احراز هویت و امنیت
-│       └── templates/          # قالب‌های راست‌چین Jinja2 (ادمین و سایت فروشگاهی)
-├── uploads/                    # ذخیره‌سازی محلی تصاویر کالاها و فیش‌های بانکی
-├── data/                       # ذخیره‌سازی پایدار دیتابیس SQLite و فایل‌های بکاپ
-└── tests/                      # آزمون‌های خودکار یکپارچه (۶۵ تست پاس‌شده)
-```
-
----
-
-## 📚 مستندات تکمیلی پروژه
-
-- 🐧 **[راهنمای جامع استقرار سرور اوبونتو (UBUNTU_DEPLOYMENT_GUIDE.md)](UBUNTU_DEPLOYMENT_GUIDE.md)**: استقرار صفر تا صد روی سرور خام اوبونتو با Nginx و SSL رایگان بدون هیچ سوال یا ابهام.
-- 📑 **[شناسنامه و پروپوزال فنی پلتفرم (PLATFORM_PROPOSAL.md)](PLATFORM_PROPOSAL.md)**: تشریح کامل معماری پلتفرم، ماتریس دسترسی RBAC و دیاگرام‌های اجرایی.
-- 🌐 **[راهنمای اتصال به ووکامرس (WOOCOMMERCE_INTEGRATION_GUIDE.md)](WOOCOMMERCE_INTEGRATION_GUIDE.md)**: نحوه سینک دوطرفه با وردپرس و تنظیمات وب‌هوک.
-- 📊 **[راهنمای ورود محصولات با اکسل (EXCEL_IMPORT_GUIDE.md)](EXCEL_IMPORT_GUIDE.md)**: ساختار فایل‌های اکسل ۲۲ ستونه و ۱۶ ستونه.
-
----
-
-## ⚖️ لایسنس و مالکیت معنوی
-کلیه حقوق این نرم‌افزار برای توسعه‌دهنده محفوظ است.
+## 🛠️ Quick Start & Installation
+Please refer to the [UBUNTU_DEPLOYMENT_GUIDE.md](UBUNTU_DEPLOYMENT_GUIDE.md) for step-by-step foolproof deployment instructions for Linux servers. Use `.env.template` to configure your environment variables.
