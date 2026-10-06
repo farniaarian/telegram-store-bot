@@ -249,21 +249,150 @@
       </div>
     </div>
 
-    <!-- 4. SUPPORT TAB -->
-    <div id="tab-support" class="tab-content px-4 pt-3">
-      <h2 class="text-base font-black uppercase text-black mb-3 border-b-2 border-black pb-2">[ ارتباط با دودکده ]</h2>
-      <div class="bg-white border-2 border-black p-5 shadow-[4px_4px_0_0_#000] mb-4">
-        <div class="inline-block bg-[#FFDE00] border-2 border-black px-2 py-0.5 text-xs font-black mb-2 uppercase">
-          HOTLINE // SUPPORT
+    <!-- 4. TICKETS & SUPPORT TAB -->
+    <div id="tab-tickets" class="tab-content px-4 pt-3">
+      <div class="flex items-center justify-between mb-3 border-b-2 border-black pb-2">
+        <div>
+          <h2 class="text-base font-black uppercase text-black">[ پشتیبانی و تیکت‌ها ]</h2>
+          <p class="text-[11px] font-bold text-neutral-500">ارسال سوال، پیگیری سفارشات و گفتگوی آنلاین</p>
         </div>
-        <h3 class="font-black text-sm mb-1">مشاوره انتخاب دستگاه و طعم</h3>
-        <p class="text-xs text-neutral-600 leading-relaxed mb-4 font-bold">
-          جهت مشاوره برای انتخاب پاد مناسب ترک سیگار، تهیه کویل و کارتریج فابریک، با ادمین تلگرام در ارتباط باشید.
-        </p>
-        <button onclick="openTelegramSupport()" class="w-full py-3 bg-black text-[#FFDE00] font-black text-xs border-2 border-black flex items-center justify-center gap-2 shadow-[3px_3px_0_0_#FFDE00] hover:bg-neutral-800">
-          <i class="ri-telegram-fill text-base"></i>
-          <span>ارتباط در تلگرام // @DoodkadeSupport</span>
+        <button onclick="openNewTicketModal()" class="px-3 py-1.5 bg-black text-[#FFDE00] text-xs font-black border-2 border-black flex items-center gap-1 shadow-[2px_2px_0_0_#FFDE00] active:translate-x-0.5 active:translate-y-0.5">
+          <i class="ri-add-line text-sm"></i>
+          <span>تیکت جدید</span>
         </button>
+      </div>
+
+      <!-- Quick Telegram Option Card -->
+      <div class="bg-white border-2 border-black p-4 mb-4 shadow-[4px_4px_0_0_#000] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-[#FFDE00] border-2 border-black text-black flex items-center justify-center text-xl shrink-0 font-black">
+            <i class="ri-telegram-fill"></i>
+          </div>
+          <div>
+            <div class="font-black text-xs text-black uppercase">HOTLINE // تلگرام دودکده</div>
+            <div class="text-[11px] font-bold text-neutral-600">گفتگوی مستقیم با ادمین تلگرام</div>
+          </div>
+        </div>
+        <button onclick="openTelegramSupport()" class="px-3 py-1.5 bg-black text-[#FFDE00] font-black text-xs border-2 border-black shadow-[2px_2px_0_0_#FFDE00] shrink-0">
+          پیام به تلگرام
+        </button>
+      </div>
+
+      <!-- User Tickets List Container -->
+      <div class="space-y-3 mb-6">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-black uppercase text-black">[ لیست تیکت‌های شما ]</span>
+          <button onclick="fetchUserTickets()" class="text-xs font-black text-black hover:text-neutral-700 flex items-center gap-1">
+            <i class="ri-refresh-line"></i>
+            <span>بروزرسانی</span>
+          </button>
+        </div>
+        <div id="tickets-list-container" class="space-y-2.5">
+          <div class="bg-white border-2 border-black p-6 text-center text-xs font-bold text-neutral-600 shadow-[3px_3px_0_0_#000]">
+            در حال بارگذاری تیکت‌ها...
+          </div>
+        </div>
+      </div>
+
+      <!-- Guarantees -->
+      <div class="bg-white border-2 border-black p-4 space-y-3 shadow-[4px_4px_0_0_#000] mb-4">
+        <h4 class="font-black text-xs uppercase mb-2 border-b-2 border-black pb-1">[ تضمین‌های دودکده ]</h4>
+        <div class="flex items-start gap-3 py-1">
+          <i class="ri-shield-check-fill text-black text-xl shrink-0"></i>
+          <div>
+            <div class="text-xs font-black text-black">تضمین ۱۰۰٪ اصالت و سالت فابریک دستگاه</div>
+            <div class="text-[11px] font-bold text-neutral-600">تمامی محصولات پیش از ارسال بررسی و با بسته‌بندی ضدضربه ارسال می‌شوند.</div>
+          </div>
+        </div>
+        <div class="flex items-start gap-3 py-1 border-t-2 border-black">
+          <i class="ri-truck-fill text-black text-xl shrink-0"></i>
+          <div>
+            <div class="text-xs font-black text-black">ارسال سریع و محرمانه پستی</div>
+            <div class="text-[11px] font-bold text-neutral-600">تحویل به پست و تیپاکس همراه با ارسال کد رهگیری پیامکی.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. PROFILE TAB -->
+    <div id="tab-profile" class="tab-content px-4 pt-3">
+      <div class="flex items-center justify-between mb-3 border-b-2 border-black pb-2">
+        <div>
+          <h2 class="text-base font-black uppercase text-black">[ حساب کاربری ]</h2>
+          <p class="text-[11px] font-bold text-neutral-500">مدیریت اطلاعات هویتی، نشانی ارسال و کیف پول</p>
+        </div>
+      </div>
+
+      <!-- User Header Card -->
+      <div class="bg-white border-2 border-black p-4 mb-4 shadow-[4px_4px_0_0_#000]">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 bg-[#FFDE00] border-2 border-black text-black flex items-center justify-center text-2xl font-black shrink-0">
+            <i class="ri-user-3-fill"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2">
+              <h3 id="profile-display-name" class="font-black text-sm text-black truncate">کاربر گرامی</h3>
+              <span id="profile-display-role" class="text-[10px] bg-black text-[#FFDE00] px-2 py-0.5 border border-black font-black uppercase shrink-0">مشتری</span>
+            </div>
+            <div id="profile-display-tg" class="text-xs text-neutral-600 font-bold truncate mt-0.5" dir="ltr" style="text-align: right;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial & Loyalty Card -->
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="bg-white border-2 border-black p-3.5 shadow-[4px_4px_0_0_#000]">
+          <div class="text-[11px] font-black text-neutral-500 uppercase mb-1">کیف پول</div>
+          <div id="profile-wallet-balance" class="text-base font-black text-black">۰ تومان</div>
+          <div class="text-[10px] font-bold text-neutral-500 mt-1">کسر خودکار در تسویه</div>
+        </div>
+        <div class="bg-white border-2 border-black p-3.5 shadow-[4px_4px_0_0_#FFDE00]">
+          <div class="text-[11px] font-black text-neutral-500 uppercase mb-1">باشگاه مشتریان</div>
+          <div id="profile-points-balance" class="text-base font-black text-black">۰ امتیاز</div>
+          <button onclick="redeemLoyaltyPoints()" class="mt-1 text-[10px] bg-black text-[#FFDE00] px-2 py-0.5 border border-black font-black uppercase hover:bg-neutral-800 block">
+            تبدیل به کیف پول ⚡
+          </button>
+        </div>
+      </div>
+
+      <!-- Contact & Shipping Details Form Card -->
+      <div class="bg-white border-2 border-black p-4 mb-6 shadow-[4px_4px_0_0_#000]">
+        <h3 class="font-black text-xs uppercase text-black mb-1">[ مشخصات تحویل‌گیرنده و نشانی ارسال ]</h3>
+        <p class="text-[11px] font-bold text-neutral-500 mb-3">این مشخصات به عنوان نشانی پیش‌فرض سفارشات ذخیره می‌شود.</p>
+
+        <form id="profile-form" onsubmit="saveUserProfile(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-black text-black mb-1">نام و نام خانوادگی *</label>
+            <input type="text" id="profile-full-name" required placeholder="مثال: علی رضایی"
+                   class="w-full px-3.5 py-2.5 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white">
+          </div>
+
+          <div>
+            <label class="block text-xs font-black text-black mb-1">شماره تلفن همراه *</label>
+            <input type="tel" id="profile-phone" required placeholder="مثال: 09123456789" dir="ltr" style="text-align: right;"
+                   class="w-full px-3.5 py-2.5 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white">
+          </div>
+
+          <div>
+            <label class="block text-xs font-black text-black mb-1">نشانی پستی دقیق *</label>
+            <textarea id="profile-address" required rows="2" placeholder="استان، شهر، خیابان، پلاک، واحد..."
+                      class="w-full px-3.5 py-2.5 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-black text-black mb-1">کد پستی (۱۰ رقمی)</label>
+            <input type="text" id="profile-postal-code" placeholder="مثال: 1234567890" dir="ltr" style="text-align: right;"
+                   class="w-full px-3.5 py-2.5 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white">
+          </div>
+
+          <div class="pt-1">
+            <button type="submit" id="btn-save-profile" class="w-full py-3 bg-black text-[#FFDE00] font-black text-xs border-2 border-black shadow-[4px_4px_0_0_#FFDE00] flex items-center justify-center gap-2 hover:bg-neutral-800">
+              <i class="ri-save-line text-sm"></i>
+              <span>ذخیره و بروزرسانی مشخصات</span>
+            </button>
+          </div>
+          <div id="profile-save-feedback" class="text-xs text-center font-bold hidden"></div>
+        </form>
       </div>
     </div>
 
@@ -405,9 +534,75 @@
     </div>
   </div>
 
+  <!-- TICKET: NEW TICKET MODAL -->
+  <div id="new-ticket-modal" class="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="w-full max-w-lg bg-white border-2 border-black p-5 max-h-[90vh] overflow-y-auto space-y-4 shadow-[8px_8px_0_0_#FFDE00]">
+      <div class="flex items-center justify-between pb-2 border-b-2 border-black">
+        <div>
+          <h3 class="font-black text-sm uppercase text-black">[ ثبت تیکت پشتیبانی جدید ]</h3>
+          <p class="text-[11px] font-bold text-neutral-500">ارسال سوال یا مشکل به کارشناسان دودکده</p>
+        </div>
+        <button onclick="closeNewTicketModal()" class="w-8 h-8 bg-black text-white font-black flex items-center justify-center border-2 border-black">
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="submitNewTicket(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-black text-black mb-1">موضوع تیکت *</label>
+          <input type="text" id="ticket-subject" required placeholder="مثال: وضعیت سفارش یا سوال درباره کویل و طعم"
+                 class="w-full px-3.5 py-2.5 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white">
+        </div>
+        <div>
+          <label class="block text-xs font-black text-black mb-1">اولویت</label>
+          <select id="ticket-priority" class="w-full px-3.5 py-2.5 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white">
+            <option value="LOW">عادی</option>
+            <option value="MEDIUM" selected>متوسط</option>
+            <option value="HIGH">فوری</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-black text-black mb-1">متن پیام *</label>
+          <textarea id="ticket-initial-message" required rows="4" placeholder="توضیحات کامل درخواست خود را بنویسید..."
+                    class="w-full px-3.5 py-2.5 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white"></textarea>
+        </div>
+        <button type="submit" id="btn-submit-ticket" class="w-full py-3 bg-black text-[#FFDE00] font-black text-xs border-2 border-black shadow-[4px_4px_0_0_#FFDE00] flex items-center justify-center gap-2 hover:bg-neutral-800">
+          <span>ارسال تیکت</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TICKET: CHAT / CONVERSATION MODAL -->
+  <div id="ticket-chat-modal" class="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+    <div class="w-full max-w-lg bg-white border-2 border-black p-5 max-h-[90vh] flex flex-col shadow-[8px_8px_0_0_#FFDE00]">
+      <div class="flex items-center justify-between pb-2 border-b-2 border-black shrink-0">
+        <div>
+          <h3 id="ticket-chat-subject" class="font-black text-sm text-black">[ موضوع تیکت ]</h3>
+          <span id="ticket-chat-badge" class="text-[10px] px-2 py-0.5 border border-black font-black uppercase"></span>
+        </div>
+        <button onclick="closeTicketChatModal()" class="w-8 h-8 bg-black text-white font-black flex items-center justify-center border-2 border-black">
+          ✕
+        </button>
+      </div>
+
+      <div id="ticket-chat-messages" class="flex-1 overflow-y-auto py-3 space-y-3 min-h-[220px] max-h-[50vh]">
+        <!-- Injected via JS -->
+      </div>
+
+      <form id="ticket-reply-form" onsubmit="sendTicketReply(event)" class="pt-2 border-t-2 border-black flex gap-2 shrink-0">
+        <input type="text" id="ticket-reply-input" required placeholder="پاسخ خود را بنویسید..."
+               class="flex-1 px-3 py-2 bg-neutral-100 border-2 border-black text-xs font-bold focus:outline-none focus:bg-white">
+        <button type="submit" id="btn-send-ticket-reply" class="px-4 py-2 bg-black text-[#FFDE00] font-black text-xs border-2 border-black shadow-[2px_2px_0_0_#FFDE00] hover:bg-neutral-800">
+          ارسال
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- BOTTOM NAVIGATION BAR -->
   <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#FFDE00] border-t-2 border-black">
-    <div class="max-w-lg mx-auto flex items-center justify-around py-2.5 px-4">
+    <div class="max-w-lg mx-auto grid grid-cols-5 items-center py-2 px-1 text-center">
       <button onclick="switchTab('shop')" id="nav-shop" class="flex flex-col items-center text-black font-black">
         <i class="ri-store-2-fill text-xl"></i>
         <span class="text-[10px] uppercase">ویترین</span>
@@ -424,9 +619,14 @@
         <span class="text-[10px] uppercase">سفارش‌ها</span>
       </button>
 
-      <button onclick="switchTab('support')" id="nav-support" class="flex flex-col items-center text-black/60 font-bold hover:text-black">
+      <button onclick="switchTab('tickets')" id="nav-tickets" class="flex flex-col items-center text-black/60 font-bold hover:text-black">
         <i class="ri-customer-service-2-line text-xl"></i>
-        <span class="text-[10px] uppercase">تماس</span>
+        <span class="text-[10px] uppercase">تیکت‌ها</span>
+      </button>
+
+      <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center text-black/60 font-bold hover:text-black">
+        <i class="ri-user-3-line text-xl"></i>
+        <span class="text-[10px] uppercase">پروفایل</span>
       </button>
     </div>
   </nav>
@@ -444,6 +644,18 @@
     const PAGE_SIZE = 10;
     let appliedDiscount = 0;
     let activeCoupon = null;
+    let userWalletIrr = 0;
+
+    function updateWalletDisplay() {
+      const el = document.getElementById('wallet-display-balance');
+      if (el) {
+        el.textContent = `${Math.round(userWalletIrr).toLocaleString('fa-IR')} تومان`;
+      }
+      const pEl = document.getElementById('profile-wallet-balance');
+      if (pEl) {
+        pEl.textContent = `${Math.round(userWalletIrr).toLocaleString('fa-IR')} تومان`;
+      }
+    }
 
     const tg = window.Telegram?.WebApp;
     if (tg) {
@@ -485,13 +697,24 @@
 
     async function init() {
       try {
-        const res = await fetch('/api/webapp/bootstrap');
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        const res = await fetch('/api/webapp/bootstrap', {
+          headers: initData ? { 'Authorization': `tma ${initData}` } : {}
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
         allProducts = data.products || [];
         allCategories = data.categories || [];
         allShippingMethods = data.shipping_methods || [];
+        if (data.bot_username) window.botUsername = data.bot_username;
+        if (data.user) {
+          if (typeof data.user.wallet_balance_irr !== 'undefined') {
+            userWalletIrr = Number(data.user.wallet_balance_irr);
+          }
+          populateUserData(data.user);
+        }
+        updateWalletDisplay();
 
         if (allShippingMethods.length > 0) {
           selectedShippingId = allShippingMethods[0].id;
@@ -880,7 +1103,7 @@
       const activeTab = document.getElementById(`tab-${tabName}`);
       if (activeTab) activeTab.classList.add('active');
 
-      const tabs = ['shop', 'cart', 'orders', 'support'];
+      const tabs = ['shop', 'cart', 'orders', 'tickets', 'profile'];
       tabs.forEach(t => {
         const btn = document.getElementById(`nav-${t}`);
         if (!btn) return;
@@ -892,6 +1115,9 @@
           btn.classList.add('text-black/60', 'font-bold');
         }
       });
+      if (tabName === 'tickets') {
+        fetchUserTickets();
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1194,8 +1420,377 @@
       `;
     }
 
+    // =====================================
+    // TICKETS & SUPPORT LOGIC
+    // =====================================
+    let currentOpenTicketId = null;
+
+    async function fetchUserTickets() {
+      const container = document.getElementById('tickets-list-container');
+      if (!container) return;
+
+      const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+
+      container.innerHTML = `
+        <div class="ios-card text-center py-6 text-xs text-ios-secondaryLabel">
+          <i class="ri-loader-4-line text-lg animate-spin block mb-1"></i>
+          در حال دریافت تیکت‌های پشتیبانی...
+        </div>
+      `;
+
+      try {
+        const res = await fetch('/api/webapp/tickets', {
+          headers: initData ? { 'Authorization': `tma ${initData}` } : {}
+        });
+        if (!res.ok) throw new Error('خطا در دریافت لیست تیکت‌ها');
+        const tickets = await res.json();
+
+        if (!tickets || tickets.length === 0) {
+          container.innerHTML = `
+            <div class="ios-card text-center py-8 px-4">
+              <div class="w-12 h-12 bg-[#007AFF]/10 text-[#007AFF] rounded-full flex items-center justify-center text-xl mx-auto mb-2">
+                <i class="ri-ticket-2-line"></i>
+              </div>
+              <h4 class="font-bold text-xs text-black mb-1">هیچ تیکت پشتیبانی ثبت نکرده‌اید</h4>
+              <p class="text-[11px] text-ios-secondaryLabel mb-3">سوالی دارید؟ کارشناسان ما آماده پاسخگویی هستند.</p>
+              <button onclick="openNewTicketModal()" class="px-4 py-2 bg-[#007AFF] text-white text-xs font-bold rounded-xl active:scale-95 transition-transform shadow-xs">
+                ثبت اولین تیکت
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        let html = '';
+        for (const t of tickets) {
+          const isOpen = t.status === 'OPEN';
+          const statusBadge = isOpen
+            ? '<span class="text-[10px] bg-[#34C759]/15 text-[#34C759] px-2 py-0.5 rounded-full font-bold">🟢 باز</span>'
+            : '<span class="text-[10px] bg-gray-200 text-gray-500 px-2 py-0.5 rounded-full font-bold">⚪ بسته</span>';
+
+          html += `
+            <div onclick="viewTicket(${t.id})" class="ios-card p-3.5 cursor-pointer active:scale-[0.98] transition-transform">
+              <div class="flex items-start justify-between gap-2 mb-1">
+                <h4 class="font-bold text-xs text-black leading-snug line-clamp-1">${t.subject}</h4>
+                ${statusBadge}
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-ios-secondaryLabel">
+                <span>کد تیکت: #${t.id}</span>
+                <span>${t.updated_at || t.created_at || ''}</span>
+              </div>
+            </div>
+          `;
+        }
+        container.innerHTML = html;
+      } catch (err) {
+        container.innerHTML = `
+          <div class="ios-card text-center py-4 text-xs text-[#FF2D55]">
+            ${err.message || 'خطا در بارگذاری تیکت‌ها'}
+          </div>
+        `;
+      }
+    }
+
+    function openNewTicketModal() {
+      document.getElementById('new-ticket-modal')?.classList.remove('hidden');
+    }
+
+    function closeNewTicketModal() {
+      document.getElementById('new-ticket-modal')?.classList.add('hidden');
+    }
+
+    async function submitNewTicket(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-submit-ticket');
+      const subject = document.getElementById('ticket-subject')?.value.trim();
+      const priority = document.getElementById('ticket-priority')?.value || 'MEDIUM';
+      const message = document.getElementById('ticket-initial-message')?.value.trim();
+      if (!subject || !message) return;
+
+      btn.disabled = true;
+      btn.textContent = 'در حال ارسال...';
+
+      try {
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        const fd = new FormData();
+        fd.append('subject', subject);
+        fd.append('priority', priority);
+        fd.append('message', message);
+
+        const res = await fetch('/api/webapp/tickets', {
+          method: 'POST',
+          headers: initData ? { 'Authorization': `tma ${initData}` } : {},
+          body: fd
+        });
+
+        if (!res.ok) throw new Error('خطا در ثبت تیکت');
+        closeNewTicketModal();
+        document.getElementById('ticket-subject').value = '';
+        document.getElementById('ticket-initial-message').value = '';
+        showToast('تیکت شما با موفقیت ثبت شد!', '🎫');
+        fetchUserTickets();
+      } catch (err) {
+        showToast(err.message, '❌');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'ارسال تیکت';
+      }
+    }
+
+    async function viewTicket(ticketId) {
+      currentOpenTicketId = ticketId;
+      const modal = document.getElementById('ticket-chat-modal');
+      modal?.classList.remove('hidden');
+      const container = document.getElementById('ticket-chat-messages');
+      container.innerHTML = '<div class="text-center py-6 text-xs text-ios-secondaryLabel">در حال دریافت گفتگو...</div>';
+
+      try {
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        const res = await fetch(`/api/webapp/tickets/${ticketId}`, {
+          headers: initData ? { 'Authorization': `tma ${initData}` } : {}
+        });
+        if (!res.ok) throw new Error('خطا در دریافت جزئیات تیکت');
+        const data = await res.json();
+
+        document.getElementById('ticket-chat-subject').textContent = data.subject || 'تیکت پشتیبانی';
+        const badgeEl = document.getElementById('ticket-chat-badge');
+        if (badgeEl) {
+          badgeEl.textContent = data.status === 'OPEN' ? '🟢 در حال بررسی' : '⚪ بسته شده';
+          badgeEl.className = data.status === 'OPEN'
+            ? 'text-[10px] bg-[#34C759]/15 text-[#34C759] px-2 py-0.5 rounded-full font-bold'
+            : 'text-[10px] bg-gray-200 text-gray-500 px-2 py-0.5 rounded-full font-bold';
+        }
+
+        const replyForm = document.getElementById('ticket-reply-form');
+        if (replyForm) {
+          replyForm.style.display = data.status === 'CLOSED' ? 'none' : 'flex';
+        }
+
+        let html = '';
+        for (const msg of data.messages || []) {
+          if (msg.sender_type === 'USER') {
+            html += `
+              <div class="flex flex-col items-start max-w-[85%]">
+                <div class="bg-[#007AFF] text-white p-3 rounded-2xl rounded-bl-xs text-xs leading-relaxed">
+                  <div class="text-[10px] opacity-75 mb-0.5">شما</div>
+                  <div class="whitespace-pre-wrap">${msg.message}</div>
+                </div>
+                <span class="text-[9px] text-ios-secondaryLabel mt-1 px-1">${msg.created_at || ''}</span>
+              </div>
+            `;
+          } else {
+            html += `
+              <div class="flex flex-col items-end max-w-[85%] self-end">
+                <div class="bg-ios-gray6 text-black p-3 rounded-2xl rounded-br-xs text-xs leading-relaxed">
+                  <div class="text-[10px] text-[#34C759] font-bold mb-0.5">پشتیبانی (${msg.sender_name || 'ادمین'})</div>
+                  <div class="whitespace-pre-wrap">${msg.message}</div>
+                </div>
+                <span class="text-[9px] text-ios-secondaryLabel mt-1 px-1">${msg.created_at || ''}</span>
+              </div>
+            `;
+          }
+        }
+        container.innerHTML = html;
+        container.scrollTop = container.scrollHeight;
+      } catch (err) {
+        container.innerHTML = `<div class="text-center py-4 text-xs text-[#FF2D55]">${err.message}</div>`;
+      }
+    }
+
+    function closeTicketChatModal() {
+      document.getElementById('ticket-chat-modal')?.classList.add('hidden');
+      currentOpenTicketId = null;
+    }
+
+    async function sendTicketReply(e) {
+      e.preventDefault();
+      if (!currentOpenTicketId) return;
+
+      const input = document.getElementById('ticket-reply-input');
+      const btn = document.getElementById('btn-send-ticket-reply');
+      const message = input?.value.trim();
+      if (!message) return;
+
+      btn.disabled = true;
+
+      try {
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        const fd = new FormData();
+        fd.append('message', message);
+
+        const res = await fetch(`/api/webapp/tickets/${currentOpenTicketId}/reply`, {
+          method: 'POST',
+          headers: initData ? { 'Authorization': `tma ${initData}` } : {},
+          body: fd
+        });
+
+        if (!res.ok) throw new Error('خطا در ارسال پیام');
+        input.value = '';
+        viewTicket(currentOpenTicketId);
+      } catch (err) {
+        showToast(err.message, '❌');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // =====================================
+    // PROFILE & USER DETAILS LOGIC
+    // =====================================
+    let currentUser = null;
+
+    function populateUserData(u) {
+      if (!u) return;
+      currentUser = u;
+
+      const name = u.full_name || '';
+      const phone = u.phone_number || '';
+      const addr = u.address || '';
+      const postal = u.postal_code || '';
+
+      // Pre-fill profile tab
+      if (document.getElementById('profile-full-name')) document.getElementById('profile-full-name').value = name;
+      if (document.getElementById('profile-phone')) document.getElementById('profile-phone').value = phone;
+      if (document.getElementById('profile-address')) document.getElementById('profile-address').value = addr;
+      if (document.getElementById('profile-postal-code')) document.getElementById('profile-postal-code').value = postal;
+
+      // Pre-fill checkout drawer
+      if (document.getElementById('cust-name') && name) document.getElementById('cust-name').value = name;
+      if (document.getElementById('cust-phone') && phone) document.getElementById('cust-phone').value = phone;
+      if (document.getElementById('cust-address') && addr) document.getElementById('cust-address').value = addr;
+      if (document.getElementById('cust-postal') && postal) document.getElementById('cust-postal').value = postal;
+
+      // Header & badges
+      if (document.getElementById('profile-display-name')) {
+        document.getElementById('profile-display-name').textContent = name || 'کاربر گرامی';
+      }
+      if (document.getElementById('profile-display-tg')) {
+        const tgDisplay = (u.username ? '@' + u.username : '') + (u.telegram_id ? ` (ID: ${u.telegram_id})` : '');
+        document.getElementById('profile-display-tg').textContent = tgDisplay;
+      }
+      if (document.getElementById('profile-display-role')) {
+        const roleEl = document.getElementById('profile-display-role');
+        if (u.is_wholesale) {
+          roleEl.textContent = 'همکار عمده';
+          roleEl.className = 'text-[10px] bg-[#5856D6]/15 text-[#5856D6] px-2 py-0.5 rounded-full font-bold shrink-0';
+        } else if (u.customer_type === 'VISITOR') {
+          roleEl.textContent = 'ویزیتور';
+          roleEl.className = 'text-[10px] bg-[#34C759]/15 text-[#34C759] px-2 py-0.5 rounded-full font-bold shrink-0';
+        } else {
+          roleEl.textContent = 'مشتری';
+        }
+      }
+
+      if (document.getElementById('profile-points-balance')) {
+        document.getElementById('profile-points-balance').textContent = Number(u.loyalty_points || 0).toLocaleString('fa-IR') + ' امتیاز';
+      }
+      if (document.getElementById('profile-wallet-balance')) {
+        document.getElementById('profile-wallet-balance').textContent = Number(u.wallet_balance_irr || 0).toLocaleString('fa-IR') + ' تومان';
+      }
+    }
+
+    async function saveUserProfile(e) {
+      if (e) e.preventDefault();
+      const btn = document.getElementById('btn-save-profile');
+      const name = (document.getElementById('profile-full-name')?.value || '').trim();
+      const phone = (document.getElementById('profile-phone')?.value || '').trim();
+      const address = (document.getElementById('profile-address')?.value || '').trim();
+      const postal = (document.getElementById('profile-postal-code')?.value || '').trim();
+
+      const tgUser = tg?.initDataUnsafe?.user || window.Telegram?.WebApp?.initDataUnsafe?.user;
+      const urlParams = new URLSearchParams(window.location.search);
+      const queryTgId = urlParams.get('telegram_id') || urlParams.get('tg_id') || urlParams.get('user_id');
+      const tgId = tgUser?.id || (currentUser && currentUser.telegram_id) || (queryTgId ? parseInt(queryTgId, 10) : 0);
+
+      btn.disabled = true;
+      btn.textContent = 'در حال ذخیره...';
+
+      try {
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        const res = await fetch('/api/webapp/profile', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(initData ? { 'Authorization': `tma ${initData}` } : {})
+          },
+          body: JSON.stringify({
+            telegram_id: tgId || undefined,
+            full_name: name,
+            phone_number: phone,
+            address: address,
+            postal_code: postal,
+            preferred_currency: currentCurrency
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.detail || data.message || 'خطا در ذخیره اطلاعات');
+
+        // Synchronize with checkout drawer fields
+        if (document.getElementById('cust-name')) document.getElementById('cust-name').value = name;
+        if (document.getElementById('cust-phone')) document.getElementById('cust-phone').value = phone;
+        if (document.getElementById('cust-address')) document.getElementById('cust-address').value = address;
+        if (document.getElementById('cust-postal')) document.getElementById('cust-postal').value = postal;
+
+        if (document.getElementById('profile-display-name') && name) {
+          document.getElementById('profile-display-name').textContent = name;
+        }
+
+        showToast('مشخصات حساب شما با موفقیت ذخیره شد ✅', '💾');
+      } catch (err) {
+        showToast(err.message, '❌');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="ri-save-line text-sm"></i><span>ذخیره و بروزرسانی مشخصات</span>';
+      }
+    }
+
+    async function redeemLoyaltyPoints() {
+      const userPts = currentUser?.loyalty_points || 0;
+      if (userPts <= 0) {
+        showToast('شما امتیازی برای تبدیل ندارید', '⚠️');
+        return;
+      }
+
+      const confirmed = confirm(`آیا مایلید ${userPts} امتیاز خود را به موجودی کیف پول تبدیل کنید؟`);
+      if (!confirmed) return;
+
+      try {
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        const fd = new FormData();
+        fd.append('points', userPts);
+
+        const res = await fetch('/api/webapp/wallet/redeem-points', {
+          method: 'POST',
+          headers: initData ? { 'Authorization': `tma ${initData}` } : {},
+          body: fd
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.detail || 'خطا در تبدیل امتیاز');
+
+        if (typeof data.new_wallet_balance_irr !== 'undefined') {
+          userWalletIrr = Number(data.new_wallet_balance_irr);
+          updateWalletDisplay();
+          if (document.getElementById('profile-wallet-balance')) {
+            document.getElementById('profile-wallet-balance').textContent = Number(userWalletIrr).toLocaleString('fa-IR') + ' تومان';
+          }
+        }
+        if (currentUser) {
+          currentUser.loyalty_points = 0;
+        }
+        if (document.getElementById('profile-points-balance')) {
+          document.getElementById('profile-points-balance').textContent = '۰ امتیاز';
+        }
+
+        showToast(data.message || 'امتیاز با موفقیت تبدیل شد', '✅');
+      } catch (err) {
+        showToast(err.message, '❌');
+      }
+    }
+
     function openTelegramSupport() {
-      const username = 'DoodkadeSupport';
+      const username = window.botUsername || 'DoodkadeSupport';
       if (tg?.openTelegramLink) {
         tg.openTelegramLink(`https://t.me/${username}`);
       } else {
