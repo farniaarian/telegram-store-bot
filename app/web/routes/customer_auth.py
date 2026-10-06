@@ -22,12 +22,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
+from datetime import datetime, timezone
 from app.config import settings
 from app.database import get_db
 from app.models.user import User, CustomerType
 from app.models.order import Order, OrderItem
 from app.models.wallet import WalletTransaction
-from app.services.gamification import get_loyalty_config, convert_loyalty_points_to_wallet
+from app.models.ticket import (
+    Ticket,
+    TicketMessage,
+    TicketStatus,
+    TicketPriority,
+    TicketSenderType,
+)
+from app.services.gamification import (
+    get_loyalty_config,
+    convert_loyalty_points_to_wallet,
+)
 from app.bot.bot_instance import bot
 
 logger = logging.getLogger("store_bot.customer_auth")
@@ -589,6 +600,15 @@ async def customer_account_dashboard(
     )
     ctx["wallet_transactions"] = tx_res.scalars().all()
 
+    # Customer Support Tickets
+    t_res = await db.execute(
+        select(Ticket)
+        .options(selectinload(Ticket.messages))
+        .where(Ticket.user_id == customer.id)
+        .order_by(Ticket.id.desc())
+    )
+    ctx["tickets"] = t_res.scalars().all()
+
     return templates.TemplateResponse(
         request=request,
         name="store/my_account.html",
@@ -627,3 +647,187 @@ async def api_customer_convert_points(
         "new_wallet_balance_irr": customer.wallet_balance_irr,
         "new_loyalty_points": customer.loyalty_points
     }
+
+
+@router.post("/api/customer/profile")
+async def api_customer_update_profile(
+    payload: dict = Body(...),
+    customer: Optional[User] = Depends(get_current_customer),
+    db: AsyncSession = Depends(get_db),
+):
+    """Updates customer profile and shipping address from web dashboard"""
+    if not customer:
+        raise HTTPException(
+            status_code=401, detail="لطفاً ابتدا وارد حساب کاربری خود شوید."
+        )
+
+    full_name = payload.get("full_name")
+    phone_number = payload.get("phone_number")
+    address = payload.get("address")
+    postal_code = payload.get("postal_code")
+
+    if full_name is not None:
+        customer.full_name = str(full_name).strip()
+    if phone_number is not None:
+        customer.phone_number = str(phone_number).strip()
+    if address is not None:
+        customer.address = str(address).strip()
+    if postal_code is not None:
+        customer.postal_code = str(postal_code).strip()
+
+    await db.commit()
+    await db.refresh(customer)
+
+    return {
+        "success": True,
+        "message": "اطلاعات حساب با موفقیت ذخیره شد.",
+        "customer": {
+            "id": customer.id,
+            "full_name": customer.full_name,
+            "phone_number": customer.phone_number,
+            "address": customer.address,
+            "postal_code": customer.postal_code,
+        },
+    }
+
+
+@router.post("/api/customer/tickets")
+async def api_customer_create_ticket(
+    payload: dict = Body(...),
+    customer: Optional[User] = Depends(get_current_customer),
+    db: AsyncSession = Depends(get_db),
+):
+    """Creates a new support ticket from web customer dashboard"""
+    if not customer:
+        raise HTTPException(
+            status_code=401, detail="لطفاً ابتدا وارد حساب کاربری خود شوید."
+        )
+
+    subject = str(payload.get("subject", "")).strip()
+    message = str(payload.get("message", "")).strip()
+    priority = str(payload.get("priority", "MEDIUM")).strip().upper()
+
+    if not subject:
+        raise HTTPException(status_code=400, detail="موضوع تیکت الزامی است.")
+    if not message:
+        raise HTTPException(status_code=400, detail="متن پیام تیکت الزامی است.")
+
+    if priority not in [p.value for p in TicketPriority]:
+        priority = TicketPriority.MEDIUM.value
+
+    new_ticket = Ticket(
+        user_id=customer.id,
+        subject=subject,
+        status=TicketStatus.OPEN.value,
+        priority=priority,
+    )
+    db.add(new_ticket)
+    await db.commit()
+    await db.refresh(new_ticket)
+
+    first_msg = TicketMessage(
+        ticket_id=new_ticket.id,
+        sender_type=TicketSenderType.USER.value,
+        message=message,
+    )
+    db.add(first_msg)
+    await db.commit()
+
+    return {
+        "success": True,
+        "message": "تیکت با موفقیت ایجاد شد.",
+        "ticket_id": new_ticket.id,
+    }
+
+
+@router.get("/api/customer/tickets/{ticket_id}")
+async def api_customer_get_ticket(
+    ticket_id: int,
+    customer: Optional[User] = Depends(get_current_customer),
+    db: AsyncSession = Depends(get_db),
+):
+    """Fetches ticket details and messages for customer"""
+    if not customer:
+        raise HTTPException(
+            status_code=401, detail="لطفاً ابتدا وارد حساب کاربری خود شوید."
+        )
+
+    res = await db.execute(
+        select(Ticket)
+        .options(selectinload(Ticket.messages))
+        .where(Ticket.id == ticket_id, Ticket.user_id == customer.id)
+    )
+    ticket = res.scalar_one_or_none()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="تیکت یافت نشد.")
+
+    messages = sorted(ticket.messages, key=lambda m: m.created_at)
+
+    return {
+        "success": True,
+        "ticket": {
+            "id": ticket.id,
+            "subject": ticket.subject,
+            "status": ticket.status,
+            "priority": ticket.priority,
+            "created_at": ticket.created_at.strftime("%Y/%m/%d %H:%M")
+            if ticket.created_at
+            else "",
+            "messages": [
+                {
+                    "id": m.id,
+                    "sender_type": m.sender_type,
+                    "sender_name": m.sender_admin_name
+                    if m.sender_type == "ADMIN"
+                    else (customer.full_name or "شما"),
+                    "message": m.message,
+                    "created_at": m.created_at.strftime("%Y/%m/%d %H:%M")
+                    if m.created_at
+                    else "",
+                }
+                for m in messages
+            ],
+        },
+    }
+
+
+@router.post("/api/customer/tickets/{ticket_id}/reply")
+async def api_customer_reply_ticket(
+    ticket_id: int,
+    payload: dict = Body(...),
+    customer: Optional[User] = Depends(get_current_customer),
+    db: AsyncSession = Depends(get_db),
+):
+    """Submits a customer reply to an existing open ticket"""
+    if not customer:
+        raise HTTPException(
+            status_code=401, detail="لطفاً ابتدا وارد حساب کاربری خود شوید."
+        )
+
+    message = str(payload.get("message", "")).strip()
+    if not message:
+        raise HTTPException(status_code=400, detail="متن پاسخ الزامی است.")
+
+    res = await db.execute(
+        select(Ticket).where(Ticket.id == ticket_id, Ticket.user_id == customer.id)
+    )
+    ticket = res.scalar_one_or_none()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="تیکت یافت نشد.")
+
+    if ticket.status == TicketStatus.CLOSED.value:
+        raise HTTPException(
+            status_code=400,
+            detail="این تیکت بسته شده است و امکان ارسال پاسخ وجود ندارد.",
+        )
+
+    new_msg = TicketMessage(
+        ticket_id=ticket.id,
+        sender_type=TicketSenderType.USER.value,
+        message=message,
+    )
+    db.add(new_msg)
+    ticket.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    await db.commit()
+
+    return {"success": True, "message": "پاسخ شما با موفقیت ثبت شد."}
