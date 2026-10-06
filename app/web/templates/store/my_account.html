@@ -159,13 +159,20 @@
 
   <!-- Navigation Tabs -->
   <div style="display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border-glass); margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 0.25rem;">
-    <button class="account-tab-btn active" onclick="switchAccountTab('referrals')" id="tab-btn-referrals">
-      <span>🤝 زیرمجموعه‌ها و بازاریابی</span>
-      <span style="background: rgba(245, 158, 11, 0.2); color: var(--primary); padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ sub_users_count }}</span>
+    <button class="account-tab-btn active" onclick="switchAccountTab('profile')" id="tab-btn-profile">
+      <span>👤 مشخصات و نشانی من</span>
+    </button>
+    <button class="account-tab-btn" onclick="switchAccountTab('tickets')" id="tab-btn-tickets">
+      <span>🎫 پشتیبانی و تیکت‌ها</span>
+      <span style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ tickets|length if tickets else 0 }}</span>
     </button>
     <button class="account-tab-btn" onclick="switchAccountTab('orders')" id="tab-btn-orders">
       <span>📦 سفارشات من</span>
       <span style="background: rgba(255, 255, 255, 0.1); color: #cbd5e1; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ orders|length }}</span>
+    </button>
+    <button class="account-tab-btn" onclick="switchAccountTab('referrals')" id="tab-btn-referrals">
+      <span>🤝 زیرمجموعه‌ها و بازاریابی</span>
+      <span style="background: rgba(245, 158, 11, 0.2); color: var(--primary); padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ sub_users_count }}</span>
     </button>
     <button class="account-tab-btn" onclick="switchAccountTab('transactions')" id="tab-btn-transactions">
       <span>💳 گردش حساب و تراکنش‌ها</span>
@@ -173,7 +180,7 @@
   </div>
 
   <!-- TAB 1: Referrals & Network (Zir-Majmooeh) -->
-  <div id="tab-pane-referrals" class="account-tab-pane active">
+  <div id="tab-pane-referrals" class="account-tab-pane" style="display: none;">
 
     {% if customer.is_visitor %}
     <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem;">
@@ -405,6 +412,209 @@
     </div>
   </div>
 
+  <!-- TAB: Profile & Address -->
+  <div id="tab-pane-profile" class="account-tab-pane active">
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div>
+          <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0 0 0.35rem 0; display: flex; align-items: center; gap: 0.5rem;">
+            <span>👤 مشخصات و نشانی گیرنده</span>
+          </h3>
+          <p style="font-size: 0.82rem; color: var(--text-dim); margin: 0;">
+            اطلاعات ثبت‌شده در این بخش به طور خودکار در تسویه حساب و ارسال سفارشات استفاده می‌شود.
+          </p>
+        </div>
+      </div>
+
+      <form id="customer-profile-form" onsubmit="saveCustomerProfile(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+        <div>
+          <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.45rem;">
+            نام و نام خانوادگی
+          </label>
+          <input type="text" id="prof-name" value="{{ customer.full_name or '' }}" required
+                 placeholder="مثال: علی رضایی"
+                 style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none; transition: var(--transition);">
+        </div>
+
+        <div>
+          <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.45rem;">
+            شماره تلفن همراه
+          </label>
+          <input type="tel" id="prof-phone" value="{{ customer.phone_number or '' }}" required
+                 placeholder="مثال: 09123456789" dir="ltr"
+                 style="width: 100%; text-align: right; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none; transition: var(--transition);">
+        </div>
+
+        <div style="grid-column: 1 / -1;">
+          <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.45rem;">
+            نشانی دقیق پستی (جهت ارسال مرسوله)
+          </label>
+          <textarea id="prof-address" rows="3" required
+                    placeholder="استان، شهر، خیابان، پلاک، واحد..."
+                    style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none; resize: vertical; line-height: 1.5; transition: var(--transition);">{{ customer.address or '' }}</textarea>
+        </div>
+
+        <div>
+          <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.45rem;">
+            کد پستی (۱۰ رقمی)
+          </label>
+          <input type="text" id="prof-postal" value="{{ customer.postal_code or '' }}"
+                 placeholder="مثال: 1234567890" dir="ltr"
+                 style="width: 100%; text-align: right; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none; transition: var(--transition);">
+        </div>
+
+        <div style="display: flex; align-items: flex-end;">
+          <button type="submit" id="prof-submit-btn"
+                  style="width: 100%; background: var(--primary); color: #000; font-weight: 800; border: none; padding: 0.75rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: var(--transition); box-shadow: 0 4px 14px var(--primary-glow);">
+            <span>💾 ذخیره و بروزرسانی مشخصات</span>
+          </button>
+        </div>
+      </form>
+
+      <div id="prof-feedback" style="display: none; margin-top: 1rem; padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 700;"></div>
+    </div>
+  </div>
+
+  <!-- TAB: Support & Tickets -->
+  <div id="tab-pane-tickets" class="account-tab-pane" style="display: none;">
+    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+          <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0 0 0.35rem 0; display: flex; align-items: center; gap: 0.5rem;">
+            <span>🎫 تیکت‌های پشتیبانی</span>
+          </h3>
+          <p style="font-size: 0.82rem; color: var(--text-dim); margin: 0;">
+            ارسال درخواست، پیگیری سفارشات و ارتباط مستقیم با کارشناسان پشتیبانی
+          </p>
+        </div>
+        <button type="button" onclick="openWebNewTicket()"
+                style="background: #38bdf8; color: #000; font-weight: 800; border: none; padding: 0.65rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);">
+          <span>➕ ثبت تیکت جدید</span>
+        </button>
+      </div>
+
+      {% if tickets %}
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;" id="web-tickets-list">
+          {% for t in tickets %}
+            <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span style="font-size: 1.4rem;">🎫</span>
+                <div>
+                  <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <strong style="color: #fff; font-size: 0.95rem;">{{ t.subject }}</strong>
+                    <span style="font-size: 0.75rem; color: var(--text-dim); font-family: monospace;">#{{ t.id }}</span>
+                  </div>
+                  <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.25rem;">
+                    تاریخ بروزرسانی: {{ t.updated_at.strftime('%Y/%m/%d %H:%M') if t.updated_at else '' }}
+                  </div>
+                </div>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 1rem;">
+                {% if t.status == 'OPEN' %}
+                  <span style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 0.75rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px;">
+                    🟢 باز / در حال بررسی
+                  </span>
+                {% else %}
+                  <span style="background: rgba(156, 163, 175, 0.15); border: 1px solid rgba(156, 163, 175, 0.3); color: #9ca3af; font-size: 0.75rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px;">
+                    ⚪ بسته شده
+                  </span>
+                {% endif %}
+
+                <button type="button" onclick="openWebTicketChat({{ t.id }})"
+                        style="background: rgba(255,255,255,0.08); border: 1px solid var(--border-glass); color: #fff; font-weight: 700; padding: 0.45rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.8rem; cursor: pointer;">
+                  مشاهده و گفتگو 💬
+                </button>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
+          <div style="font-size: 3rem; margin-bottom: 0.75rem;">🎫</div>
+          <h4 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">هنوز تیکت پشتیبانی ثبت نکرده‌اید</h4>
+          <p style="font-size: 0.84rem; color: var(--text-dim); margin-bottom: 1.25rem;">در صورت وجود هرگونه سوال، پیگیری مرسوله یا مشکل در پرداخت، کارشناسان ما آماده پاسخگویی هستند.</p>
+          <button type="button" onclick="openWebNewTicket()"
+                  style="background: #38bdf8; color: #000; font-weight: 800; border: none; padding: 0.6rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.85rem; cursor: pointer;">
+            ثبت اولین تیکت پشتیبانی
+          </button>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal: New Ticket -->
+<div id="modal-web-new-ticket" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
+  <div style="background: #111827; border: 1px solid var(--border-glass); border-radius: var(--radius-md); max-width: 520px; width: 100%; padding: 1.75rem; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+      <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0;">➕ ثبت تیکت پشتیبانی جدید</h3>
+      <button type="button" onclick="closeWebNewTicket()" style="background: none; border: none; color: var(--text-dim); font-size: 1.4rem; cursor: pointer;">&times;</button>
+    </div>
+
+    <form onsubmit="submitWebNewTicket(event)">
+      <div style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.35rem;">موضوع تیکت</label>
+        <input type="text" id="web-ticket-subject" required placeholder="مثال: سوال در مورد زمان ارسال سفارش"
+               style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none;">
+      </div>
+
+      <div style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.35rem;">اولویت</label>
+        <select id="web-ticket-priority" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none;">
+          <option value="LOW">کم</option>
+          <option value="MEDIUM" selected>عادی</option>
+          <option value="HIGH">فوری و مهم</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom: 1.25rem;">
+        <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.35rem;">متن پیام</label>
+        <textarea id="web-ticket-message" rows="4" required placeholder="شرح مشکل یا سوال خود را به دقت بنویسید..."
+                  style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none; resize: vertical; line-height: 1.5;"></textarea>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+        <button type="button" onclick="closeWebNewTicket()" style="background: rgba(255,255,255,0.08); border: 1px solid var(--border-glass); color: #fff; font-weight: 700; padding: 0.65rem 1.25rem; border-radius: var(--radius-sm); cursor: pointer;">
+          انصراف
+        </button>
+        <button type="submit" id="web-ticket-submit-btn" style="background: #38bdf8; color: #000; font-weight: 800; border: none; padding: 0.65rem 1.5rem; border-radius: var(--radius-sm); cursor: pointer;">
+          ارسال تیکت
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Ticket Chat & Conversation -->
+<div id="modal-web-ticket-chat" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
+  <div style="background: #111827; border: 1px solid var(--border-glass); border-radius: var(--radius-md); max-width: 620px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-glass); display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin: 0;" id="web-chat-subject">موضوع تیکت</h3>
+          <span id="web-chat-id" style="font-size: 0.75rem; color: var(--text-dim); font-family: monospace;">#0</span>
+        </div>
+        <div id="web-chat-status" style="margin-top: 0.25rem;"></div>
+      </div>
+      <button type="button" onclick="closeWebTicketChat()" style="background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer;">&times;</button>
+    </div>
+
+    <div id="web-chat-messages" style="flex: 1; overflow-y: auto; padding: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; max-height: 400px;">
+      <div style="text-align: center; color: var(--text-dim);">در حال دریافت پیام‌ها...</div>
+    </div>
+
+    <div id="web-chat-reply-container" style="padding: 1.25rem; border-top: 1px solid var(--border-glass);">
+      <form onsubmit="sendWebTicketReply(event)" style="display: flex; gap: 0.75rem;">
+        <input type="text" id="web-chat-reply-input" required placeholder="پاسخ خود را بنویسید..."
+               style="flex: 1; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none;">
+        <button type="submit" id="web-chat-reply-btn" style="background: var(--primary); color: #000; font-weight: 800; border: none; padding: 0.75rem 1.25rem; border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap;">
+          ارسال پاسخ
+        </button>
+      </form>
+    </div>
+  </div>
 </div>
 
 <style>
@@ -433,6 +643,8 @@
 </style>
 
 <script>
+let currentWebTicketId = null;
+
 function switchAccountTab(tabName) {
   document.querySelectorAll('.account-tab-pane').forEach(el => el.style.display = 'none');
   document.querySelectorAll('.account-tab-btn').forEach(el => el.classList.remove('active'));
@@ -442,6 +654,189 @@ function switchAccountTab(tabName) {
   if (pane) pane.style.display = 'block';
   if (btn) btn.classList.add('active');
 }
+
+// Profile Save Logic
+async function saveCustomerProfile(e) {
+  e.preventDefault();
+  const btn = document.getElementById('prof-submit-btn');
+  const feedback = document.getElementById('prof-feedback');
+  const name = document.getElementById('prof-name').value.trim();
+  const phone = document.getElementById('prof-phone').value.trim();
+  const address = document.getElementById('prof-address').value.trim();
+  const postal = document.getElementById('prof-postal').value.trim();
+
+  btn.disabled = true;
+  btn.innerHTML = '<span>⏳ در حال ذخیره...</span>';
+
+  try {
+    const res = await fetch('/api/customer/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        full_name: name,
+        phone_number: phone,
+        address: address,
+        postal_code: postal
+      })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      feedback.style.display = 'block';
+      feedback.style.background = 'rgba(16, 185, 129, 0.15)';
+      feedback.style.border = '1px solid rgba(16, 185, 129, 0.3)';
+      feedback.style.color = '#34d399';
+      feedback.textContent = '✅ اطلاعات پروفایل و نشانی با موفقیت بروزرسانی شد.';
+      setTimeout(() => { feedback.style.display = 'none'; }, 4000);
+    } else {
+      throw new Error(data.detail || 'خطا در ذخیره مشخصات.');
+    }
+  } catch (err) {
+    feedback.style.display = 'block';
+    feedback.style.background = 'rgba(239, 68, 68, 0.15)';
+    feedback.style.border = '1px solid rgba(239, 68, 68, 0.3)';
+    feedback.style.color = '#f87171';
+    feedback.textContent = '❌ ' + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>💾 ذخیره و بروزرسانی مشخصات</span>';
+  }
+}
+
+// Tickets Web Logic
+function openWebNewTicket() {
+  document.getElementById('modal-web-new-ticket').style.display = 'flex';
+}
+
+function closeWebNewTicket() {
+  document.getElementById('modal-web-new-ticket').style.display = 'none';
+}
+
+async function submitWebNewTicket(e) {
+  e.preventDefault();
+  const btn = document.getElementById('web-ticket-submit-btn');
+  const subject = document.getElementById('web-ticket-subject').value.trim();
+  const priority = document.getElementById('web-ticket-priority').value;
+  const message = document.getElementById('web-ticket-message').value.trim();
+
+  btn.disabled = true;
+  btn.textContent = 'در حال ارسال...';
+
+  try {
+    const res = await fetch('/api/customer/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subject, priority, message })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.detail || 'خطا در ثبت تیکت');
+
+    closeWebNewTicket();
+    document.getElementById('web-ticket-subject').value = '';
+    document.getElementById('web-ticket-message').value = '';
+    alert('✅ تیکت شما با موفقیت ثبت شد و توسط کارشناسان بررسی خواهد شد.');
+    window.location.search = '?tab=tickets';
+  } catch (err) {
+    alert('❌ ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'ارسال تیکت';
+  }
+}
+
+async function openWebTicketChat(ticketId) {
+  currentWebTicketId = ticketId;
+  const modal = document.getElementById('modal-web-ticket-chat');
+  modal.style.display = 'flex';
+  const container = document.getElementById('web-chat-messages');
+  container.innerHTML = '<div style="text-align: center; color: var(--text-dim); padding: 2rem;">در حال دریافت گفتگو...</div>';
+
+  try {
+    const res = await fetch(`/api/customer/tickets/${ticketId}`);
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.detail || 'خطا در دریافت تیکت');
+
+    const t = data.ticket;
+    document.getElementById('web-chat-subject').textContent = t.subject;
+    document.getElementById('web-chat-id').textContent = '#' + t.id;
+
+    const statusEl = document.getElementById('web-chat-status');
+    if (t.status === 'OPEN') {
+      statusEl.innerHTML = '<span style="color: #34d399; font-size: 0.75rem; font-weight: 700;">🟢 باز / در حال بررسی</span>';
+      document.getElementById('web-chat-reply-container').style.display = 'block';
+    } else {
+      statusEl.innerHTML = '<span style="color: #9ca3af; font-size: 0.75rem; font-weight: 700;">⚪ این تیکت بسته شده است</span>';
+      document.getElementById('web-chat-reply-container').style.display = 'none';
+    }
+
+    let html = '';
+    for (const msg of t.messages) {
+      if (msg.sender_type === 'USER') {
+        html += `
+          <div style="align-self: flex-start; max-width: 80%; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px 12px 12px 0; padding: 0.75rem 1rem;">
+            <div style="font-size: 0.72rem; color: #38bdf8; font-weight: 700; margin-bottom: 0.25rem;">شما</div>
+            <div style="font-size: 0.85rem; color: #fff; line-height: 1.5; white-space: pre-wrap;">${msg.message}</div>
+            <div style="font-size: 0.65rem; color: var(--text-dim); text-align: left; margin-top: 0.35rem;">${msg.created_at}</div>
+          </div>
+        `;
+      } else {
+        html += `
+          <div style="align-self: flex-end; max-width: 80%; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px 12px 0 12px; padding: 0.75rem 1rem;">
+            <div style="font-size: 0.72rem; color: #34d399; font-weight: 700; margin-bottom: 0.25rem;">پشتیبانی (${msg.sender_name})</div>
+            <div style="font-size: 0.85rem; color: #fff; line-height: 1.5; white-space: pre-wrap;">${msg.message}</div>
+            <div style="font-size: 0.65rem; color: var(--text-dim); text-align: left; margin-top: 0.35rem;">${msg.created_at}</div>
+          </div>
+        `;
+      }
+    }
+    container.innerHTML = html;
+    container.scrollTop = container.scrollHeight;
+  } catch (err) {
+    container.innerHTML = `<div style="color: #ef4444; text-align: center;">${err.message}</div>`;
+  }
+}
+
+function closeWebTicketChat() {
+  document.getElementById('modal-web-ticket-chat').style.display = 'none';
+  currentWebTicketId = null;
+}
+
+async function sendWebTicketReply(e) {
+  e.preventDefault();
+  if (!currentWebTicketId) return;
+
+  const input = document.getElementById('web-chat-reply-input');
+  const btn = document.getElementById('web-chat-reply-btn');
+  const message = input.value.trim();
+  if (!message) return;
+
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`/api/customer/tickets/${currentWebTicketId}/reply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.detail || 'خطا در ارسال پاسخ');
+
+    input.value = '';
+    openWebTicketChat(currentWebTicketId);
+  } catch (err) {
+    alert('❌ ' + err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Auto open tab from URL
+document.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const tab = params.get('tab');
+  if (tab && ['profile', 'tickets', 'orders', 'referrals', 'transactions'].includes(tab)) {
+    switchAccountTab(tab);
+  }
+});
 
 function toggleSubUserOrders(elemId) {
   const el = document.getElementById(elemId);

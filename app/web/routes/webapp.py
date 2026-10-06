@@ -90,12 +90,20 @@ class WebAppProfileUpdateRequest(BaseModel):
 @router.get("/webapp", response_class=HTMLResponse)
 async def webapp_page(request: Request):
     """Serve the Telegram Mini App SPA"""
+    bot_user = "StoreBot"
+    try:
+        me = await bot.get_me()
+        if me and me.username:
+            bot_user = me.username
+    except Exception:
+        pass
+
     response = templates.TemplateResponse(
         request=request,
         name="webapp.html",
         context={
             "request": request,
-            "bot_username": "StoreBot",
+            "bot_username": bot_user,
             "store_name": settings.STORE_NAME,
             "store_brand_icon": settings.STORE_BRAND_ICON,
             "store_slogan": settings.STORE_SLOGAN,
