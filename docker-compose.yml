@@ -14,7 +14,7 @@ services:
       - ./uploads:/app/uploads
     environment:
       - PYTHONUNBUFFERED=1
-      - REDIS_URL=redis://:${REDIS_PASSWORD:-changeme_redis_strong_password}@redis:6379/0
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
     depends_on:
       - redis
     healthcheck:
@@ -34,7 +34,7 @@ services:
       redis-server
       --save 60 1
       --loglevel warning
-      --requirepass ${REDIS_PASSWORD:-changeme_redis_strong_password}
+      --requirepass ${REDIS_PASSWORD}
       --rename-command FLUSHALL ""
       --rename-command FLUSHDB ""
       --rename-command CONFIG ""
