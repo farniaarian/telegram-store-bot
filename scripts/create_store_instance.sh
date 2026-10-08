@@ -55,6 +55,7 @@ cp "$PROJECT_ROOT/docker-compose.yml" "$TARGET_DIR/"
 # Generate random secure secret key
 SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))" 2>/dev/null || openssl rand -hex 32)
 ADMIN_PASS=$(python3 -c "import secrets; print(secrets.token_urlsafe(12))" 2>/dev/null || openssl rand -base64 12 | tr -dc 'a-zA-Z0-9' | head -c 12)
+REDIS_PASS=$(python3 -c "import secrets; print(secrets.token_hex(24))" 2>/dev/null || openssl rand -hex 24)
 
 # Generate custom .env
 ENV_FILE="$TARGET_DIR/.env"
@@ -82,8 +83,10 @@ TOPIC_ACTIVE_ORDERS_ID=0
 TOPIC_BACKUPS_ID=0
 TOPIC_USERS_ID=0
 
-# Database
+# Database & Redis Cache
 DATABASE_URL=sqlite+aiosqlite:///./data/store.db
+REDIS_PASSWORD=$REDIS_PASS
+REDIS_URL=redis://:$REDIS_PASS@redis:6379/0
 
 # Server Binding
 WEB_HOST=0.0.0.0
