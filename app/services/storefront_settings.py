@@ -72,12 +72,12 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     "footer_about_text": "Our international storefront provides premium goods with authenticity warranty, competitive rates, and swift worldwide delivery.",
     "footer_copyright": "All rights reserved.",
     # Trust Badges & Certifications
-    "trust_badges_enabled": "true",
+    "trust_badges_enabled": "false",
     "trust_badges_title": "Trust & Security Certifications",
     "enamad_code": "",
     "samandehi_code": "",
     "custom_trust_html": "",
-    "trust_security_text": "Secure shopping protected by TLS 1.3 encryption and trusted payment gateways",
+    "trust_security_text": "",
 }
 
 _memory_sf_cache: Optional[Dict[str, str]] = None
