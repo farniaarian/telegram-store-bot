@@ -9,8 +9,10 @@
           -{{ product.discount_percent }}%
         </span>
       {% endif %}
-      {% if product.is_catalog %}
-        <span class="bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs">📖 Catalog</span>
+      {% if product.is_sale_upcoming %}
+        <span class="bg-indigo-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-2xs">⏳ Coming Soon</span>
+      {% elif product.is_catalog %}
+        <span class="bg-indigo-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-2xs">📖 Catalog</span>
       {% elif not product.is_in_stock %}
         <span class="bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs">Out of Stock</span>
       {% elif product.is_variable %}
@@ -62,19 +64,30 @@
         {% if product.is_catalog %}
           <span class="text-xs font-bold text-indigo-600">Inquiry Required</span>
         {% elif product.is_in_stock %}
-          <div class="flex items-baseline gap-1">
-            <span class="text-sm sm:text-base font-black text-gray-950">
-              {% if product.base_price_usd %}
-                ${{ "{:,.2f}".format(product.base_price_usd) }}
-              {% elif product.price_usd %}
-                ${{ "{:,.2f}".format(product.price_usd) }}
-              {% elif product.current_price_irr %}
-                ${{ "{:,.2f}".format(product.current_price_irr / 650000) }}
-              {% else %}
-                $49.00
-              {% endif %}
-            </span>
-            <span class="text-[10px] font-bold text-gray-400">USD</span>
+          <div class="flex flex-col items-start gap-0.5">
+            {% if product.compare_at_price_usd %}
+              <span class="text-[11px] text-gray-400 line-through font-semibold">
+                ${{ "{:,.2f}".format(product.compare_at_price_usd) }}
+              </span>
+            {% elif product.compare_at_price_irr and product.compare_at_price_irr > (product.min_price_irr or product.current_price_irr or 0) %}
+              <span class="text-[11px] text-gray-400 line-through font-semibold">
+                ${{ "{:,.2f}".format(product.compare_at_price_irr / 650000) }}
+              </span>
+            {% endif %}
+            <div class="flex items-baseline gap-1">
+              <span class="text-sm sm:text-base font-black text-gray-950">
+                {% if product.base_price_usd %}
+                  ${{ "{:,.2f}".format(product.base_price_usd) }}
+                {% elif product.price_usd %}
+                  ${{ "{:,.2f}".format(product.price_usd) }}
+                {% elif product.current_price_irr %}
+                  ${{ "{:,.2f}".format(product.current_price_irr / 650000) }}
+                {% else %}
+                  $49.00
+                {% endif %}
+              </span>
+              <span class="text-[10px] font-bold text-gray-400">USD</span>
+            </div>
           </div>
           {% if product.is_variable %}
             <span class="text-[10px] text-gray-400 font-medium">From</span>
@@ -85,7 +98,13 @@
       </div>
 
       <!-- Action Button (Direct Add-to-Cart) -->
-      {% if product.is_catalog %}
+      {% if product.is_sale_upcoming %}
+        <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}"
+           class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
+          <i class="ri-timer-line text-sm"></i>
+          <span>Launch Timer</span>
+        </a>
+      {% elif product.is_catalog %}
         <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}"
            class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
           <i class="ri-chat-1-line text-sm"></i>

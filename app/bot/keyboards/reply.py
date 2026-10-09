@@ -15,10 +15,18 @@ def get_main_reply_keyboard(is_admin: bool = False) -> ReplyKeyboardMarkup:
 
     keyboard = [
         [tma_btn],
-        [KeyboardButton(text="🛍 Product Catalog"), KeyboardButton(text="🔍 Search Products")],
-        [KeyboardButton(text="🛒 Cart"), KeyboardButton(text="📦 Track Orders")],
-        [KeyboardButton(text="💰 My Wallet"), KeyboardButton(text="👥 Referrals & Rewards")],
-        [KeyboardButton(text="💱 Currency (USD / EUR)"), KeyboardButton(text="📞 Support & Contact")]
+        [
+            KeyboardButton(text="💬 Online Support & Tickets"),
+            KeyboardButton(text="📦 Track Orders"),
+        ],
+        [
+            KeyboardButton(text="🔐 Login & Magic Link"),
+            KeyboardButton(text="💰 My Wallet"),
+        ],
+        [
+            KeyboardButton(text="👥 Referrals & Rewards"),
+            KeyboardButton(text="📞 Support & Contact"),
+        ],
     ]
     if is_admin:
         keyboard.append([KeyboardButton(text="👑 Admin Dashboard")])

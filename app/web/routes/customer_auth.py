@@ -91,6 +91,41 @@ def verify_customer_session_token(token: str) -> Optional[int]:
         return None
 
 
+def generate_customer_magic_login_token(telegram_id: int) -> str:
+    """Generate tamper-proof 10-minute magic login token for Telegram bot direct login"""
+    ts = int(time.time())
+    payload = f"magic:{telegram_id}:{ts}"
+    sig = hmac.new(
+        settings.SECRET_KEY.encode(), payload.encode(), hashlib.sha256
+    ).hexdigest()
+    raw = f"{payload}:{sig}"
+    return base64.urlsafe_b64encode(raw.encode()).decode()
+
+
+def verify_customer_magic_login_token(token: str) -> Optional[int]:
+    """Verify magic login token and return telegram_id if valid and not expired"""
+    if not token:
+        return None
+    try:
+        raw = base64.urlsafe_b64decode(token.encode()).decode()
+        parts = raw.split(":")
+        if len(parts) != 4 or parts[0] != "magic":
+            return None
+        _, tg_id_str, ts_str, sig = parts
+        tg_id = int(tg_id_str)
+        ts = int(ts_str)
+        if time.time() - ts > 600:  # 10 minutes
+            return None
+        expected_sig = hmac.new(
+            settings.SECRET_KEY.encode(), f"magic:{tg_id}:{ts}".encode(), hashlib.sha256
+        ).hexdigest()
+        if hmac.compare_digest(expected_sig, sig):
+            return tg_id
+    except Exception:
+        return None
+    return None
+
+
 async def get_current_customer(
     request: Request,
     db: AsyncSession = Depends(get_db)
@@ -460,6 +495,39 @@ async def telegram_webapp_login(
             "user_name": user.full_name,
         }
     )
+    response.set_cookie(
+        key=CUSTOMER_COOKIE_NAME,
+        value=session_token,
+        max_age=SESSION_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+        secure=False,
+    )
+    return response
+
+
+@router.get("/auth/magic-login")
+async def magic_login_endpoint(
+    token: str = Query(...),
+    next: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Instant login endpoint for Telegram Bot magic links"""
+    tg_id = verify_customer_magic_login_token(token)
+    if not tg_id:
+        return RedirectResponse("/auth/login?error=invalid_magic_token", status_code=303)
+
+    res = await db.execute(select(User).where(User.telegram_id == tg_id))
+    user = res.scalar_one_or_none()
+    if not user or user.is_blocked:
+        return RedirectResponse("/auth/login?error=user_not_found", status_code=303)
+
+    dest_url = next or "/my-account"
+    if not is_safe_redirect_url(dest_url):
+        dest_url = "/my-account"
+
+    session_token = generate_customer_session_token(user.id)
+    response = RedirectResponse(dest_url, status_code=303)
     response.set_cookie(
         key=CUSTOMER_COOKIE_NAME,
         value=session_token,

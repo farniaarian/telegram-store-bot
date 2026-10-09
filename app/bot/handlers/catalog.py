@@ -28,14 +28,34 @@ router = Router(name="catalog_router")
 
 PAGE_SIZE = 6
 
-@router.message(F.text.in_(["🛍 Product Catalog", "🛍 Catalog"]))
+@router.message(Command("catalog"))
+@router.message(F.text.in_(["🛍 Product Catalog", "🛍 Catalog", "🔍 Search Products", "❤️ Wishlist", "🛍 مشاهده محصولات و خرید", "🛍 کاتالوگ محصولات", "🔍 جستجوی کالا", "❤️ علاقه‌مندی‌ها"]))
 async def show_catalog_menu(message: Message):
-    """Show categories on menu click"""
-    async with get_session_context() as session:
-        result = await session.execute(select(Category).where(Category.is_active.is_(True)))
-        categories = result.scalars().all()
-        kb = get_categories_keyboard(categories)
-        await message.answer("📂 <b>Product Categories & Filters:</b>", reply_markup=kb, parse_mode="HTML")
+    """Direct user to the modern Mini App for shopping"""
+    from aiogram.types import WebAppInfo
+    web_url = settings.clean_webapp_url
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+
+    btn = (
+        InlineKeyboardButton(
+            text="📱 Open Store (Mini App)",
+            web_app=WebAppInfo(url=web_url),
+        )
+        if is_https
+        else InlineKeyboardButton(
+            text="📱 Open Store",
+            url=web_url,
+        )
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
+
+    text = (
+        f"🛍️ <b>{settings.STORE_NAME} Store Catalog</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"Explore our full catalog, variations, flash sales, launch countdowns, and wishlist directly in our high-speed <b>Telegram Mini App</b> ✨\n\n"
+        f"👇 Tap below to start shopping:"
+    )
+    await message.answer(text, reply_markup=kb, parse_mode="HTML")
 
 @router.callback_query(F.data == "view_categories")
 async def cb_view_categories(query: CallbackQuery):

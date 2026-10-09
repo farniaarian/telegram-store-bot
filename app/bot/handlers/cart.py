@@ -3,6 +3,7 @@ from typing import Dict, List, Tuple, Optional
 from aiogram import Router, F
 from aiogram.types import CallbackQuery, Message, InlineKeyboardMarkup, InlineKeyboardButton
 from aiogram.fsm.context import FSMContext
+from aiogram.filters import Command
 from sqlalchemy.future import select
 
 from app.database import get_session_context
@@ -86,25 +87,32 @@ async def get_user_currency_context(user_id: int) -> Tuple[str, float, float]:
         eur_rate = await get_eur_rate(session)
         return currency, 1.0, eur_rate
 
-@router.message(F.text == "🛒 Cart")
+@router.message(Command("cart"))
+@router.message(F.text.in_(["🛒 Cart", "🛒 سبد خرید"]))
 async def show_cart_from_menu(message: Message, state: FSMContext):
-    """View cart from bottom reply menu"""
-    data = await state.get_data()
-    cart = data.get("cart", {})
-    items, total_amount = await get_cart_details(cart, user_telegram_id=message.from_user.id)
-
-    if not items:
-        await message.answer(
-            "🛒 <b>Your cart is currently empty!</b>\n\n"
-            "Browse our catalog and tap «<b>🛍 Product Catalog</b>» in the menu below to add products.",
-            parse_mode="HTML"
+    """Direct user to the modern Mini App cart"""
+    from aiogram.types import WebAppInfo
+    web_url = settings.clean_webapp_url
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+    btn = (
+        InlineKeyboardButton(
+            text="🛒 Open Cart in Mini App",
+            web_app=WebAppInfo(url=f"{web_url}#cart"),
         )
-        return
-
-    currency, usd_rate, eur_rate = await get_user_currency_context(message.from_user.id)
-    text = format_cart_message(items, total_amount, currency, eur_rate)
-    kb = get_cart_keyboard(items)
-    await message.answer(text, reply_markup=kb, parse_mode="HTML")
+        if is_https
+        else InlineKeyboardButton(
+            text="🛒 Open Cart",
+            url=web_url,
+        )
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
+    await message.answer(
+        f"🛒 <b>{settings.STORE_NAME} Shopping Cart</b>\n\n"
+        f"Manage cart items, coupon discounts, wallet balance, and fast checkout directly inside our <b>Telegram Mini App</b>.\n\n"
+        f"👇 Tap below to view your cart & checkout:",
+        reply_markup=kb,
+        parse_mode="HTML",
+    )
 
 @router.callback_query(F.data == "view_cart")
 async def cb_view_cart(query: CallbackQuery, state: FSMContext):

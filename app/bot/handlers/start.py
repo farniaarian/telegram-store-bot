@@ -195,17 +195,20 @@ async def cmd_start(message: Message, command: CommandObject = None, state: FSMC
     else:
         welcome_text = (
             f"Hello <b>{first_name}</b>! 👋\n"
-            f"Welcome to <b>{store_name}</b>! 🛍️\n\n"
-            f"✨ {store_slogan}\n"
-            f"💳 Secure checkout via Credit Card, PayPal, Crypto (USDT), and Bank Wire\n"
-            f"🔹 Live currency display in <b>{currency_code} ({currency_symbol})</b>\n\n"
-            f"👇 Tap below to browse catalog or launch the Mini App:"
+            f"Welcome to <b>{store_name}</b>! ✨\n\n"
+            f"📱 <b>Browse catalog, explore limited-time drops, countdowns, and manage your wishlist</b> seamlessly inside our official <b>Telegram Mini App</b>.\n\n"
+            f"🤖 This bot serves as your direct communications hub:\n"
+            f"• 💬 Live customer support & online tickets\n"
+            f"• 🔐 Instant 1-click magic login to our web store\n"
+            f"• 📦 Real-time parcel & order tracking\n"
+            f"• 💰 Referral earnings & wallet balance\n\n"
+            f"👇 Tap below to launch the Mini App and start shopping:"
         )
 
     reply_kb = get_main_reply_keyboard(is_admin=False)
     await message.answer(welcome_text, reply_markup=reply_kb, parse_mode="HTML")
 
-@router.message(F.text == "📱 Online Store (Mini App)")
+@router.message(F.text.in_(["📱 Online Store (Mini App)", "📱 فروشگاه آنلاین (Mini App)", "📱 ورود به فروشگاه آنلاین (Mini App)"]))
 async def tma_clicked_handler(message: Message):
     """Fallback handler when WEBAPP_URL is HTTP/localhost or clicked as regular text button"""
     url = settings.clean_webapp_url
@@ -232,7 +235,121 @@ async def tma_clicked_handler(message: Message):
         ])
         await message.answer(text, reply_markup=kb, parse_mode="HTML", disable_web_page_preview=True)
 
-@router.message(F.text == "📞 Support & Contact")
+@router.message(Command("auth"))
+@router.message(Command("login"))
+@router.message(F.text.in_(["🔐 Login & Magic Link", "🔐 احراز هویت و ورود به سایت"]))
+async def customer_auth_handler(message: Message):
+    """Provide one-click magic login into the web storefront and account status"""
+    from app.web.routes.customer_auth import generate_customer_magic_login_token
+
+    tg_id = message.from_user.id
+    user_name = message.from_user.full_name or "Valued Customer"
+
+    magic_token = generate_customer_magic_login_token(tg_id)
+    base_url = settings.WEBAPP_URL.rstrip("/").replace("/webapp", "")
+    if not base_url.startswith("http"):
+        base_url = f"https://{base_url}" if base_url else "https://shop.maneli.pet"
+    
+    login_url = f"{base_url}/auth/magic-login?token={magic_token}"
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+    web_app_url = settings.clean_webapp_url
+
+    kb_rows = [
+        [
+            InlineKeyboardButton(
+                text="🌐 Instant Web Login (Magic Link)",
+                url=login_url,
+            )
+        ]
+    ]
+    if is_https:
+        kb_rows.append([
+            InlineKeyboardButton(
+                text="📱 Open Store Mini App",
+                web_app=WebAppInfo(url=web_app_url),
+            )
+        ])
+
+    kb = InlineKeyboardMarkup(inline_keyboard=kb_rows)
+
+    text = (
+        f"🔐 <b>Instant Web Store Authentication</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"Hello <b>{user_name}</b>! 👋\n\n"
+        f"🔹 <b>Your Telegram ID:</b> <code>{tg_id}</code>\n"
+        f"🔹 <b>Account Status:</b> Verified ✅\n\n"
+        f"Tap the button below to log in directly to your web storefront account without needing a password (valid for 10 minutes):"
+    )
+    await message.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+@router.message(Command("tickets"))
+@router.message(Command("support"))
+@router.message(F.text.in_(["💬 Online Support & Tickets", "💬 پشتیبانی و تیکت آنلاین"]))
+async def customer_tickets_handler(message: Message):
+    """View tickets, open new ticket, and contact support"""
+    from app.models.ticket import Ticket, TicketStatus
+    from app.models.user import User
+
+    tg_id = message.from_user.id
+    async with get_session_context() as session:
+        u_res = await session.execute(select(User).where(User.telegram_id == tg_id))
+        user = u_res.scalar_one_or_none()
+        
+        user_tickets = []
+        if user:
+            t_res = await session.execute(
+                select(Ticket)
+                .where(Ticket.user_id == user.id)
+                .order_by(Ticket.id.desc())
+                .limit(5)
+            )
+            user_tickets = t_res.scalars().all()
+
+    web_url = f"{settings.clean_webapp_url}#tickets"
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+    support_id = settings.TELEGRAM_SUPPORT or "@SupportAdmin"
+
+    kb_rows = []
+    if is_https:
+        kb_rows.append([
+            InlineKeyboardButton(
+                text="🎫 Create & View Tickets in Mini App",
+                web_app=WebAppInfo(url=web_url),
+            )
+        ])
+    
+    if support_id.startswith("@"):
+        kb_rows.append([
+            InlineKeyboardButton(
+                text="💬 Chat with Support Admin",
+                url=f"https://t.me/{support_id.lstrip('@')}",
+            )
+        ])
+
+    kb = InlineKeyboardMarkup(inline_keyboard=kb_rows) if kb_rows else None
+
+    tickets_summary = ""
+    if user_tickets:
+        tickets_summary = "📋 <b>Your Recent Tickets:</b>\n"
+        for t in user_tickets:
+            st = "🟢 Open" if t.status == TicketStatus.OPEN.value else ("🟡 In Progress" if t.status == TicketStatus.IN_PROGRESS.value else "⚪ Closed")
+            tickets_summary += f"• Ticket #{t.id} - <b>{t.subject}</b> ({st})\n"
+        tickets_summary += "\n"
+    else:
+        tickets_summary = "You have no active support tickets.\n\n"
+
+    text = (
+        f"💬 <b>Customer Support & Help Center - {settings.STORE_NAME}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"{tickets_summary}"
+        f"📌 You can submit a ticket 24/7 and our support specialists will assist you promptly.\n\n"
+        f"💬 Direct Support Handle: {support_id}"
+    )
+    await message.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
+@router.message(F.text.in_(["📞 Support & Contact", "📞 پشتیبانی و درباره ما"]))
 async def support_info(message: Message):
     """About & Contact text"""
     text = (

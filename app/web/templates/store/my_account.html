@@ -1,304 +1,317 @@
 {% extends "store/base.html" %}
 
-{% block title %}My Account | {{ store_name }}{% endblock %}
-{% block meta_desc %}Customer dashboard, order history, wallet balance, and referral network at {{ store_name }}{% endblock %}
+{% block title %}حساب کاربری من | {{ store_name }}{% endblock %}
+{% block meta_desc %}داشبورد اختصاصی مشتریان، سوابق سفارشات، کیف پول، زیرمجموعه‌ها و امتیازات در {{ store_name }}{% endblock %}
 
 {% block content %}
-<div style="max-width: 1140px; margin: 1.5rem auto 3rem; padding: 0 1rem;">
-  
-  <!-- Profile & Overview Header Card -->
-  <div style="background: linear-gradient(135deg, rgba(19, 27, 46, 0.95) 0%, rgba(15, 23, 42, 0.85) 100%); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 1.75rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; box-shadow: var(--shadow-lg);">
-    <div style="position: absolute; top: -60px; left: -60px; width: 220px; height: 220px; background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%); pointer-events: none;"></div>
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
 
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.25rem;">
+  <!-- Profile & Overview Header Card -->
+  <div class="bg-white border border-[#E5E5EA] rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden mb-6">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
       <!-- User Info -->
-      <div style="display: flex; align-items: center; gap: 1rem;">
-        <div style="width: 68px; height: 68px; border-radius: 50%; background: linear-gradient(135deg, var(--primary) 0%, #d97706 100%); display: flex; align-items: center; justify-content: center; font-size: 2rem; box-shadow: 0 6px 20px var(--primary-glow); border: 2px solid rgba(255,255,255,0.15);">
+      <div class="flex items-center gap-4 sm:gap-5">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center text-3xl sm:text-4xl shadow-md border-2 border-white shrink-0">
           {% if is_visitor %}🤝{% elif is_wholesale %}🏢{% else %}👤{% endif %}
         </div>
         <div>
-          <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-            <h1 style="font-size: 1.35rem; font-weight: 900; color: #fff; margin: 0;">{{ customer.full_name or 'Valued Customer' }}</h1>
-            
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-black text-[#1D1D1F] tracking-tight m-0">{{ customer.full_name or 'مشتری گرامی' }}</h1>
+
             {% if is_visitor %}
-              <span style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.35) 100%); border: 1px solid #10b981; color: #34d399; font-size: 0.78rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 0.3rem;">
-                <span>🤝</span> Marketing Partner
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span>🤝</span> {{ customer.role_title_fa }}
               </span>
             {% elif is_wholesale %}
-              <span style="background: rgba(56, 189, 248, 0.2); border: 1px solid #38bdf8; color: #38bdf8; font-size: 0.78rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px;">
-                🏢 Wholesale Client
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                🏢 {{ customer.role_title_fa }}
               </span>
             {% else %}
-              <span style="background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border-glass); color: var(--text-muted); font-size: 0.78rem; font-weight: 700; padding: 0.2rem 0.65rem; border-radius: 999px;">
-                🛒 Retail Customer
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#F5F5F7] text-[#1D1D1F] border border-[#E5E5EA]">
+                🛒 مشتری عادی
               </span>
             {% endif %}
           </div>
 
-          <div style="font-size: 0.82rem; color: var(--text-dim); margin-top: 0.35rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+          <div class="text-xs sm:text-sm text-[#86868B] font-medium flex items-center gap-4 flex-wrap mt-2">
             {% if customer.username %}
-              <span>Telegram: <strong style="color: #cbd5e1; direction: ltr; display: inline-block;">@{{ customer.username }}</strong></span>
+              <span class="flex items-center gap-1">آیدی تلگرام: <strong class="text-[#1D1D1F] font-bold" dir="ltr">@{{ customer.username }}</strong></span>
             {% endif %}
-            <span>User ID: <code style="color: var(--text-muted); background: rgba(0,0,0,0.25); padding: 0.1rem 0.4rem; border-radius: 4px;">{{ customer.telegram_id }}</code></span>
+            <span class="flex items-center gap-1">شناسه کاربری: <code class="text-[#1D1D1F] bg-[#F5F5F7] px-2 py-0.5 rounded-md font-mono text-xs border border-[#E5E5EA]">{{ customer.telegram_id }}</code></span>
           </div>
 
           {% if is_visitor %}
-          <div style="font-size: 0.8rem; color: #34d399; margin-top: 0.4rem; font-weight: 600;">
-            ✨ Marketing tier active: enjoy partner discounts and earn referral reward commissions on all sub-network purchases.
+          <div class="text-xs text-emerald-700 mt-2 font-bold flex items-center gap-1">
+            <span>✨</span>
+            <span>حساب شما دارای سطح ویزیتوری است؛ از خریدهای زیرمجموعه‌تان پاداش نقدی و امتیاز دریافت می‌کنید.</span>
           </div>
           {% endif %}
         </div>
       </div>
 
       <!-- Action Buttons -->
-      <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-        <a href="/order-tracking" class="btn-nav-action" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 0.4rem;" title="Track order with tracking code">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <a href="/order-tracking" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[#1D1D1F] transition border border-[#E5E5EA]" title="پیگیری سفارش با کد رهگیری">
           <span>📦</span>
-          <span>Track Order</span>
+          <span>پیگیری سفارش</span>
         </a>
         {% if telegram_bot_username %}
-        <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="btn-nav-action" style="border-color: rgba(56, 189, 248, 0.4); color: #38bdf8; font-size: 0.84rem;">
-          <span>✈️ Telegram Bot</span>
+        <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition">
+          <i class="ri-telegram-fill text-base"></i>
+          <span>ربات تلگرام</span>
         </a>
         {% endif %}
-        <a href="/api/auth/logout" class="btn-nav-action" style="border-color: rgba(239, 68, 68, 0.4); color: #ef4444; font-size: 0.84rem;" title="Logout">
-          <span>🚪 Logout</span>
+        <a href="/api/auth/logout" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition" title="خروج از حساب">
+          <span>🚪 خروج</span>
         </a>
       </div>
     </div>
 
     <!-- Quick Stat Cards Grid -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-glass);">
-      
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t border-[#E5E5EA]">
+
       <!-- Wallet Balance -->
-      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem; position: relative;">
-        <span style="font-size: 0.78rem; color: var(--text-dim); display: block; font-weight: 700;">Wallet Balance</span>
-        <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
-          <strong id="card-wallet-balance" style="font-size: 1.35rem; color: var(--primary); font-weight: 900;">
-            ${{ "{:,.2f}".format((customer.wallet_balance_irr or 0) / 100.0) }}
-          </strong>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">USD</span>
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-5 hover:border-emerald-400 hover:shadow-xs transition flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-bold text-[#86868B]">موجودی کیف پول</span>
+          <span class="text-xl">💳</span>
         </div>
-        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">Available for checkout discounts</span>
+        <div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <strong id="card-wallet-balance" class="text-2xl font-black text-emerald-600">
+              {{ "{:,.0f}".format(customer.wallet_balance_irr or 0) }}
+            </strong>
+            <span class="text-xs text-[#86868B] font-bold">تومان</span>
+          </div>
+          <span class="text-[11px] text-[#86868B] mt-1.5 block">قابل استفاده برای تسویه خریدها</span>
+        </div>
       </div>
 
       <!-- Loyalty Points Card -->
-      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem; position: relative;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">Loyalty & Reward Points</span>
-          <span style="font-size: 1.1rem;">💎</span>
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-5 hover:border-sky-400 hover:shadow-xs transition flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-bold text-[#86868B]">امتیاز وفاداری و بازاریابی</span>
+          <span class="text-xl">💎</span>
         </div>
-        <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
-          <strong id="card-loyalty-points" style="font-size: 1.35rem; color: #38bdf8; font-weight: 900;">
-            {{ "{:,.0f}".format(customer.loyalty_points or 0) }}
-          </strong>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">pts</span>
+        <div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <strong id="card-loyalty-points" class="text-2xl font-black text-sky-600">
+              {{ "{:,.0f}".format(customer.loyalty_points or 0) }}
+            </strong>
+            <span class="text-xs text-[#86868B] font-bold">امتیاز</span>
+          </div>
+          <span class="text-[11px] text-emerald-600 font-bold mt-1.5 block">
+            معادل <strong id="card-points-cash">{{ "{:,.0f}".format(points_cash_value) }}</strong> تومان وجه نقد
+          </span>
         </div>
-        <span style="font-size: 0.72rem; color: #34d399; margin-top: 0.25rem; display: block;">
-          Worth <strong id="card-points-cash">${{ "{:,.2f}".format((points_cash_value or 0) / 100.0) }}</strong> in cash rewards
-        </span>
-      </div>
-
-      <!-- Sub-users Count -->
-      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">Direct Referrals</span>
-          <span style="font-size: 1.1rem;">👥</span>
-        </div>
-        <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
-          <strong style="font-size: 1.35rem; color: #fff; font-weight: 900;">
-            {{ sub_users_count }}
-          </strong>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">members</span>
-        </div>
-        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">
-          {{ total_sub_orders_count }} orders completed by network
-        </span>
       </div>
 
       <!-- Personal Orders Count -->
-      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-size: 0.78rem; color: var(--text-dim); font-weight: 700;">Personal Orders</span>
-          <span style="font-size: 1.1rem;">📦</span>
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-5 hover:border-gray-400 hover:shadow-xs transition flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-bold text-[#86868B]">سفارشات شخصی من</span>
+          <span class="text-xl">📦</span>
         </div>
-        <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
-          <strong style="font-size: 1.35rem; color: #fff; font-weight: 900;">
-            {{ orders|length }}
-          </strong>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">orders</span>
+        <div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <strong class="text-2xl font-black text-[#1D1D1F]">
+              {{ orders|length }}
+            </strong>
+            <span class="text-xs text-[#86868B] font-bold">سفارش</span>
+          </div>
+          <span class="text-[11px] text-[#86868B] mt-1.5 block">سوابق خرید و کدهای رهگیری</span>
         </div>
-        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">Order history & tracking</span>
+      </div>
+
+      <!-- Sub-users Count (Visitor & Network) -->
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-5 hover:border-indigo-400 hover:shadow-xs transition flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-bold text-[#86868B]">زیرمجموعه‌های مستقیم</span>
+          <span class="text-xl">👥</span>
+        </div>
+        <div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <strong class="text-2xl font-black text-indigo-600">
+              {{ sub_users_count }}
+            </strong>
+            <span class="text-xs text-[#86868B] font-bold">نفر</span>
+          </div>
+          <span class="text-[11px] text-[#86868B] mt-1.5 block">
+            {{ total_sub_orders_count }} سفارش ثبت‌شده توسط معرفی
+          </span>
+        </div>
       </div>
 
     </div>
   </div>
 
   <!-- Points Conversion Banner / Action Bar -->
-  <div style="background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, rgba(56, 189, 248, 0.1) 100%); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-md); padding: 1.25rem 1.5rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-    <div style="display: flex; align-items: center; gap: 0.75rem;">
-      <span style="font-size: 1.8rem;">💰</span>
+  <div class="bg-gradient-to-r from-emerald-50 via-teal-50/50 to-white border border-emerald-200/80 rounded-2xl p-4 sm:p-5 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-2xs">
+    <div class="flex items-center gap-3.5">
+      <span class="text-3xl">💰</span>
       <div>
-        <h3 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 0.2rem;">
-          Convert Points to Wallet Balance
+        <h3 class="text-sm sm:text-base font-extrabold text-[#1D1D1F] m-0">
+          تبدیل امتیازات به موجودی نقد کیف پول
         </h3>
-        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">
-          Exchange rate: 1 pt = <strong>${{ "{:,.2f}".format((point_value_irr or 0) / 100.0) }}</strong> | Min redeem requirement: <strong>{{ min_redeem_points }} pts</strong>
+        <p class="text-xs text-[#86868B] mt-1 m-0">
+          نرخ تبدیل: هر ۱ امتیاز = <strong class="text-[#1D1D1F]">{{ "{:,.0f}".format(point_value_irr) }} تومان</strong> | حداقل امتیاز جهت تبدیل: <strong class="text-[#1D1D1F]">{{ min_redeem_points }} امتیاز</strong>
         </p>
       </div>
     </div>
 
-    <div style="display: flex; align-items: center; gap: 0.75rem;">
-      <button type="button" id="convert-points-btn" onclick="redeemAllPoints()" 
+    <div class="shrink-0">
+      <button type="button" id="convert-points-btn" onclick="redeemAllPoints()"
               {% if (customer.loyalty_points or 0) < min_redeem_points %}disabled{% endif %}
-              style="background: #10b981; color: #000; font-weight: 800; border: none; padding: 0.7rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; transition: var(--transition); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);">
-        <span>⚡ Convert Points to Wallet</span>
+              class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white font-black px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center gap-2 cursor-pointer">
+        <span>⚡ تبدیل امتیازات به کیف پول</span>
       </button>
     </div>
   </div>
 
-  <!-- Navigation Tabs -->
-  <div style="display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border-glass); margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 0.25rem;">
+  <!-- Navigation Tabs (Apple Style Segmented Control) -->
+  <div class="bg-[#F2F2F7] p-1.5 rounded-2xl flex items-center gap-1.5 overflow-x-auto mb-8 border border-[#E5E5EA]/80 no-scrollbar">
     <button class="account-tab-btn active" onclick="switchAccountTab('profile')" id="tab-btn-profile">
-      <span>👤 Profile & Address</span>
+      <span>👤 مشخصات و نشانی من</span>
     </button>
     <button class="account-tab-btn" onclick="switchAccountTab('tickets')" id="tab-btn-tickets">
-      <span>🎫 Support & Tickets</span>
-      <span style="background: rgba(56, 189, 248, 0.2); color: #38bdf8; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ tickets|length if tickets else 0 }}</span>
+      <span>🎫 پشتیبانی و تیکت‌ها</span>
+      <span class="badge">{{ tickets|length if tickets else 0 }}</span>
     </button>
     <button class="account-tab-btn" onclick="switchAccountTab('orders')" id="tab-btn-orders">
-      <span>📦 My Orders</span>
-      <span style="background: rgba(255, 255, 255, 0.1); color: #cbd5e1; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ orders|length }}</span>
+      <span>📦 سفارشات من</span>
+      <span class="badge">{{ orders|length }}</span>
     </button>
     <button class="account-tab-btn" onclick="switchAccountTab('referrals')" id="tab-btn-referrals">
-      <span>🤝 Referral Network</span>
-      <span style="background: rgba(245, 158, 11, 0.2); color: var(--primary); padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.75rem;">{{ sub_users_count }}</span>
+      <span>🤝 زیرمجموعه‌ها و بازاریابی</span>
+      <span class="badge">{{ sub_users_count }}</span>
     </button>
     <button class="account-tab-btn" onclick="switchAccountTab('transactions')" id="tab-btn-transactions">
-      <span>💳 Wallet Transactions</span>
+      <span>💳 گردش حساب و تراکنش‌ها</span>
     </button>
   </div>
 
-  <!-- TAB 1: Referrals & Network -->
+  <!-- TAB 1: Referrals & Network (Zir-Majmooeh) -->
   <div id="tab-pane-referrals" class="account-tab-pane" style="display: none;">
+
     {% if customer.is_visitor %}
-    <div style="background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem;">
-      <span style="font-size: 2rem;">🤝</span>
+    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 sm:p-5 mb-6 flex items-center gap-3.5">
+      <span class="text-3xl">🤝</span>
       <div>
-        <h4 style="font-size: 0.95rem; font-weight: 800; color: #38bdf8; margin: 0 0 0.3rem 0;">Marketing Partner Account</h4>
-        <p style="font-size: 0.84rem; color: #e2e8f0; margin: 0; line-height: 1.5;">
-          Your exclusive commission tier: For every <strong>${{ "{:,.2f}".format((loyalty_config.visitor_spend_per_point_irr or 0) / 100.0) }}</strong> spent by your sub-network, you earn <strong>{{ loyalty_config.visitor_points_per_unit }} redeemable points</strong>.
+        <h4 class="text-sm sm:text-base font-extrabold text-sky-900 m-0 mb-1">حساب کاربری همکار ویزیتور / بازاریاب</h4>
+        <p class="text-xs sm:text-sm text-sky-800 m-0 leading-relaxed">
+          نرخ پاداش اختصاصی شما: به ازای هر <strong class="text-sky-950">{{ "{:,.0f}".format(loyalty_config.visitor_spend_per_point_irr) }} تومان</strong> خرید توسط زیرمجموعه‌هایتان، <strong class="text-sky-950">{{ loyalty_config.visitor_points_per_unit }} امتیاز نقدشونده</strong> (معادل {{ "{:,.0f}".format(loyalty_config.visitor_points_per_unit * loyalty_config.point_value_irr) }} تومان وجه نقد در کیف پول) دریافت می‌فرمایید.
         </p>
       </div>
     </div>
     {% endif %}
 
     <!-- Referral Link Box -->
-    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1.75rem;">
-      <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
-        <span>🔗 Your Unique Invite & Referral Link</span>
+    <div class="bg-white border border-[#E5E5EA] rounded-3xl p-6 sm:p-8 shadow-sm mb-6">
+      <h3 class="text-base sm:text-lg font-black text-[#1D1D1F] m-0 mb-2 flex items-center gap-2">
+        <span>🔗</span>
+        <span>لینک اختصاصی دعوت و معرفی شما</span>
       </h3>
-      <p style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">
-        Share this personal link with your colleagues, audience, or clients. Anyone who joins through this link becomes your permanent referral, earning you rewards on every completed order.
+      <p class="text-xs sm:text-sm text-[#86868B] leading-relaxed mb-4">
+        این لینک را برای دوستان، همکاران یا مشتریان خود ارسال کنید. هر فردی که با این لینک وارد ربات یا سایت شود، به عنوان زیرمجموعه دائمی شما ثبت شده و از هر خرید موفق او پاداش نقدی و امتیاز دریافت خواهید کرد.
       </p>
 
-      <div style="display: flex; gap: 0.5rem; max-width: 650px;">
-        <input type="text" readonly id="ref-link-input" value="{{ referral_link }}" 
-               style="flex: 1; background: var(--bg-card); border: 1px solid var(--border-glass); color: #38bdf8; padding: 0.7rem 1rem; border-radius: var(--radius-sm); font-size: 0.88rem; direction: ltr; font-family: monospace;">
-        <button type="button" onclick="copyReferralLink()" 
-                style="background: var(--primary); color: #000; font-weight: 800; border: none; padding: 0.7rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; white-space: nowrap;">
-          📋 Copy Link
+      <div class="flex flex-col sm:flex-row gap-3 max-w-2xl">
+        <input type="text" readonly id="ref-link-input" value="{{ referral_link }}"
+               class="flex-1 bg-[#FBFBFD] border border-[#D2D2D7] text-sky-700 px-4 py-3 rounded-xl text-xs sm:text-sm font-mono outline-none shadow-2xs" dir="ltr">
+        <button type="button" onclick="copyReferralLink()"
+                class="bg-[#1D1D1F] hover:bg-black text-white font-black px-6 py-3 rounded-xl text-xs sm:text-sm shadow-sm transition whitespace-nowrap cursor-pointer">
+          📋 کپی لینک اختصاصی
         </button>
       </div>
-      <div id="copy-success-msg" style="display: none; color: #10b981; font-size: 0.78rem; margin-top: 0.5rem;">
-        ✅ Personal referral link copied to clipboard!
+      <div id="copy-success-msg" style="display: none;" class="text-emerald-600 text-xs font-bold mt-2">
+        ✅ لینک اختصاصی در حافظه کپی شد.
       </div>
     </div>
 
     <!-- Network Statistics Highlights -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.75rem;">
-      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
-        <span style="font-size: 0.78rem; color: var(--text-dim);">Total Direct Referrals</span>
-        <strong style="display: block; font-size: 1.3rem; color: #fff; margin-top: 0.25rem;">{{ sub_users_count }} members</strong>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-4.5 text-center shadow-2xs">
+        <span class="text-xs font-bold text-[#86868B]">تعداد کل زیرمجموعه‌ها</span>
+        <strong class="block text-2xl font-black text-[#1D1D1F] mt-1">{{ sub_users_count }} نفر</strong>
       </div>
-      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
-        <span style="font-size: 0.78rem; color: var(--text-dim);">Network Completed Orders</span>
-        <strong style="display: block; font-size: 1.3rem; color: #38bdf8; margin-top: 0.25rem;">{{ total_sub_orders_count }} orders</strong>
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-4.5 text-center shadow-2xs">
+        <span class="text-xs font-bold text-[#86868B]">خریدهای موفق زیرمجموعه</span>
+        <strong class="block text-2xl font-black text-sky-600 mt-1">{{ total_sub_orders_count }} فاکتور</strong>
       </div>
-      <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem; text-align: center;">
-        <span style="font-size: 0.78rem; color: var(--text-dim);">Total Referral Sales</span>
-        <strong style="display: block; font-size: 1.3rem; color: #10b981; margin-top: 0.25rem;">${{ "{:,.2f}".format((total_sub_orders_amount or 0) / 100.0) }}</strong>
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-4.5 text-center shadow-2xs">
+        <span class="text-xs font-bold text-[#86868B]">مجموع فروش معرفی‌شده</span>
+        <strong class="block text-2xl font-black text-emerald-600 mt-1">{{ "{:,.0f}".format(total_sub_orders_amount) }} تومان</strong>
       </div>
     </div>
 
     <!-- Sub-users List with Order Details -->
-    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
-      <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between;">
-        <span>👥 Referral List & Purchase History</span>
-        <span style="font-size: 0.8rem; color: var(--text-dim); font-weight: 500;">Transparent affiliate reporting</span>
+    <div class="bg-white border border-[#E5E5EA] rounded-3xl p-6 sm:p-8 shadow-sm">
+      <h3 class="text-base sm:text-lg font-black text-[#1D1D1F] mb-4 flex items-center justify-between">
+        <span>👥 لیست زیرمجموعه‌ها و سوابق خرید</span>
+        <span class="text-xs text-[#86868B] font-medium">شفافیت کامل جهت پیگیری بازاریابی</span>
       </h3>
 
       {% if sub_users %}
-        <div style="display: flex; flex-direction: column; gap: 1rem;">
+        <div class="flex flex-col gap-3">
           {% for item in sub_users %}
             {% set su = item.user %}
-            <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1.25rem; transition: var(--transition);">
-              
+            <div class="bg-[#FBFBFD] border border-[#E5E5EA] rounded-2xl p-4 sm:p-5 transition hover:border-[#D2D2D7]">
+
               <!-- Sub-user Summary Row -->
-              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-                <div style="display: flex; align-items: center; gap: 0.75rem;">
-                  <div style="width: 42px; height: 42px; border-radius: 50%; background: rgba(56, 189, 248, 0.15); color: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800;">
+              <div class="flex justify-between items-center flex-wrap gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center text-lg font-black">
                     👤
                   </div>
                   <div>
-                    <strong style="color: #fff; font-size: 0.95rem; display: block;">{{ su.full_name or 'Telegram User' }}</strong>
-                    <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.15rem;">
+                    <strong class="text-[#1D1D1F] text-sm font-black block">{{ su.full_name or 'کاربر تلگرام' }}</strong>
+                    <div class="text-xs text-[#86868B] mt-0.5">
                       {% if su.username %}@{{ su.username }} • {% endif %}
-                      ID: {{ su.telegram_id }}
+                      شناسه: {{ su.telegram_id }}
                     </div>
                   </div>
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 1.5rem; text-align: right;">
+                <div class="flex items-center gap-4 text-left">
                   <div>
-                    <span style="font-size: 0.74rem; color: var(--text-dim); display: block;">Total Orders</span>
-                    <strong style="color: #cbd5e1; font-size: 0.95rem;">{{ item.orders_count }} orders</strong>
+                    <span class="text-[11px] text-[#86868B] block">تعداد سفارشات</span>
+                    <strong class="text-[#1D1D1F] text-sm font-bold">{{ item.orders_count }} سفارش</strong>
                   </div>
                   <div>
-                    <span style="font-size: 0.74rem; color: var(--text-dim); display: block;">Total Spent</span>
-                    <strong style="color: #10b981; font-size: 0.95rem;">${{ "{:,.2f}".format((item.total_spend_irr or 0) / 100.0) }}</strong>
+                    <span class="text-[11px] text-[#86868B] block">مجموع خرید</span>
+                    <strong class="text-emerald-600 text-sm font-black">{{ "{:,.0f}".format(item.total_spend_irr) }} تومان</strong>
                   </div>
-                  <button type="button" onclick="toggleSubUserOrders('sub-orders-{{ su.id }}')" 
-                          style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-glass); color: var(--primary); padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); font-size: 0.78rem; font-weight: 700; cursor: pointer;">
-                    View Orders ▾
+                  <button type="button" onclick="toggleSubUserOrders('sub-orders-{{ su.id }}')"
+                          class="bg-white border border-[#E5E5EA] hover:bg-[#F5F5F7] text-[#1D1D1F] px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition">
+                    ریز خریدها ▾
                   </button>
                 </div>
               </div>
 
               <!-- Accordion: Sub-user Orders Details -->
-              <div id="sub-orders-{{ su.id }}" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border-glass);">
+              <div id="sub-orders-{{ su.id }}" style="display: none;" class="mt-4 pt-4 border-t border-dashed border-[#E5E5EA]">
                 {% if item.orders %}
-                  <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem;">
-                    Completed orders by this referral:
+                  <div class="text-xs font-bold text-[#86868B] mb-2">
+                    ریز فاکتورهای ثبت‌شده توسط این زیرمجموعه:
                   </div>
-                  <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                  <div class="flex flex-col gap-2">
                     {% for o in item.orders %}
-                    <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.04); border-radius: 6px; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                    <div class="bg-white border border-[#E5E5EA] rounded-xl p-3 flex justify-between items-center flex-wrap gap-2 text-xs">
                       <div>
-                        <span style="color: var(--primary); font-family: monospace; font-size: 0.85rem; font-weight: 800;">#{{ o.order_number }}</span>
-                        <span style="color: var(--text-dim); font-size: 0.75rem; margin-left: 0.5rem;">({{ o.created_at.strftime('%b %d, %Y') if o.created_at else '' }})</span>
-                        <span style="background: rgba(16, 185, 129, 0.15); color: #34d399; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; margin-left: 0.5rem;">{{ o.status_title }}</span>
+                        <span class="text-[#1D1D1F] font-mono font-black">#{{ o.order_number }}</span>
+                        <span class="text-[#86868B] mr-2">({{ o.created_at_fa }})</span>
+                        <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md mr-2 font-bold">{{ o.status_title }}</span>
                       </div>
                       <div>
-                        <span style="color: var(--text-muted); font-size: 0.78rem;">Order Total:</span>
-                        <strong style="color: #fff; font-size: 0.88rem; margin-left: 0.25rem;">${{ "{:,.2f}".format((o.total_amount_irr or 0) / 100.0) }}</strong>
+                        <span class="text-[#86868B]">مبلغ فاکتور:</span>
+                        <strong class="text-[#1D1D1F] font-black mr-1">{{ "{:,.0f}".format(o.total_amount_irr) }} تومان</strong>
                       </div>
                     </div>
                     {% endfor %}
                   </div>
                 {% else %}
-                  <div style="font-size: 0.78rem; color: var(--text-dim); text-align: center; padding: 0.75rem;">
-                    This member has not completed an order yet.
+                  <div class="text-xs text-[#86868B] text-center py-2">
+                    این زیرمجموعه هنوز خریدی را نهایی نکرده است.
                   </div>
                 {% endif %}
               </div>
@@ -307,10 +320,10 @@
           {% endfor %}
         </div>
       {% else %}
-        <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
-          <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;">👥</span>
-          <p style="font-size: 0.92rem; font-weight: 700; color: #fff; margin-bottom: 0.35rem;">No referrals registered yet</p>
-          <p style="font-size: 0.8rem; color: var(--text-dim);">Share your personal invite link above to start earning reward commissions on purchases.</p>
+        <div class="text-center py-10 px-4 text-[#86868B]">
+          <span class="text-4xl block mb-2">👥</span>
+          <p class="text-sm font-bold text-[#1D1D1F] mb-1">هنوز زیرمجموعه‌ای برای شما ثبت نشده است</p>
+          <p class="text-xs text-[#86868B]">لینک اختصاصی خود را به اشتراک بگذارید تا از خریدهای افراد معرفی‌شده امتیاز و پاداش نقدی کسب کنید.</p>
         </div>
       {% endif %}
     </div>
@@ -319,59 +332,60 @@
 
   <!-- TAB 2: Personal Orders -->
   <div id="tab-pane-orders" class="account-tab-pane" style="display: none;">
-    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
-      <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">
-        Personal Order History
+    <div class="bg-white border border-[#E5E5EA] rounded-3xl p-6 sm:p-8 shadow-sm mb-6">
+      <h3 class="text-base sm:text-lg font-black text-[#1D1D1F] m-0 mb-4 flex items-center gap-2">
+        <span>📦</span>
+        <span>سوابق سفارشات شخصی من</span>
       </h3>
 
       {% if orders %}
-        <div style="display: flex; flex-direction: column; gap: 1rem;">
+        <div class="flex flex-col gap-4">
           {% for o in orders %}
-          <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1.25rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; border-bottom: 1px solid var(--border-glass); padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
-              <div>
-                <span style="font-size: 0.75rem; color: var(--text-dim);">Order Ref:</span>
-                <strong style="color: var(--primary); font-family: monospace; font-size: 1rem;">{{ o.order_number }}</strong>
-                <span style="font-size: 0.75rem; color: var(--text-dim); margin-left: 0.5rem;">({{ o.created_at.strftime('%b %d, %Y') if o.created_at else '' }})</span>
+          <div class="bg-[#FBFBFD] border border-[#E5E5EA] rounded-2xl p-4 sm:p-5 shadow-2xs">
+            <div class="flex justify-between items-center flex-wrap gap-3 pb-3 mb-3 border-b border-[#E5E5EA]">
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-[#86868B]">شماره فاکتور:</span>
+                <strong class="text-[#1D1D1F] font-mono font-black text-sm">#{{ o.order_number }}</strong>
+                <span class="text-xs text-[#86868B] mr-2">({{ o.created_at_fa }})</span>
               </div>
               <div>
-                <span style="background: rgba(245, 158, 11, 0.15); border: 1px solid var(--border-accent); color: var(--primary); padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.78rem; font-weight: 800;">
+                <span class="bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1 rounded-full text-xs font-bold">
                   {{ o.status_title }}
                 </span>
               </div>
             </div>
 
-            <!-- Tracking code if present -->
+            <!-- Postal tracking if present -->
             {% if o.tracking_code %}
-            <div style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; padding: 0.6rem 0.85rem; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
-              <span>Courier Tracking: <strong style="color: #fff; font-family: monospace; letter-spacing: 1px;">{{ o.tracking_code }}</strong></span>
-              <a href="/order-tracking?q={{ o.order_number }}" style="color: #38bdf8; font-weight: 700;">Track Shipment →</a>
+            <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 mb-3 flex justify-between items-center text-xs">
+              <span>کد رهگیری پست: <strong class="text-[#1D1D1F] font-mono tracking-wider font-bold">{{ o.tracking_code }}</strong></span>
+              <a href="https://tracking.post.ir/?id={{ o.tracking_code }}" target="_blank" rel="noopener" class="text-sky-700 font-bold hover:underline">رهگیری مرسوله ←</a>
             </div>
             {% endif %}
 
             <!-- Order Items -->
-            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div class="flex flex-col gap-2 my-2">
               {% for it in o.items %}
-              <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text-muted);">
-                <span>{{ it.product.title if it.product else 'Product' }} {% if it.variation %}({{ it.variation.title }}){% endif %} × {{ it.quantity }}</span>
-                <span style="color: #fff;">${{ "{:,.2f}".format(((it.price_at_order or 0) * it.quantity) / 100.0) }}</span>
+              <div class="flex justify-between items-center text-xs text-[#86868B]">
+                <span class="text-[#1D1D1F] font-medium">{{ it.product.title if it.product else 'کالا' }} {% if it.variation %}({{ it.variation.title }}){% endif %} × {{ it.quantity }}</span>
+                <span class="font-bold text-[#1D1D1F]">{{ "{:,.0f}".format((it.price_at_order or 0) * it.quantity) }} تومان</span>
               </div>
               {% endfor %}
             </div>
 
-            <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 0.82rem; color: var(--text-dim);">Total Paid:</span>
-              <strong style="color: var(--primary); font-size: 1.05rem; font-weight: 900;">${{ "{:,.2f}".format((o.total_amount_irr or 0) / 100.0) }}</strong>
+            <div class="mt-3 pt-3 border-t border-[#E5E5EA] flex justify-between items-center">
+              <span class="text-xs font-bold text-[#86868B]">مبلغ کل پرداختی:</span>
+              <strong class="text-base font-black text-emerald-600">{{ "{:,.0f}".format(o.total_amount_irr) }} تومان</strong>
             </div>
           </div>
           {% endfor %}
         </div>
       {% else %}
-        <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">
-          <span style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem;">🛍️</span>
-          <p style="font-size: 0.92rem; font-weight: 700; color: #fff;">You have not placed any orders yet.</p>
-          <a href="/products" class="btn-primary" style="display: inline-block; margin-top: 1rem; padding: 0.6rem 1.25rem; font-size: 0.85rem; font-weight: 800; background: var(--primary); color: #000; border-radius: var(--radius-sm);">
-            Browse Products
+        <div class="text-center py-10 px-4 text-[#86868B]">
+          <span class="text-4xl block mb-2">🛍️</span>
+          <p class="text-sm font-bold text-[#1D1D1F] mb-1">شما هنوز سفارشی در سایت ثبت نکرده‌اید.</p>
+          <a href="/products" class="inline-block mt-3 px-6 py-2.5 text-xs sm:text-sm font-black bg-[#1D1D1F] hover:bg-black text-white rounded-xl shadow-sm transition">
+            مشاهده کاتالوگ محصولات
           </a>
         </div>
       {% endif %}
@@ -380,32 +394,33 @@
 
   <!-- TAB 3: Wallet Transactions -->
   <div id="tab-pane-transactions" class="account-tab-pane" style="display: none;">
-    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem;">
-      <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; margin-bottom: 1rem;">
-        Wallet Balance & Transaction Log
+    <div class="bg-white border border-[#E5E5EA] rounded-3xl p-6 sm:p-8 shadow-sm mb-6">
+      <h3 class="text-base sm:text-lg font-black text-[#1D1D1F] m-0 mb-4 flex items-center gap-2">
+        <span>💳</span>
+        <span>گردش حساب و تراکنش‌های کیف پول</span>
       </h3>
 
       {% if wallet_transactions %}
-        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+        <div class="flex flex-col gap-2.5">
           {% for tx in wallet_transactions %}
-          <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+          <div class="bg-[#FBFBFD] border border-[#E5E5EA] rounded-xl p-3.5 sm:p-4 flex justify-between items-center flex-wrap gap-2 text-xs sm:text-sm">
             <div>
-              <strong style="font-size: 0.88rem; color: #fff; display: block;">{{ tx.description or tx.transaction_type.value }}</strong>
-              <span style="font-size: 0.74rem; color: var(--text-dim);">{{ tx.created_at.strftime('%b %d, %Y %H:%M') if tx.created_at else '' }}</span>
+              <strong class="text-[#1D1D1F] font-bold block">{{ tx.description or tx.transaction_type.value }}</strong>
+              <span class="text-[11px] text-[#86868B]">{{ tx.created_at }}</span>
             </div>
-            <div style="text-align: right;">
+            <div class="text-left font-black">
               {% if tx.amount_irr >= 0 %}
-                <strong style="color: #10b981; font-size: 0.95rem;">+${{ "{:,.2f}".format(tx.amount_irr / 100.0) }}</strong>
+                <span class="text-emerald-600">+{{ "{:,.0f}".format(tx.amount_irr) }} تومان</span>
               {% else %}
-                <strong style="color: #ef4444; font-size: 0.95rem;">-${{ "{:,.2f}".format((-tx.amount_irr) / 100.0) }}</strong>
+                <span class="text-rose-600">{{ "{:,.0f}".format(tx.amount_irr) }} تومان</span>
               {% endif %}
             </div>
           </div>
           {% endfor %}
         </div>
       {% else %}
-        <div style="text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.88rem;">
-          No transactions recorded in your wallet yet.
+        <div class="text-center py-8 px-4 text-[#86868B] text-xs sm:text-sm">
+          تراکنشی در کیف پول شما ثبت نشده است.
         </div>
       {% endif %}
     </div>
@@ -413,129 +428,130 @@
 
   <!-- TAB: Profile & Address -->
   <div id="tab-pane-profile" class="account-tab-pane active">
-    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.75rem; margin-bottom: 1.5rem;">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+    <div class="bg-white border border-[#E5E5EA] rounded-3xl p-6 sm:p-8 shadow-sm mb-6">
+      <div class="flex items-center justify-between mb-6 flex-wrap gap-2 pb-4 border-b border-[#E5E5EA]">
         <div>
-          <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0 0 0.35rem 0; display: flex; align-items: center; gap: 0.5rem;">
-            <span>👤 Profile & Delivery Address</span>
+          <h3 class="text-base sm:text-lg font-black text-[#1D1D1F] m-0 flex items-center gap-2">
+            <span>👤</span>
+            <span>مشخصات و نشانی گیرنده</span>
           </h3>
-          <p style="font-size: 0.82rem; color: var(--text-dim); margin: 0;">
-            The information registered here is automatically used during checkout and order fulfillment.
+          <p class="text-xs sm:text-sm text-[#86868B] mt-1 m-0">
+            اطلاعات ثبت‌شده در این بخش به طور خودکار در تسویه حساب و ارسال سفارشات استفاده می‌شود.
           </p>
         </div>
       </div>
 
-      <form id="customer-profile-form" onsubmit="saveCustomerProfile(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem;">
+      <form id="customer-profile-form" onsubmit="saveCustomerProfile(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
-          <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.45rem;">
-            Full Name
+          <label class="block text-xs sm:text-sm font-bold text-[#1D1D1F] mb-2">
+            نام و نام خانوادگی
           </label>
           <input type="text" id="prof-name" value="{{ customer.full_name or '' }}" required
-                 placeholder="e.g. John Doe"
-                 style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none; transition: var(--transition);">
+                 placeholder="مثال: علی رضایی"
+                 class="w-full bg-[#FBFBFD] border border-[#D2D2D7] focus:border-[#0071E3] focus:bg-white focus:ring-4 focus:ring-[#0071E3]/10 rounded-xl px-4 py-3 text-sm text-[#1D1D1F] font-medium placeholder-[#86868B]/70 outline-none transition shadow-2xs">
         </div>
 
         <div>
-          <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.45rem;">
-            Phone Number
+          <label class="block text-xs sm:text-sm font-bold text-[#1D1D1F] mb-2">
+            شماره تلفن همراه
           </label>
           <input type="tel" id="prof-phone" value="{{ customer.phone_number or '' }}" required
-                 placeholder="e.g. +1 555-0199" dir="ltr"
-                 style="width: 100%; text-align: left; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none; transition: var(--transition);">
-        </div>
-
-        <div style="grid-column: 1 / -1;">
-          <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.45rem;">
-            Delivery Address
-          </label>
-          <textarea id="prof-address" rows="3" required
-                    placeholder="Street address, apartment, suite, city, postal code..."
-                    style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none; resize: vertical; line-height: 1.5; transition: var(--transition);">{{ customer.address or '' }}</textarea>
+                 placeholder="مثال: 09123456789" dir="ltr"
+                 class="w-full text-left bg-[#FBFBFD] border border-[#D2D2D7] focus:border-[#0071E3] focus:bg-white focus:ring-4 focus:ring-[#0071E3]/10 rounded-xl px-4 py-3 text-sm text-[#1D1D1F] font-medium placeholder-[#86868B]/70 outline-none transition shadow-2xs">
         </div>
 
         <div>
-          <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.45rem;">
-            Postal / ZIP Code
+          <label class="block text-xs sm:text-sm font-bold text-[#1D1D1F] mb-2">
+            کد پستی (۱۰ رقمی)
           </label>
           <input type="text" id="prof-postal" value="{{ customer.postal_code or '' }}"
-                 placeholder="e.g. 90210" dir="ltr"
-                 style="width: 100%; text-align: left; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none; transition: var(--transition);">
+                 placeholder="مثال: 1234567890" dir="ltr"
+                 class="w-full text-left bg-[#FBFBFD] border border-[#D2D2D7] focus:border-[#0071E3] focus:bg-white focus:ring-4 focus:ring-[#0071E3]/10 rounded-xl px-4 py-3 text-sm text-[#1D1D1F] font-medium placeholder-[#86868B]/70 outline-none transition shadow-2xs">
         </div>
 
-        <div style="display: flex; align-items: flex-end;">
+        <div class="md:col-span-2">
+          <label class="block text-xs sm:text-sm font-bold text-[#1D1D1F] mb-2">
+            نشانی دقیق پستی گیرنده
+          </label>
+          <textarea id="prof-address" rows="3" required
+                    placeholder="استان، شهر، خیابان، کوچه، پلاک، واحد..."
+                    class="w-full bg-[#FBFBFD] border border-[#D2D2D7] focus:border-[#0071E3] focus:bg-white focus:ring-4 focus:ring-[#0071E3]/10 rounded-xl px-4 py-3 text-sm text-[#1D1D1F] font-medium placeholder-[#86868B]/70 outline-none transition shadow-2xs resize-none">{{ customer.address or '' }}</textarea>
+        </div>
+
+        <div class="md:col-span-2 flex items-center justify-between pt-2 flex-wrap gap-3">
           <button type="submit" id="prof-submit-btn"
-                  style="width: 100%; background: var(--primary); color: #000; font-weight: 800; border: none; padding: 0.75rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: var(--transition); box-shadow: 0 4px 14px var(--primary-glow);">
-            <span>💾 Save Profile Details</span>
+                  class="bg-[#0071E3] hover:bg-[#0077ED] text-white font-bold px-6 py-3 rounded-xl text-sm shadow-sm transition active:scale-95 flex items-center gap-2 cursor-pointer">
+            <span>💾 ذخیره تغییرات مشخصات</span>
           </button>
+          <div id="prof-feedback" style="display: none;" class="text-xs font-bold px-4 py-2.5 rounded-xl"></div>
         </div>
       </form>
-
-      <div id="prof-feedback" style="display: none; margin-top: 1rem; padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 700;"></div>
     </div>
   </div>
 
   <!-- TAB: Support & Tickets -->
   <div id="tab-pane-tickets" class="account-tab-pane" style="display: none;">
-    <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; margin-bottom: 1.5rem;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem;">
+    <div class="bg-white border border-[#E5E5EA] rounded-3xl p-6 sm:p-8 shadow-sm mb-6">
+      <div class="flex justify-between items-center mb-6 flex-wrap gap-3 pb-4 border-b border-[#E5E5EA]">
         <div>
-          <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0 0 0.35rem 0; display: flex; align-items: center; gap: 0.5rem;">
-            <span>🎫 Support Tickets</span>
+          <h3 class="text-base sm:text-lg font-black text-[#1D1D1F] m-0 flex items-center gap-2">
+            <span>🎫</span>
+            <span>تیکت‌های پشتیبانی</span>
           </h3>
-          <p style="font-size: 0.82rem; color: var(--text-dim); margin: 0;">
-            Submit requests, track orders, and chat directly with customer support.
+          <p class="text-xs sm:text-sm text-[#86868B] mt-1 m-0">
+            ارسال درخواست، پیگیری سفارشات و ارتباط مستقیم با کارشناسان پشتیبانی
           </p>
         </div>
         <button type="button" onclick="openWebNewTicket()"
-                style="background: #38bdf8; color: #000; font-weight: 800; border: none; padding: 0.65rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);">
-          <span>➕ New Support Ticket</span>
+                class="bg-[#1D1D1F] hover:bg-black text-white font-black px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center gap-2 cursor-pointer">
+          <span>➕ ثبت تیکت جدید</span>
         </button>
       </div>
 
       {% if tickets %}
-        <div style="display: flex; flex-direction: column; gap: 0.75rem;" id="web-tickets-list">
+        <div class="flex flex-col gap-3" id="web-tickets-list">
           {% for t in tickets %}
-            <div style="background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-              <div style="display: flex; align-items: center; gap: 0.75rem;">
-                <span style="font-size: 1.4rem;">🎫</span>
+            <div class="bg-[#FBFBFD] border border-[#E5E5EA] rounded-2xl p-4 sm:p-5 flex justify-between items-center flex-wrap gap-3 shadow-2xs">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">🎫</span>
                 <div>
-                  <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <strong style="color: #fff; font-size: 0.95rem;">{{ t.subject }}</strong>
-                    <span style="font-size: 0.75rem; color: var(--text-dim); font-family: monospace;">#{{ t.id }}</span>
+                  <div class="flex items-center gap-2">
+                    <strong class="text-[#1D1D1F] text-sm font-black">{{ t.subject }}</strong>
+                    <span class="text-xs text-[#86868B] font-mono">#{{ t.id }}</span>
                   </div>
-                  <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 0.25rem;">
-                    Updated: {{ t.updated_at.strftime('%b %d, %Y %H:%M') if t.updated_at else '' }}
+                  <div class="text-xs text-[#86868B] mt-0.5">
+                    بروزرسانی: {{ t.updated_at.strftime('%Y/%m/%d %H:%M') if t.updated_at else '' }}
                   </div>
                 </div>
               </div>
 
-              <div style="display: flex; align-items: center; gap: 1rem;">
+              <div class="flex items-center gap-3">
                 {% if t.status == 'OPEN' %}
-                  <span style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 0.75rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px;">
-                    🟢 Open / In Review
+                  <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-3 py-1 rounded-full">
+                    🟢 باز / در حال بررسی
                   </span>
                 {% else %}
-                  <span style="background: rgba(156, 163, 175, 0.15); border: 1px solid rgba(156, 163, 175, 0.3); color: #9ca3af; font-size: 0.75rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 999px;">
-                    ⚪ Closed
+                  <span class="bg-gray-100 text-gray-600 border border-gray-200 text-xs font-bold px-3 py-1 rounded-full">
+                    ⚪ بسته شده
                   </span>
                 {% endif %}
 
                 <button type="button" onclick="openWebTicketChat({{ t.id }})"
-                        style="background: rgba(255,255,255,0.08); border: 1px solid var(--border-glass); color: #fff; font-weight: 700; padding: 0.45rem 0.85rem; border-radius: var(--radius-sm); font-size: 0.8rem; cursor: pointer;">
-                  View & Chat 💬
+                        class="bg-white hover:bg-[#F5F5F7] text-[#1D1D1F] border border-[#E5E5EA] font-bold px-3.5 py-1.5 rounded-xl text-xs transition cursor-pointer">
+                  مشاهده و گفتگو 💬
                 </button>
               </div>
             </div>
           {% endfor %}
         </div>
       {% else %}
-        <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted);">
-          <div style="font-size: 3rem; margin-bottom: 0.75rem;">🎫</div>
-          <h4 style="font-size: 1rem; font-weight: 800; color: #fff; margin-bottom: 0.35rem;">No support tickets submitted yet</h4>
-          <p style="font-size: 0.84rem; color: var(--text-dim); margin-bottom: 1.25rem;">If you have any questions or concerns regarding orders, shipping, or payments, our team is here to assist.</p>
+        <div class="text-center py-12 px-4 text-[#86868B]">
+          <div class="text-4xl mb-2">🎫</div>
+          <h4 class="text-sm font-black text-[#1D1D1F] mb-1">هنوز تیکت پشتیبانی ثبت نکرده‌اید</h4>
+          <p class="text-xs text-[#86868B] mb-4">در صورت وجود هرگونه سوال، پیگیری مرسوله یا راهنمایی، کارشناسان ما آماده پاسخگویی هستند.</p>
           <button type="button" onclick="openWebNewTicket()"
-                  style="background: #38bdf8; color: #000; font-weight: 800; border: none; padding: 0.6rem 1.25rem; border-radius: var(--radius-sm); font-size: 0.85rem; cursor: pointer;">
-            Submit Your First Ticket
+                  class="bg-[#1D1D1F] hover:bg-black text-white font-black px-6 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition cursor-pointer">
+            ثبت اولین تیکت پشتیبانی
           </button>
         </div>
       {% endif %}
@@ -545,41 +561,41 @@
 </div>
 
 <!-- Modal: New Ticket -->
-<div id="modal-web-new-ticket" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
-  <div style="background: #111827; border: 1px solid var(--border-glass); border-radius: var(--radius-md); max-width: 520px; width: 100%; padding: 1.75rem; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
-      <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0;">➕ Create New Support Ticket</h3>
-      <button type="button" onclick="closeWebNewTicket()" style="background: none; border: none; color: var(--text-dim); font-size: 1.4rem; cursor: pointer;">&times;</button>
+<div id="modal-web-new-ticket" style="display: none;" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] items-center justify-center p-4">
+  <div class="bg-white border border-[#E5E5EA] rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl">
+    <div class="flex justify-between items-center mb-5 pb-3 border-b border-[#E5E5EA]">
+      <h3 class="text-base sm:text-lg font-black text-[#1D1D1F] m-0">➕ ثبت تیکت پشتیبانی جدید</h3>
+      <button type="button" onclick="closeWebNewTicket()" class="text-[#86868B] hover:text-[#1D1D1F] text-2xl font-bold cursor-pointer">&times;</button>
     </div>
 
     <form onsubmit="submitWebNewTicket(event)">
-      <div style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.35rem;">Ticket Subject</label>
-        <input type="text" id="web-ticket-subject" required placeholder="e.g. Question regarding shipment or order status"
-               style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none;">
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-[#1D1D1F] mb-1.5">موضوع تیکت</label>
+        <input type="text" id="web-ticket-subject" required placeholder="مثال: سوال در مورد زمان ارسال سفارش"
+               class="w-full bg-[#FBFBFD] border border-[#D2D2D7] focus:border-[#0071E3] focus:bg-white rounded-xl px-4 py-3 text-xs sm:text-sm text-[#1D1D1F] outline-none shadow-2xs">
       </div>
 
-      <div style="margin-bottom: 1rem;">
-        <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.35rem;">Priority</label>
-        <select id="web-ticket-priority" style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none;">
-          <option value="LOW">Low</option>
-          <option value="MEDIUM" selected>Normal</option>
-          <option value="HIGH">High / Urgent</option>
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-[#1D1D1F] mb-1.5">اولویت</label>
+        <select id="web-ticket-priority" class="w-full bg-[#FBFBFD] border border-[#D2D2D7] focus:border-[#0071E3] focus:bg-white rounded-xl px-4 py-3 text-xs sm:text-sm text-[#1D1D1F] outline-none shadow-2xs">
+          <option value="LOW">کم</option>
+          <option value="MEDIUM" selected>عادی</option>
+          <option value="HIGH">فوری و مهم</option>
         </select>
       </div>
 
-      <div style="margin-bottom: 1.25rem;">
-        <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #cbd5e1; margin-bottom: 0.35rem;">Message</label>
-        <textarea id="web-ticket-message" rows="4" required placeholder="Describe your question or issue in detail..."
-                  style="width: 100%; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none; resize: vertical; line-height: 1.5;"></textarea>
+      <div class="mb-5">
+        <label class="block text-xs font-bold text-[#1D1D1F] mb-1.5">متن پیام</label>
+        <textarea id="web-ticket-message" rows="4" required placeholder="شرح مشکل یا سوال خود را بنویسید..."
+                  class="w-full bg-[#FBFBFD] border border-[#D2D2D7] focus:border-[#0071E3] focus:bg-white rounded-xl px-4 py-3 text-xs sm:text-sm text-[#1D1D1F] outline-none resize-y shadow-2xs leading-relaxed"></textarea>
       </div>
 
-      <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
-        <button type="button" onclick="closeWebNewTicket()" style="background: rgba(255,255,255,0.08); border: 1px solid var(--border-glass); color: #fff; font-weight: 700; padding: 0.65rem 1.25rem; border-radius: var(--radius-sm); cursor: pointer;">
-          Cancel
+      <div class="flex gap-3 justify-end">
+        <button type="button" onclick="closeWebNewTicket()" class="bg-[#F5F5F7] hover:bg-[#E5E5EA] text-[#1D1D1F] font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm cursor-pointer transition">
+          انصراف
         </button>
-        <button type="submit" id="web-ticket-submit-btn" style="background: #38bdf8; color: #000; font-weight: 800; border: none; padding: 0.65rem 1.5rem; border-radius: var(--radius-sm); cursor: pointer;">
-          Submit Ticket
+        <button type="submit" id="web-ticket-submit-btn" class="bg-[#1D1D1F] hover:bg-black text-white font-black px-6 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition cursor-pointer">
+          ارسال تیکت
         </button>
       </div>
     </form>
@@ -587,29 +603,29 @@
 </div>
 
 <!-- Modal: Ticket Chat & Conversation -->
-<div id="modal-web-ticket-chat" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px); z-index: 9999; align-items: center; justify-content: center; padding: 1rem;">
-  <div style="background: #111827; border: 1px solid var(--border-glass); border-radius: var(--radius-md); max-width: 620px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 40px rgba(0,0,0,0.5);">
-    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-glass); display: flex; justify-content: space-between; align-items: center;">
+<div id="modal-web-ticket-chat" style="display: none;" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] items-center justify-center p-4">
+  <div class="bg-white border border-[#E5E5EA] rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div class="p-5 border-b border-[#E5E5EA] flex justify-between items-center bg-[#FBFBFD]">
       <div>
-        <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff; margin: 0;" id="web-chat-subject">Ticket Conversation</h3>
-          <span id="web-chat-id" style="font-size: 0.75rem; color: var(--text-dim); font-family: monospace;">#0</span>
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm sm:text-base font-black text-[#1D1D1F] m-0" id="web-chat-subject">موضوع تیکت</h3>
+          <span id="web-chat-id" class="text-xs text-[#86868B] font-mono">#0</span>
         </div>
-        <div id="web-chat-status" style="margin-top: 0.25rem;"></div>
+        <div id="web-chat-status" class="mt-1"></div>
       </div>
-      <button type="button" onclick="closeWebTicketChat()" style="background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer;">&times;</button>
+      <button type="button" onclick="closeWebTicketChat()" class="text-[#86868B] hover:text-[#1D1D1F] text-2xl font-bold cursor-pointer">&times;</button>
     </div>
 
-    <div id="web-chat-messages" style="flex: 1; overflow-y: auto; padding: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; max-height: 400px;">
-      <div style="text-align: center; color: var(--text-dim);">Loading conversation...</div>
+    <div id="web-chat-messages" class="flex-1 overflow-y-auto p-5 flex flex-col gap-3 max-h-[420px] bg-white">
+      <div class="text-center text-[#86868B] py-8 text-xs">در حال دریافت پیام‌ها...</div>
     </div>
 
-    <div id="web-chat-reply-container" style="padding: 1.25rem; border-top: 1px solid var(--border-glass);">
-      <form onsubmit="sendWebTicketReply(event)" style="display: flex; gap: 0.75rem;">
-        <input type="text" id="web-chat-reply-input" required placeholder="Type your response here..."
-               style="flex: 1; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); color: #fff; padding: 0.75rem 1rem; font-size: 0.88rem; outline: none;">
-        <button type="submit" id="web-chat-reply-btn" style="background: var(--primary); color: #000; font-weight: 800; border: none; padding: 0.75rem 1.25rem; border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap;">
-          Send Reply
+    <div id="web-chat-reply-container" class="p-4 border-t border-[#E5E5EA] bg-[#FBFBFD]">
+      <form onsubmit="sendWebTicketReply(event)" class="flex gap-2">
+        <input type="text" id="web-chat-reply-input" required placeholder="پاسخ خود را بنویسید..."
+               class="flex-1 bg-white border border-[#D2D2D7] focus:border-[#0071E3] rounded-xl px-4 py-2.5 text-xs sm:text-sm text-[#1D1D1F] outline-none shadow-2xs">
+        <button type="submit" id="web-chat-reply-btn" class="bg-[#1D1D1F] hover:bg-black text-white font-black px-5 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition whitespace-nowrap cursor-pointer">
+          ارسال
         </button>
       </form>
     </div>
@@ -618,26 +634,40 @@
 
 <style>
 .account-tab-btn {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  font-weight: 700;
-  padding: 0.75rem 1.25rem;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 700;
   white-space: nowrap;
-  transition: var(--transition);
+  border: none;
+  background: transparent;
+  color: #6E6E73;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
 }
 .account-tab-btn:hover {
-  color: #fff;
+  color: #1D1D1F;
 }
 .account-tab-btn.active {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
+  background: #FFFFFF;
+  color: #1D1D1F;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+}
+.account-tab-btn .badge {
+  padding: 0.1rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.06);
+  color: #6E6E73;
+  transition: all 0.2s;
+}
+.account-tab-btn.active .badge {
+  background: #1D1D1F;
+  color: #FFFFFF;
 }
 </style>
 
@@ -684,10 +714,10 @@ async function saveCustomerProfile(e) {
       feedback.style.background = 'rgba(16, 185, 129, 0.15)';
       feedback.style.border = '1px solid rgba(16, 185, 129, 0.3)';
       feedback.style.color = '#34d399';
-      feedback.textContent = '✅ Profile and delivery address updated successfully.';
+      feedback.textContent = '✅ اطلاعات پروفایل و نشانی با موفقیت بروزرسانی شد.';
       setTimeout(() => { feedback.style.display = 'none'; }, 4000);
     } else {
-      throw new Error(data.detail || 'Failed to save profile details.');
+      throw new Error(data.detail || 'خطا در ذخیره مشخصات.');
     }
   } catch (err) {
     feedback.style.display = 'block';
@@ -697,7 +727,7 @@ async function saveCustomerProfile(e) {
     feedback.textContent = '❌ ' + err.message;
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<span>💾 Save Profile Details</span>';
+    btn.innerHTML = '<span>💾 ذخیره و بروزرسانی مشخصات</span>';
   }
 }
 
@@ -718,7 +748,7 @@ async function submitWebNewTicket(e) {
   const message = document.getElementById('web-ticket-message').value.trim();
 
   btn.disabled = true;
-  btn.textContent = 'Sending...';
+  btn.textContent = 'در حال ارسال...';
 
   try {
     const res = await fetch('/api/customer/tickets', {
@@ -727,18 +757,18 @@ async function submitWebNewTicket(e) {
       body: JSON.stringify({ subject, priority, message })
     });
     const data = await res.json();
-    if (!res.ok || !data.success) throw new Error(data.detail || 'Failed to submit ticket');
+    if (!res.ok || !data.success) throw new Error(data.detail || 'خطا در ثبت تیکت');
 
     closeWebNewTicket();
     document.getElementById('web-ticket-subject').value = '';
     document.getElementById('web-ticket-message').value = '';
-    alert('✅ Your ticket has been submitted and will be reviewed by support.');
+    alert('✅ تیکت شما با موفقیت ثبت شد و توسط کارشناسان بررسی خواهد شد.');
     window.location.search = '?tab=tickets';
   } catch (err) {
     alert('❌ ' + err.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Submit Ticket';
+    btn.textContent = 'ارسال تیکت';
   }
 }
 
@@ -747,12 +777,12 @@ async function openWebTicketChat(ticketId) {
   const modal = document.getElementById('modal-web-ticket-chat');
   modal.style.display = 'flex';
   const container = document.getElementById('web-chat-messages');
-  container.innerHTML = '<div style="text-align: center; color: var(--text-dim); padding: 2rem;">Loading conversation...</div>';
+  container.innerHTML = '<div style="text-align: center; color: var(--text-dim); padding: 2rem;">در حال دریافت گفتگو...</div>';
 
   try {
     const res = await fetch(`/api/customer/tickets/${ticketId}`);
     const data = await res.json();
-    if (!res.ok || !data.success) throw new Error(data.detail || 'Failed to load ticket');
+    if (!res.ok || !data.success) throw new Error(data.detail || 'خطا در دریافت تیکت');
 
     const t = data.ticket;
     document.getElementById('web-chat-subject').textContent = t.subject;
@@ -760,10 +790,10 @@ async function openWebTicketChat(ticketId) {
 
     const statusEl = document.getElementById('web-chat-status');
     if (t.status === 'OPEN') {
-      statusEl.innerHTML = '<span style="color: #34d399; font-size: 0.75rem; font-weight: 700;">🟢 Open / In Review</span>';
+      statusEl.innerHTML = '<span style="color: #34d399; font-size: 0.75rem; font-weight: 700;">🟢 باز / در حال بررسی</span>';
       document.getElementById('web-chat-reply-container').style.display = 'block';
     } else {
-      statusEl.innerHTML = '<span style="color: #9ca3af; font-size: 0.75rem; font-weight: 700;">⚪ This ticket has been closed</span>';
+      statusEl.innerHTML = '<span style="color: #9ca3af; font-size: 0.75rem; font-weight: 700;">⚪ این تیکت بسته شده است</span>';
       document.getElementById('web-chat-reply-container').style.display = 'none';
     }
 
@@ -772,7 +802,7 @@ async function openWebTicketChat(ticketId) {
       if (msg.sender_type === 'USER') {
         html += `
           <div style="align-self: flex-start; max-width: 80%; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px 12px 12px 0; padding: 0.75rem 1rem;">
-            <div style="font-size: 0.72rem; color: #38bdf8; font-weight: 700; margin-bottom: 0.25rem;">You</div>
+            <div style="font-size: 0.72rem; color: #38bdf8; font-weight: 700; margin-bottom: 0.25rem;">شما</div>
             <div style="font-size: 0.85rem; color: #fff; line-height: 1.5; white-space: pre-wrap;">${msg.message}</div>
             <div style="font-size: 0.65rem; color: var(--text-dim); text-align: left; margin-top: 0.35rem;">${msg.created_at}</div>
           </div>
@@ -780,7 +810,7 @@ async function openWebTicketChat(ticketId) {
       } else {
         html += `
           <div style="align-self: flex-end; max-width: 80%; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px 12px 0 12px; padding: 0.75rem 1rem;">
-            <div style="font-size: 0.72rem; color: #34d399; font-weight: 700; margin-bottom: 0.25rem;">Support (${msg.sender_name})</div>
+            <div style="font-size: 0.72rem; color: #34d399; font-weight: 700; margin-bottom: 0.25rem;">پشتیبانی (${msg.sender_name})</div>
             <div style="font-size: 0.85rem; color: #fff; line-height: 1.5; white-space: pre-wrap;">${msg.message}</div>
             <div style="font-size: 0.65rem; color: var(--text-dim); text-align: left; margin-top: 0.35rem;">${msg.created_at}</div>
           </div>
@@ -817,7 +847,7 @@ async function sendWebTicketReply(e) {
       body: JSON.stringify({ message })
     });
     const data = await res.json();
-    if (!res.ok || !data.success) throw new Error(data.detail || 'Failed to send reply');
+    if (!res.ok || !data.success) throw new Error(data.detail || 'خطا در ارسال پاسخ');
 
     input.value = '';
     openWebTicketChat(currentWebTicketId);
@@ -866,11 +896,11 @@ async function redeemAllPoints() {
   const btn = document.getElementById('convert-points-btn');
   if (!btn || btn.disabled) return;
 
-  const confirmed = confirm("Convert all your loyalty points to wallet balance?");
+  const confirmed = confirm("آیا مایلید تمام امتیازات وفاداری خود را به موجودی نقدی کیف پول تبدیل کنید؟");
   if (!confirmed) return;
 
   btn.disabled = true;
-  btn.innerHTML = '<span>⏳ Converting...</span>';
+  btn.innerHTML = '<span>⏳ در حال تبدیل...</span>';
 
   try {
     const res = await fetch('/api/customer/convert-points', {
@@ -881,28 +911,29 @@ async function redeemAllPoints() {
     const data = await res.json();
 
     if (res.ok && data.success) {
-      alert(data.message || "Points converted successfully!");
+      alert(data.message);
+      // Update UI numbers dynamically
       if (data.new_wallet_balance_irr !== undefined) {
         const wbEl = document.getElementById('card-wallet-balance');
-        if (wbEl) wbEl.textContent = '$' + (Number(data.new_wallet_balance_irr) / 100.0).toFixed(2);
+        if (wbEl) wbEl.textContent = Number(data.new_wallet_balance_irr).toLocaleString('fa-IR');
       }
       if (data.new_loyalty_points !== undefined) {
         const lpEl = document.getElementById('card-loyalty-points');
-        if (lpEl) lpEl.textContent = Number(data.new_loyalty_points).toLocaleString();
+        if (lpEl) lpEl.textContent = Number(data.new_loyalty_points).toLocaleString('fa-IR');
         const pcEl = document.getElementById('card-points-cash');
-        if (pcEl) pcEl.textContent = '$0.00';
+        if (pcEl) pcEl.textContent = '۰';
       }
-      btn.innerHTML = '<span>✅ Points Converted</span>';
+      btn.innerHTML = '<span>✅ امتیازات تبدیل شد</span>';
     } else {
-      alert(data.detail || data.message || "Failed to convert points.");
+      alert(data.detail || data.message || "خطا در تبدیل امتیازات.");
       btn.disabled = false;
-      btn.innerHTML = '<span>⚡ Convert Points to Wallet</span>';
+      btn.innerHTML = '<span>⚡ تبدیل امتیازات به کیف پول</span>';
     }
   } catch (err) {
     console.error(err);
-    alert("Connection error. Please try again.");
+    alert("خطای ارتباط با سرور. لطفاً مجدداً امتحان کنید.");
     btn.disabled = false;
-    btn.innerHTML = '<span>⚡ Convert Points to Wallet</span>';
+    btn.innerHTML = '<span>⚡ تبدیل امتیازات به کیف پول</span>';
   }
 }
 </script>
