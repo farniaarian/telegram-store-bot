@@ -72,12 +72,12 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     "footer_about_text": "فروشگاه اینترنتی ما مرجع تخصصی عرضه باکیفیت‌ترین محصولات با ضمانت اصالت کالا، بهترین قیمت و ارسال سریع به سراسر کشور است.",
     "footer_copyright": "تمامی حقوق مادی و معنوی برای این فروشگاه محفوظ است.",
     # Trust Badges & Enamad
-    "trust_badges_enabled": "true",
+    "trust_badges_enabled": "false",
     "trust_badges_title": "نماد اعتماد و مجوزها",
     "enamad_code": "",
     "samandehi_code": "",
     "custom_trust_html": "",
-    "trust_security_text": "خرید مطمئن با پروتکل امنیتی SSL و درگاه‌های معتبر بانکی",
+    "trust_security_text": "",
 }
 
 _memory_sf_cache: Optional[Dict[str, str]] = None
