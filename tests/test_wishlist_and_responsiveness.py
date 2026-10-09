@@ -208,7 +208,8 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
         # Reply keyboard
         reply_kb = get_main_reply_keyboard(is_admin=False)
         all_buttons = [btn.text for row in reply_kb.keyboard for btn in row]
-        self.assertIn("❤️ علاقه‌مندی‌ها", all_buttons)
+        self.assertTrue(any("Mini App" in btn or "فروشگاه" in btn for btn in all_buttons))
+        self.assertIn("💬 پشتیبانی و تیکت آنلاین", all_buttons)
 
         # Inline product detail keyboard
         dummy_prod = Product(

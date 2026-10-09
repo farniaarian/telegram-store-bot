@@ -133,28 +133,87 @@
     </div>
     {% endif %}
 
+    <!-- Special Sale / Upcoming Launch Countdown Banner -->
+    {% if product.is_sale_upcoming %}
+    <div class="bg-gradient-to-r from-indigo-900 to-indigo-950 text-white rounded-2xl p-4 sm:p-5 mb-5 shadow-sm border border-indigo-400/20 text-right" id="prod-launch-timer-box" data-target="{{ product.sale_starts_at.isoformat() if product.sale_starts_at else '' }}">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">⏳</span>
+          <div>
+            <h4 class="text-xs sm:text-sm font-black text-white m-0">شمارنده شروع فروش کالا</h4>
+            <p class="text-[11px] text-indigo-200 mt-0.5 m-0">فروش این محصول به زودی آغاز خواهد شد</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 text-center font-mono font-black text-sm" dir="ltr" id="prod-launch-countdown">
+          <span class="bg-white/10 px-2 py-1 rounded-lg" id="p-launch-d">00</span>:
+          <span class="bg-white/10 px-2 py-1 rounded-lg" id="p-launch-h">00</span>:
+          <span class="bg-white/10 px-2 py-1 rounded-lg" id="p-launch-m">00</span>:
+          <span class="bg-white/10 px-2 py-1 rounded-lg" id="p-launch-s">00</span>
+        </div>
+      </div>
+    </div>
+    {% elif product.has_discount %}
+    <div class="bg-gradient-to-r from-rose-950 via-neutral-900 to-neutral-950 text-white rounded-2xl p-4 sm:p-5 mb-5 shadow-sm border border-rose-500/30 text-right" id="prod-sale-timer-box" data-target="{{ product.special_sale_until.isoformat() if product.special_sale_until else '' }}">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🔥</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <h4 class="text-xs sm:text-sm font-black text-white m-0">حراج شگفت‌انگیز لیمیتد تایم</h4>
+              <span class="bg-rose-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full">{{ product.discount_percent }}٪ تخفیف</span>
+            </div>
+            <p class="text-[11px] text-rose-300 mt-0.5 m-0">
+              سود شما از این خرید: <strong class="text-white">{{ "{:,.0f}".format((product.compare_at_price_irr or 0) - (product.current_price_irr or 0)) }} تومان</strong>
+            </p>
+          </div>
+        </div>
+        {% if product.special_sale_until %}
+        <div class="flex items-center gap-1.5 text-center font-mono font-black text-sm" dir="ltr" id="prod-sale-countdown">
+          <span class="bg-white/10 text-rose-300 px-2 py-1 rounded-lg" id="p-sale-h">00</span>:
+          <span class="bg-white/10 text-white px-2 py-1 rounded-lg" id="p-sale-m">00</span>:
+          <span class="bg-white/10 text-white px-2 py-1 rounded-lg" id="p-sale-s">00</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
     <!-- Price and Stock Area -->
     <div class="bg-[#E8F0EB]/60 border border-[#A3B18A]/30 rounded-2xl p-5 sm:p-6 mb-6">
-      <div class="flex items-center justify-between mb-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
         <span class="text-xs sm:text-sm font-bold text-[#588157]">قیمت محصول:</span>
-        <div class="flex items-baseline gap-1.5">
-          {% if product.is_catalog %}
-            <strong id="display-price" class="text-xl sm:text-2xl font-black text-indigo-600">
-              استعلام قیمت
-            </strong>
-          {% else %}
-            <strong id="display-price" class="text-2xl sm:text-3xl lg:text-4xl font-black text-[#E76F51]">
-              {{ "{:,.0f}".format(initial_price or product.current_price_irr or 0) }}
-            </strong>
-            <span class="text-xs sm:text-sm font-bold text-[#344E41]">تومان</span>
+        <div class="flex flex-col items-start sm:items-end gap-1">
+          {% if product.compare_at_price_irr and product.compare_at_price_irr > (product.current_price_irr or 0) %}
+          <div class="flex items-center gap-2">
+            <span class="text-xs sm:text-sm text-gray-400 line-through font-semibold">
+              {{ "{:,.0f}".format(product.compare_at_price_irr) }} تومان
+            </span>
+            <span class="bg-[#E76F51] text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+              {{ product.discount_percent }}٪ تخفیف
+            </span>
+          </div>
           {% endif %}
+          <div class="flex items-baseline gap-1.5">
+            {% if product.is_catalog %}
+              <strong id="display-price" class="text-xl sm:text-2xl font-black text-indigo-600">
+                استعلام قیمت
+              </strong>
+            {% else %}
+              <strong id="display-price" class="text-2xl sm:text-3xl lg:text-4xl font-black {% if product.has_discount %}text-[#E76F51]{% else %}text-[#344E41]{% endif %}">
+                {{ "{:,.0f}".format(initial_price or product.current_price_irr or 0) }}
+              </strong>
+              <span class="text-xs sm:text-sm font-bold text-[#344E41]">تومان</span>
+            {% endif %}
+          </div>
         </div>
       </div>
 
       <div class="flex items-center justify-between text-xs sm:text-sm pt-3 border-t border-[#A3B18A]/20">
         <span class="text-[#588157] font-medium">وضعیت کالا:</span>
         <span id="display-stock-status">
-          {% if product.is_catalog %}
+          {% if product.is_sale_upcoming %}
+            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-full inline-block">⏳ به زودی (شروع فروش به زودی)</span>
+          {% elif product.is_catalog %}
             <span class="text-indigo-600 font-bold">📖 حالت کاتالوگ (استعلام قیمت)</span>
           {% elif product.is_in_stock %}
             <span class="inline-flex items-center gap-1.5 text-emerald-700 font-bold">
@@ -501,5 +560,53 @@
       btn.textContent = 'ارسال دیدگاه';
     }
   }
+
+  // Live Timers for Product Launch & Special Sale
+  document.addEventListener('DOMContentLoaded', () => {
+    const launchBox = document.getElementById('prod-launch-timer-box');
+    if (launchBox) {
+      let tStr = launchBox.getAttribute('data-target');
+      let targetDate = tStr ? new Date(tStr).getTime() : Date.now() + 72 * 3600 * 1000;
+      function tickLaunch() {
+        let diff = Math.max(0, targetDate - Date.now());
+        let d = Math.floor(diff / (1000 * 60 * 60 * 24));
+        let h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        let m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        let s = Math.floor((diff % (1000 * 60)) / 1000);
+        const dEl = document.getElementById('p-launch-d');
+        const hEl = document.getElementById('p-launch-h');
+        const mEl = document.getElementById('p-launch-m');
+        const sEl = document.getElementById('p-launch-s');
+        if (dEl) dEl.textContent = String(d).padStart(2, '0');
+        if (hEl) hEl.textContent = String(h).padStart(2, '0');
+        if (mEl) mEl.textContent = String(m).padStart(2, '0');
+        if (sEl) sEl.textContent = String(s).padStart(2, '0');
+      }
+      tickLaunch();
+      setInterval(tickLaunch, 1000);
+    }
+
+    const saleBox = document.getElementById('prod-sale-timer-box');
+    if (saleBox) {
+      let sStr = saleBox.getAttribute('data-target');
+      if (sStr) {
+        let targetDate = new Date(sStr).getTime();
+        function tickSale() {
+          let diff = Math.max(0, targetDate - Date.now());
+          let h = Math.floor(diff / (1000 * 60 * 60));
+          let m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+          let s = Math.floor((diff % (1000 * 60)) / 1000);
+          const hEl = document.getElementById('p-sale-h');
+          const mEl = document.getElementById('p-sale-m');
+          const sEl = document.getElementById('p-sale-s');
+          if (hEl) hEl.textContent = String(h).padStart(2, '0');
+          if (mEl) mEl.textContent = String(m).padStart(2, '0');
+          if (sEl) sEl.textContent = String(s).padStart(2, '0');
+        }
+        tickSale();
+        setInterval(tickSale, 1000);
+      }
+    }
+  });
 </script>
 {% endblock %}

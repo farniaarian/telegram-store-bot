@@ -283,8 +283,38 @@ async def storefront_home(request: Request, db: AsyncSession = Depends(get_db)):
         if b[0] and b[0].strip()
     ]
 
+    # Flash Sale / Discounted Products (فروش ویژه و حراج زمان‌دار)
+    try:
+        sale_res = await db.execute(
+            select(Product)
+            .options(selectinload(Product.variations), selectinload(Product.category))
+            .where(
+                Product.is_active == True,
+                or_(
+                    (Product.compare_at_price_irr > Product.current_price_irr),
+                    Product.special_sale_until.isnot(None),
+                    Product.sale_starts_at.isnot(None),
+                ),
+            )
+            .order_by(has_image, desc(Product.id))
+            .limit(8)
+        )
+        flash_sale_products = sale_res.scalars().all()
+    except Exception as e:
+        logger.warning(f"Could not load flash sale products: {e}")
+        flash_sale_products = []
+
+    if not flash_sale_products and featured_products:
+        flash_sale_products = featured_products[:4]
+
+    for p in flash_sale_products:
+        p.slug = persian_slugify(p.title)
+        if p.brand:
+            p.brand_slug = persian_slugify(p.brand)
+
     ctx["featured_products"] = featured_products
     ctx["latest_products"] = latest_products
+    ctx["flash_sale_products"] = flash_sale_products
     ctx["categories"] = home_categories
     ctx["brands"] = brands
 
