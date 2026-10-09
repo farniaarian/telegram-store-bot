@@ -484,7 +484,26 @@
             {% endif %}
           </ul>
         </div>
+      {% if sf.trust_badges_enabled != 'false' and sf.trust_badges_enabled != '0' and (sf.enamad_code or sf.custom_trust_html or sf.trust_badges_title) %}
+      <div class="mt-8 pt-6 border-t border-[#E5E5EA] text-center">
+        <h5 class="text-xs font-bold text-[#86868B] mb-4">{{ sf.trust_badges_title or 'نماد اعتماد و مجوزها' }}</h5>
+        <div class="flex items-center justify-center gap-6 flex-wrap">
+          {% if sf.enamad_code %}
+            <div class="inline-block">{{ sf.enamad_code|safe }}</div>
+          {% endif %}
+          {% if sf.samandehi_code %}
+            <div class="inline-block">{{ sf.samandehi_code|safe }}</div>
+          {% endif %}
+          {% if sf.custom_trust_html %}
+            <div class="inline-block">{{ sf.custom_trust_html|safe }}</div>
+          {% endif %}
+        </div>
+        {% if sf.trust_security_text %}
+          <p class="text-[11px] text-[#86868B] mt-3">{{ sf.trust_security_text }}</p>
+        {% endif %}
       </div>
+      {% endif %}
+
       <div class="pt-6 border-t border-[#E5E5EA] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#86868B]">
         <span>{{ sf.footer_copyright or footer_copyright or ('© کلیه حقوق مادی و معنوی متعلق به ' ~ store_name ~ ' می‌باشد.') }}</span>
         <span>تجربه خرید مدرن، هوشمند و مطمئن</span>

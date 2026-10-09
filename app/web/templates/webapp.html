@@ -181,6 +181,10 @@
         <button id="curr-irt" onclick="setCurrency('IRT')" class="segmented-item active">تومان</button>
         <button id="curr-usd" onclick="setCurrency('USD')" class="segmented-item">USD</button>
       </div>
+      <button onclick="switchTab('wishlist')" class="relative w-9 h-9 rounded-full bg-white shadow-xs border border-black/5 flex items-center justify-center text-black active:scale-95 transition-transform" title="علاقه‌مندی‌ها">
+        <i class="ri-heart-3-fill text-base text-rose-500"></i>
+        <span id="header-wishlist-badge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">0</span>
+      </button>
       <button onclick="switchTab('cart')" class="relative w-9 h-9 rounded-full bg-white shadow-xs border border-black/5 flex items-center justify-center text-black active:scale-95 transition-transform">
         <i class="ri-shopping-bag-3-fill text-base text-[#007AFF]"></i>
         <span id="header-cart-badge" class="hidden absolute -top-1 -right-1 bg-[#FF2D55] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">0</span>
@@ -271,6 +275,37 @@
 
       <!-- Pagination Container -->
       <div id="products-pagination" class="mt-2 mb-6 flex items-center justify-between gap-2 px-1"></div>
+    </div>
+
+    <!-- WISHLIST / FAVORITES TAB (علاقه‌مندی‌ها) -->
+    <div id="tab-wishlist" class="tab-content px-4 pt-4">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight text-black flex items-center gap-2">
+            <span>علاقه‌مندی‌های من</span>
+            <span class="text-rose-500 text-xl">❤️</span>
+          </h2>
+          <p class="text-xs text-ios-secondaryLabel" id="wishlist-subtitle">کالاهای نشان‌شده برای خرید بعدی</p>
+        </div>
+        <span id="wishlist-count-badge" class="text-xs font-bold bg-rose-50 text-rose-600 px-2.5 py-1 rounded-full border border-rose-200">۰ کالا</span>
+      </div>
+
+      <!-- Wishlist Grid -->
+      <div id="wishlist-grid" class="grid grid-cols-2 gap-3 pb-8">
+        <!-- Rendered via JS -->
+      </div>
+
+      <!-- Wishlist Empty State -->
+      <div id="wishlist-empty" class="hidden text-center py-16 px-4 ios-card mt-2">
+        <div class="text-5xl mb-3">🤍</div>
+        <h3 class="text-base font-bold text-black mb-1">لیست علاقه‌مندی‌ها خالی است</h3>
+        <p class="text-xs text-ios-secondaryLabel mb-6 leading-relaxed">
+          با لمس آیکون قلب روی هر کالا، می‌توانید آن را در اینجا ذخیره کنید و در آینده سریع‌تر خرید کنید.
+        </p>
+        <button onclick="switchTab('shop')" class="px-6 py-2.5 bg-[#007AFF] text-white text-xs font-bold rounded-full active:scale-95 transition-transform shadow-xs">
+          مشاهده و انتخاب محصولات
+        </button>
+      </div>
     </div>
 
     <!-- 2. CART TAB -->
@@ -637,9 +672,14 @@
 
       <div class="flex items-center justify-between pb-2 border-b border-black/[0.06]">
         <span id="modal-brand" class="text-[11px] font-bold uppercase tracking-wider text-[#007AFF] bg-[#007AFF]/10 px-2.5 py-0.5 rounded-full">APPLE</span>
-        <button onclick="closeProductModal()" class="w-7 h-7 rounded-full bg-ios-gray6 flex items-center justify-center text-ios-secondaryLabel hover:text-black">
-          <i class="ri-close-line text-base"></i>
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="modal-wish-btn" class="w-8 h-8 rounded-full bg-ios-gray6 flex items-center justify-center text-rose-500 active:scale-90 transition-transform" title="علاقه‌مندی">
+            <i id="modal-wish-icon" class="ri-heart-3-line text-lg"></i>
+          </button>
+          <button onclick="closeProductModal()" class="w-8 h-8 rounded-full bg-ios-gray6 flex items-center justify-center text-ios-secondaryLabel hover:text-black">
+            <i class="ri-close-line text-base"></i>
+          </button>
+        </div>
       </div>
 
       <div class="w-full aspect-square rounded-[22px] bg-ios-gray6 overflow-hidden relative flex items-center justify-center p-4">
@@ -648,7 +688,11 @@
 
       <div>
         <h3 id="modal-title" class="font-bold text-lg text-black mb-1 leading-snug"></h3>
-        <div id="modal-price" class="text-xl font-extrabold text-[#007AFF] mb-2.5"></div>
+        <div class="flex items-baseline gap-2 mb-2.5">
+          <div id="modal-price" class="text-xl font-extrabold text-[#007AFF]"></div>
+          <div id="modal-old-price" class="text-xs line-through text-neutral-400 hidden"></div>
+          <span id="modal-discount-badge" class="bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md hidden"></span>
+        </div>
         <p id="modal-desc" class="text-xs text-ios-secondaryLabel leading-relaxed"></p>
       </div>
 
@@ -731,16 +775,22 @@
 
   <!-- iOS FROSTED BOTTOM TAB BAR -->
   <nav class="fixed bottom-0 left-0 right-0 z-40 ios-blur border-t border-black/[0.08]">
-    <div class="max-w-md mx-auto grid grid-cols-5 items-center py-2 px-1 text-center">
+    <div class="max-w-md mx-auto grid grid-cols-6 items-center py-2 px-1 text-center">
       <button onclick="switchTab('shop')" id="nav-shop" class="flex flex-col items-center gap-0.5 text-[#007AFF] transition-colors">
         <i class="ri-store-2-fill text-xl leading-none"></i>
         <span class="text-[10px] font-bold">فروشگاه</span>
       </button>
 
+      <button onclick="switchTab('wishlist')" id="nav-wishlist" class="relative flex flex-col items-center gap-0.5 text-ios-gray hover:text-black transition-colors">
+        <i class="ri-heart-3-line text-xl leading-none"></i>
+        <span class="text-[10px] font-semibold">علاقه‌مندی</span>
+        <span id="nav-wishlist-badge" class="hidden absolute -top-1 right-1.5 bg-rose-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">0</span>
+      </button>
+
       <button onclick="switchTab('cart')" id="nav-cart" class="relative flex flex-col items-center gap-0.5 text-ios-gray hover:text-black transition-colors">
         <i class="ri-shopping-bag-3-line text-xl leading-none"></i>
         <span class="text-[10px] font-semibold">سبد</span>
-        <span id="nav-cart-badge" class="hidden absolute -top-1 right-2 bg-[#FF2D55] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">0</span>
+        <span id="nav-cart-badge" class="hidden absolute -top-1 right-1.5 bg-[#FF2D55] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white">0</span>
       </button>
 
       <button onclick="switchTab('orders')" id="nav-orders" class="flex flex-col items-center gap-0.5 text-ios-gray hover:text-black transition-colors">
@@ -778,6 +828,15 @@
     const PAGE_SIZE = 10;
     let appliedDiscount = 0;
     let activeCoupon = null;
+
+    // Wishlist State (علاقه‌مندی‌ها)
+    let wishlistIds = new Set({{ wishlist_ids|tojson if wishlist_ids else '[]' }});
+    try {
+      const localW = JSON.parse(localStorage.getItem('miniapp_wishlist') || '[]');
+      if (Array.isArray(localW)) {
+        localW.forEach(id => wishlistIds.add(Number(id)));
+      }
+    } catch (e) {}
 
     // Telegram WebApp Setup
     const tg = window.Telegram?.WebApp;
@@ -883,6 +942,10 @@
           }
           populateUserData(data.user);
         }
+        if (Array.isArray(data.wishlist_ids)) {
+          data.wishlist_ids.forEach(id => wishlistIds.add(Number(id)));
+        }
+        updateWishlistUI();
         updateWalletDisplay();
 
         // Auto select first shipping method
@@ -1045,6 +1108,132 @@
       `;
     }
 
+    // Wishlist Handlers (علاقه‌مندی‌ها)
+    async function toggleMiniAppWishlist(productId, e) {
+      if (e) {
+        try { e.stopPropagation(); } catch (_) {}
+      }
+      haptic('light');
+      const pid = Number(productId);
+      const isWish = wishlistIds.has(pid);
+      if (isWish) {
+        wishlistIds.delete(pid);
+        showToast('از علاقه‌مندی‌ها حذف شد', '🤍');
+      } else {
+        wishlistIds.add(pid);
+        showToast('به علاقه‌مندی‌ها اضافه شد', '❤️');
+      }
+
+      try {
+        localStorage.setItem('miniapp_wishlist', JSON.stringify(Array.from(wishlistIds)));
+      } catch (err) {}
+
+      updateWishlistUI();
+      renderProducts();
+      renderWishlistTab();
+
+      // Sync with backend API
+      try {
+        const initData = tg?.initData || window.Telegram?.WebApp?.initData || '';
+        await fetch('/api/webapp/wishlist/toggle', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(initData ? { 'X-Telegram-Init-Data': initData } : {})
+          },
+          body: JSON.stringify({ product_id: pid })
+        });
+      } catch (err) {
+        console.debug('Wishlist server sync fallback:', err);
+      }
+    }
+
+    function updateWishlistUI() {
+      const count = wishlistIds.size;
+      const hBadge = document.getElementById('header-wishlist-badge');
+      const nBadge = document.getElementById('nav-wishlist-badge');
+      const countBadge = document.getElementById('wishlist-count-badge');
+
+      if (hBadge) {
+        hBadge.textContent = count;
+        hBadge.classList.toggle('hidden', count === 0);
+      }
+      if (nBadge) {
+        nBadge.textContent = count;
+        nBadge.classList.toggle('hidden', count === 0);
+      }
+      if (countBadge) {
+        countBadge.textContent = `${count.toLocaleString('fa-IR')} کالا`;
+      }
+    }
+
+    function renderWishlistTab() {
+      const grid = document.getElementById('wishlist-grid');
+      const emptyEl = document.getElementById('wishlist-empty');
+      if (!grid) return;
+
+      const favProducts = allProducts.filter(p => wishlistIds.has(Number(p.id)));
+      updateWishlistUI();
+
+      if (favProducts.length === 0) {
+        grid.innerHTML = '';
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      if (emptyEl) emptyEl.classList.add('hidden');
+      const defaultPlaceholder = '/static/images/default-product.svg';
+
+      grid.innerHTML = favProducts.map(p => {
+        const qty = cart[p.id] || 0;
+        const price = getProductPrice(p);
+        const imgUrl = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
+        const brandBadge = p.brand ? `<span class="absolute top-2 left-2 bg-white/90 backdrop-blur-md text-black text-[9px] font-bold px-2 py-0.5 rounded-full shadow-2xs">${p.brand}</span>` : '';
+        
+        let oldPriceHtml = '';
+        if (p.compare_at_price_irr && p.compare_at_price_irr > (p.current_price_irr || 0)) {
+          oldPriceHtml = `<span class="line-through text-[10px] text-neutral-400 mr-1.5">${formatPrice(p.compare_at_price_irr)}</span>`;
+        }
+
+        return `
+          <div class="ios-card overflow-hidden flex flex-col p-3 relative">
+            <button onclick="toggleMiniAppWishlist(${p.id}, event)" class="absolute top-2 right-2 z-10 w-7 h-7 rounded-full bg-white/90 backdrop-blur-md shadow-xs flex items-center justify-center text-rose-500 active:scale-90 transition-transform" title="حذف از نشان‌شده‌ها">
+              <i class="ri-heart-3-fill text-sm"></i>
+            </button>
+            <div class="relative aspect-square rounded-[16px] bg-[#F8F8FA] overflow-hidden mb-2.5 cursor-pointer flex items-center justify-center" onclick="openProductModal(${p.id})">
+              ${brandBadge}
+              <img src="${imgUrl}" alt="${p.title}" onerror="this.src='${defaultPlaceholder}'" class="w-full h-full object-contain mix-blend-multiply transition-transform hover:scale-105 duration-300">
+            </div>
+
+            <div class="flex-1 flex flex-col justify-between">
+              <div class="cursor-pointer" onclick="openProductModal(${p.id})">
+                <h3 class="font-semibold text-xs text-black line-clamp-2 leading-snug mb-1.5">${p.title}</h3>
+                <div class="text-xs font-bold text-black mb-2.5 flex items-baseline flex-wrap">
+                  ${oldPriceHtml}
+                  <span>${formatPrice(price)}</span>
+                </div>
+              </div>
+
+              <div>
+                ${qty > 0 ? `
+                  <div class="flex items-center justify-between bg-ios-gray6 rounded-xl p-1">
+                    <button onclick="updateCartQty(${p.id}, -1)" class="w-7 h-7 bg-white rounded-lg flex items-center justify-center font-bold text-black shadow-2xs text-xs active:scale-95 transition-transform">-</button>
+                    <span class="text-xs font-bold text-black">${qty}</span>
+                    <button onclick="updateCartQty(${p.id}, 1)" class="w-7 h-7 bg-white rounded-lg flex items-center justify-center font-bold text-[#007AFF] shadow-2xs text-xs active:scale-95 transition-transform">+</button>
+                  </div>
+                ` : `
+                  <button onclick="updateCartQty(${p.id}, 1)" class="w-full py-2 bg-[#007AFF]/10 text-[#007AFF] hover:bg-[#007AFF] hover:text-white text-xs font-bold rounded-xl transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                    <i class="ri-add-line text-sm"></i>
+                    <span>افزودن</span>
+                  </button>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     // Render Products in iOS Card Grid with Pagination
     function renderProducts() {
       const grid = document.getElementById('products-grid');
@@ -1089,11 +1278,27 @@
         const price = getProductPrice(p);
         const imgUrl = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
         const brandBadge = p.brand ? `<span class="absolute top-2 left-2 bg-white/90 backdrop-blur-md text-black text-[9px] font-bold px-2 py-0.5 rounded-full shadow-2xs">${p.brand}</span>` : '';
+        const isFav = wishlistIds.has(Number(p.id));
+        const heartIcon = isFav ? 'ri-heart-3-fill text-rose-500' : 'ri-heart-3-line text-neutral-400 hover:text-rose-500';
+
+        let discountBadge = '';
+        let oldPriceHtml = '';
+        if (p.compare_at_price_irr && p.compare_at_price_irr > (p.current_price_irr || 0)) {
+          const pct = p.discount_percent || Math.round((1 - (p.current_price_irr / p.compare_at_price_irr)) * 100);
+          if (pct > 0) {
+            discountBadge = `<span class="absolute bottom-2 left-2 bg-rose-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md shadow-xs">-${pct}%</span>`;
+          }
+          oldPriceHtml = `<span class="line-through text-[10px] text-neutral-400 mr-1.5">${formatPrice(p.compare_at_price_irr)}</span>`;
+        }
 
         return `
-          <div class="ios-card overflow-hidden flex flex-col p-3">
+          <div class="ios-card overflow-hidden flex flex-col p-3 relative">
+            <button onclick="toggleMiniAppWishlist(${p.id}, event)" class="absolute top-2 right-2 z-10 w-7 h-7 rounded-full bg-white/90 backdrop-blur-md shadow-xs flex items-center justify-center active:scale-90 transition-transform" title="نشان کردن">
+              <i class="${heartIcon} text-sm"></i>
+            </button>
             <div class="relative aspect-square rounded-[16px] bg-[#F8F8FA] overflow-hidden mb-2.5 cursor-pointer flex items-center justify-center" onclick="openProductModal(${p.id})">
               ${brandBadge}
+              ${discountBadge}
               <img src="${imgUrl}" alt="${p.title}" onerror="this.src='${defaultPlaceholder}'" class="w-full h-full object-contain mix-blend-multiply transition-transform hover:scale-105 duration-300">
             </div>
 
@@ -1104,7 +1309,10 @@
                   <span>4.9</span>
                 </div>
                 <h3 class="font-semibold text-xs text-black line-clamp-2 leading-snug mb-1.5">${p.title}</h3>
-                <div class="text-xs font-bold text-black mb-2.5">${formatPrice(price)}</div>
+                <div class="text-xs font-bold text-black mb-2.5 flex items-baseline flex-wrap">
+                  ${oldPriceHtml}
+                  <span>${formatPrice(price)}</span>
+                </div>
               </div>
 
               <div>
@@ -1318,7 +1526,7 @@
       const activeTab = document.getElementById(`tab-${tabName}`);
       if (activeTab) activeTab.classList.add('active');
 
-      const tabs = ['shop', 'cart', 'orders', 'tickets', 'profile'];
+      const tabs = ['shop', 'wishlist', 'cart', 'orders', 'tickets', 'profile'];
       tabs.forEach(t => {
         const btn = document.getElementById(`nav-${t}`);
         if (!btn) return;
@@ -1333,6 +1541,9 @@
       if (tabName === 'tickets') {
         fetchUserTickets();
       }
+      if (tabName === 'wishlist') {
+        renderWishlistTab();
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1346,6 +1557,38 @@
       document.getElementById('modal-title').textContent = p.title;
       const price = getProductPrice(p);
       document.getElementById('modal-price').textContent = formatPrice(price);
+
+      // Discount & Old Price in Modal
+      const oldPriceEl = document.getElementById('modal-old-price');
+      const discountEl = document.getElementById('modal-discount-badge');
+      if (p.compare_at_price_irr && p.compare_at_price_irr > (p.current_price_irr || 0)) {
+        if (oldPriceEl) {
+          oldPriceEl.textContent = formatPrice(p.compare_at_price_irr);
+          oldPriceEl.classList.remove('hidden');
+        }
+        if (discountEl) {
+          const pct = p.discount_percent || Math.round((1 - (p.current_price_irr / p.compare_at_price_irr)) * 100);
+          discountEl.textContent = `-${pct}% تخفیف ویژه`;
+          discountEl.classList.remove('hidden');
+        }
+      } else {
+        if (oldPriceEl) oldPriceEl.classList.add('hidden');
+        if (discountEl) discountEl.classList.add('hidden');
+      }
+
+      // Modal Wishlist Toggle Button
+      const wishBtn = document.getElementById('modal-wish-btn');
+      const wishIcon = document.getElementById('modal-wish-icon');
+      if (wishBtn && wishIcon) {
+        const isFav = wishlistIds.has(Number(p.id));
+        wishIcon.className = isFav ? 'ri-heart-3-fill text-lg text-rose-500' : 'ri-heart-3-line text-lg text-neutral-400';
+        wishBtn.onclick = async () => {
+          await toggleMiniAppWishlist(p.id);
+          const nowFav = wishlistIds.has(Number(p.id));
+          wishIcon.className = nowFav ? 'ri-heart-3-fill text-lg text-rose-500' : 'ri-heart-3-line text-lg text-neutral-400';
+        };
+      }
+
       document.getElementById('modal-desc').textContent = p.description || 'محصول با کیفیت بالا و تضمین اصالت کالا.';
       const mImg = document.getElementById('modal-img');
       mImg.src = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;

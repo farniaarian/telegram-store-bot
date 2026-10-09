@@ -8,6 +8,7 @@ from aiogram.types import (
     InlineKeyboardButton,
 )
 from aiogram.fsm.context import FSMContext
+from aiogram.filters import Command
 from sqlalchemy.future import select
 
 from app.database import get_session_context
@@ -110,27 +111,32 @@ async def get_user_currency_context(user_id: int) -> Tuple[str, float, float]:
         return currency, usd_rate, eur_rate
 
 
+@router.message(Command("cart"))
 @router.message(F.text == "🛒 سبد خرید")
 async def show_cart_from_menu(message: Message, state: FSMContext):
-    """View cart from bottom reply menu"""
-    data = await state.get_data()
-    cart = data.get("cart", {})
-    items, total_amount = await get_cart_details(
-        cart, user_telegram_id=message.from_user.id
-    )
-
-    if not items:
-        await message.answer(
-            "🛒 <b>سبد خرید شما در حال حاضر خالی است!</b>\n\n"
-            "برای انتخاب و افزودن کالا، گزینه «<b>🛍 کاتالوگ محصولات</b>» را در منوی پایین لمس کنید.",
-            parse_mode="HTML",
+    """Direct user to the modern Mini App cart"""
+    from aiogram.types import WebAppInfo
+    web_url = settings.clean_webapp_url
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+    btn = (
+        InlineKeyboardButton(
+            text="🛒 مشاهده سبد خرید در مینی‌اپ",
+            web_app=WebAppInfo(url=f"{web_url}#cart"),
         )
-        return
-
-    currency, usd_rate, eur_rate = await get_user_currency_context(message.from_user.id)
-    text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
-    kb = get_cart_keyboard(items)
-    await message.answer(text, reply_markup=kb)
+        if is_https
+        else InlineKeyboardButton(
+            text="🛒 ورود به سبد خرید",
+            url=web_url,
+        )
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
+    await message.answer(
+        f"🛒 <b>سبد خرید اختصاصی مینی‌اپ {settings.STORE_NAME}</b>\n\n"
+        f"مدیریت اقلام، اعمال کوپن تخفیف، استفاده از کیف پول و پرداخت سریع در <b>مینی‌اپ فروشگاه</b> در دسترس شماست.\n\n"
+        f"👇 برای مشاهده و تسویه سبد خرید دکمه زیر را لمس نمایید:",
+        reply_markup=kb,
+        parse_mode="HTML",
+    )
 
 
 @router.callback_query(F.data == "view_cart")

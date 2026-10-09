@@ -103,6 +103,127 @@
   </div>
 </section>
 
+<!-- 1. Sale Launch Countdown Banner (شمارنده قرارگیری برای شروع فروش) -->
+{% if sf.countdown_enabled != 'false' and sf.countdown_enabled != '0' %}
+<section class="mb-14 text-right">
+  <div class="w-full bg-gradient-to-r from-indigo-950 via-slate-900 to-indigo-900 text-white rounded-3xl p-6 sm:p-8 md:p-10 shadow-lg border border-indigo-500/20 relative overflow-hidden">
+    <!-- Decorative Glow -->
+    <div class="absolute -top-24 -left-24 w-72 h-72 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-24 -right-24 w-72 h-72 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+    <div class="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-6 md:gap-8">
+      <div class="flex-1">
+        <div class="inline-flex items-center gap-2 bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 px-3 py-1 rounded-full text-xs font-bold mb-3 shadow-2xs">
+          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-ping"></span>
+          <span>{{ sf.countdown_badge or 'رویداد پیش‌رو • به زودی' }}</span>
+        </div>
+        <h3 class="text-xl sm:text-3xl font-black text-white tracking-tight mb-2">
+          {{ sf.countdown_title or 'شمارنده شروع فروش بزرگ فصل ⏳' }}
+        </h3>
+        <p class="text-xs sm:text-sm text-indigo-200/80 max-w-xl leading-relaxed m-0">
+          آغاز عرضه ویژه محصولات جدید و شارژ مجدد اقلام پرفروش با قیمت‌های ویژه. برای اطلاع فوری از شروع فروش، ما را دنبال کنید.
+        </p>
+      </div>
+
+      <!-- Live Launch Countdown Timer Box -->
+      <div class="flex items-center gap-2 sm:gap-3 text-center shrink-0" dir="ltr" id="launch-countdown-timer" data-target="{{ sf.countdown_target_time or '2026-10-15T20:00:00' }}">
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 min-w-[58px] sm:min-w-[68px] shadow-sm">
+          <span class="block text-xl sm:text-3xl font-black text-white" id="launch-days">00</span>
+          <span class="text-[10px] sm:text-xs text-indigo-200 font-semibold">روز</span>
+        </div>
+        <span class="text-white/40 text-lg sm:text-2xl font-black">:</span>
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 min-w-[58px] sm:min-w-[68px] shadow-sm">
+          <span class="block text-xl sm:text-3xl font-black text-white" id="launch-hours">00</span>
+          <span class="text-[10px] sm:text-xs text-indigo-200 font-semibold">ساعت</span>
+        </div>
+        <span class="text-white/40 text-lg sm:text-2xl font-black">:</span>
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 min-w-[58px] sm:min-w-[68px] shadow-sm">
+          <span class="block text-xl sm:text-3xl font-black text-white" id="launch-minutes">00</span>
+          <span class="text-[10px] sm:text-xs text-indigo-200 font-semibold">دقیقه</span>
+        </div>
+        <span class="text-white/40 text-lg sm:text-2xl font-black">:</span>
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3 min-w-[58px] sm:min-w-[68px] shadow-sm">
+          <span class="block text-xl sm:text-3xl font-black text-white" id="launch-seconds">00</span>
+          <span class="text-[10px] sm:text-xs text-indigo-200 font-semibold">ثانیه</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- 2. Limited-Time Flash Sale Section (فروش ویژه و حراج زمان‌دار) -->
+{% if sf.flash_sale_enabled != 'false' and sf.flash_sale_enabled != '0' and flash_sale_products %}
+<section class="mb-16 text-right">
+  <div class="w-full bg-gradient-to-br from-[#1C1C1E] via-[#242426] to-[#0E0E10] text-white rounded-3xl p-6 sm:p-8 md:p-10 shadow-xl border border-white/10 relative overflow-hidden">
+    <!-- Top Bar: Title & Ending Countdown -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-5 pb-6 border-b border-white/10 mb-8">
+      <div>
+        <div class="flex items-center gap-2 mb-2 flex-wrap">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-rose-600 text-white shadow-xs">
+            <span>🔥</span>
+            <span>{{ sf.flash_sale_badge or 'حراج ویژه' }}</span>
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-white/10 text-rose-300 border border-white/10">
+            <span>{{ sf.flash_sale_discount_label or 'تخفیف‌های استثنایی' }}</span>
+          </span>
+        </div>
+        <h2 class="text-xl sm:text-2xl md:text-3xl font-black tracking-tight text-white m-0">
+          {{ sf.flash_sale_title or 'حراج شگفت‌انگیز و تخفیف‌های ویژه 🔥' }}
+        </h2>
+        <p class="text-xs sm:text-sm text-gray-400 mt-1 m-0">
+          {{ sf.flash_sale_subtitle or 'فرصت محدود خرید با تخفیف‌های ویژه تا اتمام موجودی' }}
+        </p>
+      </div>
+
+      <!-- Ending Countdown Timer -->
+      <div class="flex flex-col items-start md:items-end gap-2">
+        <span class="text-xs text-gray-400 font-bold flex items-center gap-1.5">
+          <i class="ri-timer-flash-line text-rose-400 text-sm"></i>
+          <span>زمان باقی‌مانده تا پایان حراج:</span>
+        </span>
+        <div class="flex items-center gap-2 text-center" dir="ltr" id="flash-sale-timer" data-target="{{ sf.flash_sale_end_time or '2026-10-18T23:59:59' }}">
+          <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl px-2.5 py-1.5 min-w-[50px] shadow-sm">
+            <span class="block text-base sm:text-xl font-black text-rose-400" id="flash-days">00</span>
+            <span class="text-[9px] text-gray-400 font-semibold">روز</span>
+          </div>
+          <span class="text-rose-400 font-black text-sm">:</span>
+          <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl px-2.5 py-1.5 min-w-[50px] shadow-sm">
+            <span class="block text-base sm:text-xl font-black text-white" id="flash-hours">00</span>
+            <span class="text-[9px] text-gray-400 font-semibold">ساعت</span>
+          </div>
+          <span class="text-rose-400 font-black text-sm">:</span>
+          <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl px-2.5 py-1.5 min-w-[50px] shadow-sm">
+            <span class="block text-base sm:text-xl font-black text-white" id="flash-minutes">00</span>
+            <span class="text-[9px] text-gray-400 font-semibold">دقیقه</span>
+          </div>
+          <span class="text-rose-400 font-black text-sm">:</span>
+          <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl px-2.5 py-1.5 min-w-[50px] shadow-sm">
+            <span class="block text-base sm:text-xl font-black text-white" id="flash-seconds">00</span>
+            <span class="text-[9px] text-gray-400 font-semibold">ثانیه</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Products Grid in Flash Sale -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      {% for product in flash_sale_products[:4] %}
+        {% include "store/components/product_card.html" %}
+      {% endfor %}
+    </div>
+
+    <div class="text-center mt-8 pt-6 border-t border-white/10">
+      <a href="/products?on_sale=1" class="inline-flex items-center gap-2 bg-white hover:bg-gray-100 text-[#1D1D1F] px-7 py-3 rounded-xl font-black text-xs sm:text-sm shadow-md transition active:scale-95">
+        <span>مشاهده همه تخفیف‌های ویژه</span>
+        <i class="ri-arrow-left-line"></i>
+      </a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+
 <!-- Categories Section -->
 {% if categories %}
 <section class="mb-14 text-right">
@@ -179,4 +300,47 @@
   </div>
 </section>
 {% endif %}
+
+<!-- Live Countdown Timers Script -->
+<script>
+  function setupCountdown(containerId, daysId, hoursId, minutesId, secondsId, defaultHoursAhead = 48) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    let targetStr = el.getAttribute('data-target');
+    let targetDate = targetStr ? new Date(targetStr).getTime() : NaN;
+    if (isNaN(targetDate) || targetDate <= Date.now()) {
+      targetDate = Date.now() + defaultHoursAhead * 60 * 60 * 1000;
+    }
+
+    function updateTimer() {
+      const now = Date.now();
+      let diff = targetDate - now;
+      if (diff <= 0) {
+        diff = 0;
+      }
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+      const dEl = document.getElementById(daysId);
+      const hEl = document.getElementById(hoursId);
+      const mEl = document.getElementById(minutesId);
+      const sEl = document.getElementById(secondsId);
+
+      if (dEl) dEl.textContent = String(days).padStart(2, '0');
+      if (hEl) hEl.textContent = String(hours).padStart(2, '0');
+      if (mEl) mEl.textContent = String(minutes).padStart(2, '0');
+      if (sEl) sEl.textContent = String(seconds).padStart(2, '0');
+    }
+
+    updateTimer();
+    setInterval(updateTimer, 1000);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    setupCountdown('launch-countdown-timer', 'launch-days', 'launch-hours', 'launch-minutes', 'launch-seconds', 72);
+    setupCountdown('flash-sale-timer', 'flash-days', 'flash-hours', 'flash-minutes', 'flash-seconds', 48);
+  });
+</script>
 {% endblock %}

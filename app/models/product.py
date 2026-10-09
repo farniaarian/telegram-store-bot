@@ -147,6 +147,15 @@ class Product(Base):
     current_price_irr = Column(
         BigInteger, nullable=False, default=0
     )  # Final price in Tomans
+    compare_at_price_irr = Column(
+        BigInteger, nullable=True
+    )  # Original price before discount (قیمت قبل از تخفیف)
+    special_sale_until = Column(
+        DateTime, nullable=True
+    )  # Limited-time flash sale end time (پایان حراج ویژه)
+    sale_starts_at = Column(
+        DateTime, nullable=True
+    )  # Countdown to sale launch (زمان شروع فروش)
 
     # Custom margin & fee (overrides global if set)
     custom_margin_percent = Column(Float, nullable=True)
@@ -297,6 +306,39 @@ class Product(Base):
     def is_low_stock(self) -> bool:
         stock = self.total_stock if self.is_variable else self.stock_quantity
         return 0 < stock <= self.low_stock_threshold
+
+    @property
+    def discount_percent(self) -> int:
+        """Calculates discount percentage if compare_at_price_irr > current_price_irr"""
+        effective = self.current_price_irr or 0
+        original = self.compare_at_price_irr or 0
+        if original > effective and effective > 0:
+            return int(round(((original - effective) / original) * 100))
+        return 0
+
+    @property
+    def has_discount(self) -> bool:
+        return self.discount_percent > 0
+
+    @property
+    def is_sale_upcoming(self) -> bool:
+        """True if countdown to sale launch is still in the future"""
+        if self.sale_starts_at:
+            from datetime import datetime, timezone
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            return self.sale_starts_at > now
+        return False
+
+    @property
+    def is_special_sale_active(self) -> bool:
+        """True if product is on flash/special sale right now"""
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        if self.sale_starts_at and self.sale_starts_at > now:
+            return False
+        if self.special_sale_until:
+            return self.special_sale_until > now
+        return self.has_discount
 
     def __repr__(self):
         return f"<Product(id={self.id}, title={self.title}, type={self.product_type}, price={self.current_price_irr} Toman, stock={self.total_stock})>"

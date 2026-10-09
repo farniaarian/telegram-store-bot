@@ -47,18 +47,34 @@ router = Router(name="catalog_router")
 PAGE_SIZE = 6
 
 
-@router.message(F.text.in_(["🛍 مشاهده محصولات و خرید", "🛍 کاتالوگ محصولات"]))
+@router.message(Command("catalog"))
+@router.message(F.text.in_(["🛍 مشاهده محصولات و خرید", "🛍 کاتالوگ محصولات", "🔍 جستجوی کالا", "❤️ علاقه‌مندی‌ها"]))
 async def show_catalog_menu(message: Message):
-    """Show categories on menu click"""
-    async with get_session_context() as session:
-        result = await session.execute(
-            select(Category).where(Category.is_active.is_(True))
+    """Direct user to the modern Mini App for shopping"""
+    from aiogram.types import WebAppInfo
+    web_url = settings.clean_webapp_url
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+
+    btn = (
+        InlineKeyboardButton(
+            text="📱 ورود به فروشگاه آنلاین (Mini App)",
+            web_app=WebAppInfo(url=web_url),
         )
-        categories = result.scalars().all()
-        kb = get_categories_keyboard(categories)
-        await message.answer(
-            "📂 <b>دسته‌بندی‌ها و فیلترهای محصولات فروشگاه:</b>", reply_markup=kb
+        if is_https
+        else InlineKeyboardButton(
+            text="📱 ورود به فروشگاه آنلاین",
+            url=web_url,
         )
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
+
+    text = (
+        f"🛍️ <b>فروشگاه و محصولات {settings.STORE_NAME}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━\n"
+        f"تمامی کاتالوگ، بررسی تنوع، تخفیف‌های ویژه، شمارنده حراجی و لیست علاقه‌مندی‌ها در <b>مینی‌اپ اختصاصی فروشگاه</b> با سرعت و ظاهری مدرن در دسترس شماست ✨\n\n"
+        f"👇 برای مشاهده محصولات و ثبت سفارش دکمه زیر را لمس فرمایید:"
+    )
+    await message.answer(text, reply_markup=kb, parse_mode="HTML")
 
 
 @router.callback_query(F.data.in_(["view_categories", "open_catalog"]))
