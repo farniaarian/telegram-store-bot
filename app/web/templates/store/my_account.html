@@ -71,64 +71,75 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6 pt-6 border-t border-[#E5E5EA]">
 
       <!-- Wallet Balance -->
-      <div class="bg-[#FBFBFD] border border-[#E5E5EA] rounded-2xl p-4.5 hover:border-emerald-300 transition shadow-2xs">
-        <span class="text-xs font-bold text-[#86868B] block">موجودی کیف پول</span>
-        <div class="flex items-baseline gap-1.5 mt-1.5">
-          <strong id="card-wallet-balance" class="text-2xl font-black text-emerald-600">
-            {{ "{:,.0f}".format(customer.wallet_balance_irr or 0) }}
-          </strong>
-          <span class="text-xs text-[#86868B] font-semibold">تومان</span>
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-5 hover:border-emerald-400 hover:shadow-xs transition flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-bold text-[#86868B]">موجودی کیف پول</span>
+          <span class="text-xl">💳</span>
         </div>
-        <span class="text-[11px] text-[#86868B] mt-1 block">قابل استفاده برای تسویه خریدها</span>
+        <div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <strong id="card-wallet-balance" class="text-2xl font-black text-emerald-600">
+              {{ "{:,.0f}".format(customer.wallet_balance_irr or 0) }}
+            </strong>
+            <span class="text-xs text-[#86868B] font-bold">تومان</span>
+          </div>
+          <span class="text-[11px] text-[#86868B] mt-1.5 block">قابل استفاده برای تسویه خریدها</span>
+        </div>
       </div>
 
       <!-- Loyalty Points Card -->
-      <div class="bg-[#FBFBFD] border border-[#E5E5EA] rounded-2xl p-4.5 hover:border-sky-300 transition shadow-2xs">
-        <div class="flex justify-between items-center">
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-5 hover:border-sky-400 hover:shadow-xs transition flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
           <span class="text-xs font-bold text-[#86868B]">امتیاز وفاداری و بازاریابی</span>
-          <span class="text-lg">💎</span>
+          <span class="text-xl">💎</span>
         </div>
-        <div class="flex items-baseline gap-1.5 mt-1.5">
-          <strong id="card-loyalty-points" class="text-2xl font-black text-sky-600">
-            {{ "{:,.0f}".format(customer.loyalty_points or 0) }}
-          </strong>
-          <span class="text-xs text-[#86868B] font-semibold">امتیاز</span>
+        <div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <strong id="card-loyalty-points" class="text-2xl font-black text-sky-600">
+              {{ "{:,.0f}".format(customer.loyalty_points or 0) }}
+            </strong>
+            <span class="text-xs text-[#86868B] font-bold">امتیاز</span>
+          </div>
+          <span class="text-[11px] text-emerald-600 font-bold mt-1.5 block">
+            معادل <strong id="card-points-cash">{{ "{:,.0f}".format(points_cash_value) }}</strong> تومان وجه نقد
+          </span>
         </div>
-        <span class="text-[11px] text-emerald-600 font-bold mt-1 block">
-          معادل <strong id="card-points-cash">{{ "{:,.0f}".format(points_cash_value) }}</strong> تومان وجه نقد
-        </span>
       </div>
 
       <!-- Personal Orders Count -->
-      <div class="bg-[#FBFBFD] border border-[#E5E5EA] rounded-2xl p-4.5 hover:border-gray-300 transition shadow-2xs">
-        <div class="flex justify-between items-center">
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-5 hover:border-gray-400 hover:shadow-xs transition flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
           <span class="text-xs font-bold text-[#86868B]">سفارشات شخصی من</span>
-          <span class="text-lg">📦</span>
+          <span class="text-xl">📦</span>
         </div>
-        <div class="flex items-baseline gap-1.5 mt-1.5">
-          <strong class="text-2xl font-black text-[#1D1D1F]">
-            {{ orders|length }}
-          </strong>
-          <span class="text-xs text-[#86868B] font-semibold">سفارش</span>
+        <div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <strong class="text-2xl font-black text-[#1D1D1F]">
+              {{ orders|length }}
+            </strong>
+            <span class="text-xs text-[#86868B] font-bold">سفارش</span>
+          </div>
+          <span class="text-[11px] text-[#86868B] mt-1.5 block">سوابق خرید و کدهای رهگیری</span>
         </div>
-        <span class="text-[11px] text-[#86868B] mt-1 block">سوابق خرید و کدهای رهگیری</span>
       </div>
 
       <!-- Sub-users Count (Visitor & Network) -->
-      <div class="bg-[#FBFBFD] border border-[#E5E5EA] rounded-2xl p-4.5 hover:border-indigo-300 transition shadow-2xs">
-        <div class="flex justify-between items-center">
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-5 hover:border-indigo-400 hover:shadow-xs transition flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-2">
           <span class="text-xs font-bold text-[#86868B]">زیرمجموعه‌های مستقیم</span>
-          <span class="text-lg">👥</span>
+          <span class="text-xl">👥</span>
         </div>
-        <div class="flex items-baseline gap-1.5 mt-1.5">
-          <strong class="text-2xl font-black text-indigo-600">
-            {{ sub_users_count }}
-          </strong>
-          <span class="text-xs text-[#86868B] font-semibold">نفر</span>
+        <div>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <strong class="text-2xl font-black text-indigo-600">
+              {{ sub_users_count }}
+            </strong>
+            <span class="text-xs text-[#86868B] font-bold">نفر</span>
+          </div>
+          <span class="text-[11px] text-[#86868B] mt-1.5 block">
+            {{ total_sub_orders_count }} سفارش ثبت‌شده توسط معرفی
+          </span>
         </div>
-        <span class="text-[11px] text-[#86868B] mt-1 block">
-          {{ total_sub_orders_count }} سفارش ثبت‌شده توسط معرفی
-        </span>
       </div>
 
     </div>
@@ -158,7 +169,7 @@
   </div>
 
   <!-- Navigation Tabs (Apple Style Segmented Control) -->
-  <div class="flex items-center gap-2.5 overflow-x-auto pb-3 mb-8 border-b border-[#E5E5EA] no-scrollbar">
+  <div class="bg-[#F2F2F7] p-1.5 rounded-2xl flex items-center gap-1.5 overflow-x-auto mb-8 border border-[#E5E5EA]/80 no-scrollbar">
     <button class="account-tab-btn active" onclick="switchAccountTab('profile')" id="tab-btn-profile">
       <span>👤 مشخصات و نشانی من</span>
     </button>
@@ -447,7 +458,38 @@
           <input type="tel" id="prof-phone" value="{{ customer.phone_number or '' }}" required
                  placeholder="مثال: 09123456789" dir="ltr"
                  class="w-full text-left bg-[#FBFBFD] border border-[#D2D2D7] focus:border-[#0071E3] focus:bg-white focus:ring-4 focus:ring-[#0071E3]/10 rounded-xl px-4 py-3 text-sm text-[#1D1D1F] font-medium placeholder-[#86868B]/70 outline-none transition shadow-2xs">
-    <!-- TAB: Support & Tickets -->
+        </div>
+
+        <div>
+          <label class="block text-xs sm:text-sm font-bold text-[#1D1D1F] mb-2">
+            کد پستی (۱۰ رقمی)
+          </label>
+          <input type="text" id="prof-postal" value="{{ customer.postal_code or '' }}"
+                 placeholder="مثال: 1234567890" dir="ltr"
+                 class="w-full text-left bg-[#FBFBFD] border border-[#D2D2D7] focus:border-[#0071E3] focus:bg-white focus:ring-4 focus:ring-[#0071E3]/10 rounded-xl px-4 py-3 text-sm text-[#1D1D1F] font-medium placeholder-[#86868B]/70 outline-none transition shadow-2xs">
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-xs sm:text-sm font-bold text-[#1D1D1F] mb-2">
+            نشانی دقیق پستی گیرنده
+          </label>
+          <textarea id="prof-address" rows="3" required
+                    placeholder="استان، شهر، خیابان، کوچه، پلاک، واحد..."
+                    class="w-full bg-[#FBFBFD] border border-[#D2D2D7] focus:border-[#0071E3] focus:bg-white focus:ring-4 focus:ring-[#0071E3]/10 rounded-xl px-4 py-3 text-sm text-[#1D1D1F] font-medium placeholder-[#86868B]/70 outline-none transition shadow-2xs resize-none">{{ customer.address or '' }}</textarea>
+        </div>
+
+        <div class="md:col-span-2 flex items-center justify-between pt-2 flex-wrap gap-3">
+          <button type="submit" id="prof-submit-btn"
+                  class="bg-[#0071E3] hover:bg-[#0077ED] text-white font-bold px-6 py-3 rounded-xl text-sm shadow-sm transition active:scale-95 flex items-center gap-2 cursor-pointer">
+            <span>💾 ذخیره تغییرات مشخصات</span>
+          </button>
+          <div id="prof-feedback" style="display: none;" class="text-xs font-bold px-4 py-2.5 rounded-xl"></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TAB: Support & Tickets -->
   <div id="tab-pane-tickets" class="account-tab-pane" style="display: none;">
     <div class="bg-white border border-[#E5E5EA] rounded-3xl p-6 sm:p-8 shadow-sm mb-6">
       <div class="flex justify-between items-center mb-6 flex-wrap gap-3 pb-4 border-b border-[#E5E5EA]">
@@ -595,38 +637,36 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.65rem 1.15rem;
-  border-radius: 0.85rem;
-  font-size: 0.875rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 0.75rem;
+  font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
-  border: 1px solid #E5E5EA;
-  background: #FFFFFF;
-  color: #86868B;
-  transition: all 0.2s ease;
+  border: none;
+  background: transparent;
+  color: #6E6E73;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
 }
 .account-tab-btn:hover {
-  background: #F5F5F7;
   color: #1D1D1F;
 }
 .account-tab-btn.active {
-  background: #1D1D1F;
-  color: #FFFFFF;
-  border-color: #1D1D1F;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  background: #FFFFFF;
+  color: #1D1D1F;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
 }
 .account-tab-btn .badge {
-  padding: 0.1rem 0.45rem;
+  padding: 0.1rem 0.5rem;
   border-radius: 9999px;
   font-size: 0.72rem;
   font-weight: 800;
-  background: #F5F5F7;
-  color: #1D1D1F;
+  background: rgba(0, 0, 0, 0.06);
+  color: #6E6E73;
   transition: all 0.2s;
 }
 .account-tab-btn.active .badge {
-  background: rgba(255, 255, 255, 0.2);
+  background: #1D1D1F;
   color: #FFFFFF;
 }
 </style>

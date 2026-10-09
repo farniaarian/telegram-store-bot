@@ -5,11 +5,13 @@
     <!-- Badges -->
     <div class="absolute top-2 right-2 z-10 flex flex-col gap-1 items-start">
       {% if product.discount_percent %}
-        <span class="bg-brutalYellow text-black border-2 border-black text-[10px] font-black px-1.5 py-0.5">
-          {{ product.discount_percent }}٪ تخفیف
+        <span class="bg-red-500 text-white border-2 border-black text-[10px] font-black px-1.5 py-0.5">
+          🔥 {{ product.discount_percent }}٪ تخفیف
         </span>
       {% endif %}
-      {% if product.is_catalog %}
+      {% if product.is_sale_upcoming %}
+        <span class="bg-brutalBlue text-white border-2 border-black text-[10px] font-black px-1.5 py-0.5">⏳ شروع به زودی</span>
+      {% elif product.is_catalog %}
         <span class="bg-brutalBlue text-white border-2 border-black text-[10px] font-black px-1.5 py-0.5">📖 کاتالوگ</span>
       {% elif not product.is_in_stock %}
         <span class="bg-red-500 text-white border-2 border-black text-[10px] font-black px-1.5 py-0.5">ناموجود</span>
@@ -62,11 +64,18 @@
         {% if product.is_catalog %}
           <span class="text-xs font-black text-brutalBlue">استعلام قیمت</span>
         {% elif product.is_in_stock %}
-          <div class="flex items-baseline gap-1">
-            <span class="text-sm sm:text-base font-black text-black">
-              {{ "{:,.0f}".format(product.min_price_irr or product.current_price_irr or 0) }}
-            </span>
-            <span class="text-[10px] font-bold text-black/70">تومان</span>
+          <div class="flex flex-col items-start gap-0.5">
+            {% if product.compare_at_price_irr and product.compare_at_price_irr > (product.min_price_irr or product.current_price_irr or 0) %}
+              <span class="text-[11px] text-gray-400 line-through font-bold">
+                {{ "{:,.0f}".format(product.compare_at_price_irr) }}
+              </span>
+            {% endif %}
+            <div class="flex items-baseline gap-1">
+              <span class="text-sm sm:text-base font-black {% if product.discount_percent %}text-red-600{% else %}text-black{% endif %}">
+                {{ "{:,.0f}".format(product.min_price_irr or product.current_price_irr or 0) }}
+              </span>
+              <span class="text-[10px] font-bold text-black/70">تومان</span>
+            </div>
           </div>
           {% if product.is_variable %}
             <span class="text-[10px] text-gray-500 font-bold">شروع قیمت</span>
@@ -77,7 +86,13 @@
       </div>
 
       <!-- Action Button (Direct Add-to-Cart) -->
-      {% if product.is_catalog %}
+      {% if product.is_sale_upcoming %}
+        <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}"
+           class="w-full py-2 px-3 border-2 border-black bg-brutalBlue hover:bg-black text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-[2px_2px_0px_#000]">
+          <i class="ri-timer-line text-sm"></i>
+          <span>شمارنده شروع فروش</span>
+        </a>
+      {% elif product.is_catalog %}
         <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}"
            class="w-full py-2 px-3 border-2 border-black bg-brutalBlue hover:bg-black text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-[2px_2px_0px_#000]">
           <i class="ri-chat-1-line text-sm"></i>

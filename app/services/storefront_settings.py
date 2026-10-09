@@ -59,6 +59,18 @@ DEFAULT_STOREFRONT_CONFIG: Dict[str, str] = {
     "announcement_enabled": "true",
     "announcement_text": "✨ تضمین ۱۰۰٪ اصالت کالا و تاریخ مصرف معتبر • ارسال فوری با بسته‌بندی ایمن به سراسر کشور",
     "announcement_link": "",
+    # Flash Sale / Limited-Time Special Offer (فروش ویژه و حراج زمان‌دار)
+    "flash_sale_enabled": "true",
+    "flash_sale_title": "حراج شگفت‌انگیز و تخفیف‌های ویژه 🔥",
+    "flash_sale_subtitle": "تخفیف‌های استثنایی و محدود با ظرفیت ویژه تا پایان زمان حراج",
+    "flash_sale_end_time": "2026-10-15T23:59:59",
+    "flash_sale_discount_label": "تا ۵۰٪ تخفیف",
+    "flash_sale_badge": "فروش ویژه",
+    # Sale Launch Countdown (شمارنده شروع فروش)
+    "countdown_enabled": "true",
+    "countdown_title": "شمارنده شروع فروش بزرگ فصل ⏳",
+    "countdown_target_time": "2026-10-12T20:00:00",
+    "countdown_badge": "به زودی",
     # Value Props / Features
     "feature_1_title": "ضمانت ۱۰۰٪ اصالت کالا",
     "feature_1_desc": "ارائه کالاها با تضمین اصالت و بسته‌بندی اورجینال",

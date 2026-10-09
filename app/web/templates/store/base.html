@@ -450,6 +450,25 @@
       </div>
     </div>
 
+    {% if sf.trust_badges_enabled != 'false' and sf.trust_badges_enabled != '0' and (sf.enamad_code or sf.custom_trust_html or sf.trust_badges_title) %}
+    <div class="mt-8 pt-6 border-t-2 border-black text-center">
+      <h5 class="text-xs font-black text-black mb-4">{{ sf.trust_badges_title or 'نماد اعتماد و مجوزها' }}</h5>
+      <div class="flex items-center justify-center gap-6 flex-wrap">
+        {% if sf.enamad_code %}
+          <div class="inline-block">{{ sf.enamad_code|safe }}</div>
+        {% endif %}
+        {% if sf.samandehi_code %}
+          <div class="inline-block">{{ sf.samandehi_code|safe }}</div>
+        {% endif %}
+        {% if sf.custom_trust_html %}
+          <div class="inline-block">{{ sf.custom_trust_html|safe }}</div>
+        {% endif %}
+      </div>
+      {% if sf.trust_security_text %}
+        <p class="text-[11px] font-bold text-black/80 mt-3">{{ sf.trust_security_text }}</p>
+      {% endif %}
+    </div>
+    {% endif %}
 
     <!-- Bottom sub-bar -->
     <div class="w-full max-w-[1440px] mx-auto pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-black text-black text-center sm:text-right">
