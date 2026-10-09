@@ -9,6 +9,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     # Telegram Bot
     BOT_TOKEN: str = "1234567890:ABCdefGHIjklMNOpqrsTUVwxyz1234567"
+    TELEGRAM_BOT_USERNAME: str = ""
     TELEGRAM_CLIENT_ID: str = ""
     TELEGRAM_CLIENT_SECRET: str = ""
     ADMIN_IDS: str = Field(default="0", validation_alias=AliasChoices("ADMIN_IDS", "ADMIN_IDS_RAW"))

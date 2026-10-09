@@ -241,6 +241,236 @@ def verify_telegram_id_token(id_token: str, bot_id: Optional[str] = None) -> dic
         return payload
 
 
+# In-memory fallback for bot login tokens if Redis is unavailable
+_memory_bot_login_tokens: dict[str, dict] = {}
+BOT_LOGIN_EXPIRY = 300  # 5 minutes
+
+
+async def set_bot_login_token(token: str, data: dict):
+    from app.services.cache import cache_set
+
+    try:
+        await cache_set(f"bot_login:{token}", data, expire=BOT_LOGIN_EXPIRY)
+    except Exception as e:
+        logger.debug(f"Redis cache_set error for bot_login: {e}")
+    _memory_bot_login_tokens[token] = {**data, "_exp": time.time() + BOT_LOGIN_EXPIRY}
+
+
+async def get_bot_login_token(token: str) -> Optional[dict]:
+    from app.services.cache import cache_get
+
+    try:
+        cached = await cache_get(f"bot_login:{token}")
+        if cached:
+            return cached
+    except Exception as e:
+        logger.debug(f"Redis cache_get error for bot_login: {e}")
+
+    mem = _memory_bot_login_tokens.get(token)
+    if mem:
+        if mem.get("_exp", 0) > time.time():
+            return mem
+        else:
+            _memory_bot_login_tokens.pop(token, None)
+    return None
+
+
+async def delete_bot_login_token(token: str):
+    from app.services.cache import cache_delete
+
+    try:
+        await cache_delete(f"bot_login:{token}")
+    except Exception as e:
+        logger.debug(f"Redis cache_delete error for bot_login: {e}")
+    _memory_bot_login_tokens.pop(token, None)
+
+
+@router.post("/api/auth/telegram/request-bot-login")
+async def request_bot_login(payload: dict = Body(default={})):
+    """
+    Generates a secure single-use login token and deep link to authenticate via the Telegram Bot.
+    Works seamlessly without VPN or Telegram widget restrictions.
+    """
+    import secrets
+    from app.bot.bot_instance import bot
+
+    token = secrets.token_urlsafe(16)
+    bot_username = getattr(settings, "TELEGRAM_BOT_USERNAME", "") or ""
+    if not bot_username:
+        try:
+            if bot and bot.token and not bot.token.startswith("1234567890:"):
+                me = await bot.get_me()
+                bot_username = me.username or ""
+        except Exception as e:
+            logger.warning(f"Could not fetch bot username: {e}")
+
+    await set_bot_login_token(token, {"status": "pending", "created_at": time.time()})
+    deep_link = (
+        f"https://t.me/{bot_username}?start=login_{token}" if bot_username else ""
+    )
+
+    return {
+        "success": True,
+        "token": token,
+        "bot_username": bot_username,
+        "deep_link": deep_link,
+    }
+
+
+@router.get("/api/auth/telegram/check-bot-login")
+async def check_bot_login(
+    token: str = Query(...),
+    next: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Polls the status of the bot login token.
+    When confirmed by user in Telegram, establishes the session cookie and returns redirect_url.
+    """
+    data = await get_bot_login_token(token)
+    if not data:
+        return {
+            "success": False,
+            "status": "expired",
+            "detail": "کد ورود منقضی شده است. لطفاً مجدداً تلاش فرمایید.",
+        }
+
+    status_val = data.get("status")
+    if status_val == "confirmed":
+        user_id = data.get("user_id")
+        user = await db.get(User, user_id) if user_id else None
+        if not user and data.get("telegram_id"):
+            res = await db.execute(
+                select(User).where(User.telegram_id == data["telegram_id"])
+            )
+            user = res.scalar_one_or_none()
+
+        if not user:
+            return {
+                "success": False,
+                "status": "error",
+                "detail": "حساب کاربری یافت نشد.",
+            }
+
+        if user.is_blocked:
+            return {
+                "success": False,
+                "status": "blocked",
+                "detail": "حساب کاربری شما مسدود شده است.",
+            }
+
+        # Clear token once consumed
+        await delete_bot_login_token(token)
+
+        dest_url = next or "/my-account"
+        if not is_safe_redirect_url(dest_url):
+            dest_url = "/my-account"
+
+        session_token = generate_customer_session_token(user.id)
+        response = JSONResponse(
+            {
+                "success": True,
+                "status": "confirmed",
+                "redirect_url": dest_url,
+                "user_name": user.full_name,
+            }
+        )
+        response.set_cookie(
+            key=CUSTOMER_COOKIE_NAME,
+            value=session_token,
+            max_age=SESSION_MAX_AGE,
+            httponly=True,
+            samesite="lax",
+            secure=False,
+        )
+        return response
+
+    elif status_val == "cancelled":
+        await delete_bot_login_token(token)
+        return {
+            "success": False,
+            "status": "cancelled",
+            "detail": "درخواست ورود توسط شما در تلگرام لغو شد.",
+        }
+
+    return {"success": False, "status": "pending"}
+
+
+@router.post("/api/auth/telegram/webapp-login")
+async def telegram_webapp_login(
+    payload: dict = Body(...), db: AsyncSession = Depends(get_db)
+):
+    """
+    Silent instant login when opening within Telegram Mini App (validates initData signature).
+    """
+    init_data = payload.get("init_data")
+    if not init_data:
+        raise HTTPException(
+            status_code=400, detail="اطلاعات init_data تلگرام ارسال نشده است."
+        )
+
+    from app.web.auth import validate_webapp_init_data
+
+    validated = validate_webapp_init_data(init_data, settings.BOT_TOKEN)
+    if not validated or "user" not in validated:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="اعتبارسنجی مینی‌اپ تلگرام ناموفق بود.",
+        )
+
+    tg_user = validated["user"]
+    tg_id = int(tg_user.get("id"))
+    username = tg_user.get("username")
+    first_name = tg_user.get("first_name", "")
+    last_name = tg_user.get("last_name", "")
+    full_name = f"{first_name} {last_name}".strip() or username or f"User_{tg_id}"
+
+    res = await db.execute(select(User).where(User.telegram_id == tg_id))
+    user = res.scalar_one_or_none()
+    if not user:
+        user = User(
+            telegram_id=tg_id,
+            username=username,
+            full_name=full_name,
+            customer_type=CustomerType.RETAIL.value,
+            preferred_currency="IRT",
+        )
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+    else:
+        if username and user.username != username:
+            user.username = username
+        if full_name and not user.full_name:
+            user.full_name = full_name
+        await db.commit()
+
+    if user.is_blocked:
+        raise HTTPException(status_code=403, detail="حساب کاربری شما مسدود شده است.")
+
+    dest_url = payload.get("next") or "/my-account"
+    if not is_safe_redirect_url(dest_url):
+        dest_url = "/my-account"
+
+    session_token = generate_customer_session_token(user.id)
+    response = JSONResponse(
+        {
+            "success": True,
+            "redirect_url": dest_url,
+            "user_name": user.full_name,
+        }
+    )
+    response.set_cookie(
+        key=CUSTOMER_COOKIE_NAME,
+        value=session_token,
+        max_age=SESSION_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+        secure=False,
+    )
+    return response
+
+
 @router.get("/auth/login", response_class=HTMLResponse)
 async def customer_login_page(
     request: Request,
@@ -494,11 +724,16 @@ async def telegram_ajax_login(
         raise HTTPException(status_code=403, detail="Your account has been suspended.")
 
     token = generate_customer_session_token(user.id)
-    response = JSONResponse({
-        "success": True,
-        "message": f"Welcome, {user.full_name}!",
-        "redirect_url": "/my-account"
-    })
+    dest_url = payload.get("next") or "/my-account"
+    if not is_safe_redirect_url(dest_url):
+        dest_url = "/my-account"
+    response = JSONResponse(
+        {
+            "success": True,
+            "message": f"Welcome, {user.full_name}!",
+            "redirect_url": dest_url,
+        }
+    )
     response.set_cookie(
         key=CUSTOMER_COOKIE_NAME,
         value=token,
