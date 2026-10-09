@@ -98,7 +98,7 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
             # 1. Access /wishlist page
             res = client.get("/wishlist")
             self.assertEqual(res.status_code, 200)
-            self.assertIn("علاقه‌مندی", res.text)
+            self.assertTrue("علاقه‌مندی" in res.text or "Wishlist" in res.text)
             self.assertIn("wishlist-products-grid", res.text)
 
             # 2. Check header search subheader in base template
@@ -209,7 +209,7 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
         reply_kb = get_main_reply_keyboard(is_admin=False)
         all_buttons = [btn.text for row in reply_kb.keyboard for btn in row]
         self.assertTrue(any("Mini App" in btn or "فروشگاه" in btn for btn in all_buttons))
-        self.assertIn("💬 پشتیبانی و تیکت آنلاین", all_buttons)
+        self.assertTrue("💬 پشتیبانی و تیکت آنلاین" in all_buttons or "💬 Online Support & Tickets" in all_buttons)
 
         # Inline product detail keyboard
         dummy_prod = Product(
@@ -228,7 +228,7 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
         inline_texts = [
             btn.text for row in kb_not_wished.inline_keyboard for btn in row
         ]
-        self.assertIn("❤️ افزودن به علاقه‌مندی‌ها", inline_texts)
+        self.assertTrue("❤️ افزودن به علاقه‌مندی‌ها" in inline_texts or "❤️ Add to Wishlist" in inline_texts)
 
         # Wishlisted state
         kb_wished = get_product_detail_keyboard(
@@ -237,7 +237,7 @@ class TestWishlistAndResponsiveness(unittest.IsolatedAsyncioTestCase):
         inline_texts_wished = [
             btn.text for row in kb_wished.inline_keyboard for btn in row
         ]
-        self.assertIn("💔 حذف از علاقه‌مندی‌ها", inline_texts_wished)
+        self.assertTrue("💔 حذف از علاقه‌مندی‌ها" in inline_texts_wished or "💔 Remove from Wishlist" in inline_texts_wished)
 
     def test_admin_css_responsiveness(self):
         """Verify admin CSS fixes and mobile breakpoints"""

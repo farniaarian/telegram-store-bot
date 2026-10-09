@@ -155,6 +155,11 @@
       visibility: visible;
       pointer-events: auto;
     }
+    #cart-drawer.cart-drawer-open {
+      transform: translateX(0);
+      height: 100dvh;
+      z-index: 2101;
+    }
   </style>
 
   {% block extra_css %}{% endblock %}
@@ -297,7 +302,7 @@
     </div>
 
     <!-- Mobile Search Bar (Directly below header) -->
-    <div class="md:hidden w-full px-4 py-2 bg-white border-t border-gray-100">
+    <div class="search-subheader-section md:hidden w-full px-4 py-2 bg-white border-t border-gray-100">
       <form action="/products" method="GET" class="relative w-full">
         <i class="ri-search-line absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
         <input
@@ -363,6 +368,40 @@
     </div>
   </div>
 
+  <!-- Cart Drawer -->
+  <div id="cart-drawer-backdrop" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-[100] hidden opacity-0 transition-opacity duration-300" onclick="toggleCartDrawer()"></div>
+  <aside id="cart-drawer" class="fixed inset-y-0 right-0 z-[105] w-full sm:w-96 bg-white p-6 shadow-2xl overflow-y-auto transform translate-x-full transition-transform duration-300 flex flex-col justify-between text-left">
+    <div>
+      <div class="flex items-center justify-between pb-4 border-b border-gray-200 mb-4">
+        <div class="flex items-center gap-2">
+          <i class="ri-shopping-bag-3-line text-xl text-gray-900"></i>
+          <h3 class="font-bold text-base text-gray-900">Your Cart</h3>
+        </div>
+        <button type="button" onclick="toggleCartDrawer()" class="w-8 h-8 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center text-lg">&times;</button>
+      </div>
+      <div id="cart-drawer-items" class="space-y-3 overflow-y-auto max-h-[calc(100vh-280px)] pr-1">
+        <!-- Injected via CartManager JS -->
+      </div>
+    </div>
+    <div class="pt-4 border-t border-gray-200">
+      <div class="flex items-center justify-between text-sm font-bold text-gray-900 mb-4">
+        <span>Subtotal:</span>
+        <div class="flex items-baseline gap-1">
+          <span id="cart-drawer-total" class="text-lg font-black text-gray-900">$0.00</span>
+          <span class="text-xs text-gray-500">USD</span>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <a href="/cart" class="drawer-checkout-btn block w-full text-center bg-black hover:bg-gray-800 text-white rounded-xl py-3 text-sm font-bold shadow-xs transition-colors">
+          Proceed to Checkout
+        </a>
+        <button type="button" onclick="toggleCartDrawer()" class="block w-full text-center py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:text-black text-xs font-bold transition-colors">
+          Continue Shopping
+        </button>
+      </div>
+    </div>
+  </aside>
+
   <!-- Main Content -->
   <main class="flex-1 w-full">
     {% block content %}{% endblock %}
@@ -408,8 +447,48 @@
           </div>
         </div>
       </div>
+
+      {% if sf.trust_badges_enabled != 'false' and sf.trust_badges_enabled != '0' and (sf.enamad_code or sf.custom_trust_html or sf.trust_badges_title) %}
+      <div class="mt-8 pt-6 border-t border-gray-200 text-center">
+        <h5 class="text-xs font-bold text-gray-500 mb-4">{{ sf.trust_badges_title or 'Trust Badges & Certifications' }}</h5>
+        <div class="flex items-center justify-center gap-6 flex-wrap">
+          {% if sf.enamad_code %}
+            <div class="inline-block">{{ sf.enamad_code|safe }}</div>
+          {% endif %}
+          {% if sf.samandehi_code %}
+            <div class="inline-block">{{ sf.samandehi_code|safe }}</div>
+          {% endif %}
+          {% if sf.custom_trust_html %}
+            <div class="inline-block">{{ sf.custom_trust_html|safe }}</div>
+          {% endif %}
+        </div>
+        {% if sf.trust_security_text %}
+          <p class="text-[11px] text-gray-500 mt-3">{{ sf.trust_security_text }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
     </div>
   </footer>
+
+  <!-- Mobile Bottom Nav Bar -->
+  <nav class="mobile-bottom-bar md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-gray-200 px-6 py-2 flex items-center justify-around text-[10px] font-bold text-gray-500 shadow-lg">
+    <a href="/" class="flex flex-col items-center gap-1 hover:text-black transition-colors">
+      <i class="ri-home-5-line text-lg"></i>
+      <span>Home</span>
+    </a>
+    <a href="/products" class="flex flex-col items-center gap-1 hover:text-black transition-colors">
+      <i class="ri-store-2-line text-lg"></i>
+      <span>Catalog</span>
+    </a>
+    <a href="/wishlist" class="flex flex-col items-center gap-1 hover:text-black transition-colors">
+      <i class="ri-heart-line text-lg"></i>
+      <span>Wishlist</span>
+    </a>
+    <a href="/cart" class="flex flex-col items-center gap-1 hover:text-black transition-colors">
+      <i class="ri-shopping-bag-3-line text-lg"></i>
+      <span>Cart</span>
+    </a>
+  </nav>
 
   <!-- Search & Cart Badge Scripts -->
   <script>
@@ -505,6 +584,25 @@
 
     updateHeaderBadges();
     window.addEventListener('storage', updateHeaderBadges);
+
+    function toggleCartDrawer() {
+      const drawer = document.getElementById('cart-drawer');
+      const backdrop = document.getElementById('cart-drawer-backdrop');
+      if (!drawer || !backdrop) return;
+      if (drawer.classList.contains('translate-x-full')) {
+        drawer.classList.remove('translate-x-full');
+        drawer.classList.add('cart-drawer-open');
+        backdrop.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
+      } else {
+        drawer.classList.add('translate-x-full');
+        drawer.classList.remove('cart-drawer-open');
+        backdrop.classList.add('opacity-0');
+        document.body.style.overflow = '';
+        setTimeout(() => backdrop.classList.add('hidden'), 300);
+      }
+    }
 
     function showToast(msg, icon = '✨') {
       const t = document.getElementById('store-toast');

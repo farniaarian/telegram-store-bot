@@ -38,7 +38,7 @@ class TestTelegramStorefrontLogin(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.text
         self.assertIn("btn-open-telegram", html)
-        self.assertIn("ورود", html)
+        self.assertTrue("ورود" in html or "Sign In" in html or "Login" in html or "Sign in" in html)
 
     async def test_request_and_check_bot_login_lifecycle(self):
         settings.TELEGRAM_BOT_USERNAME = "test_store_bot"

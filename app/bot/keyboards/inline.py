@@ -112,9 +112,12 @@ def get_products_keyboard(
     buttons.append([InlineKeyboardButton(text="🔙 Back to Categories", callback_data="view_categories")])
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
-def get_product_detail_keyboard(product: Product, in_cart_qty: int = 0) -> InlineKeyboardMarkup:
-    """Buttons displayed under product detail message"""
+def get_product_detail_keyboard(product: Product, in_cart_qty: int = 0, is_wishlisted: bool = False) -> InlineKeyboardMarkup:
+    """Buttons displayed under product detail message with Add/Remove, Wishlist toggle, and navigation"""
     buttons = []
+
+    wish_text = "💔 Remove from Wishlist" if is_wishlisted else "❤️ Add to Wishlist"
+    wish_btn = InlineKeyboardButton(text=wish_text, callback_data=f"wish_toggle:{product.id}")
 
     if getattr(product, "is_catalog", False):
         if product.is_variable:
@@ -125,6 +128,7 @@ def get_product_detail_keyboard(product: Product, in_cart_qty: int = 0) -> Inlin
             buttons.append([
                 InlineKeyboardButton(text="📩 Submit Price Inquiry", callback_data=f"inquire_prod:{product.id}")
             ])
+        buttons.append([wish_btn])
         buttons.append([
             InlineKeyboardButton(text="🔙 Back to Catalog", callback_data="view_categories")
         ])
@@ -155,6 +159,7 @@ def get_product_detail_keyboard(product: Product, in_cart_qty: int = 0) -> Inlin
             InlineKeyboardButton(text="❌ Out of Stock", callback_data="noop")
         ])
 
+    buttons.append([wish_btn])
     buttons.append([
         InlineKeyboardButton(text="🛒 View Cart & Checkout", callback_data="view_cart"),
         InlineKeyboardButton(text="🔙 Back to Catalog", callback_data="view_categories")
