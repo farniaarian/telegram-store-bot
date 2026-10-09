@@ -5,11 +5,12 @@
 
 {% block content %}
 <div class="w-full max-w-lg mx-auto px-4 sm:px-6 py-10 md:py-16">
-  <div class="bg-white border border-orgGreen/25 rounded-3xl p-6 sm:p-10 shadow-lg text-center relative overflow-hidden">
+  <div class="bg-white border border-orgGreen/25 rounded-3xl p-6 sm:p-10 shadow-xl text-center relative overflow-hidden">
 
-    <!-- Telegram Brand Icon -->
-    <div class="w-20 h-20 mx-auto mb-5 rounded-3xl bg-gradient-to-tr from-[#0088cc] to-[#229ED9] flex items-center justify-center shadow-lg shadow-sky-500/20">
-      <svg class="w-10 h-10 text-white" viewBox="0 0 24 24" fill="currentColor">
+    <!-- Telegram Brand Icon with Ripple -->
+    <div class="relative w-20 h-20 mx-auto mb-5 rounded-3xl bg-gradient-to-tr from-[#0088cc] to-[#229ED9] flex items-center justify-center shadow-lg shadow-sky-500/25">
+      <span class="absolute -inset-1 rounded-3xl bg-sky-400/20 animate-pulse"></span>
+      <svg class="w-10 h-10 text-white relative z-10" viewBox="0 0 24 24" fill="currentColor">
         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
       </svg>
     </div>
@@ -18,80 +19,99 @@
     <h1 class="text-xl sm:text-2xl font-black text-orgDarkGreen mb-2 font-serif">
       ورود سریع و امن با تلگرام
     </h1>
-    <p class="text-xs sm:text-sm text-orgDarkGreen/70 max-w-md mx-auto mb-8 leading-relaxed">
+    <p class="text-xs sm:text-sm text-orgDarkGreen/70 max-w-md mx-auto mb-6 leading-relaxed">
       بدون نیاز به حفظ گذرواژه! تنها با یک کلیک از طریق حساب رسمی تلگرام خود وارد شوید و به سوابق سفارشات و فاکتورها دسترسی داشته باشید.
     </p>
 
-    <!-- Telegram Official Widget Box -->
-    <div class="bg-orgBeige/60 border border-orgGreen/20 rounded-2xl p-6 mb-6 flex flex-col items-center justify-center min-h-[100px]">
-      {% if telegram_bot_id or telegram_bot_username %}
-      <div id="telegram-widget-box" class="w-full flex flex-col items-center justify-center">
+    <!-- Main Auth Card -->
+    <div class="bg-orgBeige/60 border border-orgGreen/20 rounded-2xl p-5 sm:p-6 mb-6 flex flex-col items-center justify-center">
+      
+      <!-- Primary Action: Direct Bot Login Button -->
+      <a id="btn-open-telegram" href="#" target="_blank" rel="noopener"
+         class="w-full bg-gradient-to-r from-[#0088cc] to-[#229ED9] hover:from-[#0077b5] hover:to-[#1b8ec5] text-white px-6 py-4 rounded-2xl font-bold text-sm sm:text-base shadow-lg shadow-sky-500/25 hover:shadow-sky-500/40 transition-all flex items-center justify-center gap-3 cursor-pointer transform active:scale-[0.98]">
+        <i class="ri-telegram-fill text-2xl"></i>
+        <span id="btn-app-text">ورود با اپلیکیشن تلگرام</span>
+      </a>
 
-        <!-- Official Telegram Login Script -->
-        <script async src="https://telegram.org/js/telegram-login.js"
-                data-client-id="{{ telegram_bot_id }}"
-                data-request-access="profile phone write"
-                data-lang="fa"
-                data-onauth="onTelegramAuth(data)">
-        </script>
+      <!-- Helper info under main button -->
+      <p class="text-[11px] text-orgDarkGreen/60 mt-2.5">
+        با زدن دکمه بالا، تلگرام باز می‌شود و با لمس دکمه «تایید» فوراً وارد سایت می‌شوید.
+      </p>
 
-        <!-- Fallback Styled Button with Icon -->
-        <button type="button" id="btn-tg-login"
-                class="bg-[#229ED9] hover:bg-[#1b8ec5] text-white px-8 py-3.5 rounded-2xl font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 cursor-pointer">
-          <i class="ri-telegram-fill text-xl"></i>
-          <span>ورود امن با تلگرام</span>
+      <!-- Status & Waiting Polling Box -->
+      <div id="login-status-box" class="w-full flex items-center justify-center gap-2.5 mt-4 text-xs font-bold text-sky-800 bg-sky-50/90 border border-sky-200/80 rounded-xl px-4 py-3">
+        <span class="w-4 h-4 border-2 border-sky-600 border-t-transparent rounded-full animate-spin"></span>
+        <span id="login-status-text">در حال اتصال و آماده‌سازی ورود...</span>
+      </div>
+
+      <!-- Error Notification Box -->
+      <div id="login-error-box" class="hidden mt-4 text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 text-center w-full">
+      </div>
+
+      <!-- Desktop QR Code Toggle Section -->
+      <div class="w-full mt-4 pt-4 border-t border-orgGreen/15 flex flex-col items-center">
+        <button type="button" id="btn-toggle-qr"
+                class="text-xs text-orgDarkGreen/75 hover:text-sky-700 font-bold flex items-center gap-1.5 transition-colors cursor-pointer">
+          <i class="ri-qr-code-line text-sm"></i>
+          <span id="qr-toggle-label">نمایش بارکد QR جهت اسکن با گوشی</span>
         </button>
 
-        <!-- Status & Loading -->
-        <div id="login-status-box" class="hidden items-center justify-center gap-2 mt-4 text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-4 py-2.5">
-          <span class="w-4 h-4 border-2 border-sky-600 border-t-transparent rounded-full animate-spin"></span>
-          <span id="login-status-text">در حال تایید هویت و ورود به حساب...</span>
+        <div id="qr-code-container" class="hidden mt-3 flex-col items-center">
+          <div class="bg-white p-3 rounded-2xl border border-orgGreen/20 shadow-md">
+            <img id="qr-code-image" src="" alt="Telegram Login QR Code" class="w-44 h-44 rounded-xl mx-auto" />
+          </div>
+          <span class="text-[11px] text-orgDarkGreen/60 mt-2">دوربین گوشی خود را جلوی بارکد بگیرید تا تلگرام باز شود</span>
         </div>
+      </div>
 
-        <!-- Error Notification -->
-        <div id="login-error-box" class="hidden mt-4 text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 text-center w-full">
+      <!-- Official Web Widget Alternative (Popup) -->
+      {% if telegram_bot_username %}
+      <div class="w-full mt-3 pt-3 border-t border-orgGreen/15 flex flex-col items-center">
+        <button type="button" id="btn-toggle-widget"
+                class="text-[11px] text-orgDarkGreen/60 hover:text-sky-700 flex items-center gap-1 transition-colors cursor-pointer">
+          <i class="ri-window-line"></i>
+          <span>ورود از طریق پنجره پاپ‌آپ وب تلگرام (Telegram Widget)</span>
+        </button>
+        <div id="tg-official-widget-area" class="hidden mt-3 w-full flex flex-col items-center justify-center">
+          <!-- Official Telegram Login Script will be rendered here -->
+          <div id="telegram-widget-render-box" class="my-2"></div>
+          <span class="text-[10px] text-orgDarkGreen/40">در صورت عدم نمایش دکمه، لطفاً فیلترشکن مرورگر را بررسی فرمایید</span>
         </div>
-      </div>
-      <div class="text-[11px] text-orgDarkGreen/50 mt-3 flex items-center justify-center gap-1">
-        <span>🔒 احراز هویت با استفاده از پروتکل استاندارد تلگرام</span>
-      </div>
-      {% else %}
-      <div class="text-xs text-red-600 font-bold">
-        شناسه ربات تلگرام پیکربندی نشده است. لطفاً با مدیریت سایت تماس حاصل فرمایید.
       </div>
       {% endif %}
+
     </div>
 
     <!-- Direct Bot Link -->
     {% if telegram_bot_username %}
-    <div class="pt-5 border-t border-orgGreen/15">
-      <p class="text-xs text-orgDarkGreen/70 mb-3">
-        اگر می‌خواهید مستقیماً در نرم‌افزار تلگرام خرید کنید:
+    <div class="pt-4 border-t border-orgGreen/15">
+      <p class="text-xs text-orgDarkGreen/70 mb-2.5">
+        یا برای استفاده مستقیم از ربات فروشگاهی در محیط تلگرام:
       </p>
       <a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener"
-         class="w-full bg-white hover:bg-orgGreen/10 border border-orgGreen/30 text-orgDarkGreen font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors">
+         class="w-full bg-white hover:bg-orgGreen/10 border border-orgGreen/30 text-orgDarkGreen font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors">
         <i class="ri-send-plane-fill text-[#229ED9]"></i>
-        <span>باز کردن مستقیم ربات تلگرام</span>
+        <span>باز کردن مستقیم ربات @{{ telegram_bot_username }}</span>
       </a>
     </div>
     {% endif %}
 
     <!-- Benefits Grid -->
-    <div class="grid grid-cols-3 gap-3 mt-8 text-right">
+    <div class="grid grid-cols-3 gap-3 mt-6 text-right">
       <div class="bg-orgBeige/40 border border-orgGreen/15 rounded-xl p-3 text-center">
         <div class="text-xl mb-1">📦</div>
-        <div class="text-[11px] font-bold text-orgDarkGreen">پیگیری سریع</div>
+        <div class="text-[11px] font-bold text-orgDarkGreen">پیگیری سفارشات</div>
         <div class="text-[10px] text-orgDarkGreen/60 mt-0.5">مشاهده مرسوله‌ها</div>
       </div>
       <div class="bg-orgBeige/40 border border-orgGreen/15 rounded-xl p-3 text-center">
         <div class="text-xl mb-1">⚡</div>
         <div class="text-[11px] font-bold text-orgDarkGreen">ثبت آنی سفارش</div>
-        <div class="text-[10px] text-orgDarkGreen/60 mt-0.5">بدون درج رمز عبور</div>
+        <div class="text-[10px] text-orgDarkGreen/60 mt-0.5">بدون نیاز به رمز</div>
       </div>
       <div class="bg-orgBeige/40 border border-orgGreen/15 rounded-xl p-3 text-center">
         <div class="text-xl mb-1">🎁</div>
-        <div class="text-[11px] font-bold text-orgDarkGreen">تخفیف اختصاصی</div>
-        <div class="text-[10px] text-orgDarkGreen/60 mt-0.5">باشگاه مشتریان</div>
+        <div class="text-[11px] font-bold text-orgDarkGreen">باشگاه مشتریان</div>
+        <div class="text-[10px] text-orgDarkGreen/60 mt-0.5">امتیاز و پاداش نقدی</div>
       </div>
     </div>
 
@@ -99,87 +119,248 @@
 </div>
 
 <script>
-async function onTelegramAuth(data) {
-  const statusBox = document.getElementById('login-status-box');
-  const statusText = document.getElementById('login-status-text');
-  const errorBox = document.getElementById('login-error-box');
-  const loginBtn = document.getElementById('btn-tg-login');
+let currentLoginToken = null;
+let currentDeepLink = null;
+let pollInterval = null;
+let isAuthenticating = false;
 
-  if (errorBox) {
-    errorBox.classList.add('hidden');
-    errorBox.textContent = '';
+const BOT_USERNAME = "{{ telegram_bot_username or '' }}";
+const urlParams = new URLSearchParams(window.location.search);
+const nextUrl = urlParams.get('next') || '/my-account';
+
+const btnOpenTelegram = document.getElementById('btn-open-telegram');
+const statusBox = document.getElementById('login-status-box');
+const statusText = document.getElementById('login-status-text');
+const errorBox = document.getElementById('login-error-box');
+const btnToggleQr = document.getElementById('btn-toggle-qr');
+const qrContainer = document.getElementById('qr-code-container');
+const qrImage = document.getElementById('qr-code-image');
+const qrToggleLabel = document.getElementById('qr-toggle-label');
+const btnToggleWidget = document.getElementById('btn-toggle-widget');
+const tgOfficialWidgetArea = document.getElementById('tg-official-widget-area');
+
+// 1. Silent Check for Telegram Mini App initData
+async function checkTelegramMiniAppAuth() {
+  const tg = window.Telegram?.WebApp;
+  if (tg && tg.initData && tg.initData.length > 10) {
+    if (statusBox) {
+      statusBox.classList.remove('hidden');
+      statusText.textContent = 'تشخیص خودکار حساب تلگرام... در حال ورود به سایت...';
+    }
+    try {
+      const res = await fetch('/api/auth/telegram/webapp-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          init_data: tg.initData,
+          next: nextUrl
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (statusText) statusText.textContent = `خوش آمدید ${data.user_name || ''}! در حال انتقال...`;
+        window.location.href = data.redirect_url || nextUrl;
+        return true;
+      }
+    } catch (e) {
+      console.warn('MiniApp auto auth failed:', e);
+    }
   }
+  return false;
+}
 
-  if (!data) return;
+// 2. Request a unique bot login token from backend
+async function initBotLogin() {
+  try {
+    const res = await fetch('/api/auth/telegram/request-bot-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    const data = await res.json();
+    if (res.ok && data.success && data.token) {
+      currentLoginToken = data.token;
+      currentDeepLink = data.deep_link;
 
-  if (data.error) {
-    if (data.error === 'popup_closed') {
+      if (btnOpenTelegram) {
+        btnOpenTelegram.href = currentDeepLink;
+      }
+
+      if (qrImage) {
+        qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=4&data=${encodeURIComponent(currentDeepLink)}`;
+      }
+
+      if (statusText) {
+        statusText.textContent = 'آماده ورود! روی دکمه بالا بزنید یا بارکد را اسکن کنید.';
+      }
+
+      // Start background poll
+      startPolling();
+    } else {
+      showError('خطا در ایجاد نشست ورود. لطفاً صفحه را تازه‌سازی فرمایید.');
+    }
+  } catch (err) {
+    showError('خطا در برقراری ارتباط با سرور فروشگاه.');
+  }
+}
+
+// 3. Poll backend for token confirmation
+function startPolling() {
+  if (pollInterval) clearInterval(pollInterval);
+
+  pollInterval = setInterval(async () => {
+    if (!currentLoginToken || isAuthenticating) return;
+
+    try {
+      const res = await fetch(`/api/auth/telegram/check-bot-login?token=${encodeURIComponent(currentLoginToken)}&next=${encodeURIComponent(nextUrl)}`);
+      const data = await res.json();
+
+      if (data.status === 'confirmed' && data.success) {
+        isAuthenticating = true;
+        clearInterval(pollInterval);
+        if (statusBox) {
+          statusBox.className = 'w-full flex items-center justify-center gap-2 mt-4 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3';
+          statusText.textContent = `ورود با موفقیت انجام شد (${data.user_name || ''})! در حال انتقال...`;
+        }
+        setTimeout(() => {
+          window.location.href = data.redirect_url || nextUrl;
+        }, 500);
+      } else if (data.status === 'cancelled') {
+        clearInterval(pollInterval);
+        showError('درخواست ورود در تلگرام توسط شما لغو شد.');
+      } else if (data.status === 'expired') {
+        clearInterval(pollInterval);
+        showError('کد ورود منقضی شد. لطفاً مجدداً تلاش فرمایید.');
+        // Re-init token
+        setTimeout(initBotLogin, 1500);
+      }
+    } catch (err) {
+      console.debug('Polling error:', err);
+    }
+  }, 2000);
+}
+
+// 4. Handle clicks on the primary button
+if (btnOpenTelegram) {
+  btnOpenTelegram.addEventListener('click', (e) => {
+    if (!currentDeepLink) {
+      e.preventDefault();
+      initBotLogin();
       return;
     }
-    if (errorBox) {
-      errorBox.textContent = 'خطا در ورود با تلگرام: ' + (data.error === 'access_denied' ? 'درخواست ورود توسط کاربر لغو شد.' : data.error);
-      errorBox.classList.remove('hidden');
+    if (statusText) {
+      statusText.textContent = 'منتظر تایید ورود در ربات تلگرام... (پیام را در تلگرام تایید فرمایید)';
     }
-    return;
-  }
+  });
+}
 
-  const idToken = data.id_token;
-  if (!idToken) {
-    if (errorBox) {
-      errorBox.textContent = 'توکن احراز هویت از تلگرام دریافت نشد.';
-      errorBox.classList.remove('hidden');
+// 5. Toggle Desktop QR Code
+if (btnToggleQr && qrContainer) {
+  btnToggleQr.addEventListener('click', () => {
+    const isHidden = qrContainer.classList.contains('hidden');
+    if (isHidden) {
+      qrContainer.classList.remove('hidden');
+      qrContainer.classList.add('flex');
+      if (qrToggleLabel) qrToggleLabel.textContent = 'بستن بارکد QR';
+    } else {
+      qrContainer.classList.add('hidden');
+      qrContainer.classList.remove('flex');
+      if (qrToggleLabel) qrToggleLabel.textContent = 'نمایش بارکد QR جهت اسکن با گوشی';
+    }
+  });
+}
+
+// 6. Toggle Official Telegram Login Widget
+if (btnToggleWidget && tgOfficialWidgetArea) {
+  btnToggleWidget.addEventListener('click', () => {
+    const isHidden = tgOfficialWidgetArea.classList.contains('hidden');
+    if (isHidden) {
+      tgOfficialWidgetArea.classList.remove('hidden');
+      renderOfficialWidget();
+    } else {
+      tgOfficialWidgetArea.classList.add('hidden');
+    }
+  });
+}
+
+function renderOfficialWidget() {
+  const container = document.getElementById('telegram-widget-render-box');
+  if (!container || container.children.length > 0) return;
+
+  if (BOT_USERNAME) {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://telegram.org/js/telegram-widget.js?22';
+    script.setAttribute('data-telegram-login', BOT_USERNAME);
+    script.setAttribute('data-size', 'large');
+    script.setAttribute('data-radius', '12');
+    script.setAttribute('data-request-access', 'write');
+    script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+    container.appendChild(script);
+  }
+}
+
+// 7. Official Telegram Login Callback (Handles both OIDC id_token and classic widget data)
+window.onTelegramAuth = async function(data) {
+  if (!data) return;
+  hideError();
+
+  if (data.error) {
+    if (data.error !== 'popup_closed') {
+      showError('خطا در ورود با تلگرام: ' + data.error);
     }
     return;
   }
 
   if (statusBox) {
     statusBox.classList.remove('hidden');
-    statusBox.classList.add('flex');
+    statusText.textContent = 'در حال تایید هویت تلگرام...';
   }
-  if (statusText) statusText.textContent = 'در حال تایید هویت و ورود به حساب...';
-  if (loginBtn) loginBtn.disabled = true;
 
   try {
-    const urlParams = new URLSearchParams(window.location.search);
-    const nextUrl = urlParams.get('next') || '/my-account';
-
-    const res = await fetch('/api/auth/telegram/oidc-callback', {
+    const res = await fetch('/api/auth/telegram/ajax-login', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        id_token: idToken,
-        auth_data: data
+        ...data,
+        next: nextUrl
       })
     });
-
     const resData = await res.json();
     if (res.ok && resData.success) {
       if (statusText) statusText.textContent = 'ورود با موفقیت انجام شد! در حال انتقال...';
       window.location.href = resData.redirect_url || nextUrl;
     } else {
-      if (statusBox) {
-        statusBox.classList.add('hidden');
-        statusBox.classList.remove('flex');
-      }
-      if (loginBtn) loginBtn.disabled = false;
-      if (errorBox) {
-        errorBox.textContent = resData.detail || 'خطا در احراز هویت. لطفاً مجدداً تلاش فرمایید.';
-        errorBox.classList.remove('hidden');
-      }
+      showError(resData.detail || 'خطا در احراز هویت. لطفاً مجدداً تلاش فرمایید.');
     }
   } catch (err) {
-    if (statusBox) {
-      statusBox.classList.add('hidden');
-      statusBox.classList.remove('flex');
-    }
-    if (loginBtn) loginBtn.disabled = false;
-    if (errorBox) {
-      errorBox.textContent = 'خطای غیرمنتظره در برقراری ارتباط با سرور.';
-      errorBox.classList.remove('hidden');
-    }
+    showError('خطا در ارتباط با سرور هنگام اعتبارسنجی تلگرام.');
+  }
+};
+
+function showError(msg) {
+  if (errorBox) {
+    errorBox.textContent = msg;
+    errorBox.classList.remove('hidden');
+  }
+  if (statusText) {
+    statusText.textContent = 'خطا در ورود';
   }
 }
+
+function hideError() {
+  if (errorBox) {
+    errorBox.textContent = '';
+    errorBox.classList.add('hidden');
+  }
+}
+
+// Auto-run on DOM ready
+document.addEventListener('DOMContentLoaded', async () => {
+  const isMiniApp = await checkTelegramMiniAppAuth();
+  if (!isMiniApp) {
+    initBotLogin();
+  }
+});
 </script>
 {% endblock %}

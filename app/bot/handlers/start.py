@@ -81,6 +81,48 @@ async def cmd_start(message: Message, command: CommandObject = None):
     """Handle /start command with referral attribution and distinct Admin vs Customer experiences"""
     ref_code = command.args if command else None
     user, is_new = await register_or_update_user(message, ref_code)
+
+    # Handle direct web login deep link (e.g. /start login_xyz)
+    if ref_code and ref_code.startswith("login_"):
+        token = ref_code.replace("login_", "").strip()
+        from app.web.routes.customer_auth import get_bot_login_token
+
+        login_data = await get_bot_login_token(token)
+        if not login_data or login_data.get("status") != "pending":
+            await message.answer(
+                "⚠️ *لینک ورود به وب‌سایت منقضی شده است.*\n\n"
+                "لطفاً به صفحه ورود در سایت بازگردید و مجدداً روی دکمه ورود با تلگرام کلیک کنید.",
+                parse_mode="Markdown",
+            )
+            return
+
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text="✅ ورود و تایید هویت",
+                        callback_data=f"web_login:confirm:{token}",
+                    )
+                ],
+                [
+                    InlineKeyboardButton(
+                        text="❌ لغو",
+                        callback_data=f"web_login:cancel:{token}",
+                    )
+                ],
+            ]
+        )
+        user_name = user.full_name if user else message.from_user.full_name or "کاربر"
+        await message.answer(
+            f"🔐 *درخواست ورود به حساب کاربری*\n\n"
+            f"سلام *{user_name}* عزیز! 👋\n\n"
+            f"درخواست ورود به حساب کاربری شما در وب‌سایت *{settings.STORE_NAME}* دریافت شد.\n\n"
+            f"آیا ورود به سایت را تایید می‌کنید؟",
+            reply_markup=kb,
+            parse_mode="Markdown",
+        )
+        return
+
     from app.bot.handlers.admin import check_is_admin, show_admin_panel
 
     is_admin = await check_is_admin(message.from_user.id)
@@ -341,3 +383,73 @@ async def process_set_currency(query: CallbackQuery):
 @router.callback_query(F.data == "noop")
 async def callback_noop(query: CallbackQuery):
     await query.answer()
+
+
+@router.callback_query(F.data.startswith("web_login:confirm:"))
+async def handle_confirm_web_login(callback: CallbackQuery):
+    token = callback.data.split("web_login:confirm:")[1].strip()
+    from app.web.routes.customer_auth import get_bot_login_token, set_bot_login_token
+    import time
+
+    login_data = await get_bot_login_token(token)
+    if not login_data or login_data.get("status") != "pending":
+        await callback.answer("این درخواست منقضی شده است.", show_alert=True)
+        try:
+            await callback.message.edit_text("⚠️ این درخواست ورود منقضی شده است.")
+        except Exception:
+            pass
+        return
+
+    async with get_session_context() as session:
+        res = await session.execute(
+            select(User).where(User.telegram_id == callback.from_user.id)
+        )
+        user = res.scalar_one_or_none()
+        if not user:
+            user = User(
+                telegram_id=callback.from_user.id,
+                username=callback.from_user.username,
+                full_name=callback.from_user.full_name or f"User_{callback.from_user.id}",
+                customer_type=CustomerType.RETAIL.value,
+                preferred_currency="IRT",
+            )
+            session.add(user)
+            await session.commit()
+            await session.refresh(user)
+
+    await set_bot_login_token(
+        token,
+        {
+            "status": "confirmed",
+            "user_id": user.id,
+            "telegram_id": user.telegram_id,
+            "confirmed_at": time.time(),
+        },
+    )
+
+    await callback.answer("ورود شما با موفقیت تایید شد! 🎉")
+    try:
+        await callback.message.edit_text(
+            f"✅ *ورود به وب‌سایت با موفقیت تایید شد!*\n\n"
+            f"حساب کاربری شما متصل گردید. اکنون مرورگر شما به صورت خودکار وارد حساب کاربری خواهد شد.",
+            parse_mode="Markdown",
+        )
+    except Exception:
+        pass
+
+
+@router.callback_query(F.data.startswith("web_login:cancel:"))
+async def handle_cancel_web_login(callback: CallbackQuery):
+    token = callback.data.split("web_login:cancel:")[1].strip()
+    from app.web.routes.customer_auth import set_bot_login_token
+    import time
+
+    await set_bot_login_token(
+        token, {"status": "cancelled", "cancelled_at": time.time()}
+    )
+    await callback.answer("درخواست ورود لغو شد.")
+    try:
+        await callback.message.edit_text("❌ درخواست ورود به سایت لغو گردید.")
+    except Exception:
+        pass
+
