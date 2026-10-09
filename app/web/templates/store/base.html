@@ -434,16 +434,16 @@
   <!-- Modern Footer -->
   <footer class="bg-white border-t border-[#E5E5EA] mt-16 py-12 text-[#1D1D1F]">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-8">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8 text-right">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8 text-right">
         <!-- About -->
-        <div class="md:col-span-2">
+        <div>
           <div class="flex items-center gap-2.5 mb-3">
-            <div class="w-8 h-8 rounded-xl bg-[#1D1D1F] text-white flex items-center justify-center font-bold text-sm">
+            <div class="w-8 h-8 rounded-xl bg-[#1D1D1F] text-white flex items-center justify-center font-bold text-sm shadow-xs">
               {{ store_name[:1] if store_name else 'S' }}
             </div>
             <span class="font-black text-lg text-[#1D1D1F]">{{ store_name }}</span>
           </div>
-          <p class="text-xs sm:text-sm text-[#86868B] leading-relaxed max-w-md mb-3">
+          <p class="text-xs sm:text-sm text-[#86868B] leading-relaxed max-w-sm mb-3">
             {{ sf.footer_about_text or footer_about_text or store_description or 'فروشگاه تخصصی آنلاین با ضمانت ۱۰۰٪ اصالت کالا، ارسال سریع و پشتیبانی همیشگی در کنار شماست.' }}
           </p>
           {% if sf.store_phone or store_phone %}
@@ -463,47 +463,31 @@
         <div>
           <h4 class="font-bold text-xs sm:text-sm text-[#1D1D1F] mb-3">دسترسی سریع</h4>
           <ul class="space-y-2 text-xs text-[#86868B]">
+            <li><a href="/" class="hover:text-[#0071E3] transition-colors">صفحه اصلی</a></li>
             <li><a href="/products" class="hover:text-[#0071E3] transition-colors">کاتالوگ کالاها</a></li>
             <li><a href="/products?sort=popular" class="hover:text-[#0071E3] transition-colors">پرفروش‌ترین محصولات</a></li>
-            <li><a href="/order-track" class="hover:text-[#0071E3] transition-colors">پیگیری سفارش</a></li>
+            <li><a href="/order-tracking" class="hover:text-[#0071E3] transition-colors">پیگیری سفارش</a></li>
             <li><a href="/wishlist" class="hover:text-[#0071E3] transition-colors">لیست علاقه‌مندی‌ها</a></li>
           </ul>
         </div>
-        <!-- Trust & Support -->
+        <!-- Customer Service & Support -->
         <div>
           <h4 class="font-bold text-xs sm:text-sm text-[#1D1D1F] mb-3">خدمات مشتریان</h4>
           <ul class="space-y-2 text-xs text-[#86868B]">
-            <li>🛡️ ضمانت اصالت و سلامت فیزیکی</li>
-            <li>🚚 ارسال به تمام نقاط کشور</li>
-            <li>🔄 ضمانت ۷ روز بازگشت وجه</li>
-            <li>💬 پشتیبانی آنلاین تلگرام</li>
+            <li class="flex items-center gap-2"><span>🛡️</span><span>ضمانت اصالت و سلامت فیزیکی</span></li>
+            <li class="flex items-center gap-2"><span>🚚</span><span>ارسال سریع به تمام نقاط کشور</span></li>
+            <li class="flex items-center gap-2"><span>🔄</span><span>ضمانت ۷ روز بازگشت وجه</span></li>
+            {% if telegram_bot_username %}
+            <li class="flex items-center gap-2"><i class="ri-telegram-fill text-sky-500 text-sm"></i><a href="https://t.me/{{ telegram_bot_username }}" target="_blank" rel="noopener" class="hover:text-[#0071E3] transition-colors font-semibold">پشتیبانی تلگرام ({{ '@' ~ telegram_bot_username }})</a></li>
+            {% else %}
+            <li class="flex items-center gap-2"><i class="ri-customer-service-2-line text-emerald-600 text-sm"></i><span>پشتیبانی و پاسخگویی ۲۴ ساعته</span></li>
+            {% endif %}
           </ul>
         </div>
-        <!-- Trust Badges & Certifications -->
-        {% if sf.trust_badges_enabled == 'true' or sf.trust_badges_enabled is sameas true %}
-        <div class="space-y-3">
-          <h4 class="font-bold text-xs sm:text-sm text-[#1D1D1F] mb-3">{{ sf.trust_badges_title or 'نمادها و افتخارات رسمی' }}</h4>
-          <div class="flex items-center gap-2 flex-wrap">
-            {% if sf.enamad_code %}
-              <div class="enamad-badge-slot bg-[#F5F5F7] p-2 rounded-xl border border-[#E5E5EA]">
-                {{ sf.enamad_code | safe }}
-              </div>
-            {% endif %}
-            {% if sf.custom_trust_html %}
-              <div class="custom-trust-slot bg-[#F5F5F7] p-2 rounded-xl border border-[#E5E5EA]">
-                {{ sf.custom_trust_html | safe }}
-              </div>
-            {% endif %}
-          </div>
-          {% if sf.trust_security_text %}
-            <p class="text-[11px] text-[#86868B] mt-2">{{ sf.trust_security_text }}</p>
-          {% endif %}
-        </div>
-        {% endif %}
       </div>
       <div class="pt-6 border-t border-[#E5E5EA] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#86868B]">
         <span>{{ sf.footer_copyright or footer_copyright or ('© کلیه حقوق مادی و معنوی متعلق به ' ~ store_name ~ ' می‌باشد.') }}</span>
-        <span>تجربه خرید مدرن و هوشمند</span>
+        <span>تجربه خرید مدرن، هوشمند و مطمئن</span>
       </div>
     </div>
   </footer>

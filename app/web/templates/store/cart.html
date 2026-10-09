@@ -4,14 +4,14 @@
 {% block meta_robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
-<div style="max-width: 900px; margin: 0 auto;">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-    <h1 style="font-size: 1.45rem; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+<div class="max-w-4xl mx-auto px-4 py-8 md:py-10">
+  <div class="flex justify-between items-center mb-6 pb-4 border-b border-[#E5E5EA]">
+    <h1 class="text-xl sm:text-2xl font-black text-[#1D1D1F] flex items-center gap-2 m-0">
       <span>🛒</span>
       <span>سبد خرید شما</span>
     </h1>
-    <button onclick="CartManager.clear(); renderCartPage();" style="background: none; border: none; color: #ef4444; font-size: 0.84rem; cursor: pointer; font-weight: 700;">
-      🗑 خالی کردن کل سبد
+    <button onclick="CartManager.clear(); renderCartPage();" class="text-rose-600 hover:text-rose-700 text-xs sm:text-sm font-bold bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-xl cursor-pointer transition">
+      🗑 خالی کردن سبد
     </button>
   </div>
 
@@ -28,11 +28,11 @@
 
     if (!items || items.length === 0) {
       box.innerHTML = `
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-lg); padding: 4rem 2rem; text-align: center; color: var(--text-dim);">
-          <span style="font-size: 3.5rem; display: block; margin-bottom: 1rem;">🛒</span>
-          <h3 style="font-size: 1.25rem; font-weight: 800; color: #fff; margin-bottom: 0.5rem;">سبد خرید شما در حال حاضر خالی است</h3>
-          <p style="font-size: 0.9rem; margin-bottom: 1.5rem;">محصولات متنوع و باکیفیت ما را بررسی فرمایید.</p>
-          <a href="/products" style="background: var(--primary); color: #000; font-weight: 800; padding: 0.75rem 1.8rem; border-radius: var(--radius-sm); font-size: 0.9rem; display: inline-block;">
+        <div class="bg-white border border-[#E5E5EA] rounded-3xl p-12 text-center shadow-sm">
+          <span class="text-5xl block mb-3">🛒</span>
+          <h3 class="text-base sm:text-lg font-black text-[#1D1D1F] mb-1">سبد خرید شما در حال حاضر خالی است</h3>
+          <p class="text-xs sm:text-sm text-[#86868B] mb-6">محصولات متنوع و باکیفیت ما را بررسی فرمایید.</p>
+          <a href="/products" class="inline-block bg-[#1D1D1F] hover:bg-black text-white font-black px-6 py-3 rounded-xl text-xs sm:text-sm shadow-sm transition">
             ورود به فروشگاه و انتخاب کالا
           </a>
         </div>
@@ -43,33 +43,33 @@
     const sub = CartManager.subtotal();
 
     box.innerHTML = `
-      <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem;">
+      <div class="flex flex-col gap-3 mb-6">
         ${items.map(it => `
-          <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 1rem;">
-              <img src="${it.image || '/static/images/default-product.png'}" alt="${it.title}" style="width: 70px; height: 70px; object-fit: cover; border-radius: var(--radius-sm); background: #0f1626;">
+          <div class="bg-white border border-[#E5E5EA] rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 flex-wrap shadow-2xs">
+            <div class="flex items-center gap-3.5">
+              <img src="${it.image || '/static/images/default-product.png'}" alt="${it.title}" class="w-16 h-16 object-cover rounded-xl border border-[#E5E5EA] bg-[#F5F5F7] shrink-0">
               <div>
-                <h3 style="font-size: 0.95rem; font-weight: 800; color: #fff; margin-bottom: 0.25rem;">${it.title}</h3>
-                ${it.var_title ? `<span style="font-size: 0.78rem; color: var(--secondary); display: block;">${it.var_title}</span>` : ''}
-                <span style="font-size: 0.85rem; color: var(--primary); font-weight: 700;">${it.price.toLocaleString()} تومان</span>
+                <h3 class="text-sm sm:text-base font-black text-[#1D1D1F] mb-1 m-0">${it.title}</h3>
+                ${it.var_title ? `<span class="text-xs text-[#86868B] block mb-1">${it.var_title}</span>` : ''}
+                <span class="text-xs sm:text-sm font-bold text-emerald-600">${Number(it.price).toLocaleString('fa-IR')} تومان</span>
               </div>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 1.5rem;">
+            <div class="flex items-center gap-4 mr-auto sm:mr-0">
               <!-- Quantity Controls -->
-              <div style="display: flex; align-items: center; gap: 0.4rem; background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: var(--radius-sm); padding: 0.25rem 0.5rem;">
-                <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, 1); renderCartPage();" style="background: none; border: none; color: #fff; font-size: 1.1rem; width: 28px; height: 28px; cursor: pointer;">+</button>
-                <span style="font-weight: 800; min-width: 24px; text-align: center;">${it.qty}</span>
-                <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, -1); renderCartPage();" style="background: none; border: none; color: #fff; font-size: 1.1rem; width: 28px; height: 28px; cursor: pointer;">-</button>
+              <div class="flex items-center gap-2 bg-[#F5F5F7] border border-[#E5E5EA] rounded-xl px-2.5 py-1">
+                <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, 1); renderCartPage();" class="text-[#1D1D1F] font-bold text-base hover:text-[#0071E3] cursor-pointer">+</button>
+                <span class="font-black text-xs sm:text-sm text-[#1D1D1F] min-w-[20px] text-center">${it.qty}</span>
+                <button onclick="CartManager.updateQty(${it.id}, ${it.variation_id ? it.variation_id : 'null'}, -1); renderCartPage();" class="text-[#1D1D1F] font-bold text-base hover:text-rose-600 cursor-pointer">-</button>
               </div>
 
               <!-- Total Item Price -->
-              <strong style="color: #fff; font-size: 1rem; min-width: 110px; text-align: left;">
-                ${(it.price * it.qty).toLocaleString()} تومان
+              <strong class="text-sm sm:text-base font-black text-[#1D1D1F] min-w-[100px] text-left">
+                ${Number(it.price * it.qty).toLocaleString('fa-IR')} تومان
               </strong>
 
               <!-- Remove -->
-              <button onclick="CartManager.remove(${it.id}, ${it.variation_id ? it.variation_id : 'null'}); renderCartPage();" style="background: none; border: none; color: #ef4444; font-size: 1.1rem; cursor: pointer;" title="حذف کالا">
+              <button onclick="CartManager.remove(${it.id}, ${it.variation_id ? it.variation_id : 'null'}); renderCartPage();" class="text-[#86868B] hover:text-rose-600 text-lg cursor-pointer transition p-1" title="حذف کالا">
                 🗑
               </button>
             </div>
@@ -78,13 +78,13 @@
       </div>
 
       <!-- Checkout Footer Banner -->
-      <div style="background: var(--bg-surface); border: 1px solid var(--border-glass); border-radius: var(--radius-md); padding: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: gap; gap: 1.5rem;">
+      <div class="bg-white border border-[#E5E5EA] rounded-2xl p-5 sm:p-6 flex justify-between items-center flex-wrap gap-4 shadow-sm">
         <div>
-          <span style="font-size: 0.85rem; color: var(--text-dim); display: block;">مبلغ کل فاکتور اقلام:</span>
-          <strong style="font-size: 1.5rem; font-weight: 900; color: var(--primary);">${sub.toLocaleString()} تومان</strong>
+          <span class="text-xs text-[#86868B] block">مبلغ کل فاکتور اقلام:</span>
+          <strong class="text-xl sm:text-2xl font-black text-emerald-600">${Number(sub).toLocaleString('fa-IR')} تومان</strong>
         </div>
 
-        <a href="/checkout" style="background: var(--primary); color: #000; font-weight: 900; padding: 0.85rem 2rem; border-radius: var(--radius-sm); font-size: 1rem; display: inline-flex; align-items: center; gap: 0.5rem;" class="hover-lift">
+        <a href="/checkout" class="bg-[#1D1D1F] hover:bg-black text-white font-black px-7 py-3.5 rounded-xl text-sm shadow-sm transition flex items-center gap-2">
           <span>تکمیل و ثبت نهایی سفارش</span>
           <span>←</span>
         </a>
