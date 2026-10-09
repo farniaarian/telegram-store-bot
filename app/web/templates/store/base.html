@@ -450,34 +450,6 @@
       </div>
     </div>
 
-    <!-- Trust Badges & Certifications -->
-    {% if sf.trust_badges_enabled != 'false' and sf.trust_badges_enabled != '0' %}
-    <div class="w-full max-w-[1440px] mx-auto py-4 border-b-3 border-black flex flex-col md:flex-row items-center justify-between gap-4">
-      <h4 class="text-xs font-black text-black uppercase">{{ sf.trust_badges_title or 'نمادها و افتخارات رسمی' }}</h4>
-      <div class="flex items-center gap-3 flex-wrap justify-center">
-        {% if sf.enamad_code %}
-          <div class="trust-badge-slot">{{ sf.enamad_code | safe }}</div>
-        {% endif %}
-        {% if sf.samandehi_code %}
-          <div class="trust-badge-slot">{{ sf.samandehi_code | safe }}</div>
-        {% endif %}
-        {% if sf.custom_trust_html %}
-          <div class="trust-badge-slot">{{ sf.custom_trust_html | safe }}</div>
-        {% endif %}
-        {% if not sf.enamad_code and not sf.samandehi_code and not sf.custom_trust_html %}
-          <div class="w-14 h-16 border-2 border-dashed border-black bg-white flex items-center justify-center text-[10px] font-black text-black text-center">
-            اینماد<br>مجوز
-          </div>
-          <div class="w-14 h-16 border-2 border-dashed border-black bg-white flex items-center justify-center text-[10px] font-black text-black text-center">
-            ساماندهی<br>اصالت
-          </div>
-        {% endif %}
-      </div>
-      <p class="text-xs font-bold text-black/80">
-        {{ sf.trust_security_text or 'خرید امن با درگاه شاپرک و ضمانت اصالت' }}
-      </p>
-    </div>
-    {% endif %}
 
     <!-- Bottom sub-bar -->
     <div class="w-full max-w-[1440px] mx-auto pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-black text-black text-center sm:text-right">
