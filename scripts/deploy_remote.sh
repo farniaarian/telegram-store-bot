@@ -50,7 +50,7 @@ deploy_store() {
     local TEMP_DIR="/tmp/deploy_${STORE_KEY}_$(date +%s)"
     mkdir -p "${TEMP_DIR}"
     log_info "Step 2: Exporting clean git code from '${BRANCH}'..."
-    git archive "${BRANCH}" | tar -x -C "${TEMP_DIR}"
+    git -c core.hooksPath=/dev/null archive "${BRANCH}" | tar -x -C "${TEMP_DIR}"
 
     # 3. Sync files safely without overwriting sensitive data
     log_info "Step 3: Syncing files via rsync (safely preserving .env, data, uploads)..."
