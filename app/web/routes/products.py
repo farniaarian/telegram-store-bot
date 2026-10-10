@@ -37,6 +37,7 @@ from app.models.order import OrderItem
 from app.models.wishlist import WishlistItem
 from app.models.review import Review
 from app.web.auth import require_admin, require_permission
+from app.models.admin_user import AdminUser
 from datetime import datetime, timezone
 from app.utils.security import sanitize_html_rich
 
