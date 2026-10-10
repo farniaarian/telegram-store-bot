@@ -569,6 +569,14 @@
         <p id="modal-desc" class="text-xs text-neutral-600 leading-relaxed font-bold"></p>
       </div>
 
+      <div id="modal-launch-banner" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs">
+        <div class="flex items-center gap-2 font-bold mb-1">
+          <i class="ri-timer-line text-base text-indigo-600"></i>
+          <span>شمارنده شروع فروش کالا</span>
+        </div>
+        <div id="modal-launch-timer-text" class="text-[11px] text-indigo-700 font-medium"></div>
+      </div>
+
       <div class="pt-2">
         <button id="modal-add-btn" onclick="" class="w-full py-3.5 bg-black text-[#FFDE00] font-black text-xs uppercase border-2 border-black shadow-[4px_4px_0_0_#FFDE00] hover:bg-neutral-800 flex items-center justify-center gap-2">
           <i class="ri-shopping-bag-line"></i>
@@ -999,6 +1007,8 @@
         const price = getProductPrice(p);
         const imgUrl = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
         const brandBadge = p.brand ? `<span class="absolute top-2 left-2 bg-black text-[#FFDE00] text-[9px] font-black px-1.5 py-0.5 border border-black uppercase">${p.brand}</span>` : '';
+        const isUpcoming = Boolean(p.is_sale_upcoming);
+        const upcomingBadge = isUpcoming ? `<span class="absolute top-2 left-2 bg-black text-white text-[9px] font-black px-1.5 py-0.5 border border-black">⏳ شروع به زودی</span>` : '';
         
         let oldPriceHtml = '';
         if (p.compare_at_price_irr && p.compare_at_price_irr > (p.current_price_irr || 0)) {
@@ -1011,7 +1021,7 @@
               <i class="ri-heart-3-fill text-sm"></i>
             </button>
             <div class="relative aspect-square bg-neutral-100 overflow-hidden mb-2.5 cursor-pointer flex items-center justify-center border border-black" onclick="openProductModal(${p.id})">
-              ${brandBadge}
+              ${upcomingBadge || brandBadge}
               <img src="${imgUrl}" alt="${p.title}" onerror="this.src='${defaultPlaceholder}'" class="w-full h-full object-contain">
             </div>
 
@@ -1025,7 +1035,12 @@
               </div>
 
               <div>
-                ${qty > 0 ? `
+                ${isUpcoming ? `
+                  <button onclick="openProductModal(${p.id})" class="w-full py-2 bg-indigo-50 border-2 border-black text-indigo-900 text-xs font-black flex items-center justify-center gap-1.5 shadow-[2px_2px_0_0_#000]">
+                    <i class="ri-lock-line text-sm"></i>
+                    <span>قفل تا شروع فروش</span>
+                  </button>
+                ` : (qty > 0 ? `
                   <div class="flex items-center justify-between bg-neutral-200 border-2 border-black p-0.5">
                     <button onclick="updateCartQty(${p.id}, -1)" class="w-6 h-6 bg-black text-white flex items-center justify-center font-black text-xs">-</button>
                     <span class="text-xs font-black text-black">${qty}</span>
@@ -1035,7 +1050,7 @@
                   <button onclick="updateCartQty(${p.id}, 1)" class="w-full py-1.5 bg-black text-[#FFDE00] text-xs font-black border-2 border-black hover:bg-neutral-800 transition-colors uppercase shadow-[2px_2px_0_0_#FFDE00] flex items-center justify-center gap-1">
                     <span>+ خرید</span>
                   </button>
-                `}
+                `)}
               </div>
             </div>
           </div>
@@ -1084,6 +1099,9 @@
         const isFav = wishlistIds.has(Number(p.id));
         const heartIcon = isFav ? 'ri-heart-3-fill text-rose-600' : 'ri-heart-3-line text-black/60 hover:text-rose-600';
 
+        const isUpcoming = Boolean(p.is_sale_upcoming);
+        const upcomingBadge = isUpcoming ? `<span class="absolute top-2 left-2 bg-indigo-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-2xs">⏳ شروع به زودی</span>` : '';
+
         let discountBadge = '';
         let oldPriceHtml = '';
         if (p.compare_at_price_irr && p.compare_at_price_irr > (p.current_price_irr || 0)) {
@@ -1101,6 +1119,7 @@
             </button>
             <div class="relative aspect-square bg-neutral-100 cursor-pointer p-2 flex items-center justify-center border-b-2 border-black" onclick="openProductModal(${p.id})">
               ${brandBadge}
+              ${upcomingBadge}
               ${discountBadge}
               <img src="${imgUrl}" alt="${p.title}" onerror="this.src='${defaultPlaceholder}'" class="w-full h-full object-contain">
             </div>
@@ -1114,7 +1133,12 @@
               </div>
               
               <div>
-                ${qty > 0 ? `
+                ${isUpcoming ? `
+                  <button onclick="openProductModal(${p.id})" class="w-full py-2 bg-indigo-50 border-2 border-black text-indigo-900 text-xs font-black flex items-center justify-center gap-1.5 shadow-[2px_2px_0_0_#000]">
+                    <i class="ri-lock-line text-sm"></i>
+                    <span>قفل تا شروع فروش</span>
+                  </button>
+                ` : (qty > 0 ? `
                   <div class="flex items-center justify-between bg-neutral-200 border-2 border-black p-0.5">
                     <button onclick="updateCartQty(${p.id}, -1)" class="w-6 h-6 bg-black text-white flex items-center justify-center font-black text-xs">-</button>
                     <span class="text-xs font-black text-black">${qty}</span>
@@ -1124,7 +1148,7 @@
                   <button onclick="updateCartQty(${p.id}, 1)" class="w-full py-1.5 bg-black text-[#FFDE00] text-xs font-black border-2 border-black hover:bg-neutral-800 transition-colors uppercase shadow-[2px_2px_0_0_#FFDE00] flex items-center justify-center gap-1">
                     <span>+ خرید</span>
                   </button>
-                `}
+                `)}
               </div>
             </div>
           </div>
@@ -1135,6 +1159,11 @@
     }
 
     function updateCartQty(prodId, delta) {
+      const p = allProducts.find(x => x.id === prodId);
+      if (p && p.is_sale_upcoming && delta > 0) {
+        showToast('فروش این کالا هنوز آغاز نشده است ⏳', '⚠️');
+        return;
+      }
       haptic('light');
       const cur = cart[prodId] || 0;
       const next = cur + delta;
@@ -1331,6 +1360,8 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    let modalLaunchInterval = null;
+
     function openProductModal(prodId) {
       const p = allProducts.find(x => x.id === prodId);
       if (!p) return;
@@ -1378,16 +1409,72 @@
       mImg.src = (p.image_url && p.image_url.trim()) ? p.image_url : defaultPlaceholder;
       mImg.onerror = () => { mImg.src = defaultPlaceholder; };
 
+      // Upcoming Sale Lock in Modal
+      const launchBanner = document.getElementById('modal-launch-banner');
+      const launchTimerText = document.getElementById('modal-launch-timer-text');
       const addBtn = document.getElementById('modal-add-btn');
-      addBtn.onclick = () => {
-        updateCartQty(p.id, 1);
-        closeProductModal();
-      };
+
+      if (modalLaunchInterval) {
+        clearInterval(modalLaunchInterval);
+        modalLaunchInterval = null;
+      }
+
+      if (p.is_sale_upcoming) {
+        if (launchBanner) launchBanner.classList.remove('hidden');
+        addBtn.disabled = true;
+        addBtn.className = 'w-full py-3.5 bg-gray-200 text-gray-500 font-bold text-sm rounded-xl cursor-not-allowed flex items-center justify-center gap-2';
+        addBtn.innerHTML = '<i class="ri-lock-line text-base"></i><span>قفل تا شروع فروش (به زودی)</span>';
+        addBtn.onclick = null;
+
+        const targetTime = p.sale_starts_at ? new Date(p.sale_starts_at).getTime() : 0;
+        function updateModalTimer() {
+          const diff = Math.max(0, targetTime - Date.now());
+          if (diff <= 0) {
+            if (launchBanner) launchBanner.classList.add('hidden');
+            addBtn.disabled = false;
+            addBtn.className = 'w-full py-3.5 bg-[#007AFF] text-white font-bold text-sm rounded-xl active:scale-[0.98] transition-transform shadow-md flex items-center justify-center gap-2';
+            addBtn.innerHTML = '<i class="ri-shopping-bag-3-fill"></i><span>افزودن به سبد خرید</span>';
+            addBtn.onclick = () => {
+              updateCartQty(p.id, 1);
+              closeProductModal();
+            };
+            if (modalLaunchInterval) {
+              clearInterval(modalLaunchInterval);
+              modalLaunchInterval = null;
+            }
+            p.is_sale_upcoming = false;
+            renderProducts();
+          } else {
+            const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((diff % (1000 * 60)) / 1000);
+            if (launchTimerText) {
+              launchTimerText.textContent = `فروش این کالا هنوز آغاز نشده است. زمان باقی‌مانده: ${d > 0 ? d + ' روز و ' : ''}${h} ساعت و ${m} دقیقه و ${s} ثانیه`;
+            }
+          }
+        }
+        updateModalTimer();
+        modalLaunchInterval = setInterval(updateModalTimer, 1000);
+      } else {
+        if (launchBanner) launchBanner.classList.add('hidden');
+        addBtn.disabled = false;
+        addBtn.className = 'w-full py-3.5 bg-[#007AFF] text-white font-bold text-sm rounded-xl active:scale-[0.98] transition-transform shadow-md flex items-center justify-center gap-2';
+        addBtn.innerHTML = '<i class="ri-shopping-bag-3-fill"></i><span>افزودن به سبد خرید</span>';
+        addBtn.onclick = () => {
+          updateCartQty(p.id, 1);
+          closeProductModal();
+        };
+      }
 
       document.getElementById('product-modal').classList.remove('hidden');
     }
 
     function closeProductModal() {
+      if (modalLaunchInterval) {
+        clearInterval(modalLaunchInterval);
+        modalLaunchInterval = null;
+      }
       document.getElementById('product-modal').classList.add('hidden');
     }
 

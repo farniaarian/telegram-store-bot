@@ -88,9 +88,10 @@
       <!-- Action Button (Direct Add-to-Cart) -->
       {% if product.is_sale_upcoming %}
         <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}"
-           class="w-full py-2 px-3 border-2 border-black bg-brutalBlue hover:bg-black text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-[2px_2px_0px_#000]">
-          <i class="ri-timer-line text-sm"></i>
-          <span>شمارنده شروع فروش</span>
+           class="w-full py-2 px-3 border-2 border-black bg-indigo-50 hover:bg-black text-indigo-700 hover:text-white text-xs font-black flex items-center justify-center gap-1.5 transition-all shadow-[2px_2px_0px_#000]"
+           title="فروش این کالا هنوز آغاز نشده است">
+          <i class="ri-lock-line text-sm"></i>
+          <span>قفل تا شروع فروش (مشاهده تایمر)</span>
         </a>
       {% elif product.is_catalog %}
         <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}"

@@ -230,20 +230,30 @@
           <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_quantity or 99 }}" class="w-12 text-center font-black text-black bg-transparent outline-none">
           <button type="button" onclick="changeQty(1)" class="w-8 h-8 flex items-center justify-center font-black text-lg hover:bg-brutalYellow border border-transparent hover:border-black transition-colors">+</button>
         </div>
+        {% elif product.is_sale_upcoming %}
+        <div id="locked-qty-box" style="display: none;" class="flex items-center justify-between border-2 border-black bg-white px-2 py-1 h-12 w-full sm:w-32 shrink-0">
+          <button type="button" onclick="changeQty(-1)" class="w-8 h-8 flex items-center justify-center font-black text-lg hover:bg-brutalYellow border border-transparent hover:border-black transition-colors">-</button>
+          <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_quantity or 99 }}" class="w-12 text-center font-black text-black bg-transparent outline-none">
+          <button type="button" onclick="changeQty(1)" class="w-8 h-8 flex items-center justify-center font-black text-lg hover:bg-brutalYellow border border-transparent hover:border-black transition-colors">+</button>
+        </div>
         {% endif %}
 
         <!-- Add to Cart / Inquiry Button -->
-        {% if product.is_sale_upcoming %}
-          <button disabled class="flex-1 h-12 bg-brutalBlue border-3 border-black text-white font-black text-sm flex items-center justify-center gap-2 cursor-not-allowed shadow-[4px_4px_0px_#000]">
-            <i class="ri-timer-line text-lg"></i>
-            <span>فروش این کالا به زودی آغاز می‌شود</span>
-          </button>
-        {% elif product.is_catalog %}
+        {% if product.is_catalog %}
           <a href="https://t.me/{{ telegram_bot_username }}?start=inquire_{{ product.id }}" target="_blank" rel="noopener"
              class="flex-1 h-12 bg-brutalBlue hover:bg-black text-white border-3 border-black shadow-[4px_4px_0px_#000] font-black text-sm flex items-center justify-center gap-2 transition-all">
             <i class="ri-telegram-fill text-lg"></i>
             <span>استعلام قیمت از پشتیبانی تلگرام</span>
           </a>
+        {% elif product.is_sale_upcoming %}
+          <button type="button"
+                  id="btn-add-to-cart-detail"
+                  disabled
+                  data-sale-locked="true"
+                  class="flex-1 h-12 bg-amber-50 border-3 border-black text-amber-900 font-black text-sm flex items-center justify-center gap-2 cursor-not-allowed shadow-[4px_4px_0px_#000] opacity-90">
+            <i class="ri-lock-line text-lg"></i>
+            <span>قفل تا شروع فروش (منتظر پایان شمارنده باشید)</span>
+          </button>
         {% elif product.is_in_stock %}
           <button type="button"
                   id="btn-add-to-cart-detail"
@@ -505,12 +515,17 @@
   }
 
   function addToCartFromDetail() {
+    const lockBtn = document.getElementById('btn-add-to-cart-detail');
+    if (lockBtn && lockBtn.getAttribute('data-sale-locked') === 'true') {
+      alert('فروش این کالا هنوز آغاز نشده است. لطفاً تا اتمام شمارنده معکوس شکیبا باشید.');
+      return;
+    }
     const isCatalogMode = {{ 'true' if product.is_catalog else 'false' }};
     if (isCatalogMode) {
       alert('این محصول در حالت کاتالوگ است و باید از طریق ربات تلگرام استعلام شود.');
       return;
     }
-    const qty = parseInt(document.getElementById('purchase-qty').value) || 1;
+    const qty = parseInt(document.getElementById('purchase-qty')?.value || '1') || 1;
     CartManager.add({
       id: {{ product.id }},
       variation_id: selectedVariationId,
@@ -585,6 +600,23 @@
         if (hEl) hEl.textContent = String(h).padStart(2, '0');
         if (mEl) mEl.textContent = String(m).padStart(2, '0');
         if (sEl) sEl.textContent = String(s).padStart(2, '0');
+
+        const btn = document.getElementById('btn-add-to-cart-detail');
+        if (btn && btn.getAttribute('data-sale-locked') === 'true') {
+          if (diff <= 0) {
+            btn.removeAttribute('disabled');
+            btn.removeAttribute('data-sale-locked');
+            btn.className = 'flex-1 h-12 bg-brutalYellow hover:bg-black text-black hover:text-white border-3 border-black shadow-[4px_4px_0px_#000] hover:shadow-none hover:translate-x-1 hover:translate-y-1 font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer';
+            btn.onclick = addToCartFromDetail;
+            btn.innerHTML = '<i class="ri-shopping-cart-2-fill text-lg"></i><span>افزودن به سبد خرید</span>';
+            const qtyBox = document.getElementById('locked-qty-box');
+            if (qtyBox) qtyBox.style.display = 'flex';
+            const stockStatus = document.getElementById('display-stock-status');
+            if (stockStatus) {
+              stockStatus.innerHTML = '<span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full inline-block">🟢 فروش آغاز شد (موجود در انبار)</span>';
+            }
+          }
+        }
       }
       tickLaunch();
       setInterval(tickLaunch, 1000);

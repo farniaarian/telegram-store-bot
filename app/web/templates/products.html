@@ -10,6 +10,10 @@
     <span>خروجی اکسل محصولات</span>
   </button>
   {% if not current_admin or current_admin.has_permission('products') %}
+  <button type="button" class="btn" onclick="openFlashSaleManager()" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; border: none; font-weight: 700; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);">
+    <span>⚡</span>
+    <span>مدیریت حراجی و تخفیف‌ها</span>
+  </button>
   <button class="btn btn-secondary" onclick="openModal('import-excel-modal')">
     <span>📊</span>
     <span>ورود با اکسل</span>
@@ -101,6 +105,8 @@
       {% else %}
         <span class="badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 0.8rem;">💵 مبنای ارزی: دلار آمریکا ($)</span>
       {% endif %}
+      <a href="/admin/products?sale_status=on_sale" class="badge" style="text-decoration: none; cursor: pointer; background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); font-size: 0.8rem;" title="مشاهده کالاهای دارای تخفیف / در حراجی">🔥 در حراجی: {{ total_on_sale }}</a>
+      <a href="/admin/products?sale_status=upcoming" class="badge" style="text-decoration: none; cursor: pointer; background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); font-size: 0.8rem;" title="مشاهده کالاهایی که فروش آن‌ها هنوز آغاز نشده و شمارنده دارند">⏳ شروع به زودی: {{ total_upcoming }}</a>
       <a href="/admin/products?has_image=yes" class="badge" style="text-decoration: none; cursor: pointer; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.8rem;" title="مشاهده کالاهای دارای تصویر">🖼️ دارای تصویر: {{ total_with_img }}</a>
       <a href="/admin/products?has_image=no" class="badge" style="text-decoration: none; cursor: pointer; background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); font-size: 0.8rem;" title="مشاهده کالاهایی که در ووکامرس/وردپرس نیز فاقد تصویر هستند">⚠️ فاقد تصویر در وردپرس: {{ total_without_img }}</a>
       <span class="badge badge-success">🟢 فعال: {{ products|selectattr('is_active')|list|length }}</span>
@@ -170,13 +176,23 @@
         </select>
       </div>
 
+      <!-- Sale & Countdown Filter -->
+      <div>
+        <label style="display: block; font-size: 0.8rem; color: #fca5a5; margin-bottom: 0.35rem;">🔥 حراجی و وضعیت فروش</label>
+        <select name="sale_status" class="form-control" style="padding: 0.55rem 0.75rem; font-size: 0.85rem;">
+          <option value="">همه کالاها</option>
+          <option value="on_sale" {% if selected_sale_status == 'on_sale' %}selected{% endif %}>🔥 در حراجی / تخفیف‌دار ({{ total_on_sale }})</option>
+          <option value="upcoming" {% if selected_sale_status == 'upcoming' %}selected{% endif %}>⏳ شروع به زودی / شمارنده‌دار ({{ total_upcoming }})</option>
+        </select>
+      </div>
+
       <!-- Actions -->
       <div style="display: flex; gap: 0.5rem;">
         <button type="submit" class="btn btn-primary" style="flex: 1; padding: 0.55rem 0.85rem; font-size: 0.85rem;">
           <span>🔍</span>
           <span>فیلتر</span>
         </button>
-        {% if search_query or selected_category or selected_brand or selected_stock or selected_type or selected_has_image %}
+        {% if search_query or selected_category or selected_brand or selected_stock or selected_type or selected_has_image or selected_sale_status %}
         <a href="/admin/products" class="btn btn-secondary" style="padding: 0.55rem 0.85rem; font-size: 0.85rem;" title="پاک کردن فیلترها">
           <span>✖</span>
           <span>حذف فیلترها</span>
@@ -262,10 +278,27 @@
                 <div style="font-size: 0.75rem; color: #38bdf8;">پایه: {{ "{:,.2f}".format(p.base_price_usd) }} {{ currency_symbol }}</div>
               {% endif %}
             {% else %}
-              <strong style="color: #4ade80;">{{ "{:,.0f}".format(p.current_price_irr) }} تومان</strong>
+              {% if p.has_discount %}
+                <div style="display: flex; align-items: baseline; gap: 0.35rem; flex-wrap: wrap;">
+                  <del style="color: #ef4444; font-size: 0.75rem; text-decoration: line-through;">{{ "{:,.0f}".format(p.compare_at_price_irr) }} ت</del>
+                  <strong style="color: #4ade80; font-size: 0.92rem;">{{ "{:,.0f}".format(p.current_price_irr) }} ت</strong>
+                  <span class="badge" style="background: rgba(239, 68, 68, 0.2); color: #f87171; font-size: 0.68rem; padding: 0.1rem 0.35rem;">-{{ p.discount_percent }}٪</span>
+                </div>
+              {% else %}
+                <strong style="color: #4ade80;">{{ "{:,.0f}".format(p.current_price_irr) }} تومان</strong>
+              {% endif %}
               {% if p.base_price_usd %}
                 <div style="font-size: 0.75rem; color: #38bdf8;">{{ "{:,.2f}".format(p.base_price_usd) }} {{ currency_symbol }}</div>
               {% endif %}
+            {% endif %}
+            {% if p.is_sale_upcoming %}
+              <div style="margin-top: 0.25rem;">
+                <span class="badge" style="background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3); font-size: 0.68rem;">⏳ قفل تا شروع فروش</span>
+              </div>
+            {% elif p.is_special_sale_active %}
+              <div style="margin-top: 0.25rem;">
+                <span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); font-size: 0.68rem;">🔥 حراج فعال</span>
+              </div>
             {% endif %}
           </td>
           <td>
@@ -376,6 +409,12 @@
       </button>
       <button type="button" class="btn btn-sm btn-secondary" style="border-color: rgba(52, 211, 153, 0.4); color: #6ee7b7;" onclick="executeBulkAction('set_catalog', {is_catalog: false})" title="خروج از حالت کاتالوگ و بازگشت به فروش آنلاین عادی">
         <span>💰 فروش عادی</span>
+      </button>
+      <button type="button" class="btn btn-sm" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4);" onclick="openBulkFlashSaleModal()" title="اعمال تخفیف حراجی ویژه روی کالاهای انتخاب شده">
+        <span>🔥 اعمال حراجی گروهی</span>
+      </button>
+      <button type="button" class="btn btn-sm" style="background: rgba(239, 68, 68, 0.1); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.25);" onclick="bulkRemoveSale()" title="حذف تخفیف و خارج کردن کالاهای انتخاب شده از حراجی">
+        <span>❌ خروج از حراجی</span>
       </button>
       <button type="button" class="btn btn-sm btn-danger" onclick="confirmBulkDelete()" title="حذف دائمی کالاهای انتخاب شده">
         <span>🗑️ حذف گروهی</span>
@@ -689,13 +728,49 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
           <div class="form-group">
             <label class="form-label">{% if pricing_base_currency == 'AED' %}قیمت پایه درهمی (AED){% else %}قیمت پایه دلاری ($){% endif %}</label>
-            <input type="number" step="0.01" name="base_price_usd" class="form-control" placeholder="مثال: 22.5">
+            <input type="number" step="0.01" name="base_price_usd" id="add_base_price_usd" class="form-control" placeholder="مثال: 22.5">
           </div>
           <div class="form-group">
             <label class="form-label">یا قیمت ثابت نهایی (تومان)</label>
-            <input type="number" name="fixed_price_irr" class="form-control" placeholder="مثال: 1500000">
+            <input type="number" name="fixed_price_irr" id="add_fixed_price_irr" class="form-control" placeholder="مثال: 1500000" oninput="updateAddDiscountPreview()">
           </div>
         </div>
+      </div>
+
+      <!-- Flash Sale & Launch Countdown Section (Add) -->
+      <div style="background: rgba(239, 68, 68, 0.04); padding: 1.1rem; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.25); margin-bottom: 1rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem;">
+          <h4 style="font-size: 0.92rem; margin: 0; color: #f87171; display: flex; align-items: center; gap: 0.4rem;">
+            <span>🔥</span> تنظیمات حراجی ویژه، تخفیف و شمارنده فروش
+          </h4>
+          <span style="font-size: 0.72rem; color: var(--text-dim);">اختیاری</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label" style="color: #fca5a5;">قیمت اصلی قبل از تخفیف (تومان)</label>
+            <input type="number" name="compare_at_price_irr" id="add_compare_at_price_irr" class="form-control" placeholder="مثال: 2000000 (قیمت خط‌خورده)" oninput="updateAddDiscountPreview()">
+            <span style="font-size: 0.7rem; color: var(--text-dim); display: block; margin-top: 0.25rem;">این قیمت روی سایت خط می‌خورد تا تخفیف مشخص شود.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" style="color: #fca5a5;">مهلت پایان حراجی ویژه (تایمر معکوس)</label>
+            <input type="datetime-local" name="special_sale_until" id="add_special_sale_until" class="form-control" style="direction: ltr;">
+            <span style="font-size: 0.7rem; color: var(--text-dim); display: block; margin-top: 0.25rem;">تا این تاریخ کالا در حراج شگفت‌انگیز نمایش می‌یابد.</span>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0.5rem;">
+          <label class="form-label" style="color: #a5b4fc; display: flex; align-items: center; gap: 0.35rem;">
+            <span>⏳</span> زمان شروع فروش کالا (قفل خرید تا پایان شمارنده)
+          </label>
+          <input type="datetime-local" name="sale_starts_at" id="add_sale_starts_at" class="form-control" style="direction: ltr;">
+          <span style="font-size: 0.72rem; color: #818cf8; display: block; margin-top: 0.25rem;">
+            🛡️ اگر در آینده باشد، کالا نمایش داده شده اما <strong>دکمه خرید تا پایان شمارنده قفل خواهد بود</strong>.
+          </span>
+        </div>
+
+        <div id="add_discount_preview_box" style="display: none; background: rgba(0,0,0,0.25); border: 1px dashed rgba(239, 68, 68, 0.4); border-radius: 6px; padding: 0.6rem 0.8rem; margin-top: 0.6rem; font-size: 0.78rem;"></div>
       </div>
 
       <!-- Wholesale Pricing Section -->
@@ -872,9 +947,45 @@
           </div>
           <div class="form-group">
             <label class="form-label">یا قیمت ثابت نهایی (تومان)</label>
-            <input type="number" name="fixed_price_irr" id="edit_fixed_price_irr" class="form-control">
+            <input type="number" name="fixed_price_irr" id="edit_fixed_price_irr" class="form-control" oninput="updateEditDiscountPreview()">
           </div>
         </div>
+      </div>
+
+      <!-- Flash Sale & Launch Countdown Section (Edit) -->
+      <div style="background: rgba(239, 68, 68, 0.04); padding: 1.1rem; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.25); margin-bottom: 1rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem;">
+          <h4 style="font-size: 0.92rem; margin: 0; color: #f87171; display: flex; align-items: center; gap: 0.4rem;">
+            <span>🔥</span> تنظیمات حراجی ویژه، تخفیف و شمارنده فروش
+          </h4>
+          <span style="font-size: 0.72rem; color: var(--text-dim);">اختیاری</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
+          <div class="form-group">
+            <label class="form-label" style="color: #fca5a5;">قیمت اصلی قبل از تخفیف (تومان)</label>
+            <input type="number" name="compare_at_price_irr" id="edit_compare_at_price_irr" class="form-control" placeholder="مثال: 2000000 (قیمت خط‌خورده)" oninput="updateEditDiscountPreview()">
+            <span style="font-size: 0.7rem; color: var(--text-dim); display: block; margin-top: 0.25rem;">این قیمت روی سایت خط می‌خورد تا تخفیف مشخص شود.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" style="color: #fca5a5;">مهلت پایان حراجی ویژه (تایمر معکوس)</label>
+            <input type="datetime-local" name="special_sale_until" id="edit_special_sale_until" class="form-control" style="direction: ltr;">
+            <span style="font-size: 0.7rem; color: var(--text-dim); display: block; margin-top: 0.25rem;">تا این تاریخ کالا در حراج شگفت‌انگیز نمایش می‌یابد.</span>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0.5rem;">
+          <label class="form-label" style="color: #a5b4fc; display: flex; align-items: center; gap: 0.35rem;">
+            <span>⏳</span> زمان شروع فروش کالا (قفل خرید تا پایان شمارنده)
+          </label>
+          <input type="datetime-local" name="sale_starts_at" id="edit_sale_starts_at" class="form-control" style="direction: ltr;">
+          <span style="font-size: 0.72rem; color: #818cf8; display: block; margin-top: 0.25rem;">
+            🛡️ اگر در آینده باشد، دکمه خرید در سایت و مینی‌اپ تا اتمام شمارنده قفل خواهد بود.
+          </span>
+        </div>
+
+        <div id="edit_discount_preview_box" style="display: none; background: rgba(0,0,0,0.25); border: 1px dashed rgba(239, 68, 68, 0.4); border-radius: 6px; padding: 0.6rem 0.8rem; margin-top: 0.6rem; font-size: 0.78rem;"></div>
       </div>
 
       <!-- Wholesale Pricing Section -->
@@ -1183,6 +1294,148 @@
         <span>انصراف</span>
       </button>
     </div>
+<!-- Flash Sale & Campaign Manager Modal -->
+<div id="flash-sale-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 880px; width: 95%; max-height: 90vh; overflow-y: auto;">
+    <div class="modal-header" style="border-bottom: 1px solid rgba(239, 68, 68, 0.25); padding-bottom: 0.85rem;">
+      <h3 style="font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem; color: #f87171;">
+        <span>⚡</span>
+        <span>مرکز مدیریت حراجی‌ها، تخفیف‌ها و شمارنده‌ها</span>
+      </h3>
+      <button class="modal-close" onclick="closeModal('flash-sale-modal')">&times;</button>
+    </div>
+
+    <!-- Tabs inside Flash Sale Modal -->
+    <div style="display: flex; gap: 0.5rem; margin: 1rem 0; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+      <button type="button" class="btn btn-sm" id="tab-btn-fs-active" onclick="switchFlashSaleTab('active')" style="background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); font-weight: 700;">
+        🔥 کالاهای فعال در حراجی و شمارنده‌دار (<span id="fs-active-count">۰</span>)
+      </button>
+      <button type="button" class="btn btn-sm btn-secondary" id="tab-btn-fs-new" onclick="switchFlashSaleTab('new')">
+        ➕ افزودن / اعمال سریع حراجی روی کالا
+      </button>
+    </div>
+
+    <!-- Tab 1: Active Sales List -->
+    <div id="fs-tab-active">
+      <div id="fs-loading-spinner" style="text-align: center; padding: 2rem; color: var(--text-dim);">
+        در حال بارگذاری لیست حراجی... ⏳
+      </div>
+      <div id="fs-empty-msg" style="display: none; text-align: center; padding: 2.5rem; background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px dashed var(--border-color); color: var(--text-dim);">
+        هیچ کالایی در حال حاضر در حراجی یا دارای شمارنده شروع فروش نیست.
+      </div>
+      <div id="fs-table-wrap" style="display: none; overflow-x: auto;">
+        <table class="table" style="font-size: 0.82rem;">
+          <thead>
+            <tr>
+              <th>کالا</th>
+              <th>قیمت قبل از تخفیف</th>
+              <th>قیمت حراجی</th>
+              <th>درصد تخفیف</th>
+              <th>مهلت حراجی</th>
+              <th>شمارنده فروش</th>
+              <th>عملیات</th>
+            </tr>
+          </thead>
+          <tbody id="fs-items-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 2: New Quick Sale / Campaign -->
+    <div id="fs-tab-new" style="display: none;">
+      <form id="fs-quick-apply-form" onsubmit="submitFlashSaleQuickApply(event)" style="background: rgba(255,255,255,0.02); padding: 1.25rem; border-radius: 8px; border: 1px solid var(--border-color);">
+        <h4 style="font-size: 0.95rem; margin-bottom: 1rem; color: #38bdf8;">🎯 اعمال حراجی یا شمارنده روی یک کالا</h4>
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">انتخاب محصول</label>
+          <select id="fs-select-product" class="form-control" required onchange="onSelectFlashSaleProduct(this.value)">
+            <option value="">-- یک محصول را انتخاب کنید --</option>
+            {% for p in products %}
+            <option value="{{ p.id }}" data-price="{{ p.current_price_irr }}" data-compare="{{ p.compare_at_price_irr or '' }}" data-title="{{ p.title }}">{{ p.title }} ({{ "{:,.0f}".format(p.current_price_irr) }} ت)</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+          <div class="form-group">
+            <label class="form-label">قیمت اصلی قبل از تخفیف (تومان)</label>
+            <input type="number" id="fs-input-compare" class="form-control" placeholder="مثال: 1500000" required oninput="calcFsDiscount()">
+            <span style="font-size: 0.7rem; color: var(--text-dim); margin-top: 0.2rem; display: block;">قیمت خط‌خورده قبلی</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">قیمت نهایی حراجی (تومان)</label>
+            <input type="number" id="fs-input-price" class="form-control" placeholder="مثال: 1200000" required oninput="calcFsDiscount()">
+            <span style="font-size: 0.7rem; color: var(--text-dim); margin-top: 0.2rem; display: block;">قیمت پرداختی مشتری</span>
+          </div>
+        </div>
+
+        <div id="fs-discount-info" style="margin-bottom: 1rem; padding: 0.6rem 0.85rem; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); border-radius: 6px; font-size: 0.8rem; color: #fca5a5; display: none;"></div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+          <div class="form-group">
+            <label class="form-label">مهلت پایان حراجی ویژه (اختیاری)</label>
+            <input type="datetime-local" id="fs-input-until" class="form-control" style="direction: ltr;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">زمان شروع فروش / قفل خرید (اختیاری)</label>
+            <input type="datetime-local" id="fs-input-starts" class="form-control" style="direction: ltr;">
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="switchFlashSaleTab('active')">انصراف</button>
+          <button type="submit" class="btn btn-primary" style="background: #ef4444; border-color: #ef4444;">اعمال حراجی روی این محصول 🔥</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Flash Sale Modal -->
+<div id="bulk-flash-sale-modal" class="modal-backdrop">
+  <div class="modal-content" style="max-width: 540px; width: 95%;">
+    <div class="modal-header" style="border-bottom: 1px solid rgba(239, 68, 68, 0.25);">
+      <h3 style="font-size: 1.1rem; color: #f87171; display: flex; align-items: center; gap: 0.4rem;">
+        <span>🔥</span>
+        <span>اعمال حراجی گروهی روی کالاهای انتخابی</span>
+      </h3>
+      <button class="modal-close" onclick="closeModal('bulk-flash-sale-modal')">&times;</button>
+    </div>
+    <form id="bulk-fs-form" onsubmit="submitBulkFlashSale(event)">
+      <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 1rem;">
+        حراجی روی <strong id="bulk-fs-target-count" style="color: #38bdf8;">۰</strong> کالای انتخاب شده اعمال خواهد شد.
+      </p>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label">درصد تخفیف حراجی (%)</label>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input type="number" id="bulk-fs-pct" class="form-control" min="1" max="95" value="15" required style="max-width: 120px;">
+          <div style="display: flex; gap: 0.35rem;">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('bulk-fs-pct').value=10;">۱۰٪</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('bulk-fs-pct').value=20;">۲۰٪</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('bulk-fs-pct').value=30;">۳۰٪</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('bulk-fs-pct').value=50;">۵۰٪</button>
+          </div>
+        </div>
+        <span style="font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; display: block;">
+          قیمت فعلی کالاها به عنوان «قیمت قبل از تخفیف» ثبت و قیمت جدید بر اساس درصد محاسبه می‌شود.
+        </span>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label class="form-label">تاریخ و ساعت پایان حراجی ویژه (تایمر معکوس)</label>
+        <input type="datetime-local" id="bulk-fs-until" class="form-control" style="direction: ltr;">
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1.25rem;">
+        <label class="form-label">تاریخ و ساعت شروع فروش / قفل خرید (اختیاری)</label>
+        <input type="datetime-local" id="bulk-fs-starts" class="form-control" style="direction: ltr;">
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('bulk-flash-sale-modal')">انصراف</button>
+        <button type="submit" class="btn" style="background: #ef4444; color: white;">ثبت و اعمال حراجی گروهی 🔥</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -1353,6 +1606,10 @@ async function openEditProductModal(productId) {
     document.getElementById('edit_description').value = data.description || '';
     document.getElementById('edit_is_active').value = data.is_active ? 'true' : 'false';
     document.getElementById('edit_is_catalog').checked = Boolean(data.is_catalog);
+    document.getElementById('edit_compare_at_price_irr').value = (data.compare_at_price_irr !== null && data.compare_at_price_irr !== undefined) ? data.compare_at_price_irr : '';
+    document.getElementById('edit_special_sale_until').value = data.special_sale_until || '';
+    document.getElementById('edit_sale_starts_at').value = data.sale_starts_at || '';
+    updateEditDiscountPreview();
 
     const imgPreview = document.getElementById('edit_img_preview');
     if (data.image_url) {
@@ -1592,6 +1849,370 @@ async function executeBulkAction(action, payloadExtra = {}) {
       priceBtn.disabled = false;
       priceBtn.innerHTML = 'اعمال تغییر قیمت';
     }
+  }
+}
+
+// --- Flash Sale & Discount Management JS ---
+function updateAddDiscountPreview() {
+  const compareInput = document.getElementById('add_compare_at_price_irr');
+  const priceInput = document.getElementById('add_fixed_price_irr');
+  const box = document.getElementById('add_discount_preview_box');
+  if (!compareInput || !priceInput || !box) return;
+
+  const compareVal = parseFloat(compareInput.value) || 0;
+  const priceVal = parseFloat(priceInput.value) || 0;
+
+  if (compareVal > 0 && priceVal > 0) {
+    if (compareVal > priceVal) {
+      const diff = compareVal - priceVal;
+      const pct = Math.round((diff / compareVal) * 100);
+      box.style.display = 'block';
+      box.style.color = '#fca5a5';
+      box.innerHTML = `🔥 <strong>پیش‌نمایش حراجی:</strong> تخفیف <strong>${pct}٪</strong> (-${pct}%) | قبلی: <del>${compareVal.toLocaleString('fa-IR')} ت</del> ⬅ حراجی: <strong>${priceVal.toLocaleString('fa-IR')} ت</strong> (سود خریدار: ${diff.toLocaleString('fa-IR')} تومان)`;
+    } else {
+      box.style.display = 'block';
+      box.style.color = '#f59e0b';
+      box.innerHTML = `⚠️ <em>قیمت قبل از تخفیف باید بیشتر از قیمت حراجی (${priceVal.toLocaleString('fa-IR')} ت) باشد تا تخفیف روی سایت خط بخورد.</em>`;
+    }
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+function updateEditDiscountPreview() {
+  const compareInput = document.getElementById('edit_compare_at_price_irr');
+  const priceInput = document.getElementById('edit_fixed_price_irr');
+  const box = document.getElementById('edit_discount_preview_box');
+  if (!compareInput || !priceInput || !box) return;
+
+  const compareVal = parseFloat(compareInput.value) || 0;
+  const priceVal = parseFloat(priceInput.value) || 0;
+
+  if (compareVal > 0 && priceVal > 0) {
+    if (compareVal > priceVal) {
+      const diff = compareVal - priceVal;
+      const pct = Math.round((diff / compareVal) * 100);
+      box.style.display = 'block';
+      box.style.color = '#fca5a5';
+      box.innerHTML = `🔥 <strong>پیش‌نمایش حراجی:</strong> تخفیف <strong>${pct}٪</strong> (-${pct}%) | قبلی: <del>${compareVal.toLocaleString('fa-IR')} ت</del> ⬅ حراجی: <strong>${priceVal.toLocaleString('fa-IR')} ت</strong> (سود خریدار: ${diff.toLocaleString('fa-IR')} تومان)`;
+    } else {
+      box.style.display = 'block';
+      box.style.color = '#f59e0b';
+      box.innerHTML = `⚠️ <em>قیمت قبل از تخفیف باید بیشتر از قیمت حراجی (${priceVal.toLocaleString('fa-IR')} ت) باشد تا تخفیف روی سایت خط بخورد.</em>`;
+    }
+  } else {
+    box.style.display = 'none';
+  }
+}
+
+function openFlashSaleManager() {
+  openModal('flash-sale-modal');
+  switchFlashSaleTab('active');
+  loadFlashSaleData();
+}
+
+function switchFlashSaleTab(tab) {
+  const tabActive = document.getElementById('fs-tab-active');
+  const tabNew = document.getElementById('fs-tab-new');
+  const btnActive = document.getElementById('tab-btn-fs-active');
+  const btnNew = document.getElementById('tab-btn-fs-new');
+
+  if (tab === 'active') {
+    if (tabActive) tabActive.style.display = 'block';
+    if (tabNew) tabNew.style.display = 'none';
+    if (btnActive) {
+      btnActive.style.background = 'rgba(239, 68, 68, 0.2)';
+      btnActive.style.color = '#f87171';
+      btnActive.style.border = '1px solid rgba(239, 68, 68, 0.4)';
+    }
+    if (btnNew) {
+      btnNew.style.background = 'transparent';
+      btnNew.style.color = 'var(--text-dim)';
+      btnNew.style.border = '1px solid var(--border-color)';
+    }
+  } else {
+    if (tabActive) tabActive.style.display = 'none';
+    if (tabNew) tabNew.style.display = 'block';
+    if (btnNew) {
+      btnNew.style.background = 'rgba(56, 189, 248, 0.2)';
+      btnNew.style.color = '#38bdf8';
+      btnNew.style.border = '1px solid rgba(56, 189, 248, 0.4)';
+    }
+    if (btnActive) {
+      btnActive.style.background = 'transparent';
+      btnActive.style.color = 'var(--text-dim)';
+      btnActive.style.border = '1px solid var(--border-color)';
+    }
+  }
+}
+
+async function loadFlashSaleData() {
+  const spinner = document.getElementById('fs-loading-spinner');
+  const emptyMsg = document.getElementById('fs-empty-msg');
+  const tableWrap = document.getElementById('fs-table-wrap');
+  const tbody = document.getElementById('fs-items-tbody');
+  const countSpan = document.getElementById('fs-active-count');
+
+  if (spinner) spinner.style.display = 'block';
+  if (emptyMsg) emptyMsg.style.display = 'none';
+  if (tableWrap) tableWrap.style.display = 'none';
+
+  try {
+    const res = await fetch('/admin/products/flash-sale/data');
+    const data = await res.json();
+    if (spinner) spinner.style.display = 'none';
+
+    const items = data.items || [];
+    if (countSpan) countSpan.textContent = items.length.toLocaleString('fa-IR');
+
+    if (items.length === 0) {
+      if (emptyMsg) emptyMsg.style.display = 'block';
+      return;
+    }
+
+    if (tbody) {
+      tbody.innerHTML = items.map(item => {
+        const compareTxt = item.compare_at_price_irr ? `${Number(item.compare_at_price_irr).toLocaleString('fa-IR')} ت` : '-';
+        const priceTxt = item.current_price_irr ? `${Number(item.current_price_irr).toLocaleString('fa-IR')} ت` : '-';
+        const pctBadge = item.discount_percent ? `<span class="badge" style="background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.4); font-weight:700;">${item.discount_percent}٪-</span>` : '-';
+        
+        let saleUntilBadge = '<span style="color: var(--text-dim);">نامحدود</span>';
+        if (item.special_sale_until) {
+          const uDt = item.special_sale_until.replace('T', ' ');
+          saleUntilBadge = `<span style="color: #f87171; font-size: 0.75rem; direction: ltr; display: inline-block;">${uDt}</span>`;
+        }
+
+        let startsBadge = '<span style="color: #34d399; font-size: 0.75rem;">🟢 فروش فعال</span>';
+        if (item.is_sale_upcoming) {
+          const sDt = item.sale_starts_at ? item.sale_starts_at.replace('T', ' ') : '';
+          startsBadge = `<span class="badge" style="background: rgba(99,102,241,0.2); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.4); font-size: 0.72rem;">⏳ قفل تا: ${sDt}</span>`;
+        }
+
+        const imgSrc = item.image_url ? (item.image_url.startsWith('http') ? item.image_url : '/uploads/products/' + item.image_url.split('/').pop()) : '';
+        const imgTag = imgSrc ? `<img src="${imgSrc}" style="width: 32px; height: 32px; border-radius: 4px; object-fit: cover;">` : `<span style="font-size: 1.2rem;">📦</span>`;
+
+        return `
+          <tr>
+            <td>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                ${imgTag}
+                <div>
+                  <div style="font-weight: 600;">${item.title}</div>
+                  <div style="font-size: 0.72rem; color: var(--text-dim);">${item.category}</div>
+                </div>
+              </div>
+            </td>
+            <td><del style="color: #ef4444;">${compareTxt}</del></td>
+            <td style="font-weight: 700; color: #34d399;">${priceTxt}</td>
+            <td>${pctBadge}</td>
+            <td>${saleUntilBadge}</td>
+            <td>${startsBadge}</td>
+            <td>
+              <div style="display: flex; gap: 0.35rem;">
+                <button type="button" class="btn btn-sm btn-secondary" onclick="closeModal('flash-sale-modal'); openEditProductModal(${item.id});" title="ویرایش کامل کالا">✏️</button>
+                <button type="button" class="btn btn-sm btn-danger" onclick="quickRemoveFlashSale(${item.id}, '${item.title.replace(/'/g, "\\'")}')" title="حذف تخفیف و بازگرداندن قیمت به اصلی">❌</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    if (tableWrap) tableWrap.style.display = 'block';
+  } catch (err) {
+    if (spinner) spinner.style.display = 'none';
+    showToast('خطا در بارگذاری داده‌های حراجی: ' + err.message, 'danger');
+  }
+}
+
+async function quickRemoveFlashSale(productId, productTitle) {
+  if (!confirm(`آیا مایلید تخفیف و حراجی محصول «${productTitle}» را حذف کنید و قیمت را به حالت اصلی بازگردانید؟`)) {
+    return;
+  }
+  try {
+    const res = await fetch('/admin/products/flash-sale/quick-save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ product_id: productId, remove_sale: true })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast(data.message || 'حراجی حذف شد', 'success');
+      loadFlashSaleData();
+    } else {
+      showToast(data.detail || data.message || 'خطا در حذف حراجی', 'danger');
+    }
+  } catch (err) {
+    showToast('خطای شبکه: ' + err.message, 'danger');
+  }
+}
+
+function onSelectFlashSaleProduct(productId) {
+  const sel = document.getElementById('fs-select-product');
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt || !productId) return;
+
+  const currentPrice = parseFloat(opt.getAttribute('data-price')) || 0;
+  const comparePrice = parseFloat(opt.getAttribute('data-compare')) || 0;
+
+  document.getElementById('fs-input-compare').value = comparePrice > 0 ? comparePrice : currentPrice;
+  document.getElementById('fs-input-price').value = currentPrice > 0 ? (comparePrice > currentPrice ? currentPrice : Math.round(currentPrice * 0.85)) : '';
+  calcFsDiscount();
+}
+
+function calcFsDiscount() {
+  const compVal = parseFloat(document.getElementById('fs-input-compare').value) || 0;
+  const priceVal = parseFloat(document.getElementById('fs-input-price').value) || 0;
+  const infoBox = document.getElementById('fs-discount-info');
+  if (!infoBox) return;
+
+  if (compVal > 0 && priceVal > 0) {
+    if (compVal > priceVal) {
+      const diff = compVal - priceVal;
+      const pct = Math.round((diff / compVal) * 100);
+      infoBox.style.display = 'block';
+      infoBox.innerHTML = `🔥 تخفیف محاسبه شده: <strong>${pct}٪</strong> | سود خریدار: <strong>${diff.toLocaleString('fa-IR')} تومان</strong>`;
+    } else {
+      infoBox.style.display = 'block';
+      infoBox.innerHTML = `⚠️ قیمت قبل از تخفیف باید از قیمت حراجی بیشتر باشد.`;
+    }
+  } else {
+    infoBox.style.display = 'none';
+  }
+}
+
+async function submitFlashSaleQuickApply(event) {
+  event.preventDefault();
+  const prodId = parseInt(document.getElementById('fs-select-product').value);
+  const compareVal = parseFloat(document.getElementById('fs-input-compare').value) || null;
+  const priceVal = parseFloat(document.getElementById('fs-input-price').value) || null;
+  const untilVal = document.getElementById('fs-input-until').value || null;
+  const startsVal = document.getElementById('fs-input-starts').value || null;
+
+  if (!prodId) {
+    showToast('لطفاً یک محصول را انتخاب کنید', 'warning');
+    return;
+  }
+  if (!compareVal || !priceVal) {
+    showToast('لطفاً قیمت قبل و بعد از تخفیف را وارد کنید', 'warning');
+    return;
+  }
+
+  const payload = {
+    product_id: prodId,
+    compare_at_price_irr: compareVal,
+    discounted_price_irr: priceVal,
+    special_sale_until: untilVal,
+    sale_starts_at: startsVal,
+    remove_sale: false
+  };
+
+  try {
+    const res = await fetch('/admin/products/flash-sale/quick-save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast(data.message || 'حراجی با موفقیت اعمال شد', 'success');
+      switchFlashSaleTab('active');
+      loadFlashSaleData();
+    } else {
+      showToast(data.detail || data.message || 'خطا در ثبت حراجی', 'danger');
+    }
+  } catch (err) {
+    showToast('خطای شبکه: ' + err.message, 'danger');
+  }
+}
+
+// Bulk Flash Sale functions
+function openBulkFlashSaleModal() {
+  const ids = getSelectedProductIds();
+  if (ids.length === 0) {
+    showToast('هیچ کالایی انتخاب نشده است.', 'warning');
+    return;
+  }
+  const countElem = document.getElementById('bulk-fs-target-count');
+  if (countElem) countElem.textContent = `${ids.length.toLocaleString('fa-IR')} کالا`;
+  openModal('bulk-flash-sale-modal');
+}
+
+async function submitBulkFlashSale(event) {
+  event.preventDefault();
+  const ids = getSelectedProductIds();
+  if (ids.length === 0) {
+    showToast('هیچ کالایی انتخاب نشده است.', 'warning');
+    return;
+  }
+
+  const pct = parseInt(document.getElementById('bulk-fs-pct').value) || 0;
+  const untilVal = document.getElementById('bulk-fs-until').value || null;
+  const startsVal = document.getElementById('bulk-fs-starts').value || null;
+
+  if (pct <= 0 || pct >= 100) {
+    showToast('درصد تخفیف باید بین ۱ تا ۹۹ درصد باشد.', 'warning');
+    return;
+  }
+
+  const payload = {
+    product_ids: ids,
+    discount_percent: pct,
+    special_sale_until: untilVal,
+    sale_starts_at: startsVal,
+    remove_sale: false
+  };
+
+  try {
+    const res = await fetch('/admin/products/flash-sale/bulk-apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast(data.message || 'حراجی گروهی با موفقیت اعمال شد', 'success');
+      closeModal('bulk-flash-sale-modal');
+      setTimeout(() => window.location.reload(), 600);
+    } else {
+      showToast(data.detail || data.message || 'خطا در اعمال حراجی گروهی', 'danger');
+    }
+  } catch (err) {
+    showToast('خطای شبکه: ' + err.message, 'danger');
+  }
+}
+
+async function bulkRemoveSale() {
+  const ids = getSelectedProductIds();
+  if (ids.length === 0) {
+    showToast('هیچ کالایی انتخاب نشده است.', 'warning');
+    return;
+  }
+
+  if (!confirm(`آیا مایلید تخفیف، حراجی و شمارنده شروع فروش ${ids.length} کالای انتخاب شده را حذف کرده و قیمت را به قیمت اصلی بازگردانید؟`)) {
+    return;
+  }
+
+  const payload = {
+    product_ids: ids,
+    remove_sale: true
+  };
+
+  try {
+    const res = await fetch('/admin/products/flash-sale/bulk-apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast(data.message || 'حراجی کالاهای انتخابی با موفقیت لغو شد', 'success');
+      setTimeout(() => window.location.reload(), 600);
+    } else {
+      showToast(data.detail || data.message || 'خطا در لغو حراجی کالاها', 'danger');
+    }
+  } catch (err) {
+    showToast('خطای شبکه: ' + err.message, 'danger');
   }
 }
 

@@ -502,6 +502,10 @@
         this.updateUI();
       },
       add(item) {
+        if (item.is_sale_upcoming) {
+          showToast('فروش این کالا هنوز آغاز نشده است و خرید آن قفل است ⏳', '⚠️');
+          return;
+        }
         // item: { id, variation_id, title, var_title, price, image, max_stock }
         let items = this.get();
         const existing = items.find(x => x.id === item.id && (x.variation_id || null) === (item.variation_id || null));
