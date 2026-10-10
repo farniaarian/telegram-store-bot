@@ -615,6 +615,10 @@
         if (countEl) countEl.textContent = count;
       },
       add(product) {
+        if (product.is_sale_upcoming) {
+          showToast('فروش این کالا هنوز آغاز نشده است و خرید آن قفل است ⏳', '⚠️');
+          return;
+        }
         const items = this.getItems();
         const key = product.variation_id ? `${product.id}-${product.variation_id}` : `${product.id}`;
         const existing = items.find(it => it.key === key);
