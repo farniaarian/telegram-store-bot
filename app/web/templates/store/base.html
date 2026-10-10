@@ -620,6 +620,155 @@
         }, 350);
       }, 3000);
     }
+
+    function updateWishlistBadge() {
+      const list = getWishlist();
+      const badge = document.getElementById('header-wishlist-badge');
+      if (badge) badge.textContent = list.length;
+    }
+
+    function toggleWishlist(productId, btnEl) {
+      let list = getWishlist();
+      const idx = list.indexOf(productId);
+      if (idx > -1) {
+        list.splice(idx, 1);
+        showToast('از لیست علاقه‌مندی‌ها حذف شد', '🤍');
+        if (btnEl) btnEl.classList.remove('text-rose-500');
+      } else {
+        list.push(productId);
+        showToast('به علاقه‌مندی‌ها اضافه شد! ❤️', '❤️');
+        if (btnEl) btnEl.classList.add('text-rose-500');
+      }
+      localStorage.setItem('user_wishlist', JSON.stringify(list));
+      updateWishlistBadge();
+    }
+
+    // Cart Manager Logic
+    const CartManager = {
+      getItems() {
+        try {
+          return JSON.parse(localStorage.getItem('user_cart') || '[]');
+        } catch (e) {
+          return [];
+        }
+      },
+      saveItems(items) {
+        localStorage.setItem('user_cart', JSON.stringify(items));
+        this.updateBadge();
+        this.renderDrawer();
+      },
+      updateBadge() {
+        const items = this.getItems();
+        const count = items.reduce((acc, it) => acc + (it.qty || 1), 0);
+        const badge = document.getElementById('header-cart-badge');
+        const countEl = document.getElementById('header-cart-count');
+        if (badge) badge.textContent = count;
+        if (countEl) countEl.textContent = count;
+      },
+      add(product) {
+        if (product.is_sale_upcoming) {
+          showToast('فروش این کالا هنوز آغاز نشده است و خرید آن قفل است ⏳', '⚠️');
+          return;
+        }
+        const items = this.getItems();
+        const key = product.variation_id ? `${product.id}-${product.variation_id}` : `${product.id}`;
+        const existing = items.find(it => it.key === key);
+        const addQty = product.qty || 1;
+
+        if (existing) {
+          if (existing.qty + addQty > (product.max_stock || 99)) {
+            showToast('حداکثر موجودی این کالا در سبد شماست', '⚠️');
+            return;
+          }
+          existing.qty += addQty;
+        } else {
+          items.push({
+            key: key,
+            id: product.id,
+            variation_id: product.variation_id || null,
+            title: product.title,
+            var_title: product.var_title || '',
+            price: Number(product.price || 0),
+            image: product.image || '/static/images/default-product.png',
+            max_stock: product.max_stock || 99,
+            qty: addQty
+          });
+        }
+        this.saveItems(items);
+        showToast(`«${product.title}» به سبد خرید اضافه شد 🛒`, '✅');
+      },
+      changeQty(key, delta) {
+        let items = this.getItems();
+        const item = items.find(it => it.key === key);
+        if (!item) return;
+        item.qty += delta;
+        if (item.qty <= 0) {
+          items = items.filter(it => it.key !== key);
+        } else if (item.max_stock && item.qty > item.max_stock) {
+          item.qty = item.max_stock;
+          showToast('موجودی بیش از این در انبار نیست', '⚠️');
+        }
+        this.saveItems(items);
+      },
+      remove(key) {
+        let items = this.getItems().filter(it => it.key !== key);
+        this.saveItems(items);
+        showToast('کالا از سبد خرید حذف شد', '🗑️');
+      },
+      renderDrawer() {
+        const container = document.getElementById('cart-drawer-items');
+        const totalEl = document.getElementById('cart-drawer-total');
+        if (!container) return;
+
+        const items = this.getItems();
+        if (items.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-10 text-gray-400">
+              <i class="ri-shopping-bag-line text-4xl block mb-2 text-gray-300"></i>
+              <p class="text-xs font-bold">سبد خرید شما در حال حاضر خالی است</p>
+            </div>
+          `;
+          if (totalEl) totalEl.textContent = '۰';
+          return;
+        }
+
+        let total = 0;
+        container.innerHTML = items.map(it => {
+          const itemTotal = (it.price || 0) * (it.qty || 1);
+          total += itemTotal;
+          return `
+            <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-[#F5F5F7] border border-[#E5E5EA]">
+              <img src="${it.image}" alt="${it.title}" class="w-14 h-14 rounded-xl object-contain bg-white p-1 shrink-0" onerror="this.src='/static/images/default-product.png'">
+              <div class="flex-1 min-w-0">
+                <h4 class="text-xs font-bold text-[#1D1D1F] truncate">${it.title}</h4>
+                ${it.var_title ? `<span class="text-[10px] text-[#86868B] block">${it.var_title}</span>` : ''}
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span class="text-xs font-black text-[#1D1D1F]">${(it.price || 0).toLocaleString()}</span>
+                  <span class="text-[9px] text-[#86868B]">تومان</span>
+                </div>
+              </div>
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <button type="button" onclick="CartManager.remove('${it.key}')" class="text-gray-400 hover:text-red-500 text-xs">
+                  <i class="ri-delete-bin-line"></i>
+                </button>
+                <div class="flex items-center border border-[#E5E5EA] rounded-lg bg-white px-1 py-0.5">
+                  <button type="button" onclick="CartManager.changeQty('${it.key}', 1)" class="w-5 h-5 flex items-center justify-center text-xs font-bold text-gray-600 hover:text-black">+</button>
+                  <span class="w-6 text-center text-xs font-bold text-[#1D1D1F]">${it.qty}</span>
+                  <button type="button" onclick="CartManager.changeQty('${it.key}', -1)" class="w-5 h-5 flex items-center justify-center text-xs font-bold text-gray-600 hover:text-black">-</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        if (totalEl) totalEl.textContent = total.toLocaleString();
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateWishlistBadge();
+      CartManager.updateBadge();
+    });
   </script>
 
   <!-- Toast Notification -->

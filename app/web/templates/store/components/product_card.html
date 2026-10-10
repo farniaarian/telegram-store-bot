@@ -100,9 +100,10 @@
       <!-- Action Button (Direct Add-to-Cart) -->
       {% if product.is_sale_upcoming %}
         <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}"
-           class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors">
-          <i class="ri-timer-line text-sm"></i>
-          <span>Launch Timer</span>
+           class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+           title="Sale has not started yet">
+          <i class="ri-lock-line text-sm"></i>
+          <span>Locked (View Timer)</span>
         </a>
       {% elif product.is_catalog %}
         <a href="/product/{{ product.id }}{% if product.slug %}-{{ product.slug }}{% endif %}"

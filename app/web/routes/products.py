@@ -23,7 +23,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response, JSONResp
 import asyncio
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.future import select
-from sqlalchemy import desc, func, update, delete
+from sqlalchemy import desc, func, update, delete, or_, and_
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from pathlib import Path
@@ -37,9 +37,29 @@ from app.models.order import OrderItem
 from app.models.wishlist import WishlistItem
 from app.models.review import Review
 from app.web.auth import require_admin, require_permission
-from app.models.admin_user import AdminUser
-from datetime import datetime
+from datetime import datetime, timezone
 from app.utils.security import sanitize_html_rich
+
+
+def parse_form_datetime(val: Optional[str]) -> Optional[datetime]:
+    """Parse HTML datetime-local or ISO string to datetime object."""
+    if not val or not str(val).strip():
+        return None
+    val_str = str(val).strip()
+    try:
+        return datetime.fromisoformat(val_str)
+    except Exception:
+        for fmt in (
+            "%Y-%m-%dT%H:%M:%S",
+            "%Y-%m-%dT%H:%M",
+            "%Y-%m-%d %H:%M:%S",
+            "%Y-%m-%d",
+        ):
+            try:
+                return datetime.strptime(val_str, fmt)
+            except Exception:
+                pass
+    return None
 from app.services.currency import (
     get_pricing_config,
     compute_toman_price,
@@ -71,6 +91,7 @@ async def products_list(
     stock_status: Optional[str] = None,
     product_type: Optional[str] = None,
     has_image: Optional[str] = None,
+    sale_status: Optional[str] = None,
     admin: AdminUser = Depends(require_admin),
     db: AsyncSession = Depends(get_db)
 ):
@@ -124,6 +145,26 @@ async def products_list(
     elif has_image == "no":
         query = query.where((Product.image_url.is_(None)) | (Product.image_url == ""))
 
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    if sale_status == "on_sale":
+        query = query.where(
+            or_(
+                and_(
+                    Product.compare_at_price_irr.isnot(None),
+                    Product.compare_at_price_irr > Product.current_price_irr,
+                ),
+                and_(
+                    Product.special_sale_until.isnot(None),
+                    Product.special_sale_until > now_utc,
+                ),
+            )
+        )
+    elif sale_status == "upcoming":
+        query = query.where(
+            Product.sale_starts_at.isnot(None),
+            Product.sale_starts_at > now_utc,
+        )
+
     prods_res = await db.execute(query)
     products = prods_res.scalars().all()
 
@@ -138,6 +179,30 @@ async def products_list(
     img_counts = img_counts_res.one_or_none()
     total_with_img = img_counts[0] if img_counts else 0
     total_without_img = img_counts[1] if img_counts else 0
+
+    sale_counts_res = await db.execute(
+        select(
+            func.count().filter(
+                or_(
+                    and_(
+                        Product.compare_at_price_irr.isnot(None),
+                        Product.compare_at_price_irr > Product.current_price_irr,
+                    ),
+                    and_(
+                        Product.special_sale_until.isnot(None),
+                        Product.special_sale_until > now_utc,
+                    ),
+                )
+            ),
+            func.count().filter(
+                Product.sale_starts_at.isnot(None),
+                Product.sale_starts_at > now_utc,
+            ),
+        )
+    )
+    sale_counts = sale_counts_res.one_or_none()
+    total_on_sale = sale_counts[0] if sale_counts else 0
+    total_upcoming = sale_counts[1] if sale_counts else 0
 
     cat_res = await db.execute(select(Category).order_by(Category.name))
     categories = cat_res.scalars().all()
@@ -170,8 +235,11 @@ async def products_list(
             "selected_stock": stock_status or "",
             "selected_type": product_type or "",
             "selected_has_image": has_image or "",
+            "selected_sale_status": sale_status or "",
             "total_with_img": total_with_img,
             "total_without_img": total_without_img,
+            "total_on_sale": total_on_sale,
+            "total_upcoming": total_upcoming,
             "pricing_base_currency": base_currency,
             "currency_label_fa": currency_label_fa,
             "currency_symbol": currency_symbol,
@@ -188,6 +256,9 @@ async def add_product(
     product_type: str = Form("simple"),
     base_price_usd: Optional[float] = Form(None),
     fixed_price_irr: Optional[int] = Form(None),
+    compare_at_price_irr: Optional[int] = Form(None),
+    special_sale_until: Optional[str] = Form(None),
+    sale_starts_at: Optional[str] = Form(None),
     custom_margin_percent: Optional[float] = Form(None),
     custom_fixed_fee: Optional[int] = Form(None),
     wholesale_price_usd: Optional[float] = Form(None),
@@ -270,6 +341,11 @@ async def add_product(
         base_price_usd=base_price_usd if base_price_usd and base_price_usd > 0 else None,
         fixed_price_irr=fixed_price_irr if fixed_price_irr and fixed_price_irr > 0 else None,
         current_price_irr=current_price,
+        compare_at_price_irr=compare_at_price_irr
+        if compare_at_price_irr and compare_at_price_irr > 0
+        else None,
+        special_sale_until=parse_form_datetime(special_sale_until),
+        sale_starts_at=parse_form_datetime(sale_starts_at),
         custom_margin_percent=custom_margin_percent,
         custom_fixed_fee=custom_fixed_fee,
         wholesale_price_usd=wholesale_price_usd,
@@ -1481,6 +1557,188 @@ async def delete_product(
 
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
 
+
+# ---------------------------------------------------------
+# Flash Sale & Countdown Management Endpoints
+# ---------------------------------------------------------
+
+
+class FlashSaleQuickUpdateSchema(BaseModel):
+    product_id: int
+    compare_at_price_irr: Optional[int] = None
+    discounted_price_irr: Optional[int] = None
+    special_sale_until: Optional[str] = None
+    sale_starts_at: Optional[str] = None
+    remove_sale: Optional[bool] = False
+
+
+class FlashSaleBulkApplySchema(BaseModel):
+    product_ids: List[int]
+    discount_percent: Optional[int] = None  # e.g. 20 for 20%
+    special_sale_until: Optional[str] = None
+    sale_starts_at: Optional[str] = None
+    remove_sale: Optional[bool] = False
+
+
+@router.get("/products/flash-sale/data")
+async def get_flash_sale_data(
+    admin: AdminUser = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    if not (admin.has_permission("products") or admin.has_permission("products_view")):
+        raise HTTPException(status_code=403, detail="دسترسی غیرمجاز")
+
+    res = await db.execute(
+        select(Product)
+        .options(selectinload(Product.category))
+        .where(
+            or_(
+                Product.compare_at_price_irr.isnot(None),
+                Product.special_sale_until.isnot(None),
+                Product.sale_starts_at.isnot(None),
+            )
+        )
+        .order_by(desc(Product.id))
+    )
+    items = res.scalars().all()
+    results = []
+    for it in items:
+        results.append(
+            {
+                "id": it.id,
+                "title": it.title,
+                "category": it.category.name if it.category else "عمومی",
+                "image_url": it.image_url or "",
+                "compare_at_price_irr": it.compare_at_price_irr,
+                "current_price_irr": it.current_price_irr,
+                "discount_percent": it.discount_percent,
+                "special_sale_until": it.special_sale_until.strftime("%Y-%m-%dT%H:%M")
+                if it.special_sale_until
+                else "",
+                "sale_starts_at": it.sale_starts_at.strftime("%Y-%m-%dT%H:%M")
+                if it.sale_starts_at
+                else "",
+                "is_sale_upcoming": it.is_sale_upcoming,
+                "is_special_sale_active": it.is_special_sale_active,
+            }
+        )
+    return JSONResponse({"items": results})
+
+
+@router.post("/products/flash-sale/quick-save")
+async def flash_sale_quick_save(
+    payload: FlashSaleQuickUpdateSchema,
+    admin: AdminUser = Depends(require_permission("products")),
+    db: AsyncSession = Depends(get_db),
+):
+    prod = await db.get(Product, payload.product_id)
+    if not prod:
+        raise HTTPException(status_code=404, detail="محصول یافت نشد")
+
+    if payload.remove_sale:
+        if (
+            prod.compare_at_price_irr
+            and prod.compare_at_price_irr > prod.current_price_irr
+        ):
+            prod.current_price_irr = prod.compare_at_price_irr
+            prod.fixed_price_irr = prod.compare_at_price_irr
+        prod.compare_at_price_irr = None
+        prod.special_sale_until = None
+        prod.sale_starts_at = None
+    else:
+        if (
+            payload.compare_at_price_irr is not None
+            and payload.compare_at_price_irr > 0
+        ):
+            prod.compare_at_price_irr = payload.compare_at_price_irr
+        if (
+            payload.discounted_price_irr is not None
+            and payload.discounted_price_irr > 0
+        ):
+            prod.current_price_irr = payload.discounted_price_irr
+            prod.fixed_price_irr = payload.discounted_price_irr
+        if payload.special_sale_until is not None:
+            prod.special_sale_until = parse_form_datetime(payload.special_sale_until)
+        if payload.sale_starts_at is not None:
+            prod.sale_starts_at = parse_form_datetime(payload.sale_starts_at)
+
+    await db.commit()
+    await cache_delete("webapp_bootstrap_global")
+    return JSONResponse(
+        {"success": True, "message": "تنظیمات حراجی با موفقیت اعمال گردید"}
+    )
+
+
+@router.post("/products/flash-sale/bulk-apply")
+async def flash_sale_bulk_apply(
+    payload: FlashSaleBulkApplySchema,
+    admin: AdminUser = Depends(require_permission("products")),
+    db: AsyncSession = Depends(get_db),
+):
+    if not payload.product_ids:
+        raise HTTPException(status_code=400, detail="هیچ محصولی انتخاب نشده است")
+
+    res = await db.execute(select(Product).where(Product.id.in_(payload.product_ids)))
+    products = res.scalars().all()
+
+    special_dt = (
+        parse_form_datetime(payload.special_sale_until)
+        if payload.special_sale_until
+        else None
+    )
+    launch_dt = (
+        parse_form_datetime(payload.sale_starts_at)
+        if payload.sale_starts_at
+        else None
+    )
+
+    count = 0
+    for prod in products:
+        if payload.remove_sale:
+            if (
+                prod.compare_at_price_irr
+                and prod.compare_at_price_irr > prod.current_price_irr
+            ):
+                prod.current_price_irr = prod.compare_at_price_irr
+                prod.fixed_price_irr = prod.compare_at_price_irr
+            prod.compare_at_price_irr = None
+            prod.special_sale_until = None
+            prod.sale_starts_at = None
+        else:
+            if payload.discount_percent and payload.discount_percent > 0:
+                pct = min(99, max(1, payload.discount_percent))
+                orig_price = (
+                    prod.compare_at_price_irr
+                    if (
+                        prod.compare_at_price_irr
+                        and prod.compare_at_price_irr > prod.current_price_irr
+                    )
+                    else (prod.current_price_irr or 0)
+                )
+                if orig_price > 0:
+                    new_price = int(orig_price * (1 - (pct / 100.0)))
+                    prod.compare_at_price_irr = orig_price
+                    prod.current_price_irr = new_price
+                    prod.fixed_price_irr = new_price
+
+            if payload.special_sale_until is not None:
+                prod.special_sale_until = special_dt
+            if payload.sale_starts_at is not None:
+                prod.sale_starts_at = launch_dt
+
+        count += 1
+
+    await db.commit()
+    await cache_delete("webapp_bootstrap_global")
+    return JSONResponse(
+        {
+            "success": True,
+            "count": count,
+            "message": f"تنظیمات حراجی روی {count} کالا اعمال شد",
+        }
+    )
+
+
 @router.get("/products/{product_id}/data")
 async def get_product_data(
     product_id: int,
@@ -1499,31 +1757,44 @@ async def get_product_data(
     if not prod:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    return JSONResponse({
-        "id": prod.id,
-        "title": prod.title,
-        "brand": prod.brand or "",
-        "tags": prod.tags or "",
-        "category_id": prod.category_id,
-        "product_type": prod.product_type,
-        "base_price_usd": prod.base_price_usd,
-        "fixed_price_irr": prod.fixed_price_irr,
-        "current_price_irr": prod.current_price_irr,
-        "custom_margin_percent": prod.custom_margin_percent,
-        "custom_fixed_fee": prod.custom_fixed_fee,
-        "wholesale_price_usd": prod.wholesale_price_usd,
-        "wholesale_price_irr": prod.wholesale_price_irr,
-        "visitor_price_usd": prod.visitor_price_usd,
-        "visitor_price_irr": prod.visitor_price_irr,
-        "min_wholesale_quantity": prod.min_wholesale_quantity,
-        "stock_quantity": prod.stock_quantity,
-        "low_stock_threshold": prod.low_stock_threshold,
-        "description": prod.description or "",
-        "image_url": prod.image_url or "",
-        "is_active": prod.is_active,
-        "is_catalog": bool(getattr(prod, "is_catalog", False)),
-        "variations": prod.variations_dict
-    })
+    return JSONResponse(
+        {
+            "id": prod.id,
+            "title": prod.title,
+            "brand": prod.brand or "",
+            "tags": prod.tags or "",
+            "category_id": prod.category_id,
+            "product_type": prod.product_type,
+            "base_price_usd": prod.base_price_usd,
+            "fixed_price_irr": prod.fixed_price_irr,
+            "current_price_irr": prod.current_price_irr,
+            "compare_at_price_irr": prod.compare_at_price_irr,
+            "special_sale_until": prod.special_sale_until.strftime("%Y-%m-%dT%H:%M")
+            if prod.special_sale_until
+            else "",
+            "sale_starts_at": prod.sale_starts_at.strftime("%Y-%m-%dT%H:%M")
+            if prod.sale_starts_at
+            else "",
+            "discount_percent": prod.discount_percent,
+            "has_discount": prod.has_discount,
+            "is_sale_upcoming": prod.is_sale_upcoming,
+            "is_special_sale_active": prod.is_special_sale_active,
+            "custom_margin_percent": prod.custom_margin_percent,
+            "custom_fixed_fee": prod.custom_fixed_fee,
+            "wholesale_price_usd": prod.wholesale_price_usd,
+            "wholesale_price_irr": prod.wholesale_price_irr,
+            "visitor_price_usd": prod.visitor_price_usd,
+            "visitor_price_irr": prod.visitor_price_irr,
+            "min_wholesale_quantity": prod.min_wholesale_quantity,
+            "stock_quantity": prod.stock_quantity,
+            "low_stock_threshold": prod.low_stock_threshold,
+            "description": prod.description or "",
+            "image_url": prod.image_url or "",
+            "is_active": prod.is_active,
+            "is_catalog": bool(getattr(prod, "is_catalog", False)),
+            "variations": prod.variations_dict,
+        }
+    )
 
 @router.post("/products/{product_id}/edit")
 async def edit_product(
@@ -1535,6 +1806,9 @@ async def edit_product(
     product_type: str = Form("simple"),
     base_price_usd: Optional[float] = Form(None),
     fixed_price_irr: Optional[int] = Form(None),
+    compare_at_price_irr: Optional[int] = Form(None),
+    special_sale_until: Optional[str] = Form(None),
+    sale_starts_at: Optional[str] = Form(None),
     custom_margin_percent: Optional[float] = Form(None),
     custom_fixed_fee: Optional[int] = Form(None),
     wholesale_price_usd: Optional[float] = Form(None),
@@ -1619,6 +1893,13 @@ async def edit_product(
     prod.base_price_usd = base_price_usd if base_price_usd and base_price_usd > 0 else None
     prod.fixed_price_irr = fixed_price_irr if fixed_price_irr and fixed_price_irr > 0 else None
     prod.current_price_irr = current_price
+    prod.compare_at_price_irr = (
+        compare_at_price_irr
+        if compare_at_price_irr and compare_at_price_irr > 0
+        else None
+    )
+    prod.special_sale_until = parse_form_datetime(special_sale_until)
+    prod.sale_starts_at = parse_form_datetime(sale_starts_at)
     prod.custom_margin_percent = custom_margin_percent
     prod.custom_fixed_fee = custom_fixed_fee
     prod.wholesale_price_usd = wholesale_price_usd
@@ -1645,6 +1926,7 @@ async def edit_product(
 
     await cache_delete("webapp_bootstrap_global")
     return RedirectResponse("/admin/products", status_code=status.HTTP_302_FOUND)
+
 
 
 class BulkProductActionRequest(BaseModel):

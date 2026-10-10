@@ -1068,6 +1068,16 @@ async def store_create_order(
                 status_code=400,
                 detail=f"Product with ID {item.product_id} is unavailable",
             )
+        if prod.is_sale_upcoming:
+            raise HTTPException(
+                status_code=400,
+                detail=f"فروش محصول «{prod.title}» هنوز آغاز نشده است و امکان ثبت سفارش آن وجود ندارد.",
+            )
+        if getattr(prod, "is_catalog", False):
+            raise HTTPException(
+                status_code=400,
+                detail=f"محصول «{prod.title}» در حالت کاتالوگ است و باید از طریق استعلام سفارش داده شود.",
+            )
 
         var = None
         if item.variation_id:

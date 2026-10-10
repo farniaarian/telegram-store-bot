@@ -234,8 +234,14 @@
     <div class="space-y-4">
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <!-- Quantity Selector -->
-        {% if not product.is_catalog and product.is_in_stock %}
+        {% if not product.is_catalog and product.is_in_stock and not product.is_sale_upcoming %}
         <div class="flex items-center justify-between border border-gray-200 rounded-xl bg-white px-2 py-1 h-12 w-full sm:w-32 shrink-0">
+          <button type="button" onclick="changeQty(-1)" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center font-bold text-gray-600 transition-colors">-</button>
+          <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_quantity or 99 }}" class="w-12 text-center font-bold text-gray-900 bg-transparent outline-none">
+          <button type="button" onclick="changeQty(1)" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center font-bold text-gray-600 transition-colors">+</button>
+        </div>
+        {% elif product.is_sale_upcoming %}
+        <div id="locked-qty-box" style="display: none;" class="flex items-center justify-between border border-gray-200 rounded-xl bg-white px-2 py-1 h-12 w-full sm:w-32 shrink-0">
           <button type="button" onclick="changeQty(-1)" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center font-bold text-gray-600 transition-colors">-</button>
           <input type="number" id="purchase-qty" value="1" min="1" max="{{ product.stock_quantity or 99 }}" class="w-12 text-center font-bold text-gray-900 bg-transparent outline-none">
           <button type="button" onclick="changeQty(1)" class="w-8 h-8 rounded-lg hover:bg-gray-100 flex items-center justify-center font-bold text-gray-600 transition-colors">+</button>
@@ -249,6 +255,15 @@
             <i class="ri-telegram-fill text-lg"></i>
             <span>Inquire on Telegram</span>
           </a>
+        {% elif product.is_sale_upcoming %}
+          <button type="button"
+                  id="btn-add-to-cart-detail"
+                  disabled
+                  data-sale-locked="true"
+                  class="flex-1 h-12 bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold text-sm flex items-center justify-center gap-2 cursor-not-allowed transition-all opacity-90">
+            <i class="ri-lock-line text-lg"></i>
+            <span>Locked Until Sale Starts (Wait for timer)</span>
+          </button>
         {% elif product.is_in_stock %}
           <button type="button"
                   id="btn-add-to-cart-detail"
@@ -510,12 +525,17 @@
   }
 
   function addToCartFromDetail() {
+    const lockBtn = document.getElementById('btn-add-to-cart-detail');
+    if (lockBtn && lockBtn.getAttribute('data-sale-locked') === 'true') {
+      alert('فروش این کالا هنوز آغاز نشده است. لطفاً تا اتمام شمارنده معکوس شکیبا باشید.');
+      return;
+    }
     const isCatalogMode = {{ 'true' if product.is_catalog else 'false' }};
     if (isCatalogMode) {
       alert('This product is in catalog mode and requires inquiry via Telegram.');
       return;
     }
-    const qty = parseInt(document.getElementById('purchase-qty').value) || 1;
+    const qty = parseInt(document.getElementById('purchase-qty')?.value || '1') || 1;
     CartManager.add({
       id: {{ product.id }},
       variation_id: selectedVariationId,
@@ -590,6 +610,23 @@
         if (hEl) hEl.textContent = String(h).padStart(2, '0');
         if (mEl) mEl.textContent = String(m).padStart(2, '0');
         if (sEl) sEl.textContent = String(s).padStart(2, '0');
+
+        const btn = document.getElementById('btn-add-to-cart-detail');
+        if (btn && btn.getAttribute('data-sale-locked') === 'true') {
+          if (diff <= 0) {
+            btn.removeAttribute('disabled');
+            btn.removeAttribute('data-sale-locked');
+            btn.className = 'flex-1 h-12 bg-black hover:bg-gray-800 text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer active:scale-98';
+            btn.onclick = addToCartFromDetail;
+            btn.innerHTML = '<i class="ri-shopping-bag-3-line text-lg"></i><span>Add to Cart</span>';
+            const qtyBox = document.getElementById('locked-qty-box');
+            if (qtyBox) qtyBox.style.display = 'flex';
+            const stockStatus = document.getElementById('display-stock-status');
+            if (stockStatus) {
+              stockStatus.innerHTML = '<span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl inline-block">🟢 In Stock (Ready to Ship)</span>';
+            }
+          }
+        }
       }
       tickLaunch();
       setInterval(tickLaunch, 1000);
