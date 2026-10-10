@@ -172,6 +172,25 @@ def get_product_detail_keyboard(
         text=wish_text, callback_data=f"wish_toggle:{product.id}"
     )
 
+    if getattr(product, "is_sale_upcoming", False):
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="⏳ قفل تا شروع فروش (به زودی)",
+                    callback_data=f"sale_locked:{product.id}",
+                )
+            ]
+        )
+        buttons.append([wish_btn])
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="🔙 بازگشت به لیست", callback_data="view_categories"
+                )
+            ]
+        )
+        return InlineKeyboardMarkup(inline_keyboard=buttons)
+
     if getattr(product, "is_catalog", False):
         if product.is_variable:
             buttons.append(

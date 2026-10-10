@@ -274,6 +274,11 @@ async def cb_var_add(query: CallbackQuery, state: FSMContext):
                 "این مشخصه یا محصول دیگر در دسترس نیست.", show_alert=True
             )
             return
+        if getattr(product, "is_sale_upcoming", False):
+            await query.answer(
+                "فروش این کالا هنوز آغاز نشده است و خرید آن قفل می‌باشد. ⏳", show_alert=True
+            )
+            return
         if getattr(product, "is_catalog", False):
             await query.answer(
                 "این کالا در حالت کاتالوگ (استعلام قیمت) است.", show_alert=True
@@ -309,6 +314,21 @@ async def cb_var_add(query: CallbackQuery, state: FSMContext):
     await query.message.answer(text, reply_markup=kb)
 
 
+@router.callback_query(F.data.startswith("sale_locked:"))
+async def cb_sale_locked_alert(query: CallbackQuery):
+    """Handle tap on locked sale button in bot"""
+    prod_id = int(query.data.split(":")[1])
+    async with get_session_context() as session:
+        product = await session.get(Product, prod_id)
+        starts_msg = ""
+        if product and product.sale_starts_at:
+            starts_msg = f"\nزمان شروع فروش: {product.sale_starts_at.strftime('%Y-%m-%d %H:%M')}"
+        await query.answer(
+            f"⏳ فروش این محصول هنوز آغاز نشده است و دکمه خرید تا اتمام شمارنده قفل می‌باشد.{starts_msg}",
+            show_alert=True,
+        )
+
+
 @router.callback_query(F.data.startswith("cart_add:"))
 async def cb_cart_add(query: CallbackQuery, state: FSMContext):
     """Add 1 to cart (supports both simple products and variations)"""
@@ -321,6 +341,11 @@ async def cb_cart_add(query: CallbackQuery, state: FSMContext):
         product = await session.get(Product, prod_id)
         if not product or not product.is_active:
             await query.answer("این کالا در دسترس نیست.", show_alert=True)
+            return
+        if getattr(product, "is_sale_upcoming", False):
+            await query.answer(
+                "فروش این کالا هنوز آغاز نشده است و خرید آن قفل می‌باشد. ⏳", show_alert=True
+            )
             return
         if getattr(product, "is_catalog", False):
             await query.answer(

@@ -843,6 +843,16 @@ async def webapp_create_order(
                 raise HTTPException(
                     status_code=400, detail="کالای انتخاب شده دیگر فعال نیست"
                 )
+            if p.is_sale_upcoming:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"فروش محصول «{p.title}» هنوز آغاز نشده است و خرید آن قفل است.",
+                )
+            if getattr(p, "is_catalog", False):
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"محصول «{p.title}» در حالت کاتالوگ است و باید از طریق استعلام سفارش داده شود.",
+                )
 
             var_obj = None
             if item.variation_id:
