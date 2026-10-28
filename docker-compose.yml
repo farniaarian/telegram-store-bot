@@ -27,13 +27,15 @@ services:
     image: redis:7-alpine
     container_name: ${COMPOSE_PROJECT_NAME:-store}_redis
     restart: unless-stopped
+    # Redis is strictly internal to Docker virtual network; never map/publish port 6379 to host or WAN
     volumes:
       - redis_data:/data
     command: >
       redis-server
       --save 60 1
       --loglevel warning
-      --requirepass ${REDIS_PASSWORD}
+      --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
+      --protected-mode yes
       --rename-command FLUSHALL ""
       --rename-command FLUSHDB ""
       --rename-command CONFIG ""
