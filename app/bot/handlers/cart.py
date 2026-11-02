@@ -141,24 +141,31 @@ async def show_cart_from_menu(message: Message, state: FSMContext):
 
 @router.callback_query(F.data == "view_cart")
 async def cb_view_cart(query: CallbackQuery, state: FSMContext):
-    """View cart from inline button"""
-    data = await state.get_data()
-    cart = data.get("cart", {})
-    items, total_amount = await get_cart_details(
-        cart, user_telegram_id=query.from_user.id
-    )
+    """Direct user to the modern Mini App cart"""
+    from aiogram.types import WebAppInfo
+    from app.config import settings
 
-    if not items:
-        await query.message.answer(
-            "🛒 <b>سبد خرید شما خالی است!</b>\n\nبرای انتخاب کالا به کاتالوگ محصولات مراجعه کنید."
+    web_url = f"{settings.clean_webapp_url}#cart"
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+    btn = (
+        InlineKeyboardButton(
+            text="📱 مشاهده سبد خرید در مینی‌اپ",
+            web_app=WebAppInfo(url=web_url),
         )
-        await query.answer()
-        return
-
-    currency, usd_rate, eur_rate = await get_user_currency_context(query.from_user.id)
-    text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
-    kb = get_cart_keyboard(items)
-    await query.message.answer(text, reply_markup=kb)
+        if is_https
+        else InlineKeyboardButton(
+            text="📱 ورود به سبد خرید",
+            url=web_url,
+        )
+    )
+    kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
+    await query.message.answer(
+        f"🛒 <b>سبد خرید اختصاصی مینی‌اپ {settings.STORE_NAME}</b>\n\n"
+        f"مدیریت اقلام، اعمال کوپن تخفیف، استفاده از کیف پول و پرداخت سریع در <b>مینی‌اپ فروشگاه</b> در دسترس شماست.\n\n"
+        f"👇 برای مشاهده و تسویه سبد خرید دکمه زیر را لمس نمایید:",
+        reply_markup=kb,
+        parse_mode="HTML",
+    )
     await query.answer()
 
 
@@ -354,80 +361,31 @@ async def cb_cart_add(query: CallbackQuery, state: FSMContext):
             )
             return
 
-        if var_id:
-            variation = await session.get(ProductVariation, var_id)
-            if (
-                not variation
-                or not variation.is_active
-                or variation.stock_quantity <= 0
-            ):
-                await query.answer("موجودی این تنوع کافی نیست.", show_alert=True)
-                return
-            max_qty = variation.stock_quantity
-            item_name = f"{product.title} ({variation.title})"
-        else:
-            if product.stock_quantity <= 0:
-                await query.answer(
-                    "متاسفانه موجودی این کالا به پایان رسیده است.", show_alert=True
-                )
-                return
-            max_qty = product.stock_quantity
-            item_name = product.title
+        from aiogram.types import WebAppInfo
+        from app.config import settings
 
-        data = await state.get_data()
-        cart = data.get("cart", {})
-        curr_qty = cart.get(cart_key, 0)
-
-        if curr_qty + 1 > max_qty:
-            await query.answer(
-                f"حداکثر موجودی قابل سفارش {max_qty} عدد است.", show_alert=True
+        web_url = f"{settings.clean_webapp_url}?prod={prod_id}"
+        is_https = settings.WEBAPP_URL.strip().startswith("https://")
+        btn = (
+            InlineKeyboardButton(
+                text="📱 مشاهده و خرید در مینی‌اپ",
+                web_app=WebAppInfo(url=web_url),
             )
-            return
-
-        cart[cart_key] = curr_qty + 1
-        await state.update_data(cart=cart)
-        await query.answer(f"«{item_name[:20]}» به سبد اضافه شد.")
-
-    # Refresh cart view if user was viewing cart
-    items, total_amount = await get_cart_details(
-        cart, user_telegram_id=query.from_user.id
-    )
-    if query.message.text and "سبد خرید شما" in query.message.text:
-        currency, usd_rate, eur_rate = await get_user_currency_context(
-            query.from_user.id
+            if is_https
+            else InlineKeyboardButton(
+                text="📱 ورود به مینی‌اپ فروشگاه",
+                url=web_url,
+            )
         )
-        text = format_cart_message(items, total_amount, currency, usd_rate, eur_rate)
-        kb = get_cart_keyboard(items)
-        await query.message.edit_text(text, reply_markup=kb)
-    elif not var_id:
-        try:
-            from app.models.wishlist import WishlistItem
-            from app.bot.keyboards.inline import get_product_detail_keyboard
-
-            async with get_session_context() as refresh_session:
-                u_res = await refresh_session.execute(
-                    select(User).where(User.telegram_id == query.from_user.id)
-                )
-                u = u_res.scalar_one_or_none()
-                is_wish = False
-                if u:
-                    w_res = await refresh_session.execute(
-                        select(WishlistItem).where(
-                            WishlistItem.user_id == u.id,
-                            WishlistItem.product_id == prod_id,
-                        )
-                    )
-                    is_wish = w_res.scalar_one_or_none() is not None
-                prod = await refresh_session.get(Product, prod_id)
-                if prod:
-                    kb = get_product_detail_keyboard(
-                        prod,
-                        in_cart_qty=cart.get(str(prod_id), 0),
-                        is_wishlisted=is_wish,
-                    )
-                    await query.message.edit_reply_markup(reply_markup=kb)
-        except Exception:
-            pass
+        kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
+        await query.message.answer(
+            "🛍️ فرایند سبد خرید و ثبت سفارش به <b>مینی‌اپ تلگرام</b> منتقل شده است.\n\n"
+            "برای افزودن به سبد و خرید، دکمه زیر را لمس فرمایید:",
+            reply_markup=kb,
+            parse_mode="HTML",
+        )
+        await query.answer()
+        return
 
 
 @router.callback_query(F.data.startswith("cart_sub:"))

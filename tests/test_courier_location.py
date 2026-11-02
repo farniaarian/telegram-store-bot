@@ -72,3 +72,38 @@ def test_webapp_order_request_schema():
     assert req.latitude == 35.7200
     assert req.longitude == 51.3300
     assert req.location_url == "https://balad.ir/..."
+
+
+def test_bot_product_detail_keyboard_points_to_miniapp():
+    from app.bot.keyboards.inline import get_product_detail_keyboard
+    from app.models.product import Product
+
+    prod = Product(
+        id=99,
+        title="کالای آزمایشی",
+        stock_quantity=10,
+        current_price_irr=150000,
+        is_active=True,
+    )
+    kb = get_product_detail_keyboard(prod)
+    all_buttons = [btn for row in kb.inline_keyboard for btn in row]
+    
+    # Check that a button linking to Mini-App product page exists
+    tma_prod_btn = next((b for b in all_buttons if "?prod=99" in (getattr(b.web_app, "url", "") or b.url or "")), None)
+    assert tma_prod_btn is not None
+    assert "مینی‌اپ" in tma_prod_btn.text or "Mini App" in tma_prod_btn.text
+
+
+def test_bot_reply_keyboard_focused_on_support_and_auth():
+    from app.bot.keyboards.reply import get_main_reply_keyboard
+
+    kb = get_main_reply_keyboard()
+    button_texts = [btn.text for row in kb.keyboard for btn in row]
+
+    # Verify primary TMA button is present
+    assert any("Mini App" in t for t in button_texts)
+    # Verify support and auth buttons are present
+    assert any("پشتیبانی" in t for t in button_texts)
+    assert any("احراز هویت" in t for t in button_texts)
+    assert any("پیگیری سفارش" in t for t in button_texts)
+

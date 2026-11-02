@@ -44,45 +44,31 @@ router = Router(name="checkout_router")
 
 @router.callback_query(F.data == "start_checkout")
 async def cb_start_checkout(query: CallbackQuery, state: FSMContext):
-    """Initiate checkout flow"""
-    data = await state.get_data()
-    cart = data.get("cart", {})
-    items, total_amount = await get_cart_details(cart)
+    """Direct user to the modern Mini App for checkout"""
+    from aiogram.types import WebAppInfo
+    from app.config import settings
 
-    if not items or total_amount <= 0:
-        await query.answer("سبد خرید شما خالی است!", show_alert=True)
-        return
-
-    # Validate stock
-    async with get_session_context() as session:
-        cart_tuples = [
-            (it["product_id"], it["quantity"], it.get("variation_id")) for it in items
-        ]
-        is_valid, err_msg = await check_cart_stock(session, cart_tuples)
-        if not is_valid:
-            await query.answer(err_msg, show_alert=True)
-            return
-
-        # Check existing user details
-        user_res = await session.execute(
-            select(User).where(User.telegram_id == query.from_user.id)
+    web_url = f"{settings.clean_webapp_url}#cart"
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+    btn = (
+        InlineKeyboardButton(
+            text="📱 تکمیل خرید و پرداخت در مینی‌اپ",
+            web_app=WebAppInfo(url=web_url),
         )
-        user = user_res.scalar_one_or_none()
-
-    await state.set_state(CheckoutStates.waiting_for_name)
-    default_name = (
-        user.full_name if user and user.full_name else (query.from_user.full_name or "")
+        if is_https
+        else InlineKeyboardButton(
+            text="📱 ورود به سبد خرید مینی‌اپ",
+            url=web_url,
+        )
     )
-
-    prompt = (
-        "📝 <b>مرحله ۱ از ۴: مشخصات تحویل‌گیرنده</b>\n"
-        "━━━━━━━━━━━━━━━━━━━\n"
-        "لطفاً <b>نام و نام خانوادگی کامل</b> تحویل‌گیرنده سفارش را ارسال فرمایید:"
+    kb = InlineKeyboardMarkup(inline_keyboard=[[btn]])
+    await query.message.answer(
+        f"🛍️ <b>تکمیل خرید و پرداخت</b>\n\n"
+        f"فرایند تسویه‌حساب، ثبت آدرس و لوکیشن تحویل پیک، و پرداخت هوشمند در <b>مینی‌اپ تلگرام</b> با سرعت و امنیت بالا انجام می‌شود.\n\n"
+        f"👇 برای تکمیل خرید روی دکمه زیر ضربه بزنید:",
+        reply_markup=kb,
+        parse_mode="HTML",
     )
-    if default_name:
-        prompt += f"\n<i>(پیش‌فرض: {default_name} - برای تایید همین نام را بفرستید یا نام جدید بنویسید)</i>"
-
-    await query.message.answer(prompt)
     await query.answer()
 
 
