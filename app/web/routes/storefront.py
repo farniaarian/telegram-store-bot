@@ -38,7 +38,7 @@ from app.utils.security import (
 from app.models.product import Category, Product, ProductVariation
 from app.models.shipping import ShippingMethod
 from app.models.user import User, CustomerType
-from app.models.order import Order, OrderItem, OrderStatus
+from app.models.order import Order, OrderItem, OrderStatus, infer_delivery_type_from_title
 from app.models.coupon import Coupon
 from app.models.review import Review
 from app.models.wishlist import WishlistItem
@@ -82,6 +82,9 @@ class StoreOrderRequest(BaseModel):
     gateway_type: Optional[str] = "IRANIAN_CARD"
     coupon_code: Optional[str] = None
     referrer_code: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    location_url: Optional[str] = None
     items: List[StoreCartItem]
 
 
@@ -1166,6 +1169,11 @@ async def store_create_order(
 
     # 7. Create Order Record
     order_num = f"ORD-{datetime.now(timezone.utc).replace(tzinfo=None).strftime('%y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
+    deliv_type = infer_delivery_type_from_title(shipping_title)
+    clean_loc_url = sanitize_text(payload.location_url, max_length=500) if payload.location_url else None
+    if not clean_loc_url and payload.latitude is not None and payload.longitude is not None:
+        clean_loc_url = f"https://www.google.com/maps?q={payload.latitude},{payload.longitude}"
+
     order = Order(
         order_number=order_num,
         user_id=user.id,
@@ -1174,6 +1182,10 @@ async def store_create_order(
         shipping_cost_irr=shipping_cost,
         shipping_method_id=payload.shipping_method_id,
         shipping_method_title=shipping_title,
+        delivery_type=deliv_type,
+        shipping_latitude=payload.latitude,
+        shipping_longitude=payload.longitude,
+        shipping_location_url=clean_loc_url,
         discount_amount_irr=discount_amount,
         coupon_id=coupon_id,
         coupon_code=payload.coupon_code.strip().upper() if coupon_id else None,

@@ -79,8 +79,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # 4. Referrer Policy
         headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
 
-        # 5. Permissions Policy
-        headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
+        # 5. Permissions Policy (Allow geolocation for self origin to support courier delivery location picker)
+        headers["Permissions-Policy"] = "geolocation=(self), camera=(), microphone=()"
 
         # 6. HSTS (Strict-Transport-Security) only on HTTPS requests
         is_https = (
