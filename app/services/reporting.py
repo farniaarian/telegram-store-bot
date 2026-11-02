@@ -364,6 +364,12 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
             if order.bank_card
             else (order.payment_account_identifier or order.payment_gateway_type or "Online Checkout")
         )
+        loc_str = ""
+        if order.shipping_location_url:
+            loc_str = f"🗺 <b>Courier Delivery Location:</b> <a href=\"{order.shipping_location_url}\">View on Map ↗</a>\n"
+        elif order.shipping_latitude is not None and order.shipping_longitude is not None:
+            loc_str = f"🗺 <b>Courier Delivery Location:</b> <a href=\"https://www.google.com/maps?q={order.shipping_latitude},{order.shipping_longitude}\">View on Map ({order.shipping_latitude:.4f}, {order.shipping_longitude:.4f}) ↗</a>\n"
+
         msg = (
             f"📦 <b>New Order Received</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
@@ -371,6 +377,7 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
             f"👤 <b>Customer:</b> {order.shipping_full_name or 'N/A'}\n"
             f"📞 <b>Phone:</b> <code>{order.shipping_phone or 'N/A'}</code>\n"
             f"📍 <b>Shipping Address:</b> {order.shipping_address or 'N/A'}\n"
+            f"{loc_str}"
             f"📮 <b>Postal Code:</b> <code>{order.shipping_postal_code or 'N/A'}</code>\n"
             f"🚚 <b>Shipping Method:</b> <b>{ship_title}</b>{ship_cost_str}\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
@@ -827,6 +834,12 @@ async def send_active_order_to_group(bot: Bot, session: AsyncSession, order_id: 
     else:
         gw_text = "Standard Checkout"
 
+    loc_str = ""
+    if order.shipping_location_url:
+        loc_str = f"🗺 <b>Courier Delivery Location:</b> <a href=\"{order.shipping_location_url}\">View on Map ↗</a>\n"
+    elif order.shipping_latitude is not None and order.shipping_longitude is not None:
+        loc_str = f"🗺 <b>Courier Delivery Location:</b> <a href=\"https://www.google.com/maps?q={order.shipping_latitude},{order.shipping_longitude}\">View on Map ({order.shipping_latitude:.4f}, {order.shipping_longitude:.4f}) ↗</a>\n"
+
     msg = (
         f"🚚 <b>Order Confirmed & Ready for Fulfillment</b>\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
@@ -834,6 +847,7 @@ async def send_active_order_to_group(bot: Bot, session: AsyncSession, order_id: 
         f"👤 <b>Recipient:</b> {order.shipping_full_name or 'N/A'}\n"
         f"📞 <b>Phone:</b> <code>{order.shipping_phone or 'N/A'}</code>\n"
         f"📍 <b>Delivery Address:</b>\n{order.shipping_address or 'N/A'}\n"
+        f"{loc_str}"
         f"📮 <b>Postal Code:</b> <code>{order.shipping_postal_code or 'N/A'}</code>"
         f"{ship_info}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"

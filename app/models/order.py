@@ -90,6 +90,9 @@ class Order(Base):
     shipping_phone = Column(String(32), nullable=True)
     shipping_address = Column(Text, nullable=True)
     shipping_postal_code = Column(String(32), nullable=True)
+    shipping_latitude = Column(Float, nullable=True)  # موقعیت جغرافیایی تحویل (ویژه پیک)
+    shipping_longitude = Column(Float, nullable=True)
+    shipping_location_url = Column(String(500), nullable=True)  # لینک گوگل‌مپ / نشان / بلد
     customer_notes = Column(Text, nullable=True)
 
     # Admin verification info
@@ -153,9 +156,9 @@ def infer_delivery_type_from_title(title: Optional[str]) -> str:
     if not title:
         return "POST"
     t = title.lower()
-    if any(k in t for k in ["courier", "express", "dhl", "fedex", "پیک", "اسنپ", "موتور"]):
+    if any(k in t for k in ["courier", "express", "dhl", "fedex", "پیک", "اسنپ", "تپسی", "الوپیک", "موتور"]):
         return "COURIER"
-    if any(k in t for k in ["pickup", "in_person", "store", "حضوری", "مراجعه"]):
+    if any(k in t for k in ["pickup", "in_person", "store", "حضوری", "مراجعه", "فروشگاه", "انبار"]):
         return "IN_PERSON"
     return "POST"
 

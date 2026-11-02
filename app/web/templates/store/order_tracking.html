@@ -122,13 +122,20 @@
         {% endif %}
 
         <!-- Courier Details (If Local Courier) -->
-        {% if o.courier_name or o.courier_phone %}
-        <div class="mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 flex items-center gap-3">
+        {% if o.courier_name or o.courier_phone or o.shipping_location_url or (o.shipping_latitude and o.shipping_longitude) %}
+        <div class="mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 flex items-start gap-3">
           <span class="text-xl">🛵</span>
           <div class="flex-1 flex flex-wrap items-center gap-4">
+            {% if o.courier_name or o.courier_phone %}
             <span>Driver / Carrier: <strong>{{ o.courier_name or '-' }}</strong></span>
             {% if o.courier_phone %}
             <span>Contact Phone: <strong class="font-mono text-xs" dir="ltr">{{ o.courier_phone }}</strong></span>
+            {% endif %}
+            {% endif %}
+            {% if o.shipping_location_url %}
+            <a href="{{ o.shipping_location_url }}" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline font-bold flex items-center gap-1">📍 View Delivery Location ↗</a>
+            {% elif o.shipping_latitude and o.shipping_longitude %}
+            <a href="https://www.google.com/maps?q={{ o.shipping_latitude }},{{ o.shipping_longitude }}" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline font-bold flex items-center gap-1">📍 View Delivery Location ↗</a>
             {% endif %}
           </div>
         </div>

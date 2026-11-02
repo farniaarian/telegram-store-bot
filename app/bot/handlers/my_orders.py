@@ -83,12 +83,36 @@ async def show_my_orders(event: Message | CallbackQuery):
                 f"🚦 <b>Status:</b> {status_badge}"
             ]
 
+            deliv_type = o.resolved_delivery_type.upper() if getattr(o, "resolved_delivery_type", None) else "POST"
             if o.status == OrderStatus.SHIPPED.value:
-                if o.tracking_code:
-                    card_lines.append(f"📮 <b>Tracking Number:</b> <code>{o.tracking_code}</code>")
-                    card_lines.append(f"🔗 <a href=\"https://www.17track.net/en/track?nums={o.tracking_code}\">Track Package Online</a>")
-                if o.shipping_note:
-                    card_lines.append(f"📝 <b>Carrier Note:</b> {o.shipping_note}")
+                if deliv_type == "COURIER":
+                    card_lines.append("🛵 <b>Delivery: City Courier</b>")
+                    if o.courier_name:
+                        card_lines.append(f"👤 <b>Courier:</b> {o.courier_name}")
+                    if o.courier_phone:
+                        card_lines.append(f"📞 <b>Phone:</b> <code>{o.courier_phone}</code>")
+                    if o.shipping_location_url:
+                        card_lines.append(f'📍 <a href="{o.shipping_location_url}">Customer Delivery Location ↗</a>')
+                    elif o.shipping_latitude is not None and o.shipping_longitude is not None:
+                        card_lines.append(f'📍 <a href="https://www.google.com/maps?q={o.shipping_latitude},{o.shipping_longitude}">Delivery Location ↗</a>')
+                    if o.shipping_note:
+                        card_lines.append(f"📝 <b>Note:</b> {o.shipping_note}")
+                elif deliv_type == "IN_PERSON":
+                    card_lines.append("🏪 <b>Delivery: Store Pickup</b>")
+                    if o.pickup_address:
+                        card_lines.append(f"📍 <b>Address:</b> {o.pickup_address}")
+                    if o.pickup_hours:
+                        card_lines.append(f"🕒 <b>Hours:</b> {o.pickup_hours}")
+                    if o.courier_phone:
+                        card_lines.append(f"📞 <b>Contact:</b> <code>{o.courier_phone}</code>")
+                    if o.shipping_note:
+                        card_lines.append(f"📝 <b>Note:</b> {o.shipping_note}")
+                else:
+                    if o.tracking_code:
+                        card_lines.append(f"📮 <b>Tracking Number:</b> <code>{o.tracking_code}</code>")
+                        card_lines.append(f'🔗 <a href="https://www.17track.net/en/track?nums={o.tracking_code}">Track Package Online</a>')
+                    if o.shipping_note:
+                        card_lines.append(f"📝 <b>Carrier Note:</b> {o.shipping_note}")
 
             if o.reject_reason and o.status == OrderStatus.REJECTED.value:
                 card_lines.append(f"⚠️ <i>Reason: {o.reject_reason}</i>")
