@@ -225,10 +225,7 @@ async def webapp_bootstrap(
                             if clean_t:
                                 tags_set.add(clean_t)
 
-                    img_url = p.image_url
-                    if img_url and not img_url.startswith("http"):
-                        filename = Path(img_url).name
-                        img_url = f"/uploads/products/{filename}"
+                    img_url = p.display_image_url
 
                     variations_data = []
                     if p.is_variable and getattr(p, "variations", None):
