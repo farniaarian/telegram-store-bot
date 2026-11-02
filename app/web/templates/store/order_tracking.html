@@ -124,13 +124,20 @@
         {% endif %}
 
         <!-- Courier Details (If City Courier) -->
-        {% if o.courier_name or o.courier_phone %}
-        <div class="mb-4 bg-amber-100 border-3 border-black p-3.5 text-xs text-amber-950 flex items-center gap-3 shadow-[3px_3px_0px_#000]">
+        {% if o.courier_name or o.courier_phone or o.shipping_location_url or (o.shipping_latitude and o.shipping_longitude) %}
+        <div class="mb-4 bg-amber-100 border-3 border-black p-3.5 text-xs text-amber-950 flex items-start gap-3 shadow-[3px_3px_0px_#000]">
           <span class="text-xl">🛵</span>
           <div class="flex-1 flex flex-wrap items-center gap-4">
+            {% if o.courier_name or o.courier_phone %}
             <span>نام راننده/پیک: <strong>{{ o.courier_name or '-' }}</strong></span>
             {% if o.courier_phone %}
             <span>تلفن تماس: <strong class="font-mono text-xs" dir="ltr">{{ o.courier_phone }}</strong></span>
+            {% endif %}
+            {% endif %}
+            {% if o.shipping_location_url %}
+            <a href="{{ o.shipping_location_url }}" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline font-bold flex items-center gap-1">📍 مشاهده لوکیشن تحویل پیک ↗</a>
+            {% elif o.shipping_latitude and o.shipping_longitude %}
+            <a href="https://www.google.com/maps?q={{ o.shipping_latitude }},{{ o.shipping_longitude }}" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline font-bold flex items-center gap-1">📍 مشاهده لوکیشن تحویل پیک ↗</a>
             {% endif %}
           </div>
         </div>

@@ -81,7 +81,7 @@ class TestAuditRemediation(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             headers.get("referrer-policy"), "strict-origin-when-cross-origin"
         )
-        self.assertIn("geolocation=()", headers.get("permissions-policy", ""))
+        self.assertIn("geolocation=(self)", headers.get("permissions-policy", ""))
 
     def test_security_headers_https_and_webapp(self):
         client = TestClient(app)

@@ -114,6 +114,10 @@ async def show_my_orders(event: Message | CallbackQuery):
                         card_lines.append(
                             f"📞 <b>تلفن تماس راننده:</b> <code>{o.courier_phone}</code>"
                         )
+                    if o.shipping_location_url:
+                        card_lines.append(f'📍 <a href="{o.shipping_location_url}">لوکیشن ثبت‌شده شما ↗</a>')
+                    elif o.shipping_latitude is not None and o.shipping_longitude is not None:
+                        card_lines.append(f'📍 <a href="https://www.google.com/maps?q={o.shipping_latitude},{o.shipping_longitude}">لوکیشن ثبت‌شده شما ↗</a>')
                     if o.shipping_note:
                         card_lines.append(f"⏱ <b>توضیحات:</b> {o.shipping_note}")
                 elif deliv_type == "IN_PERSON":

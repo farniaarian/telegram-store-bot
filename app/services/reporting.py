@@ -345,6 +345,12 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
             if order.shipping_cost_irr
             else " (رایگان)"
         )
+        loc_str = ""
+        if order.shipping_location_url:
+            loc_str = f"🗺 <b>لوکیشن تحویل پیک:</b> <a href=\"{order.shipping_location_url}\">مشاهده روی نقشه ↗</a>\n"
+        elif order.shipping_latitude is not None and order.shipping_longitude is not None:
+            loc_str = f"🗺 <b>لوکیشن تحویل پیک:</b> <a href=\"https://www.google.com/maps?q={order.shipping_latitude},{order.shipping_longitude}\">مشاهده روی نقشه ({order.shipping_latitude:.4f}, {order.shipping_longitude:.4f}) ↗</a>\n"
+
         msg = (
             f"📦 <b>ثبت سفارش جدید</b>\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
@@ -352,6 +358,7 @@ async def send_new_order_alert(bot: Bot, session: AsyncSession, order_id: int):
             f"👤 <b>مشتری:</b> {order.shipping_full_name or 'نامشخص'}\n"
             f"📞 <b>شماره تماس:</b> <code>{order.shipping_phone or 'نامشخص'}</code>\n"
             f"📍 <b>آدرس:</b> {order.shipping_address or 'نامشخص'}\n"
+            f"{loc_str}"
             f"📮 <b>کد پستی:</b> <code>{order.shipping_postal_code or 'نامشخص'}</code>\n"
             f"🚚 <b>روش ارسال انتخابی:</b> <b>{ship_title}</b>{ship_cost_str}\n"
             f"━━━━━━━━━━━━━━━━━━━\n"
@@ -785,6 +792,12 @@ async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int)
     else:
         gw_text = "نامشخص"
 
+    loc_str = ""
+    if order.shipping_location_url:
+        loc_str = f"🗺 <b>لوکیشن تحویل پیک:</b> <a href=\"{order.shipping_location_url}\">مشاهده روی نقشه ↗</a>\n"
+    elif order.shipping_latitude is not None and order.shipping_longitude is not None:
+        loc_str = f"🗺 <b>لوکیشن تحویل پیک:</b> <a href=\"https://www.google.com/maps?q={order.shipping_latitude},{order.shipping_longitude}\">مشاهده روی نقشه ({order.shipping_latitude:.4f}, {order.shipping_longitude:.4f}) ↗</a>\n"
+
     msg = (
         f"🚚 <b>سفارش تایید شده و آماده ارسال</b>\n"
         f"━━━━━━━━━━━━━━━━━━━\n"
@@ -792,6 +805,7 @@ async def send_active_order_card(bot: Bot, session: AsyncSession, order_id: int)
         f"👤 <b>تحویل‌گیرنده:</b> {order.shipping_full_name or 'نامشخص'}\n"
         f"📞 <b>شماره تماس:</b> <code>{order.shipping_phone or 'نامشخص'}</code>\n"
         f"📍 <b>آدرس مقصد:</b>\n{order.shipping_address or 'نامشخص'}\n"
+        f"{loc_str}"
         f"📮 <b>کد پستی:</b> <code>{order.shipping_postal_code or 'نامشخص'}</code>"
         f"{ship_info}\n"
         f"━━━━━━━━━━━━━━━━━━━\n"

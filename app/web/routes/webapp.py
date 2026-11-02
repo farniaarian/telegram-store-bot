@@ -27,7 +27,7 @@ import jdatetime
 from app.config import settings
 from app.database import get_db
 from app.web.auth import get_current_webapp_user
-from app.utils.security import is_valid_image
+from app.utils.security import is_valid_image, sanitize_text
 from app.models.product import Category, Product, ProductVariation
 from app.models.shipping import ShippingMethod
 from app.models.card import BankCard
@@ -74,6 +74,9 @@ class WebAppOrderCreateRequest(BaseModel):
     use_wallet: Optional[bool] = False
     coupon_code: Optional[str] = None
     referrer_code: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    location_url: Optional[str] = None
     items: List[WebAppCartItem]
 
 
@@ -1000,6 +1003,10 @@ async def webapp_create_order(
                     )
 
         order_num = f"ORD-{uuid.uuid4().hex[:8].upper()}"
+        clean_loc_url = sanitize_text(payload.location_url, max_length=500) if payload.location_url else None
+        if not clean_loc_url and payload.latitude is not None and payload.longitude is not None:
+            clean_loc_url = f"https://www.google.com/maps?q={payload.latitude},{payload.longitude}"
+
         new_order = Order(
             order_number=order_num,
             user_id=user.id,
@@ -1021,6 +1028,9 @@ async def webapp_create_order(
             shipping_method_id=resolved_shipping_id,
             shipping_method_title=shipping_title,
             delivery_type=infer_delivery_type_from_title(shipping_title),
+            shipping_latitude=payload.latitude,
+            shipping_longitude=payload.longitude,
+            shipping_location_url=clean_loc_url,
             total_amount_irr=final_bill_irr,
             is_wholesale=order_has_wholesale,
             status=OrderStatus.PENDING_APPROVAL.value

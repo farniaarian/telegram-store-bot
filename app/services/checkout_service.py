@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.user import User
-from app.models.order import Order, OrderItem, OrderStatus
+from app.models.order import Order, OrderItem, OrderStatus, infer_delivery_type_from_title
 from app.models.wallet import WalletTransaction, WalletTransactionType
 
 
@@ -36,12 +36,16 @@ async def process_full_wallet_payment(
         shipping_cost_irr=data.get("shipping_cost", 0),
         shipping_method_id=data.get("shipping_method_id"),
         shipping_method_title=data.get("shipping_method_title"),
+        delivery_type=infer_delivery_type_from_title(data.get("shipping_method_title")),
         status=OrderStatus.PENDING_APPROVAL.value,
         is_wholesale=any(it.get("is_wholesale") for it in items),
         shipping_full_name=data.get("shipping_name") or user.full_name,
         shipping_phone=data.get("shipping_phone") or user.phone_number,
         shipping_address=data.get("shipping_address") or user.address,
         shipping_postal_code=data.get("shipping_postal_code") or user.postal_code,
+        shipping_latitude=data.get("shipping_latitude"),
+        shipping_longitude=data.get("shipping_longitude"),
+        shipping_location_url=data.get("shipping_location_url"),
     )
     session.add(new_order)
     await session.flush()

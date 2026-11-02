@@ -244,6 +244,88 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
         currency=currency,
     )
 
+    deliv_type = infer_delivery_type_from_title(method.title)
+    if deliv_type == "COURIER":
+        await state.set_state(CheckoutStates.waiting_for_location)
+        from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
+        loc_kb = ReplyKeyboardMarkup(
+            keyboard=[
+                [KeyboardButton(text="📍 ارسال لوکیشن من", request_location=True)],
+                [KeyboardButton(text="⏭ رد کردن و استفاده از آدرس متنی")],
+            ],
+            resize_keyboard=True,
+            one_time_keyboard=True,
+        )
+        msg_text = (
+            "📍 <b>مرحله ۵: موقعیت مکانی تحویل (ویژه ارسال با پیک)</b>\n"
+            "━━━━━━━━━━━━━━━━━━━\n"
+            "روش ارسال انتخابی شما <b>پیک موتوری</b> است.\n"
+            "جهت تحویل سریع‌تر و بدون تماس اضافه راننده، لطفاً موقعیت مکانی (لوکیشن) خود را ارسال فرمایید:\n\n"
+            "▫️ روی دکمه‌ی «📍 ارسال لوکیشن من» زیر ضربه بزنید.\n"
+            "▫️ یا لینک لوکیشن (از نشان، بلد یا گوگل‌مپ) را ارسال فرمایید.\n"
+            "▫️ یا روی «⏭ رد کردن» بزنید تا بر اساس نشانی متنی ارسال شود."
+        )
+        await query.message.answer(msg_text, reply_markup=loc_kb)
+        await query.answer()
+        return
+
+    # Non-courier -> continue directly to payment
+    await continue_to_payment(query.message, state, query.from_user.id)
+    await query.answer()
+
+
+@router.message(CheckoutStates.waiting_for_location)
+async def process_courier_location(message: Message, state: FSMContext):
+    """Handle location message (GPS or text link) for courier delivery"""
+    from aiogram.types import ReplyKeyboardRemove
+    lat = None
+    lng = None
+    loc_url = None
+
+    if message.location:
+        lat = message.location.latitude
+        lng = message.location.longitude
+        loc_url = f"https://www.google.com/maps?q={lat},{lng}"
+    elif message.text:
+        txt = message.text.strip()
+        if "رد کردن" not in txt:
+            import re
+            coord_match = re.search(r"(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)", txt)
+            if coord_match:
+                try:
+                    lat = float(coord_match.group(1))
+                    lng = float(coord_match.group(2))
+                    loc_url = f"https://www.google.com/maps?q={lat},{lng}"
+                except ValueError:
+                    loc_url = txt
+            else:
+                loc_url = txt
+
+    if lat is not None or lng is not None or loc_url is not None:
+        await state.update_data(
+            shipping_latitude=lat,
+            shipping_longitude=lng,
+            shipping_location_url=loc_url,
+        )
+        ack = "📍 <b>موقعیت مکانی شما برای ارسال پیک با موفقیت ثبت شد.</b>"
+    else:
+        ack = "👌 <b>سفارش بر اساس نشانی متنی شما ارسال خواهد شد.</b>"
+
+    await message.answer(ack, reply_markup=ReplyKeyboardRemove())
+    await continue_to_payment(message, state, message.from_user.id)
+
+
+async def continue_to_payment(target_message: Message, state: FSMContext, user_tg_id: int):
+    """Proceeds to order generation and bank card/gateway presentation"""
+    data = await state.get_data()
+    cart = data.get("cart", {})
+    items, items_total = await get_cart_details(cart)
+    shipping_cost = data.get("shipping_cost", 0)
+    final_total = data.get("final_total", items_total + shipping_cost)
+    currency = data.get("currency", "IRT")
+    method_title = data.get("shipping_method_title", "ارسال استاندارد")
+    method_id = data.get("shipping_method_id")
+
     # If international currency (USD or EUR)
     if currency in ["USD", "EUR"]:
         async with get_session_context() as session:
@@ -263,34 +345,33 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
             "🌐 <b>صورتحساب نهایی و انتخاب درگاه پرداخت بین‌المللی</b>\n"
             "━━━━━━━━━━━━━━━━━━━\n"
             f"🛍 <b>مجموع کالاها:</b> {sym}{curr_items:,.2f}\n"
-            f"🚚 <b>روش ارسال:</b> {method.title} ({sym}{curr_ship:,.2f})\n"
+            f"🚚 <b>روش ارسال:</b> {method_title} ({sym}{curr_ship:,.2f})\n"
             f"💰 <b>مجموع کل قابل پرداخت:</b> <b>{sym}{curr_total:,.2f} {currency}</b>\n"
             "━━━━━━━━━━━━━━━━━━━\n"
             "لطفاً روش پرداخت ارزی خود را انتخاب فرمایید:"
         )
         kb = get_international_gateways_keyboard()
-        await query.message.answer(msg, reply_markup=kb)
-        await query.answer()
+        await target_message.answer(msg, reply_markup=kb)
         return
 
     # Iranian Toman flow
     async with get_session_context() as session:
         card = await get_next_payment_account(session, gateway_type="IRANIAN_CARD")
         if not card:
-            await query.message.answer(
+            await target_message.answer(
                 "⚠️ در حال حاضر هیچ کارت بانکی فعالی در سیستم موجود نیست. لطفاً به پشتیبانی پیام دهید."
             )
             await state.clear()
             return
 
         u_res = await session.execute(
-            select(User).where(User.telegram_id == query.from_user.id)
+            select(User).where(User.telegram_id == user_tg_id)
         )
         user = u_res.scalar_one_or_none()
         if not user:
             user = User(
-                telegram_id=query.from_user.id,
-                username=query.from_user.username,
+                telegram_id=user_tg_id,
+                username=target_message.chat.username if hasattr(target_message, "chat") else None,
                 full_name=data.get("shipping_name"),
                 customer_type=CustomerType.RETAIL.value,
                 preferred_currency="IRT",
@@ -333,14 +414,17 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
             wallet_paid_amount_irr=data.get("wallet_paid_amount", 0),
             is_wholesale=any(it.get("is_wholesale") for it in items),
             shipping_cost_irr=shipping_cost,
-            shipping_method_id=method.id,
-            shipping_method_title=method.title,
-            delivery_type=infer_delivery_type_from_title(method.title),
+            shipping_method_id=method_id,
+            shipping_method_title=method_title,
+            delivery_type=infer_delivery_type_from_title(method_title),
             status=OrderStatus.PENDING_PAYMENT.value,
             shipping_full_name=data.get("shipping_name"),
             shipping_phone=data.get("shipping_phone"),
             shipping_address=data.get("shipping_address"),
             shipping_postal_code=data.get("shipping_postal_code"),
+            shipping_latitude=data.get("shipping_latitude"),
+            shipping_longitude=data.get("shipping_longitude"),
+            shipping_location_url=data.get("shipping_location_url"),
         )
         session.add(order)
         await session.flush()
@@ -390,7 +474,7 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
         "━━━━━━━━━━━━━━━━━━━\n"
         f"🔖 <b>شماره سفارش:</b> <code>{order_num}</code>\n"
         f"🛍 <b>جمع کل کالاها:</b> {items_total:,.0f} تومان\n"
-        f"🚚 <b>روش ارسال انتخابی:</b> {method.title} ({cost_display})\n"
+        f"🚚 <b>روش ارسال انتخابی:</b> {method_title} ({cost_display})\n"
         f"💰 <b>مبلغ دقیق قابل پرداخت:</b> <b>{final_with_delta:,.0f} تومان</b>\n"
         "━━━━━━━━━━━━━━━━━━━\n"
         f"🏦 <b>بانک:</b> {card.bank_name}\n"
@@ -433,7 +517,7 @@ async def process_shipping_method_choice(query: CallbackQuery, state: FSMContext
         ]
     )
 
-    await query.message.answer(
+    await target_message.answer(
         payment_instruction, reply_markup=InlineKeyboardMarkup(inline_keyboard=kb_rows)
     )
     await query.answer()
@@ -1099,6 +1183,9 @@ async def process_receipt_upload(message: Message, state: FSMContext):
             shipping_phone=data.get("shipping_phone"),
             shipping_address=data.get("shipping_address"),
             shipping_postal_code=data.get("shipping_postal_code"),
+            shipping_latitude=data.get("shipping_latitude"),
+            shipping_longitude=data.get("shipping_longitude"),
+            shipping_location_url=data.get("shipping_location_url"),
         )
         session.add(order)
         await session.flush()
@@ -1240,6 +1327,9 @@ async def process_receipt_or_txid_text(message: Message, state: FSMContext):
                 shipping_phone=data.get("shipping_phone"),
                 shipping_address=data.get("shipping_address"),
                 shipping_postal_code=data.get("shipping_postal_code"),
+                shipping_latitude=data.get("shipping_latitude"),
+                shipping_longitude=data.get("shipping_longitude"),
+                shipping_location_url=data.get("shipping_location_url"),
             )
             session.add(order)
             await session.flush()
