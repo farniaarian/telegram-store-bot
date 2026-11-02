@@ -115,6 +115,9 @@ class Order(Base):
     shipping_phone = Column(String(32), nullable=True)
     shipping_address = Column(Text, nullable=True)
     shipping_postal_code = Column(String(32), nullable=True)
+    shipping_latitude = Column(Float, nullable=True)  # موقعیت جغرافیایی تحویل (ویژه پیک)
+    shipping_longitude = Column(Float, nullable=True)
+    shipping_location_url = Column(String(500), nullable=True)  # لینک گوگل‌مپ / نشان / بلد
     customer_notes = Column(Text, nullable=True)
 
     # Admin verification info

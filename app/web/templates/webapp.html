@@ -430,6 +430,23 @@
           <textarea id="cust-address" required rows="2" placeholder="استان، شهر، خیابان، کوچه، پلاک، زنگ" class="w-full px-3.5 py-2.5 bg-[#F7F5F0] border border-[#A3B18A]/30 rounded-xl text-xs focus:outline-none focus:border-[#344E41]"></textarea>
         </div>
 
+        <!-- Courier Location Box in Mini-App -->
+        <div id="webapp-courier-box" class="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl space-y-2 hidden">
+          <div class="flex items-center gap-1.5 text-blue-900 font-bold text-xs">
+            <span>📍</span>
+            <span>لوکیشن تحویل پیک (ارسال سریع)</span>
+          </div>
+          <p class="text-[10px] text-gray-500 leading-tight">برای تحویل دقیق سفیر پیک موتوری، موقعیت مکانی خود را ثبت نمایید.</p>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="fetchWebappGps()" id="btn-webapp-gps" class="px-2.5 py-1.5 bg-[#007AFF] text-white text-[11px] font-bold rounded-lg flex items-center gap-1 active:scale-95 transition">
+              <span>🎯</span>
+              <span id="webapp-gps-text">ثبت خودکار موقعیت (GPS)</span>
+            </button>
+            <span id="webapp-gps-status" class="text-[10px] font-bold text-emerald-600 hidden"></span>
+          </div>
+          <input type="url" id="webapp-location-url" placeholder="یا لینک نقشه (نشان، بلد، گوگل مپ)" dir="ltr" class="w-full text-left px-2.5 py-1.5 bg-white border border-gray-200 rounded-lg text-xs font-medium focus:outline-none focus:ring-1 focus:ring-[#007AFF]">
+        </div>
+
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-xs font-bold text-[#344E41] mb-1">کد پستی (اختیاری)</label>
@@ -1293,10 +1310,55 @@
       }).join('');
     }
 
+    let webappCourierLat = null;
+    let webappCourierLng = null;
+
+    function checkWebappCourierBox() {
+      const sMethod = (allShippingMethods || []).find(m => m.id === selectedShippingId);
+      const title = (sMethod?.title || sMethod?.name || '');
+      const isCourier = /پیک|اسنپ|تپسی|الوپیک|موتور|courier/i.test(title);
+      const box = document.getElementById('webapp-courier-box');
+      if (box) {
+        if (isCourier) {
+          box.classList.remove('hidden');
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+    }
+
+    function fetchWebappGps() {
+      const txt = document.getElementById('webapp-gps-text');
+      const status = document.getElementById('webapp-gps-status');
+      if (!navigator.geolocation) {
+        showToast('مرورگر از موقعیت مکانی پشتیبانی نمی‌کند', '⚠️');
+        return;
+      }
+      if (txt) txt.textContent = 'در حال دریافت...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          webappCourierLat = pos.coords.latitude;
+          webappCourierLng = pos.coords.longitude;
+          if (txt) txt.textContent = 'ثبت شد ✅';
+          if (status) {
+            status.textContent = `${webappCourierLat.toFixed(4)}, ${webappCourierLng.toFixed(4)}`;
+            status.classList.remove('hidden');
+          }
+          showToast('لوکیشن شما ثبت شد', '📍');
+        },
+        (err) => {
+          if (txt) txt.textContent = 'ثبت خودکار موقعیت (GPS)';
+          showToast('عدم دسترسی به موقعیت مکانی', '⚠️');
+        },
+        { timeout: 10000, enableHighAccuracy: true }
+      );
+    }
+
     function selectShipping(id) {
       selectedShippingId = id;
       renderShippingMethods();
       renderCart();
+      checkWebappCourierBox();
     }
 
     function applyCoupon() {
@@ -1467,6 +1529,7 @@
     }
 
     function openCheckout() {
+      checkWebappCourierBox();
       document.getElementById('checkout-modal').classList.remove('hidden');
     }
 
@@ -1625,6 +1688,9 @@
           address: address.trim(),
           postal_code: postal ? postal.trim() : null,
           shipping_method_id: selectedShippingId || null,
+          latitude: webappCourierLat,
+          longitude: webappCourierLng,
+          location_url: document.getElementById('webapp-location-url')?.value.trim() || null,
           currency: 'IRT',
           gateway_type: 'IRANIAN_CARD',
           coupon_code: activeCoupon || null,
