@@ -385,7 +385,7 @@ async def customer_tickets_handler(message: Message):
     await message.answer(text, reply_markup=kb, parse_mode="HTML")
 
 
-@router.message(F.text == "📞 پشتیبانی و درباره ما")
+@router.message(F.text.in_(["📞 تماس و درباره ما", "📞 پشتیبانی و درباره ما", "تماس با ما", "درباره ما"]))
 async def support_info(message: Message):
     """About & Contact text"""
     from app.services.storefront_settings import get_storefront_settings
