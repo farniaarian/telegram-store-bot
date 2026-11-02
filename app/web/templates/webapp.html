@@ -407,7 +407,7 @@
         <p class="text-xs text-jeesa-muted mb-6 leading-relaxed" id="wishlist-empty-desc">
           يمكنك النقر على رمز القلب في أي طبق لحفظه هنا والوصول إليه بسرعة عند تخطيط جدول أسبوعك.
         </p>
-        <button onclick="switchTab('shop')" class="px-6 py-2.5 bg-jeesa-terracotta text-white text-xs font-bold rounded-full active:scale-95 transition-transform shadow-xs">
+        <button onclick="switchTab('shop')" id="wishlist-start-btn" class="px-6 py-2.5 bg-jeesa-terracotta text-white text-xs font-bold rounded-full active:scale-95 transition-transform shadow-xs">
           تصفح قائمة الأطباق
         </button>
       </div>
@@ -758,15 +758,15 @@
 
       <div class="bg-jeesa-sand rounded-2xl p-4 text-xs space-y-2 border border-jeesa-terracotta/10 text-right" id="cod-success-body">
         <div class="flex justify-between items-center text-jeesa-muted">
-          <span>طريقة الدفع:</span>
-          <span class="font-bold text-jeesa-charcoal">💵 نقدًا عند الاستلام (COD)</span>
+          <span id="cod-lbl-payment">طريقة الدفع:</span>
+          <span class="font-bold text-jeesa-charcoal" id="cod-val-payment">💵 نقدًا عند الاستلام (COD)</span>
         </div>
         <div class="flex justify-between items-center text-jeesa-muted">
-          <span>فترة التوصيل:</span>
-          <span class="font-bold text-emerald-700">غداء ساخن (۱۲:۰۰ - ۱۵:۰۰)</span>
+          <span id="cod-lbl-shift">فترة التوصيل:</span>
+          <span class="font-bold text-emerald-700" id="cod-val-shift">غداء ساخن (۱۲:۰۰ - ۱۵:۰۰)</span>
         </div>
         <div class="flex justify-between items-center text-jeesa-muted">
-          <span>المبلغ المستحق للدفع:</span>
+          <span id="cod-lbl-amount">المبلغ المستحق للدفع:</span>
           <span class="font-bold text-jeesa-terracotta text-sm" id="cod-order-amount">0.000 ر.ع.</span>
         </div>
       </div>
@@ -916,9 +916,9 @@
         <div>
           <label class="block text-xs font-bold text-jeesa-charcoal mb-1" id="lbl-ticket-priority">الأولوية</label>
           <select id="ticket-priority" class="w-full px-3.5 py-2.5 bg-jeesa-sand border border-jeesa-terracotta/10 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-jeesa-terracotta/30">
-            <option value="LOW">عادي</option>
-            <option value="MEDIUM" selected>متوسط</option>
-            <option value="HIGH">عاجل</option>
+            <option value="LOW" id="opt-priority-low">عادي</option>
+            <option value="MEDIUM" id="opt-priority-med" selected>متوسط</option>
+            <option value="HIGH" id="opt-priority-high">عاجل</option>
           </select>
         </div>
         <div>
@@ -1078,7 +1078,127 @@
         bankTitle: '🏦 تحويل بنكي مباشر (بنك مسقط)',
         bankDesc: 'التحويل عبر تطبيق بنك مسقط وإرفاق إشعار التحويل لتأكيد الحجز',
         walletTitle: '👛 رصيد المحفظة',
-        walletDesc: 'الخصم المباشر من رصيدك المتاح'
+        walletDesc: 'الخصم المباشر من رصيدك المتاح',
+
+        // Checkout Modal & Ordering
+        chkModalTitle: 'تثبيت الطلب وطريقة الدفع',
+        chkModalSubtitle: 'اختر وسيلة الدفع وأكد وجهة التوصيل في مسقط',
+        chkCustName: 'الاسم المستلم *',
+        chkCustNamePlaceholder: 'الاسم الكامل',
+        chkCustPhone: 'رقم الهاتف للتوصيل *',
+        chkCustAddress: 'عنوان التوصيل في مسقط *',
+        chkCustAddressPlaceholder: 'المنطقة، الشارع، المبنى، رقم الشقة...',
+        chkCourierTitle: 'موقع التسليم الدقيق لمندوب مسقط',
+        chkCourierDesc: 'لتسريع تسليم الوجبة ساخنة، يمكنك تحديد موقعك عبر GPS أو رابط خرائط جوجل.',
+        chkGpsBtn: 'تحديد الموقع التلقائي (GPS)',
+        chkGpsLocating: 'جاري التحديد...',
+        chkGpsDone: 'تم التحديد ✅',
+        chkGpsPlaceholder: 'أو الصق رابط جوجل ماب هنا',
+        selectedTag: '✓ تم الاختيار',
+        chkSubmitBtn: 'تأكيد الطلب الآن',
+        chkSubmittingBtn: 'جاري تجهيز الطلب...',
+        bankProceedBtn: 'متابعة للتحويل البنكي',
+
+        // COD Success Modal
+        codSuccessTitle: 'تم تسجيل طلبك بنجاح!',
+        codLblPayment: 'طريقة الدفع:',
+        codValPayment: '💵 نقدًا عند الاستلام (COD)',
+        codLblShift: 'فترة التوصيل:',
+        codValShift: 'غداء ساخن (۱۲:۰۰ - ۱۵:۰۰)',
+        codLblAmount: 'المبلغ المستحق للدفع:',
+        codSuccessNote: 'سيتم تجهيز وجباتك بعناية وطهيها طازجة وتوصيلها في الموعد المحدد إلى عنوانك في مسقط.',
+        codSuccessBtn: 'مشاهدة الطلب في سجل الطلبات',
+
+        // Bank Transfer Modal
+        bankModalTitle: 'تفاصيل التحويل البنكي',
+        bankAmountLabel: 'المبلغ المطلوب تحويله',
+        bankStatusBadge: 'بانتظار التحويل البنكي وإرفاق الإشعار',
+        bankNameLabel: 'البنك:',
+        bankHolderLabel: 'صاحب الحساب:',
+        bankCardLabel: 'رقم الحساب / البطاقة:',
+        bankCopyBtn: 'نسخ',
+        bankReceiptTitle: 'إرفاق إشعار أو صورة التحويل',
+        bankReceiptDesc: 'يرجى رفع لقطة شاشة للتحويل المالي المكتمل لتأكيد حجز الوجبات فوراً.',
+        bankReceiptBtn: 'إرسال إشعار التحويل',
+        bankReceiptSubmitting: 'جاري رفع الإشعار...',
+        bankReceiptStatusSuccess: 'تم إرسال الإشعار! بانتظار تأكيد الإدارة.',
+        bankViewHistoryBtn: 'مشاهدة الطلب في سجل الطلبات',
+        bankDefaultInstructions: 'يرجى تحويل المبلغ عبر تطبيق بنك مسقط وإرفاق صورة الإشعار في الأسفل لتأكيد حجز الوجبات.',
+
+        // Product Modal
+        modalBrand: 'مطبخ جَيْساء',
+        modalSchedLabel: 'أيام إتاحة هذا الطبق:',
+        modalSchedAllWeek: ' (السبت إلى الجمعة)',
+        modalAddBtnText: 'إضافة إلى سلة اليوم',
+
+        // Wishlist Tab
+        wishlistTitle: 'الوجبات المفضلة',
+        wishlistSubtitle: 'الأطباق المحفوظة لطلبها بسهولة لاحقاً',
+        wishlistEmptyTitle: 'قائمة المفضلة فارغة',
+        wishlistEmptyDesc: 'يمكنك النقر على رمز القلب في أي طبق لحفظه هنا والوصول إليه بسرعة عند تخطيط جدول أسبوعك.',
+        wishlistBrowseBtn: 'تصفح قائمة الأطباق',
+
+        // Cart Summary
+        summaryHeading: 'ملخص الحساب والتوصيل',
+        couponPlaceholder: 'أدخل كود الخصم',
+        mealsCountUnit: '{count} وجبة',
+
+        // Shipping Methods
+        defaultShippingTitle: 'توصيل مسقط السريع',
+        defaultShippingDesc: 'تسليم الوجبة ساخنة بين ۱۲:۰۰ و ۱۵:۰۰',
+
+        // Orders Tab
+        ordersEmptyTitle: 'لا توجد طلبات سابقة حتى الآن',
+        ordersEmptyDesc: 'عند تأكيد أي وجبة ستظهر تفاصيلها وحالتها هنا.',
+        ordersTotalLabel: 'المجموع:',
+        ordersLoading: 'جاري تحميل سجل الطلبات...',
+        ordersError: 'تعذر تحميل الطلبات',
+        orderDetailsFallback: 'تفاصيل الوجبات',
+        statusPending: 'قيد المراجعة',
+        statusConfirmed: 'تم التأكيد / جاري الطهي',
+        statusShipped: 'مع المندوب في الطريق',
+        statusCompleted: 'تم التسليم',
+
+        // Support & Tickets
+        supportTgTitle: 'محادثة تلغرام المباشرة',
+        supportTgDesc: 'تواصل فوري مع مدير المطبخ لتعديل الوجبات',
+        supportTgBtn: 'مراسلة',
+        ticketsListHeading: 'تذاكرك السابقة',
+        ticketsRefreshBtn: 'تحديث',
+        ticketModalTitle: 'تسجيل تذكرة دعم جديدة',
+        ticketModalSubtitle: 'إرسال استفسار أو طلب خاص إلى فريق العمل',
+        ticketSubjectLbl: 'الموضوع *',
+        ticketSubjectPlaceholder: 'مثال: استفسار حول وجبات الغداء أو الحفلات',
+        ticketPriorityLbl: 'الأولوية',
+        priorityLow: 'عادي',
+        priorityMed: 'متوسط',
+        priorityHigh: 'عاجل',
+        ticketMsgLbl: 'نص الرسالة *',
+        ticketMsgPlaceholder: 'اكتب تفاصيل طلبك هنا...',
+        ticketSendBtn: 'إرسال التذكرة',
+        ticketChatSubject: 'موضوع التذكرة',
+        ticketReplyPlaceholder: 'اكتب ردك هنا...',
+        ticketReplySend: 'إرسال',
+        updatingText: 'جاري التحديث...',
+        noTickets: 'لا توجد تذاكر مسجلة.',
+        ticketsError: 'تعذر تحميل التذاكر',
+
+        // Toasts
+        toastFavRemoved: 'تم الحذف من المفضلة',
+        toastFavAdded: 'تمت الإضافة للمفضلة',
+        toastCartCleared: 'تم إفراغ السلة',
+        toastGpsUnsupported: 'المتصفح لا يدعم تحديد الموقع (GPS)',
+        toastGpsSuccess: 'تم حفظ موقعك بنجاح',
+        toastGpsFail: 'تعذر الوصول لموقعك',
+        toastCartEmpty: 'السلة فارغة!',
+        toastOrderFailed: 'فشل في تسجيل الطلب',
+        toastCardCopied: 'تم نسخ رقم الحساب',
+        toastReceiptPickFirst: 'يرجى اختيار صورة الإشعار أولاً',
+        toastOrderNumMissing: 'رقم الطلب غير موجود',
+        toastReceiptSuccess: 'تم إرسال الإشعار بنجاح!',
+        toastReceiptFail: 'فشل رفع الإشعار',
+        toastProfileSaved: 'تم حفظ البيانات بنجاح',
+        toastTicketSent: 'تم إرسال التذكرة بنجاح'
       },
       en: {
         dir: 'ltr',
@@ -1156,7 +1276,127 @@
         bankTitle: '🏦 Bank Muscat Direct Transfer',
         bankDesc: 'Transfer via Bank Muscat app & upload transaction slip',
         walletTitle: '👛 Wallet Balance',
-        walletDesc: 'Direct deduction from your available balance'
+        walletDesc: 'Direct deduction from your available balance',
+
+        // Checkout Modal & Ordering
+        chkModalTitle: 'Order Confirmation & Payment',
+        chkModalSubtitle: 'Select payment method and confirm Muscat delivery address',
+        chkCustName: 'Recipient Name *',
+        chkCustNamePlaceholder: 'Full Name',
+        chkCustPhone: 'Delivery Phone Number *',
+        chkCustAddress: 'Muscat Delivery Address *',
+        chkCustAddressPlaceholder: 'Area, street, building, apartment no...',
+        chkCourierTitle: 'Exact Courier Delivery Location',
+        chkCourierDesc: 'To ensure hot and speedy lunch delivery, specify via GPS or Google Maps link.',
+        chkGpsBtn: 'Auto-locate (GPS)',
+        chkGpsLocating: 'Locating...',
+        chkGpsDone: 'Located ✅',
+        chkGpsPlaceholder: 'Or paste Google Maps link here',
+        selectedTag: '✓ Selected',
+        chkSubmitBtn: 'Confirm Order Now',
+        chkSubmittingBtn: 'Processing Order...',
+        bankProceedBtn: 'Proceed to Bank Transfer',
+
+        // COD Success Modal
+        codSuccessTitle: 'Order Placed Successfully!',
+        codLblPayment: 'Payment Method:',
+        codValPayment: '💵 Cash on Delivery (COD)',
+        codLblShift: 'Delivery Shift:',
+        codValShift: 'Hot Lunch (12:00 - 15:00)',
+        codLblAmount: 'Total Due Amount:',
+        codSuccessNote: 'Your meals will be freshly cooked and delivered on schedule to your Muscat address.',
+        codSuccessBtn: 'View in Order History',
+
+        // Bank Transfer Modal
+        bankModalTitle: 'Bank Muscat Transfer Details',
+        bankAmountLabel: 'Amount to Transfer',
+        bankStatusBadge: 'Awaiting Bank Transfer & Receipt',
+        bankNameLabel: 'Bank:',
+        bankHolderLabel: 'Account Holder:',
+        bankCardLabel: 'Account / Card Number:',
+        bankCopyBtn: 'Copy',
+        bankReceiptTitle: 'Attach Payment Slip or Receipt',
+        bankReceiptDesc: 'Please upload a screenshot of your transfer to immediately confirm your meals.',
+        bankReceiptBtn: 'Submit Transfer Receipt',
+        bankReceiptSubmitting: 'Uploading Receipt...',
+        bankReceiptStatusSuccess: 'Receipt uploaded! Awaiting kitchen confirmation.',
+        bankViewHistoryBtn: 'View in Order History',
+        bankDefaultInstructions: 'Please transfer the amount via Bank Muscat app and upload the payment slip below to confirm your meals.',
+
+        // Product Modal
+        modalBrand: 'Jeesa Kitchen',
+        modalSchedLabel: 'Available Serving Days:',
+        modalSchedAllWeek: ' (Saturday to Friday)',
+        modalAddBtnText: 'Add to Today Basket',
+
+        // Wishlist Tab
+        wishlistTitle: 'Favorite Meals',
+        wishlistSubtitle: 'Saved dishes for quick weekly scheduling',
+        wishlistEmptyTitle: 'Your Wishlist is Empty',
+        wishlistEmptyDesc: 'Tap the heart icon on any dish to save it here for quick access when planning your week.',
+        wishlistBrowseBtn: 'Browse Dishes',
+
+        // Cart Summary
+        summaryHeading: 'Order & Delivery Summary',
+        couponPlaceholder: 'Enter Promo Code',
+        mealsCountUnit: '{count} Dishes',
+
+        // Shipping Methods
+        defaultShippingTitle: 'Muscat Express Delivery',
+        defaultShippingDesc: 'Hot lunch delivered between 12:00 - 15:00',
+
+        // Orders Tab
+        ordersEmptyTitle: 'No previous orders yet',
+        ordersEmptyDesc: 'When you place an order, its details and delivery status will appear here.',
+        ordersTotalLabel: 'Total:',
+        ordersLoading: 'Loading orders history...',
+        ordersError: 'Unable to load orders',
+        orderDetailsFallback: 'Meal details',
+        statusPending: 'Under Review',
+        statusConfirmed: 'Confirmed / Cooking',
+        statusShipped: 'Out for Delivery',
+        statusCompleted: 'Delivered',
+
+        // Support & Tickets
+        supportTgTitle: 'Direct Telegram Chat',
+        supportTgDesc: 'Instant chat with the chef & management',
+        supportTgBtn: 'Chat',
+        ticketsListHeading: 'Your Past Tickets',
+        ticketsRefreshBtn: 'Refresh',
+        ticketModalTitle: 'Open New Support Ticket',
+        ticketModalSubtitle: 'Send inquiry or custom catering request to the kitchen',
+        ticketSubjectLbl: 'Subject *',
+        ticketSubjectPlaceholder: 'e.g. Question about daily lunch or party catering',
+        ticketPriorityLbl: 'Priority',
+        priorityLow: 'Normal',
+        priorityMed: 'Medium',
+        priorityHigh: 'High',
+        ticketMsgLbl: 'Message Details *',
+        ticketMsgPlaceholder: 'Type your request details here...',
+        ticketSendBtn: 'Submit Ticket',
+        ticketChatSubject: 'Ticket Discussion',
+        ticketReplyPlaceholder: 'Type your reply here...',
+        ticketReplySend: 'Send',
+        updatingText: 'Updating...',
+        noTickets: 'No tickets on record.',
+        ticketsError: 'Unable to load tickets',
+
+        // Toasts
+        toastFavRemoved: 'Removed from favorites',
+        toastFavAdded: 'Added to favorites',
+        toastCartCleared: 'Bag cleared',
+        toastGpsUnsupported: 'Browser does not support GPS',
+        toastGpsSuccess: 'Location saved successfully',
+        toastGpsFail: 'Unable to get location',
+        toastCartEmpty: 'Your basket is empty!',
+        toastOrderFailed: 'Failed to place order',
+        toastCardCopied: 'Account number copied',
+        toastReceiptPickFirst: 'Please choose receipt image first',
+        toastOrderNumMissing: 'Order ID is missing',
+        toastReceiptSuccess: 'Receipt sent successfully!',
+        toastReceiptFail: 'Failed to upload receipt',
+        toastProfileSaved: 'Profile saved successfully',
+        toastTicketSent: 'Ticket submitted successfully'
       },
       fa: {
         dir: 'rtl',
@@ -1234,10 +1474,129 @@
         bankTitle: '🏦 واریز مستقیم به بنک مسقط (Bank Muscat)',
         bankDesc: 'انتقال وجه از طریق اپلیکیشن بنک مسقط و ارسال تصویر فیش',
         walletTitle: '👛 کیف پول کاربر',
-        walletDesc: 'کسر مستقیم از موجودی کیف پول شما'
+        walletDesc: 'کسر مستقیم از موجودی کیف پول شما',
+
+        // Checkout Modal & Ordering
+        chkModalTitle: 'تکمیل سفارش و شیوه پرداخت',
+        chkModalSubtitle: 'شیوه پرداخت و نشانی تحویل در مسقط را مشخص کنید',
+        chkCustName: 'نام تحویل‌گیرنده *',
+        chkCustNamePlaceholder: 'نام و نام خانوادگی',
+        chkCustPhone: 'شماره تماس جهت تحویل *',
+        chkCustAddress: 'نشانی دقیق تحویل در مسقط *',
+        chkCustAddressPlaceholder: 'منطقه، خیابان، پلاک، واحد...',
+        chkCourierTitle: 'لوکیشن دقیق تحویل به پیک در مسقط',
+        chkCourierDesc: 'برای ارسال سریع و گرم ناهار، موقعیت خود را با GPS یا لینک گوگل‌مپ ثبت کنید.',
+        chkGpsBtn: 'ثبت خودکار موقعیت (GPS)',
+        chkGpsLocating: 'در حال دریافت موقعیت...',
+        chkGpsDone: 'ثبت شد ✅',
+        chkGpsPlaceholder: 'یا لینک گوگل‌مپ را اینجا وارد کنید',
+        selectedTag: '✓ انتخاب شده',
+        chkSubmitBtn: 'تأیید و ثبت نهایی سفارش',
+        chkSubmittingBtn: 'در حال ثبت سفارش...',
+        bankProceedBtn: 'ادامه جهت واریز به بنک مسقط',
+
+        // COD Success Modal
+        codSuccessTitle: 'سفارش شما با موفقیت ثبت شد!',
+        codLblPayment: 'شیوه پرداخت:',
+        codValPayment: '💵 پرداخت نقدی هنگام تحویل (COD)',
+        codLblShift: 'بازه تحویل:',
+        codValShift: 'ناهار گرم روزانه (۱۲:۰۰ - ۱۵:۰۰)',
+        codLblAmount: 'مبلغ قابل پرداخت:',
+        codSuccessNote: 'غذاهای شما با مواد اولیه تازه طبخ شده و در ساعت مقرر ناهار به نشانی شما در مسقط تحویل می‌گردد.',
+        codSuccessBtn: 'مشاهده در سوابق سفارشات',
+
+        // Bank Transfer Modal
+        bankModalTitle: 'مشخصات واریز به بنک مسقط',
+        bankAmountLabel: 'مبلغ قابل واریز',
+        bankStatusBadge: 'در انتظار واریز بانکی و ارسال تصویر فیش',
+        bankNameLabel: 'بانک:',
+        bankHolderLabel: 'نام صاحب حساب:',
+        bankCardLabel: 'شماره حساب / کارت:',
+        bankCopyBtn: 'کپی',
+        bankReceiptTitle: 'پیوست تصویر یا اسکرین‌شات فیش واریز',
+        bankReceiptDesc: 'لطفاً تصویر رسید پرداخت موفق در بنک مسقط را بارگذاری نمایید تا سفارش بلافاصله تأیید شود.',
+        bankReceiptBtn: 'ارسال فیش واریزی',
+        bankReceiptSubmitting: 'در حال بارگذاری فیش...',
+        bankReceiptStatusSuccess: 'فیش با موفقیت ارسال شد! در انتظار تایید مدیریت.',
+        bankViewHistoryBtn: 'مشاهده در سوابق سفارشات',
+        bankDefaultInstructions: 'لطفاً مبلغ را از طریق اپلیکیشن بنک مسقط واریز کرده و تصویر فیش را در کادر زیر بارگذاری نمایید.',
+
+        // Product Modal
+        modalBrand: 'مطبخ جیساء',
+        modalSchedLabel: 'روزهای پخت این غذا:',
+        modalSchedAllWeek: ' (شنبه تا جمعه)',
+        modalAddBtnText: 'افزودن به سبد روز',
+
+        // Wishlist Tab
+        wishlistTitle: 'غذاهای مورد علاقه',
+        wishlistSubtitle: 'غذاهای نشان‌شده برای افزودن سریع به برنامه هفتگی',
+        wishlistEmptyTitle: 'لیست علاقه‌مندی‌ها خالی است',
+        wishlistEmptyDesc: 'با زدن دکمه قلب روی هر غذا، می‌توانید آن را اینجا ذخیره کنید و به راحتی سفارش دهید.',
+        wishlistBrowseBtn: 'مشاهده منوی غذاها',
+
+        // Cart Summary
+        summaryHeading: 'خلاصه حساب و ارسال',
+        couponPlaceholder: 'کد تخفیف را وارد کنید',
+        mealsCountUnit: '{count} پرس غذا',
+
+        // Shipping Methods
+        defaultShippingTitle: 'ارسال سریع ناهار گرم مسقط',
+        defaultShippingDesc: 'تحویل گرم بین ساعت ۱۲:۰۰ تا ۱۵:۰۰',
+
+        // Orders Tab
+        ordersEmptyTitle: 'هنوز سفارشی ثبت نشده است',
+        ordersEmptyDesc: 'به محض ثبت ناهار، وضعیت پخت و پیک در این قسمت نمایش داده می‌شود.',
+        ordersTotalLabel: 'مجموع:',
+        ordersLoading: 'در حال دریافت سوابق سفارشات...',
+        ordersError: 'خطا در بارگذاری سفارشات',
+        orderDetailsFallback: 'جزئیات سفارش',
+        statusPending: 'در انتظار بررسی',
+        statusConfirmed: 'تأیید شد / در حال طبخ',
+        statusShipped: 'تحویل پیک شد / در مسیر',
+        statusCompleted: 'تحویل داده شد',
+
+        // Support & Tickets
+        supportTgTitle: 'گفتگوی مستقیم تلگرام',
+        supportTgDesc: 'ارتباط فوری با سرآشپز و مدیریت جهت تغییرات',
+        supportTgBtn: 'ارسال پیام',
+        ticketsListHeading: 'پیام‌ها و تیکت‌های قبلی',
+        ticketsRefreshBtn: 'بروزرسانی',
+        ticketModalTitle: 'ثبت تیکت پشتیبانی جدید',
+        ticketModalSubtitle: 'ارسال پیام، سفارش مهمانی یا درخواست اختصاصی به مطبخ',
+        ticketSubjectLbl: 'موضوع پیام *',
+        ticketSubjectPlaceholder: 'مثال: سوال درباره ارسال ناهار یا سفارش مهمانی',
+        ticketPriorityLbl: 'اولویت',
+        priorityLow: 'عادی',
+        priorityMed: 'متوسط',
+        priorityHigh: 'فوری',
+        ticketMsgLbl: 'متن پیام *',
+        ticketMsgPlaceholder: 'توضیحات و پیام خود را اینجا بنویسید...',
+        ticketSendBtn: 'ارسال پیام',
+        ticketChatSubject: 'گفتگوی تیکت',
+        ticketReplyPlaceholder: 'پاسخ خود را اینجا بنویسید...',
+        ticketReplySend: 'ارسال',
+        updatingText: 'در حال بروزرسانی...',
+        noTickets: 'هیچ تیکتی ثبت نشده است.',
+        ticketsError: 'خطا در دریافت تیکت‌ها',
+
+        // Toasts
+        toastFavRemoved: 'از علاقه‌مندی‌ها حذف شد',
+        toastFavAdded: 'به علاقه‌مندی‌ها افزوده شد',
+        toastCartCleared: 'سبد خرید خالی شد',
+        toastGpsUnsupported: 'مرورگر از موقعیت‌یاب (GPS) پشتیبانی نمی‌کند',
+        toastGpsSuccess: 'موقعیت مکانی شما با موفقیت ثبت شد',
+        toastGpsFail: 'امکان دریافت موقعیت مکانی فراهم نشد',
+        toastCartEmpty: 'سبد سفارش خالی است!',
+        toastOrderFailed: 'ثبت سفارش انجام نشد',
+        toastCardCopied: 'شماره حساب کپی شد',
+        toastReceiptPickFirst: 'لطفاً ابتدا تصویر فیش واریزی را انتخاب کنید',
+        toastOrderNumMissing: 'شناسه سفارش نامعتبر است',
+        toastReceiptSuccess: 'تصویر فیش با موفقیت ارسال شد!',
+        toastReceiptFail: 'ارسال فیش با خطا مواجه شد',
+        toastProfileSaved: 'اطلاعات با موفقیت ذخیره شد',
+        toastTicketSent: 'تیکت با موفقیت ارسال شد'
       }
     };
-
     // State Store
     let currentLang = localStorage.getItem('jeesa_lang') || '';
     let allProducts = [];
@@ -1451,6 +1810,7 @@
         if (el) el.textContent = val;
       };
 
+      // Header & Announcements
       setTxt('header-slogan', t.headerSlogan);
       setTxt('banner-title', t.bannerTitle);
       setTxt('banner-desc', t.bannerDesc);
@@ -1458,17 +1818,23 @@
       const searchInp = document.getElementById('search-input');
       if (searchInp) searchInp.placeholder = t.searchPlaceholder;
 
+      // Calendar & Categories & Menu
       setTxt('cal-heading', t.calHeading);
       setTxt('cal-shift-badge', t.calShift);
       setTxt('active-day-badge', t.activeDayBadge);
       setTxt('cat-heading', t.catHeading);
       setTxt('cat-all-btn', t.catAll);
       setTxt('menu-items-heading', t.menuHeading);
+
+      // Cart Tab
       setTxt('cart-title', t.cartTitle);
       setTxt('cart-subtitle', t.cartSubtitle);
       setTxt('cart-clear-btn', t.cartClear);
+      setTxt('summary-heading', t.summaryHeading);
       setTxt('lbl-shipping', t.lblShipping);
       setTxt('lbl-coupon', t.lblCoupon);
+      const couponInp = document.getElementById('coupon-code');
+      if (couponInp) couponInp.placeholder = t.couponPlaceholder;
       setTxt('btn-apply-coupon', t.applyCoupon);
       setTxt('lbl-subtotal', t.lblSubtotal);
       setTxt('lbl-shipping-fee', t.lblShippingFee);
@@ -1478,11 +1844,29 @@
       setTxt('cart-empty-title', t.cartEmptyTitle);
       setTxt('cart-empty-desc', t.cartEmptyDesc);
       setTxt('cart-start-btn', t.startShopping);
+
+      // Wishlist Tab
+      setTxt('wishlist-title', t.wishlistTitle);
+      setTxt('wishlist-subtitle', t.wishlistSubtitle);
+      setTxt('wishlist-empty-title', t.wishlistEmptyTitle);
+      setTxt('wishlist-empty-desc', t.wishlistEmptyDesc);
+      setTxt('wishlist-start-btn', t.wishlistBrowseBtn);
+
+      // Orders Tab
       setTxt('orders-title', t.ordersTitle);
       setTxt('orders-subtitle', t.ordersSubtitle);
+
+      // Tickets & Support Tab
       setTxt('tickets-title', t.ticketsTitle);
       setTxt('tickets-subtitle', t.ticketsSubtitle);
       setTxt('btn-new-ticket', t.newTicket);
+      setTxt('support-tg-title', t.supportTgTitle);
+      setTxt('support-tg-desc', t.supportTgDesc);
+      setTxt('btn-tg-chat', t.supportTgBtn);
+      setTxt('tickets-list-heading', t.ticketsListHeading);
+      setTxt('btn-refresh-tickets', t.ticketsRefreshBtn);
+
+      // Profile Tab
       setTxt('profile-title', t.profileTitle);
       setTxt('profile-subtitle', t.profileSubtitle);
       setTxt('lbl-wallet', t.walletBal);
@@ -1496,14 +1880,81 @@
       setTxt('lbl-address-text', t.addressText);
       setTxt('lbl-postal-code', t.postalCode);
       setTxt('btn-save-profile-text', t.saveProfile);
+
+      // Bottom Nav
       setTxt('nav-lbl-shop', t.navShop);
       setTxt('nav-lbl-wish', t.navWish);
       setTxt('nav-lbl-cart', t.navCart);
       setTxt('nav-lbl-orders', t.navOrders);
       setTxt('nav-lbl-tickets', t.navTickets);
       setTxt('nav-lbl-profile', t.navProfile);
+
+      // Checkout Sheet Modal
+      setTxt('checkout-modal-title', t.chkModalTitle);
+      setTxt('checkout-modal-subtitle', t.chkModalSubtitle);
+      setTxt('chk-lbl-name', t.chkCustName);
+      const custName = document.getElementById('cust-name');
+      if (custName) custName.placeholder = t.chkCustNamePlaceholder;
+      setTxt('chk-lbl-phone', t.chkCustPhone);
+      setTxt('chk-lbl-address', t.chkCustAddress);
+      const custAddr = document.getElementById('cust-address');
+      if (custAddr) custAddr.placeholder = t.chkCustAddressPlaceholder;
+      setTxt('chk-courier-title', t.chkCourierTitle);
+      setTxt('chk-courier-desc', t.chkCourierDesc);
+      setTxt('webapp-gps-text', t.chkGpsBtn);
+      const locUrl = document.getElementById('webapp-location-url');
+      if (locUrl) locUrl.placeholder = t.chkGpsPlaceholder;
       setTxt('chk-lbl-payment', t.paymentMethodLbl);
       setTxt('btn-submit-order-text', t.confirmOrderBtn);
+
+      // COD Success Modal
+      setTxt('cod-success-title', t.codSuccessTitle);
+      setTxt('cod-lbl-payment', t.codLblPayment);
+      setTxt('cod-val-payment', t.codValPayment);
+      setTxt('cod-lbl-shift', t.codLblShift);
+      setTxt('cod-val-shift', t.codValShift);
+      setTxt('cod-lbl-amount', t.codLblAmount);
+      setTxt('cod-success-note', t.codSuccessNote);
+      setTxt('cod-success-btn', t.codSuccessBtn);
+
+      // Bank Payment Modal
+      setTxt('bank-modal-title', t.bankModalTitle);
+      setTxt('bank-amount-label', t.bankAmountLabel);
+      setTxt('bank-status-badge', t.bankStatusBadge);
+      setTxt('bank-name-label', t.bankNameLabel);
+      setTxt('bank-holder-label', t.bankHolderLabel);
+      setTxt('bank-card-label', t.bankCardLabel);
+      setTxt('btn-copy-card', t.bankCopyBtn);
+      setTxt('bank-receipt-title', t.bankReceiptTitle);
+      setTxt('bank-receipt-desc', t.bankReceiptDesc);
+      setTxt('btn-submit-receipt-text', t.bankReceiptBtn);
+      setTxt('btn-view-history', t.bankViewHistoryBtn);
+
+      // Product Modal
+      setTxt('modal-brand', t.modalBrand);
+      setTxt('modal-sched-label', t.modalSchedLabel);
+      setTxt('modal-add-btn-text', t.modalAddBtnText);
+
+      // New Ticket Modal
+      setTxt('ticket-modal-title', t.ticketModalTitle);
+      setTxt('ticket-modal-subtitle', t.ticketModalSubtitle);
+      setTxt('lbl-ticket-subject', t.ticketSubjectLbl);
+      const ticketSubj = document.getElementById('ticket-subject');
+      if (ticketSubj) ticketSubj.placeholder = t.ticketSubjectPlaceholder;
+      setTxt('lbl-ticket-priority', t.ticketPriorityLbl);
+      setTxt('opt-priority-low', t.priorityLow);
+      setTxt('opt-priority-med', t.priorityMed);
+      setTxt('opt-priority-high', t.priorityHigh);
+      setTxt('lbl-ticket-msg', t.ticketMsgLbl);
+      const ticketMsg = document.getElementById('ticket-initial-message');
+      if (ticketMsg) ticketMsg.placeholder = t.ticketMsgPlaceholder;
+      setTxt('btn-send-ticket-text', t.ticketSendBtn);
+
+      // Ticket Chat Modal
+      setTxt('ticket-chat-subject', t.ticketChatSubject);
+      const replyInp = document.getElementById('ticket-reply-input');
+      if (replyInp) replyInp.placeholder = t.ticketReplyPlaceholder;
+      setTxt('btn-send-reply', t.ticketReplySend);
     }
 
     // App Initialization
@@ -1810,10 +2261,10 @@
       const pid = Number(productId);
       if (wishlistIds.has(pid)) {
         wishlistIds.delete(pid);
-        showToast('تم الحذف من المفضلة', '🤍');
+        const t = I18N[currentLang] || I18N.ar; showToast(t.toastFavRemoved, '🤍');
       } else {
         wishlistIds.add(pid);
-        showToast('تمت الإضافة للمفضلة', '❤️');
+        const t = I18N[currentLang] || I18N.ar; showToast(t.toastFavAdded, '❤️');
       }
       localStorage.setItem('jeesa_wishlist', JSON.stringify(Array.from(wishlistIds)));
       updateWishlistUI();
@@ -1907,7 +2358,7 @@
       renderProducts();
       renderCart();
       updateBadges();
-      showToast('تم إفراغ السلة', '🗑️');
+      const t = I18N[currentLang] || I18N.ar; showToast(t.toastCartCleared, '🗑️');
     }
 
     function updateBadges() {
@@ -2006,7 +2457,7 @@
                 </div>
               </div>
               <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-50 text-jeesa-terracotta border border-jeesa-terracotta/20">
-                ${dayMealsCount} وجبة
+                ${t.mealsCountUnit.replace('{count}', dayMealsCount)}
               </span>
             </div>
             <div class="space-y-2">
@@ -2048,21 +2499,24 @@
       const container = document.getElementById('shipping-methods-container');
       if (!container) return;
 
+      const t = I18N[currentLang] || I18N.ar;
       if (allShippingMethods.length === 0) {
-        container.innerHTML = `<div class="text-[11px] text-jeesa-muted">توصيل مسقط السريع (1.000 ر.ع.)</div>`;
+        container.innerHTML = `<div class="text-[11px] text-jeesa-muted">${t.defaultShippingTitle} (${formatPrice(1000)})</div>`;
         return;
       }
 
       container.innerHTML = allShippingMethods.map(m => {
         const isSel = m.id === selectedShippingId;
         const cost = Number(m.cost_irr || 1000);
+        const title = m.title || t.defaultShippingTitle;
+        const desc = m.description || t.defaultShippingDesc;
         return `
           <label onclick="selectShipping(${m.id})" class="flex items-center justify-between p-2.5 bg-jeesa-sand rounded-xl cursor-pointer transition-all border ${isSel ? 'border-jeesa-terracotta bg-orange-50/40 ring-1 ring-jeesa-terracotta' : 'border-jeesa-terracotta/10'}">
             <div class="flex items-center gap-2">
               <input type="radio" name="shipping" ${isSel ? 'checked' : ''} class="accent-jeesa-terracotta">
               <div>
-                <span class="text-xs font-bold text-jeesa-charcoal">${m.title || 'توصيل مسقط'}</span>
-                ${m.description ? `<p class="text-[10px] text-jeesa-muted">${m.description}</p>` : ''}
+                <span class="text-xs font-bold text-jeesa-charcoal">${title}</span>
+                ${desc ? `<p class="text-[10px] text-jeesa-muted">${desc}</p>` : ''}
               </div>
             </div>
             <span class="text-xs font-black text-jeesa-terracotta font-display">${formatPrice(cost)}</span>
@@ -2133,7 +2587,7 @@
             <div class="flex-1">
               <div class="font-bold text-xs text-jeesa-charcoal flex items-center justify-between">
                 <span>${title}</span>
-                ${isSel ? '<span class="text-[10px] text-jeesa-terracotta font-black">✓ مختار</span>' : ''}
+                ${isSel ? `<span class="text-[10px] text-jeesa-terracotta font-black">${t.selectedTag}</span>` : ''}
               </div>
               ${desc ? `<p class="text-[10px] text-jeesa-muted mt-0.5 leading-relaxed">${desc}</p>` : ''}
             </div>
@@ -2155,7 +2609,7 @@
         if (gwType === 'COD') {
           btnTxt.textContent = t.confirmOrderBtn + ' (COD)';
         } else if (gwType === 'BANK_TRANSFER') {
-          btnTxt.textContent = (currentLang === 'en' ? 'Proceed to Bank Transfer' : (currentLang === 'fa' ? 'ادامه جهت واریز به بنک مسقط' : 'متابعة للتحويل البنكي'));
+          btnTxt.textContent = t.bankProceedBtn;
         } else {
           btnTxt.textContent = t.confirmOrderBtn;
         }
@@ -2178,27 +2632,28 @@
     let webappCourierLng = null;
 
     function fetchWebappGps() {
+      const t = I18N[currentLang] || I18N.ar;
       const txt = document.getElementById('webapp-gps-text');
       const status = document.getElementById('webapp-gps-status');
       if (!navigator.geolocation) {
-        showToast('مرورگر از GPS پشتیبانی نمی‌کند', '⚠️');
+        showToast(t.toastGpsUnsupported, '⚠️');
         return;
       }
-      if (txt) txt.textContent = 'جاري التحديد...';
+      if (txt) txt.textContent = t.chkGpsLocating;
       navigator.geolocation.getCurrentPosition(
         pos => {
           webappCourierLat = pos.coords.latitude;
           webappCourierLng = pos.coords.longitude;
-          if (txt) txt.textContent = 'تم التحديد ✅';
+          if (txt) txt.textContent = t.chkGpsDone;
           if (status) {
             status.textContent = `${webappCourierLat.toFixed(4)}, ${webappCourierLng.toFixed(4)}`;
             status.classList.remove('hidden');
           }
-          showToast('تم حفظ موقعك بنجاح', '📍');
+          showToast(t.toastGpsSuccess, '📍');
         },
         err => {
-          if (txt) txt.textContent = 'تحديد الموقع التلقائي (GPS)';
-          showToast('تعذر الوصول لموقعك', '⚠️');
+          if (txt) txt.textContent = t.chkGpsBtn;
+          showToast(t.toastGpsFail, '⚠️');
         },
         { timeout: 10000, enableHighAccuracy: true }
       );
@@ -2207,9 +2662,10 @@
     // Order Submission
     async function submitOrder(e) {
       e.preventDefault();
+      const t = I18N[currentLang] || I18N.ar;
       const btn = document.getElementById('btn-submit-order');
       btn.disabled = true;
-      btn.innerHTML = '<span>جاري تجهيز الطلب...</span>';
+      btn.innerHTML = `<span>${t.chkSubmittingBtn}</span>`;
 
       const name = document.getElementById('cust-name').value;
       const phone = document.getElementById('cust-phone').value;
@@ -2234,9 +2690,9 @@
         });
 
       if (items.length === 0) {
-        showToast('السلة فارغة!', '⚠️');
+        showToast(t.toastCartEmpty, '⚠️');
         btn.disabled = false;
-        btn.innerHTML = '<span id="btn-submit-order-text">تأكيد الطلب الآن</span>';
+        btn.innerHTML = `<span id="btn-submit-order-text">${t.chkSubmitBtn}</span>`;
         return;
       }
 
@@ -2272,7 +2728,7 @@
 
         const data = await res.json();
         if (!res.ok || !data.success) {
-          throw new Error(data.detail || 'فشل في تسجيل الطلب');
+          throw new Error(data.detail || t.toastOrderFailed);
         }
 
         closeCheckout();
@@ -2287,17 +2743,26 @@
           openPaymentModal(data);
         }
       } catch (err) {
-        showToast(err.message || 'حدث خطأ أثناء الطلب', '❌');
+        showToast(err.message || t.toastOrderFailed, '❌');
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span id="btn-submit-order-text">تأكيد الطلب الآن</span>';
+        btn.innerHTML = `<span id="btn-submit-order-text">${t.chkSubmitBtn}</span>`;
       }
     }
 
     // COD Confirmation Modal Handlers
     function openCodSuccessModal(data) {
+      const t = I18N[currentLang] || I18N.ar;
+      document.getElementById('cod-success-title').textContent = t.codSuccessTitle;
       document.getElementById('cod-order-num').textContent = `Order #${data.order_number}`;
+      document.getElementById('cod-lbl-payment').textContent = t.codLblPayment;
+      document.getElementById('cod-val-payment').textContent = t.codValPayment;
+      document.getElementById('cod-lbl-shift').textContent = t.codLblShift;
+      document.getElementById('cod-val-shift').textContent = t.codValShift;
+      document.getElementById('cod-lbl-amount').textContent = t.codLblAmount;
       document.getElementById('cod-order-amount').textContent = formatPrice(data.final_total || data.remaining_to_pay);
+      document.getElementById('cod-success-note').textContent = t.codSuccessNote;
+      document.getElementById('cod-success-btn').textContent = t.codSuccessBtn;
       document.getElementById('cod-success-modal').classList.remove('hidden');
     }
 
@@ -2313,8 +2778,21 @@
 
     function openPaymentModal(data) {
       if (!data) return;
+      const t = I18N[currentLang] || I18N.ar;
       currentPayOrderId = data.order_id;
       currentPayCardNumber = data.bank_card?.raw_number || data.bank_card?.card_number || '';
+
+      document.getElementById('bank-modal-title').textContent = t.bankModalTitle;
+      document.getElementById('bank-amount-label').textContent = t.bankAmountLabel;
+      document.getElementById('bank-status-badge').textContent = t.bankStatusBadge;
+      document.getElementById('bank-name-label').textContent = t.bankNameLabel;
+      document.getElementById('bank-holder-label').textContent = t.bankHolderLabel;
+      document.getElementById('bank-card-label').textContent = t.bankCardLabel;
+      document.getElementById('btn-copy-card').textContent = t.bankCopyBtn;
+      document.getElementById('bank-receipt-title').textContent = t.bankReceiptTitle;
+      document.getElementById('bank-receipt-desc').textContent = t.bankReceiptDesc;
+      document.getElementById('btn-submit-receipt-text').textContent = t.bankReceiptBtn;
+      document.getElementById('btn-view-history').textContent = t.bankViewHistoryBtn;
 
       document.getElementById('pay-modal-ordernum').textContent = `Order #${data.order_number}`;
       document.getElementById('pay-modal-amount').textContent = formatPrice(data.final_total || data.remaining_to_pay);
@@ -2324,7 +2802,7 @@
 
       const instrEl = document.getElementById('pay-modal-instructions');
       if (instrEl) {
-        instrEl.textContent = data.bank_card?.instructions || 'يرجى تحويل المبلغ عبر تطبيق بنك مسقط وإرفاق صورة الإشعار في الأسفل لتأكيد حجز الوجبات.';
+        instrEl.textContent = data.bank_card?.instructions || t.bankDefaultInstructions;
       }
 
       document.getElementById('payment-modal').classList.remove('hidden');
@@ -2339,9 +2817,10 @@
     }
 
     function copyPayCard() {
+      const t = I18N[currentLang] || I18N.ar;
       if (!currentPayCardNumber) return;
       navigator.clipboard.writeText(currentPayCardNumber).then(() => {
-        showToast('تم نسخ رقم الحساب', '📋');
+        showToast(t.toastCardCopied, '📋');
         haptic('light');
       }).catch(() => {
         showToast(currentPayCardNumber, '📋');
@@ -2349,16 +2828,17 @@
     }
 
     async function submitReceiptUpload() {
+      const t = I18N[currentLang] || I18N.ar;
       const fileInput = document.getElementById('pay-receipt-file');
       const statusEl = document.getElementById('pay-receipt-status');
       const btn = document.getElementById('btn-submit-receipt');
 
       if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
-        showToast('يرجى اختيار صورة الإشعار أولاً', '⚠️');
+        showToast(t.toastReceiptPickFirst, '⚠️');
         return;
       }
       if (!currentPayOrderId) {
-        showToast('رقم الطلب غير موجود', '❌');
+        showToast(t.toastOrderNumMissing, '❌');
         return;
       }
 
@@ -2368,7 +2848,7 @@
       formData.append('receipt', file);
 
       btn.disabled = true;
-      btn.textContent = 'جاري رفع الإشعار...';
+      btn.textContent = t.bankReceiptSubmitting;
 
       const headers = {};
       if (tg?.initData) headers['Authorization'] = 'tma ' + tg.initData;
@@ -2381,22 +2861,22 @@
         });
         const data = await res.json();
         if (!res.ok || !data.success) {
-          throw new Error(data.detail || 'فشل رفع الإشعار');
+          throw new Error(data.detail || t.toastReceiptFail);
         }
 
         haptic('success');
-        showToast('تم إرسال الإشعار بنجاح!', '✅');
+        showToast(t.toastReceiptSuccess, '✅');
         if (statusEl) {
-          statusEl.textContent = 'تم إرسال الإشعار! بانتظار تأكيد الإدارة.';
+          statusEl.textContent = t.bankReceiptStatusSuccess;
           statusEl.className = 'text-center text-xs font-bold text-emerald-600 block';
           statusEl.classList.remove('hidden');
         }
         setTimeout(() => closePaymentModal(true), 1500);
       } catch (err) {
-        showToast(err.message || 'حدث خطأ في الرفع', '❌');
+        showToast(err.message || t.toastReceiptFail, '❌');
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="ri-check-line"></i><span>إرسال إشعار التحويل</span>';
+        btn.innerHTML = `<i class="ri-check-line"></i><span>${t.bankReceiptBtn}</span>`;
       }
     }
 
@@ -2420,7 +2900,7 @@
       const schedDaysEl = document.getElementById('modal-sched-days');
       if (schedDaysEl) {
         if (days.includes('all')) {
-          schedDaysEl.textContent = t.dailyClassic + ' (السبت إلى الجمعة)';
+          schedDaysEl.textContent = t.dailyClassic + t.modalSchedAllWeek;
         } else {
           schedDaysEl.textContent = days.map(k => t.days[k] || k).join(' • ');
         }
@@ -2522,14 +3002,16 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || 'فشل حفظ الملف');
 
-        showToast('تم حفظ البيانات بنجاح', '✅');
+        const t = I18N[currentLang] || I18N.ar;
+        showToast(t.toastProfileSaved, '✅');
         if (fb) {
-          fb.textContent = 'تم الحفظ والتحديث بنجاح ✅';
+          fb.textContent = t.toastProfileSaved + ' ✅';
           fb.className = 'text-xs text-center font-bold text-emerald-600 block mt-2';
           fb.classList.remove('hidden');
         }
       } catch (err) {
-        showToast(err.message || 'حدث خطأ', '❌');
+        const t = I18N[currentLang] || I18N.ar;
+        showToast(err.message || t.toastOrderFailed, '❌');
       } finally {
         btn.disabled = false;
       }
@@ -2540,7 +3022,8 @@
       const container = document.getElementById('orders-list');
       if (!container) return;
 
-      container.innerHTML = '<div class="text-center py-8 text-xs text-jeesa-muted">جاري تحميل سجل الطلبات...</div>';
+      const t = I18N[currentLang] || I18N.ar;
+      container.innerHTML = `<div class="text-center py-8 text-xs text-jeesa-muted">${t.ordersLoading}</div>`;
 
       const headers = {};
       if (tg?.initData) headers['Authorization'] = 'tma ' + tg.initData;
@@ -2553,25 +3036,26 @@
           container.innerHTML = `
             <div class="jeesa-card text-center py-12 px-4">
               <span class="text-3xl block mb-2">📦</span>
-              <div class="text-xs font-bold text-jeesa-charcoal">لا توجد طلبات سابقة حتى الآن</div>
-              <div class="text-[11px] text-jeesa-muted mt-1">عند تأكيد أي وجبة ستظهر تفاصيلها وحالتها هنا.</div>
+              <div class="text-xs font-bold text-jeesa-charcoal">${t.ordersEmptyTitle}</div>
+              <div class="text-[11px] text-jeesa-muted mt-1">${t.ordersEmptyDesc}</div>
             </div>
           `;
           return;
         }
 
         container.innerHTML = orders.map(ord => {
-          let statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">قيد المراجعة</span>';
+          let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${t.statusPending}</span>`;
           if (ord.status === 'CONFIRMED' || ord.status === 'PROCESSING') {
-            statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">تم التأكيد / جاري الطهي</span>';
+            statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${t.statusConfirmed}</span>`;
           } else if (ord.status === 'SHIPPED') {
-            statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">مع المندوب في الطريق</span>';
+            statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">${t.statusShipped}</span>`;
           } else if (ord.status === 'COMPLETED') {
-            statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700">تم التسليم</span>';
+            statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700">${t.statusCompleted}</span>`;
           }
 
           const itemsText = (ord.items || []).map(it => {
-            const dayStr = it.scheduled_day ? `[${it.scheduled_day}] ` : '';
+            const dayName = t.days[it.scheduled_day] || it.scheduled_day || '';
+            const dayStr = dayName ? `[${dayName}] ` : '';
             return `${dayStr}${it.quantity}x ${it.product_title}`;
           }).join(' • ');
 
@@ -2586,18 +3070,18 @@
               </div>
 
               <div class="text-xs text-jeesa-charcoal leading-relaxed font-medium">
-                ${itemsText || 'تفاصيل الوجبات'}
+                ${itemsText || t.orderDetailsFallback}
               </div>
 
               <div class="flex items-center justify-between pt-1 text-xs">
-                <span class="text-jeesa-muted">المجموع:</span>
+                <span class="text-jeesa-muted">${t.ordersTotalLabel}</span>
                 <span class="font-black text-jeesa-terracotta font-display">${formatPrice(ord.total_amount_irr)}</span>
               </div>
             </div>
           `;
         }).join('');
       } catch (err) {
-        container.innerHTML = `<div class="text-center py-6 text-xs text-rose-500">تعذر تحميل الطلبات</div>`;
+        container.innerHTML = `<div class="text-center py-6 text-xs text-rose-500">${t.ordersError}</div>`;
       }
     }
 
@@ -2612,10 +3096,13 @@
       document.getElementById('ticket-chat-modal').classList.add('hidden');
     }
 
+    let currentTicketChatId = null;
+
     async function fetchUserTickets() {
       const container = document.getElementById('tickets-list-container');
       if (!container) return;
-      container.innerHTML = '<div class="text-center py-4 text-xs text-jeesa-muted">جاري التحديث...</div>';
+      const t = I18N[currentLang] || I18N.ar;
+      container.innerHTML = `<div class="text-center py-4 text-xs text-jeesa-muted">${t.updatingText}</div>`;
 
       const headers = {};
       if (tg?.initData) headers['Authorization'] = 'tma ' + tg.initData;
@@ -2626,7 +3113,7 @@
         const tickets = data.tickets || [];
 
         if (tickets.length === 0) {
-          container.innerHTML = '<div class="jeesa-card text-center py-8 text-xs text-jeesa-muted">لا توجد تذاكر مسجلة.</div>';
+          container.innerHTML = `<div class="jeesa-card text-center py-8 text-xs text-jeesa-muted">${t.noTickets}</div>`;
           return;
         }
 
@@ -2642,12 +3129,82 @@
           </div>
         `).join('');
       } catch (err) {
-        container.innerHTML = '<div class="text-center py-4 text-xs text-rose-500">تعذر تحميل التذاكر</div>';
+        container.innerHTML = `<div class="text-center py-4 text-xs text-rose-500">${t.ticketsError}</div>`;
       }
+    }
+
+    async function openTicketChat(ticketId) {
+      currentTicketChatId = ticketId;
+      const modal = document.getElementById('ticket-chat-modal');
+      const subjEl = document.getElementById('ticket-chat-subject');
+      const badgeEl = document.getElementById('ticket-chat-badge');
+      const msgBox = document.getElementById('ticket-messages-container');
+      if (modal) modal.classList.remove('hidden');
+      if (msgBox) msgBox.innerHTML = '<div class="text-center py-4 text-xs text-jeesa-muted">...</div>';
+
+      const headers = {};
+      if (tg?.initData) headers['Authorization'] = 'tma ' + tg.initData;
+
+      try {
+        const res = await fetch(`/api/webapp/tickets/${ticketId}`, { headers });
+        if (!res.ok) throw new Error('Error loading ticket');
+        const tk = await res.json();
+        if (subjEl) subjEl.textContent = tk.subject || `Ticket #${tk.id}`;
+        if (badgeEl) {
+          badgeEl.textContent = tk.status || '';
+          badgeEl.className = `text-[10px] px-2 py-0.5 rounded-full font-bold ${tk.status === 'RESOLVED' ? 'bg-gray-100 text-gray-600' : 'bg-emerald-100 text-emerald-800'}`;
+        }
+        if (msgBox) {
+          const msgs = tk.messages || [];
+          if (msgs.length === 0) {
+            msgBox.innerHTML = '<div class="text-center py-4 text-xs text-jeesa-muted">-</div>';
+          } else {
+            msgBox.innerHTML = msgs.map(m => {
+              const isAdmin = m.sender_type === 'ADMIN';
+              return `
+                <div class="p-2.5 rounded-xl ${isAdmin ? 'bg-amber-50/80 border border-amber-200/60 ml-4' : 'bg-jeesa-sand mr-4'} space-y-1">
+                  <div class="flex items-center justify-between text-[10px] font-bold ${isAdmin ? 'text-amber-900' : 'text-jeesa-terracotta'}">
+                    <span>${m.sender_name || (isAdmin ? 'Admin' : 'You')}</span>
+                    <span class="text-jeesa-muted font-normal">${m.created_at || ''}</span>
+                  </div>
+                  <p class="text-xs text-jeesa-charcoal leading-relaxed whitespace-pre-wrap">${m.message}</p>
+                </div>
+              `;
+            }).join('');
+            msgBox.scrollTop = msgBox.scrollHeight;
+          }
+        }
+      } catch (e) {
+        if (msgBox) msgBox.innerHTML = '<div class="text-center py-4 text-xs text-rose-500">Error</div>';
+      }
+    }
+
+    async function sendTicketReply(e) {
+      e.preventDefault();
+      if (!currentTicketChatId) return;
+      const inp = document.getElementById('ticket-reply-input');
+      const val = inp?.value?.trim();
+      if (!val) return;
+
+      const headers = { 'Content-Type': 'application/json' };
+      if (tg?.initData) headers['Authorization'] = 'tma ' + tg.initData;
+
+      try {
+        const res = await fetch(`/api/webapp/tickets/${currentTicketChatId}/reply`, {
+          method: 'POST',
+          headers: headers,
+          body: JSON.stringify({ message: val })
+        });
+        if (res.ok) {
+          inp.value = '';
+          openTicketChat(currentTicketChatId);
+        }
+      } catch (err) {}
     }
 
     async function submitNewTicket(e) {
       e.preventDefault();
+      const t = I18N[currentLang] || I18N.ar;
       const subject = document.getElementById('ticket-subject').value.trim();
       const priority = document.getElementById('ticket-priority').value;
       const message = document.getElementById('ticket-initial-message').value.trim();
@@ -2667,13 +3224,13 @@
           })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || 'فشل إرسال التذكرة');
+        if (!res.ok) throw new Error(data.detail || t.ticketsError);
 
         closeNewTicketModal();
-        showToast('تم إرسال التذكرة بنجاح', '✉️');
+        showToast(t.toastTicketSent, '✉️');
         fetchUserTickets();
       } catch (err) {
-        showToast(err.message || 'حدث خطأ', '❌');
+        showToast(err.message || t.ticketsError, '❌');
       }
     }
 
