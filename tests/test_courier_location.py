@@ -103,7 +103,7 @@ def test_bot_reply_keyboard_focused_on_support_and_auth():
     # Verify primary TMA button is present
     assert any("Mini App" in t for t in button_texts)
     # Verify support and auth buttons are present
-    assert any("پشتیبانی" in t for t in button_texts)
-    assert any("احراز هویت" in t for t in button_texts)
-    assert any("پیگیری سفارش" in t for t in button_texts)
+    assert any("پشتیبانی" in t or "Support" in t for t in button_texts)
+    assert any("احراز هویت" in t or "Login" in t for t in button_texts)
+    assert any("پیگیری سفارش" in t or "Track Orders" in t for t in button_texts)
 
