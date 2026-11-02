@@ -1,5 +1,5 @@
 from typing import List
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 from app.config import settings
 from app.models.product import Category, Product
 
@@ -19,6 +19,20 @@ def get_categories_keyboard(categories: List[Category]) -> InlineKeyboardMarkup:
             row = []
     if row:
         buttons.append(row)
+
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+    tma_btn = (
+        InlineKeyboardButton(
+            text="📱 ورود به فروشگاه آنلاین (Mini App)",
+            web_app=WebAppInfo(url=settings.clean_webapp_url),
+        )
+        if is_https
+        else InlineKeyboardButton(
+            text="📱 ورود به فروشگاه آنلاین (Mini App)",
+            url=settings.clean_webapp_url,
+        )
+    )
+    buttons.insert(0, [tma_btn])
 
     # Brand and Tag filter buttons
     buttons.append(
@@ -150,12 +164,24 @@ def get_products_keyboard(
     if nav_row:
         buttons.append(nav_row)
 
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+    tma_btn = (
+        InlineKeyboardButton(
+            text="📱 مینی‌اپ فروشگاه",
+            web_app=WebAppInfo(url=settings.clean_webapp_url),
+        )
+        if is_https
+        else InlineKeyboardButton(
+            text="📱 مینی‌اپ فروشگاه",
+            url=settings.clean_webapp_url,
+        )
+    )
     buttons.append(
         [
             InlineKeyboardButton(
                 text="📂 دسته‌بندی‌ها و فیلترها", callback_data="view_categories"
             ),
-            InlineKeyboardButton(text="🛒 سبد خرید", callback_data="view_cart"),
+            tma_btn,
         ]
     )
     return InlineKeyboardMarkup(inline_keyboard=buttons)
@@ -220,44 +246,24 @@ def get_product_detail_keyboard(
         )
         return InlineKeyboardMarkup(inline_keyboard=buttons)
 
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+    tma_url = f"{settings.clean_webapp_url}?prod={product.id}"
+    btn_tma = (
+        InlineKeyboardButton(
+            text="🛍️ مشاهده و خرید در مینی‌اپ",
+            web_app=WebAppInfo(url=tma_url),
+        )
+        if is_https
+        else InlineKeyboardButton(
+            text="🛍️ مشاهده و خرید در مینی‌اپ",
+            url=tma_url,
+        )
+    )
+
     if product.is_variable:
-        if product.is_in_stock:
-            buttons.append(
-                [
-                    InlineKeyboardButton(
-                        text="⚙️ انتخاب مشخصات و تنوع کالا",
-                        callback_data=f"prod_vars:{product.id}",
-                    )
-                ]
-            )
-        else:
-            buttons.append(
-                [InlineKeyboardButton(text="❌ کالا ناموجود است", callback_data="noop")]
-            )
+        buttons.append([btn_tma])
     elif product.stock_quantity > 0:
-        if in_cart_qty == 0:
-            buttons.append(
-                [
-                    InlineKeyboardButton(
-                        text="➕ افزودن به سبد خرید",
-                        callback_data=f"cart_add:{product.id}",
-                    )
-                ]
-            )
-        else:
-            buttons.append(
-                [
-                    InlineKeyboardButton(
-                        text="➖", callback_data=f"cart_sub:{product.id}"
-                    ),
-                    InlineKeyboardButton(
-                        text=f"🛒 {in_cart_qty} عدد در سبد", callback_data="view_cart"
-                    ),
-                    InlineKeyboardButton(
-                        text="➕", callback_data=f"cart_add:{product.id}"
-                    ),
-                ]
-            )
+        buttons.append([btn_tma])
     else:
         buttons.append(
             [InlineKeyboardButton(text="❌ کالا ناموجود است", callback_data="noop")]
@@ -267,7 +273,11 @@ def get_product_detail_keyboard(
     buttons.append(
         [
             InlineKeyboardButton(
-                text="🛒 تکمیل خرید و پرداخت", callback_data="view_cart"
+                text="📱 ورود به فروشگاه آنلاین",
+                web_app=WebAppInfo(url=settings.clean_webapp_url)
+                if is_https
+                else None,
+                url=settings.clean_webapp_url if not is_https else None,
             ),
             InlineKeyboardButton(
                 text="🔙 بازگشت به لیست", callback_data="view_categories"
@@ -278,49 +288,33 @@ def get_product_detail_keyboard(
     return InlineKeyboardMarkup(inline_keyboard=buttons)
 
 
-def get_cart_keyboard(cart_items: list) -> InlineKeyboardMarkup:
-    """Interactive cart controls"""
-    buttons = []
-    for item in cart_items:
-        cart_key = item.get("cart_key", str(item["product_id"]))
-        title = item["title"]
-        qty = item["quantity"]
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    text=f"❌ حذف {title[:15]}", callback_data=f"cart_del:{cart_key}"
-                ),
-                InlineKeyboardButton(text="➖", callback_data=f"cart_sub:{cart_key}"),
-                InlineKeyboardButton(text=f"{qty} عدد", callback_data="noop"),
-                InlineKeyboardButton(text="➕", callback_data=f"cart_add:{cart_key}"),
-            ]
+def get_cart_keyboard(cart_items: list = None) -> InlineKeyboardMarkup:
+    """Keyboard for cart redirection to Mini App"""
+    is_https = settings.WEBAPP_URL.strip().startswith("https://")
+    tma_cart_url = f"{settings.clean_webapp_url}#cart"
+    btn_cart = (
+        InlineKeyboardButton(
+            text="📱 باز کردن سبد خرید در مینی‌اپ",
+            web_app=WebAppInfo(url=tma_cart_url),
         )
-
-    if cart_items:
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    text="💳 ثبت سفارش و پرداخت نهایی", callback_data="start_checkout"
-                )
-            ]
+        if is_https
+        else InlineKeyboardButton(
+            text="📱 باز کردن سبد خرید در مینی‌اپ",
+            url=tma_cart_url,
         )
-        buttons.append(
-            [
-                InlineKeyboardButton(
-                    text="🗑 خالی کردن کل سبد خرید", callback_data="cart_clear"
-                )
-            ]
-        )
-
-    buttons.append(
-        [
-            InlineKeyboardButton(
-                text="🛍 ادامه خرید و افزودن کالا", callback_data="view_categories"
-            )
-        ]
     )
-
-    return InlineKeyboardMarkup(inline_keyboard=buttons)
+    btn_catalog = (
+        InlineKeyboardButton(
+            text="🛍️ کاتالوگ فروشگاه در مینی‌اپ",
+            web_app=WebAppInfo(url=settings.clean_webapp_url),
+        )
+        if is_https
+        else InlineKeyboardButton(
+            text="🛍️ کاتالوگ فروشگاه در مینی‌اپ",
+            url=settings.clean_webapp_url,
+        )
+    )
+    return InlineKeyboardMarkup(inline_keyboard=[[btn_cart], [btn_catalog]])
 
 
 def get_admin_main_keyboard() -> InlineKeyboardMarkup:
