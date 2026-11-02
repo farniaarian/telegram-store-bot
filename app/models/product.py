@@ -141,6 +141,16 @@ class Product(Base):
         Text, nullable=True
     )  # JSON e.g. [{"name": "وزن", "options": ["۲ کیلو", "۱۰ کیلو"]}]
 
+    # Catering & Daily Meal Schedule (JSON list of days: ["saturday", "sunday", ...])
+    # Empty, None, or containing "all"/"everyday" means available every day
+    available_days = Column(Text, nullable=True)
+
+    # Multilingual fields (Arabic, English, Persian)
+    title_ar = Column(String(255), nullable=True)
+    title_en = Column(String(255), nullable=True)
+    description_ar = Column(Text, nullable=True)
+    description_en = Column(Text, nullable=True)
+
     # Pricing fields
     base_price_usd = Column(Float, nullable=True)  # E.g. 19.99 USD
     fixed_price_irr = Column(BigInteger, nullable=True)  # Manual Toman price override
@@ -228,6 +238,30 @@ class Product(Base):
     @property
     def is_variable(self) -> bool:
         return self.product_type == "variable"
+
+    @property
+    def days_list(self) -> list:
+        if not self.available_days:
+            return ["all"]
+        try:
+            import json
+
+            val = json.loads(self.available_days)
+            if isinstance(val, list):
+                return [str(d).lower().strip() for d in val]
+        except Exception:
+            return [
+                d.strip().lower()
+                for d in str(self.available_days).split(",")
+                if d.strip()
+            ]
+        return ["all"]
+
+    def is_available_on_day(self, day_name: str) -> bool:
+        dl = self.days_list
+        if not dl or "all" in dl or "everyday" in dl:
+            return True
+        return day_name.lower().strip() in dl
 
     @property
     def min_price_irr(self) -> int:
@@ -325,6 +359,7 @@ class Product(Base):
         """True if countdown to sale launch is still in the future"""
         if self.sale_starts_at:
             from datetime import datetime, timezone
+
             now = datetime.now(timezone.utc).replace(tzinfo=None)
             return self.sale_starts_at > now
         return False
@@ -333,6 +368,7 @@ class Product(Base):
     def is_special_sale_active(self) -> bool:
         """True if product is on flash/special sale right now"""
         from datetime import datetime, timezone
+
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         if self.sale_starts_at and self.sale_starts_at > now:
             return False

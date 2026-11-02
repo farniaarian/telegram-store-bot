@@ -59,6 +59,8 @@ class WebAppCartItem(BaseModel):
     product_id: int
     variation_id: Optional[int] = None
     quantity: int = Field(..., ge=1, le=100)
+    scheduled_day: Optional[str] = None  # e.g. "saturday", "sunday", ...
+    scheduled_date: Optional[str] = None  # e.g. "2026-11-07"
 
 
 class WebAppOrderCreateRequest(BaseModel):
@@ -69,14 +71,15 @@ class WebAppOrderCreateRequest(BaseModel):
     address: str
     postal_code: Optional[str] = None
     shipping_method_id: Optional[int] = None
-    currency: Optional[str] = "IRT"
-    gateway_type: Optional[str] = "IRANIAN_CARD"
+    currency: Optional[str] = "OMR"
+    gateway_type: Optional[str] = "COD"  # COD, BANK_TRANSFER, WALLET, CARD, CRYPTO
     use_wallet: Optional[bool] = False
     coupon_code: Optional[str] = None
     referrer_code: Optional[str] = None
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     location_url: Optional[str] = None
+    delivery_shift: Optional[str] = "DAILY_LUNCH_12_15"
     items: List[WebAppCartItem]
 
 
@@ -147,7 +150,8 @@ async def webapp_bootstrap(
         )
         fixed_fee = cached_global.get("fixed_fee", float(settings.DEFAULT_FIXED_FEE))
         eur_rate = cached_global.get("eur_rate", round(usd_rate * 1.08))
-        active_gateways = cached_global.get("active_gateways", ["IRANIAN_CARD"])
+        active_gateways = cached_global.get("active_gateways", ["BANK_TRANSFER"])
+        payment_methods = cached_global.get("payment_methods", [])
     else:
         # 0. Currency rates
         try:
@@ -288,18 +292,32 @@ async def webapp_bootstrap(
                             or "simple",
                             "is_variable": bool(getattr(p, "is_variable", False)),
                             "is_catalog": bool(getattr(p, "is_catalog", False)),
+                            "available_days": getattr(p, "available_days", None),
+                            "days_list": getattr(p, "days_list", ["all"]),
+                            "title_ar": getattr(p, "title_ar", None),
+                            "title_en": getattr(p, "title_en", None),
+                            "description_ar": getattr(p, "description_ar", None),
+                            "description_en": getattr(p, "description_en", None),
                             "min_price_irr": min_p,
                             "max_price_irr": max_p,
                             "total_stock": tot_s,
                             "variations": variations_data,
                             "base_price_usd": p.base_price_usd or calc_usd,
                             "current_price_irr": price_irr,
-                            "compare_at_price_irr": getattr(p, "compare_at_price_irr", None),
-                            "special_sale_until": p.special_sale_until.isoformat() if getattr(p, "special_sale_until", None) else None,
-                            "sale_starts_at": p.sale_starts_at.isoformat() if getattr(p, "sale_starts_at", None) else None,
+                            "compare_at_price_irr": getattr(
+                                p, "compare_at_price_irr", None
+                            ),
+                            "special_sale_until": p.special_sale_until.isoformat()
+                            if getattr(p, "special_sale_until", None)
+                            else None,
+                            "sale_starts_at": p.sale_starts_at.isoformat()
+                            if getattr(p, "sale_starts_at", None)
+                            else None,
                             "has_discount": getattr(p, "has_discount", False),
                             "discount_percent": getattr(p, "discount_percent", 0),
-                            "is_special_sale_active": getattr(p, "is_special_sale_active", False),
+                            "is_special_sale_active": getattr(
+                                p, "is_special_sale_active", False
+                            ),
                             "is_sale_upcoming": getattr(p, "is_sale_upcoming", False),
                             "price_usd": calc_usd,
                             "price_irr": price_irr,
@@ -348,7 +366,7 @@ async def webapp_bootstrap(
             logger.error(f"Error querying shipping methods in webapp_bootstrap: {e}")
 
         # Active payment gateways in system
-        active_gateways = ["IRANIAN_CARD"]
+        active_gateways = ["BANK_TRANSFER"]
         try:
             gw_res = await db.execute(
                 select(BankCard.gateway_type)
@@ -361,6 +379,59 @@ async def webapp_bootstrap(
         except Exception as e:
             logger.warning(f"Error querying bank card gateways: {e}")
 
+        # Construct dynamic payment methods list
+        payment_methods = [
+            {
+                "id": "COD",
+                "gateway_type": "COD",
+                "title_fa": "💵 پرداخت نقدی هنگام تحویل (COD)",
+                "title_ar": "💵 الدفع عند الاستلام (نقدًا)",
+                "title_en": "💵 Cash on Delivery (COD)",
+                "desc_fa": "تسویه نقدی با پیک هنگام تحویل سفارش ناهار",
+                "desc_ar": "الدفع نقدًا لمندوب التوصيل عند استلام وجبة الغداء",
+                "desc_en": "Pay cash to the courier upon lunch delivery",
+                "icon": "ri-hand-coin-line",
+                "is_default": True,
+            }
+        ]
+        for gw in active_gateways:
+            if gw in ["BANK_TRANSFER", "IRANIAN_CARD"]:
+                payment_methods.append(
+                    {
+                        "id": gw,
+                        "gateway_type": gw,
+                        "title_fa": "🏦 واریز مستقیم به حساب بنک مسقط (Bank Muscat)"
+                        if gw == "BANK_TRANSFER"
+                        else "💳 کارت به کارت شتاب (ایران)",
+                        "title_ar": "🏦 التحويل البنكي المباشر (بنك مسقط)"
+                        if gw == "BANK_TRANSFER"
+                        else "💳 بطاقة شتاب المصرفية (إيران)",
+                        "title_en": "🏦 Bank Muscat Direct Transfer"
+                        if gw == "BANK_TRANSFER"
+                        else "💳 Shetab Card-to-Card",
+                        "desc_fa": "انتقال وجه از طریق اپلیکیشن یا خودپرداز و ارسال فیش",
+                        "desc_ar": "التحويل عبر تطبيق بنك مسقط وإرفاق إشعار التحويل",
+                        "desc_en": "Direct transfer via Bank Muscat app & upload slip",
+                        "icon": "ri-bank-line",
+                        "is_default": False,
+                    }
+                )
+            elif gw == "CRYPTO_WALLET":
+                payment_methods.append(
+                    {
+                        "id": gw,
+                        "gateway_type": gw,
+                        "title_fa": "💎 پرداخت با رمزارز / تتر (USDT)",
+                        "title_ar": "💎 الدفع بالعملات المشفرة (تيزر)",
+                        "title_en": "💎 Crypto / USDT Transfer",
+                        "desc_fa": "پرداخت با تتر یا رمزارزهای پشتیبانی شده",
+                        "desc_ar": "الدفع عبر عملة التيثر أو العملات الرقمية",
+                        "desc_en": "Transfer USDT or cryptocurrency",
+                        "icon": "ri-copper-coin-line",
+                        "is_default": False,
+                    }
+                )
+
         global_data = {
             "categories": categories,
             "products": products,
@@ -372,6 +443,7 @@ async def webapp_bootstrap(
             "fixed_fee": fixed_fee,
             "eur_rate": eur_rate,
             "active_gateways": active_gateways,
+            "payment_methods": payment_methods,
         }
         await cache_set("webapp_bootstrap_global", global_data, expire=300)
 
@@ -440,6 +512,7 @@ async def webapp_bootstrap(
             "eur_rate": eur_rate,
             "margin_percent": margin_percent,
             "active_gateways": active_gateways,
+            "payment_methods": payment_methods,
             "loyalty_config": loyalty_config,
             "user": user_info,
             "wishlist_ids": wishlist_ids,
@@ -902,6 +975,8 @@ async def webapp_create_order(
                     "unit_price": unit_price,
                     "subtotal": subtotal,
                     "is_wholesale": is_item_wholesale,
+                    "scheduled_day": item.scheduled_day,
+                    "scheduled_date": item.scheduled_date,
                 }
             )
 
@@ -992,32 +1067,49 @@ async def webapp_create_order(
             currency_amount = 0.0
 
         card = None
-        if not is_fully_paid_by_wallet:
+        if not is_fully_paid_by_wallet and gateway_type not in ["COD", "WALLET"]:
             card = await get_next_payment_account(db, gateway_type=gateway_type)
-            if not card:
+            if not card and gateway_type == "BANK_TRANSFER":
                 card = await get_next_payment_account(db, gateway_type="IRANIAN_CARD")
-                if not card:
-                    raise HTTPException(
-                        status_code=503,
-                        detail="در حال حاضر هیچ حساب فعالی جهت واریز وجود ندارد.",
-                    )
+            if not card and gateway_type not in ["COD", "WALLET"]:
+                # If no payment card found, fallback to Bank Muscat or COD
+                pass
 
         order_num = f"ORD-{uuid.uuid4().hex[:8].upper()}"
-        clean_loc_url = sanitize_text(payload.location_url, max_length=500) if payload.location_url else None
-        if not clean_loc_url and payload.latitude is not None and payload.longitude is not None:
-            clean_loc_url = f"https://www.google.com/maps?q={payload.latitude},{payload.longitude}"
+        clean_loc_url = (
+            sanitize_text(payload.location_url, max_length=500)
+            if payload.location_url
+            else None
+        )
+        if (
+            not clean_loc_url
+            and payload.latitude is not None
+            and payload.longitude is not None
+        ):
+            clean_loc_url = (
+                f"https://www.google.com/maps?q={payload.latitude},{payload.longitude}"
+            )
 
+        is_cod = gateway_type == "COD"
         new_order = Order(
             order_number=order_num,
             user_id=user.id,
             bank_card_id=card.id if card else None,
             currency=currency,
-            payment_gateway_type="WALLET"
-            if is_fully_paid_by_wallet
-            else (card.gateway_type if card else "IRANIAN_CARD"),
-            payment_account_identifier="کیف پول کاربر"
-            if is_fully_paid_by_wallet
-            else (card.card_number if card else ""),
+            payment_gateway_type="COD"
+            if is_cod
+            else (
+                "WALLET"
+                if is_fully_paid_by_wallet
+                else (card.gateway_type if card else gateway_type)
+            ),
+            payment_account_identifier="الدفع عند الاستلام (Cash/Card on Delivery)"
+            if is_cod
+            else (
+                "کیف پول کاربر"
+                if is_fully_paid_by_wallet
+                else (card.card_number if card else "")
+            ),
             total_amount_currency=currency_amount,
             items_total_irr=items_total,
             discount_amount_irr=discount_amount,
@@ -1034,12 +1126,13 @@ async def webapp_create_order(
             total_amount_irr=final_bill_irr,
             is_wholesale=order_has_wholesale,
             status=OrderStatus.PENDING_APPROVAL.value
-            if is_fully_paid_by_wallet
+            if (is_fully_paid_by_wallet or is_cod)
             else OrderStatus.PENDING_PAYMENT.value,
             shipping_full_name=payload.customer_name,
             shipping_phone=clean_phone,
             shipping_address=payload.address,
             shipping_postal_code=payload.postal_code,
+            delivery_shift=payload.delivery_shift or "DAILY_LUNCH_12_15",
         )
         db.add(new_order)
         await db.flush()
@@ -1071,31 +1164,51 @@ async def webapp_create_order(
                     unit_price_irr=item["unit_price"],
                     total_price_irr=item["subtotal"],
                     is_wholesale_price=item.get("is_wholesale", False),
+                    scheduled_day=item.get("scheduled_day"),
+                    scheduled_date=item.get("scheduled_date"),
                 )
             )
 
         await db.commit()
 
-        if is_fully_paid_by_wallet:
+        if is_fully_paid_by_wallet or is_cod:
             try:
                 await send_new_order_alert(bot, db, new_order.id)
             except Exception as e:
-                logger.warning(f"Could not send new order alert for wallet order: {e}")
+                logger.warning(f"Could not send new order alert: {e}")
 
-            return JSONResponse(
-                {
-                    "success": True,
-                    "paid_by_wallet": True,
-                    "order_id": new_order.id,
-                    "order_number": new_order.order_number,
-                    "items_total": items_total,
-                    "discount_amount": discount_amount,
-                    "wallet_paid": wallet_paid,
-                    "shipping_cost": shipping_cost,
-                    "final_total": final_bill_irr,
-                    "message": "سفارش شما با موفقیت از محل کیف پول پرداخت گردید و ثبت شد.",
-                }
-            )
+            if is_fully_paid_by_wallet:
+                return JSONResponse(
+                    {
+                        "success": True,
+                        "paid_by_wallet": True,
+                        "is_cod": False,
+                        "order_id": new_order.id,
+                        "order_number": new_order.order_number,
+                        "items_total": items_total,
+                        "discount_amount": discount_amount,
+                        "wallet_paid": wallet_paid,
+                        "shipping_cost": shipping_cost,
+                        "final_total": final_bill_irr,
+                        "message": "سفارش شما با موفقیت از محل کیف پول پرداخت گردید و ثبت شد.",
+                    }
+                )
+            elif is_cod:
+                return JSONResponse(
+                    {
+                        "success": True,
+                        "paid_by_wallet": False,
+                        "is_cod": True,
+                        "order_id": new_order.id,
+                        "order_number": new_order.order_number,
+                        "items_total": items_total,
+                        "discount_amount": discount_amount,
+                        "wallet_paid": 0,
+                        "shipping_cost": shipping_cost,
+                        "final_total": final_bill_irr,
+                        "message": "تم استلام طلبكم بنجاح! سيتم الدفع نقداً أو بالبطاقة عند الاستلام. / سفارش شما ثبت شد و هنگام تحویل تسویه می‌گردد.",
+                    }
+                )
 
         return JSONResponse(
             {
@@ -1112,6 +1225,7 @@ async def webapp_create_order(
                 "final_total": final_bill_irr,
                 "currency": currency,
                 "currency_amount": currency_amount,
+                "is_cod": is_cod,
                 "bank_card": {
                     "gateway_type": card.gateway_type,
                     "gateway_title": card.gateway_title_fa,
@@ -1121,7 +1235,9 @@ async def webapp_create_order(
                     "raw_number": card.card_number,
                     "iban": card.iban,
                     "instructions": card.instructions,
-                },
+                }
+                if card
+                else None,
             }
         )
     except HTTPException:

@@ -115,9 +115,16 @@ class Order(Base):
     shipping_phone = Column(String(32), nullable=True)
     shipping_address = Column(Text, nullable=True)
     shipping_postal_code = Column(String(32), nullable=True)
-    shipping_latitude = Column(Float, nullable=True)  # موقعیت جغرافیایی تحویل (ویژه پیک)
+    shipping_latitude = Column(
+        Float, nullable=True
+    )  # موقعیت جغرافیایی تحویل (ویژه پیک)
     shipping_longitude = Column(Float, nullable=True)
-    shipping_location_url = Column(String(500), nullable=True)  # لینک گوگل‌مپ / نشان / بلد
+    shipping_location_url = Column(
+        String(500), nullable=True
+    )  # لینک گوگل‌مپ / نشان / بلد
+    delivery_shift = Column(
+        String(64), default="DAILY_LUNCH_12_15", nullable=True
+    )  # شیفت تحویل: ناهار روزانه کترینگ (۱۲ الی ۱۵)
     customer_notes = Column(Text, nullable=True)
 
     # Admin verification info
@@ -180,7 +187,10 @@ class Order(Base):
         Respects custom delivery_type if set, otherwise automatically infers
         it from the customer's chosen shipping_method_title.
         """
-        if self.delivery_type and self.delivery_type.strip().upper() in ["COURIER", "IN_PERSON"]:
+        if self.delivery_type and self.delivery_type.strip().upper() in [
+            "COURIER",
+            "IN_PERSON",
+        ]:
             return self.delivery_type.strip().upper()
         if self.shipping_method_title:
             return infer_delivery_type_from_title(self.shipping_method_title)
@@ -199,7 +209,9 @@ def infer_delivery_type_from_title(title: Optional[str]) -> str:
     t = title.lower()
     if any(k in t for k in ["پیک", "اسنپ", "تپسی", "الوپیک", "موتور", "courier"]):
         return "COURIER"
-    if any(k in t for k in ["حضوری", "مراجعه", "فروشگاه", "انبار", "pickup", "in_person"]):
+    if any(
+        k in t for k in ["حضوری", "مراجعه", "فروشگاه", "انبار", "pickup", "in_person"]
+    ):
         return "IN_PERSON"
     return "POST"
 
@@ -224,6 +236,10 @@ class OrderItem(Base):
     unit_price_irr = Column(BigInteger, nullable=False, default=0)
     total_price_irr = Column(BigInteger, nullable=False, default=0)
     is_wholesale_price = Column(Boolean, default=False, nullable=False)
+
+    # Catering Meal Schedule: specific day/date this meal is scheduled for
+    scheduled_day = Column(String(32), nullable=True)  # e.g. "saturday", "sunday", ...
+    scheduled_date = Column(String(32), nullable=True)  # e.g. "2026-11-07"
 
     order = relationship("Order", back_populates="items")
     product = relationship("Product", back_populates="order_items")

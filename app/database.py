@@ -19,6 +19,7 @@ engine = create_async_engine(
 )
 
 if "sqlite" in settings.DATABASE_URL:
+
     @event.listens_for(engine.sync_engine, "connect")
     def set_sqlite_pragma(dbapi_connection, connection_record):
         cursor = dbapi_connection.cursor()
@@ -26,6 +27,7 @@ if "sqlite" in settings.DATABASE_URL:
         cursor.execute("PRAGMA busy_timeout=60000")
         cursor.execute("PRAGMA synchronous=NORMAL")
         cursor.close()
+
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,
@@ -131,6 +133,11 @@ async def init_db():
                 ("compare_at_price_irr", "BIGINT"),
                 ("special_sale_until", "DATETIME"),
                 ("sale_starts_at", "DATETIME"),
+                ("available_days", "TEXT"),
+                ("title_ar", "VARCHAR(255)"),
+                ("title_en", "VARCHAR(255)"),
+                ("description_ar", "TEXT"),
+                ("description_en", "TEXT"),
                 ("created_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
                 ("updated_at", "DATETIME DEFAULT CURRENT_TIMESTAMP"),
             ],
@@ -222,6 +229,11 @@ async def init_db():
                 ("crypto_txid", "VARCHAR(255)"),
                 ("crypto_amount", "FLOAT DEFAULT 0.0"),
                 ("payment_delta_irr", "BIGINT DEFAULT 0"),
+                ("delivery_shift", "VARCHAR(64) DEFAULT 'DAILY_LUNCH_12_15'"),
+            ],
+            "order_items": [
+                ("scheduled_day", "VARCHAR(32)"),
+                ("scheduled_date", "VARCHAR(32)"),
             ],
             "product_variations": [
                 ("wholesale_price_usd", "FLOAT"),

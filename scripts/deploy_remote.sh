@@ -88,6 +88,9 @@ deploy_store() {
 cd "$(git rev-parse --show-toplevel)"
 
 case "${TARGET}" in
+    catering|jeesa)
+        deploy_store "catering" "catering" "/opt/doodkade"
+        ;;
     doodkade|smokeshop)
         deploy_store "doodkade" "smokeshop" "/opt/doodkade"
         ;;
@@ -99,7 +102,7 @@ case "${TARGET}" in
         deploy_store "petshop" "petshop" "/opt/petshop"
         ;;
     *)
-        log_error "Unknown target: ${TARGET}. Use 'doodkade', 'petshop', or 'all'."
+        log_error "Unknown target: ${TARGET}. Use 'catering', 'doodkade', 'petshop', or 'all'."
         exit 1
         ;;
 esac

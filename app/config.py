@@ -49,27 +49,29 @@ class Settings(BaseSettings):
 
     # Storefront, Branding & SEO Settings (100% Variable)
     STORE_NAME: str = Field(
-        default="فروشگاه آنلاین",
+        default="مطبخ جَيْساء",
         validation_alias=AliasChoices("STORE_NAME", "APP_NAME"),
     )
-    STORE_SLOGAN: str = "خرید آنلاین با بهترین کیفیت و تضمین اصالت"
-    STORE_DESCRIPTION: str = (
-        "مرجع تخصصی خرید آنلاین با تضمین ۱۰۰٪ اصالت کالا و ارسال سریع به سراسر کشور"
+    STORE_SLOGAN: str = (
+        "کترینگ غذاهای اصیل ایرانی در عمان | Authentic Persian Catering in Oman"
     )
-    STORE_KEYWORDS: str = "فروشگاه آنلاین, خرید اینترنتی, فروشگاه تلگرام, سفارش آنلاین"
-    STORE_PHONE: str = "021-12345678"
-    STORE_ADDRESS: str = "تهران، خیابان ولیعصر"
-    STORE_HOURS: str = "شنبه تا چهارشنبه ۹ الی ۱۸ | پنج‌شنبه ۹ الی ۱۴"
+    STORE_DESCRIPTION: str = "مطبخ جَيْساء - تهیه و ارسال روزانه ناهار اصیل ایرانی با بالاترین کیفیت، زعفران اعلا و بسته‌بندی بهداشتی در مسقط عمان"
+    STORE_KEYWORDS: str = "مطبخ جَيْساء, کترینگ عمان, اکل ایرانی مسقط, مطبخ عمانی, Persian Food Oman, Muscat Catering"
+    STORE_PHONE: str = "+968 9123 4567"
+    STORE_ADDRESS: str = "سلطنة عُمان، مسقط، القرم / الموج"
+    STORE_HOURS: str = "السبت إلى الجمعة • ۱۰:۰۰ الی ۱۵:۰۰ (تحویل ظهر ۱۲:۰۰ الی ۱۵:۰۰)"
     STORE_LOGO_URL: str = ""
     STORE_FAVICON_URL: str = ""
-    STORE_BRAND_ICON: str = "🛍️"
-    STORE_THEME_COLOR: str = "#f59e0b"
-    STORE_CURRENCY: str = "IRT"
-    STORE_CURRENCY_SYMBOL: str = "تومان"
+    STORE_BRAND_ICON: str = "🍲"
+    STORE_THEME_COLOR: str = "#C05621"
+    STORE_CURRENCY: str = "OMR"
+    STORE_CURRENCY_SYMBOL: str = "ر.ع."
     TELEGRAM_CHANNEL: str = ""
-    TELEGRAM_SUPPORT: str = ""
-    INSTAGRAM_ID: str = ""
-    BOT_WELCOME_MESSAGE: str = ""
+    TELEGRAM_SUPPORT: str = "@JeesaKitchenSupport"
+    INSTAGRAM_ID: str = "jeesa.kitchen"
+    BOT_WELCOME_MESSAGE: str = (
+        "أهلاً وسهلاً بكم في مطبخ جَيْساء 🇴🇲🍲\nبه کترینگ مطبخ جَيْساء در مسقط خوش آمدید."
+    )
     STOREFRONT_DOMAIN: str = ""  # e.g. "shop.yourdomain.com"
     ADMIN_DOMAIN: str = ""  # e.g. "bot.yourdomain.com"
     STOREFRONT_URL: str = ""  # e.g. "https://shop.yourdomain.com"

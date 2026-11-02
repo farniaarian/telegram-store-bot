@@ -216,7 +216,10 @@ async def cmd_start(message: Message, command: CommandObject = None):
     await message.answer(welcome_text, reply_markup=reply_kb, parse_mode="HTML")
 
 
-@router.message(F.text.in_(["📱 فروشگاه آنلاین (Mini App)", "📱 ورود به فروشگاه آنلاین (Mini App)"]))
+@router.message(
+    F.text.contains("Mini App")
+    | F.text.in_(["📱 فروشگاه آنلاین", "🍱 سفارش ناهار", "منوی هفتگی"])
+)
 async def tma_clicked_handler(message: Message):
     """Fallback handler when WEBAPP_URL is HTTP/localhost or clicked as regular text button"""
     url = settings.clean_webapp_url
@@ -285,7 +288,7 @@ async def customer_auth_handler(message: Message):
     base_url = settings.WEBAPP_URL.rstrip("/").replace("/webapp", "")
     if not base_url.startswith("http"):
         base_url = f"https://{base_url}" if base_url else "https://shop.maneli.pet"
-    
+
     login_url = f"{base_url}/auth/magic-login?token={magic_token}"
     is_https = settings.WEBAPP_URL.strip().startswith("https://")
     web_app_url = settings.clean_webapp_url
@@ -299,12 +302,14 @@ async def customer_auth_handler(message: Message):
         ]
     ]
     if is_https:
-        kb_rows.append([
-            InlineKeyboardButton(
-                text="📱 ورود به مینی‌اپ فروشگاه",
-                web_app=WebAppInfo(url=web_app_url),
-            )
-        ])
+        kb_rows.append(
+            [
+                InlineKeyboardButton(
+                    text="📱 ورود به مینی‌اپ فروشگاه",
+                    web_app=WebAppInfo(url=web_app_url),
+                )
+            ]
+        )
 
     kb = InlineKeyboardMarkup(inline_keyboard=kb_rows)
 
@@ -331,7 +336,7 @@ async def customer_tickets_handler(message: Message):
     async with get_session_context() as session:
         u_res = await session.execute(select(User).where(User.telegram_id == tg_id))
         user = u_res.scalar_one_or_none()
-        
+
         user_tickets = []
         if user:
             t_res = await session.execute(
@@ -348,20 +353,24 @@ async def customer_tickets_handler(message: Message):
 
     kb_rows = []
     if is_https:
-        kb_rows.append([
-            InlineKeyboardButton(
-                text="🎫 ثبت و مشاهده تیکت‌ها در مینی‌اپ",
-                web_app=WebAppInfo(url=web_url),
-            )
-        ])
-    
+        kb_rows.append(
+            [
+                InlineKeyboardButton(
+                    text="🎫 ثبت و مشاهده تیکت‌ها در مینی‌اپ",
+                    web_app=WebAppInfo(url=web_url),
+                )
+            ]
+        )
+
     if support_id.startswith("@"):
-        kb_rows.append([
-            InlineKeyboardButton(
-                text="💬 چت مستقیم با ادمین پشتیبانی",
-                url=f"https://t.me/{support_id.lstrip('@')}",
-            )
-        ])
+        kb_rows.append(
+            [
+                InlineKeyboardButton(
+                    text="💬 چت مستقیم با ادمین پشتیبانی",
+                    url=f"https://t.me/{support_id.lstrip('@')}",
+                )
+            ]
+        )
 
     kb = InlineKeyboardMarkup(inline_keyboard=kb_rows) if kb_rows else None
 
@@ -369,7 +378,15 @@ async def customer_tickets_handler(message: Message):
     if user_tickets:
         tickets_summary = "📋 <b>آخرین تیکت‌های شما:</b>\n"
         for t in user_tickets:
-            st = "🟢 باز" if t.status == TicketStatus.OPEN.value else ("🟡 در حال بررسی" if t.status == TicketStatus.IN_PROGRESS.value else "⚪ بسته شده")
+            st = (
+                "🟢 باز"
+                if t.status == TicketStatus.OPEN.value
+                else (
+                    "🟡 در حال بررسی"
+                    if t.status == TicketStatus.IN_PROGRESS.value
+                    else "⚪ بسته شده"
+                )
+            )
             tickets_summary += f"• تیکت #{t.id} - <b>{t.subject}</b> ({st})\n"
         tickets_summary += "\n"
     else:
@@ -385,7 +402,11 @@ async def customer_tickets_handler(message: Message):
     await message.answer(text, reply_markup=kb, parse_mode="HTML")
 
 
-@router.message(F.text.in_(["📞 تماس و درباره ما", "📞 پشتیبانی و درباره ما", "تماس با ما", "درباره ما"]))
+@router.message(
+    F.text.in_(
+        ["📞 تماس و درباره ما", "📞 پشتیبانی و درباره ما", "تماس با ما", "درباره ما"]
+    )
+)
 async def support_info(message: Message):
     """About & Contact text"""
     from app.services.storefront_settings import get_storefront_settings
@@ -524,7 +545,8 @@ async def handle_confirm_web_login(callback: CallbackQuery):
             user = User(
                 telegram_id=callback.from_user.id,
                 username=callback.from_user.username,
-                full_name=callback.from_user.full_name or f"User_{callback.from_user.id}",
+                full_name=callback.from_user.full_name
+                or f"User_{callback.from_user.id}",
                 customer_type=CustomerType.RETAIL.value,
                 preferred_currency="IRT",
             )
@@ -545,8 +567,8 @@ async def handle_confirm_web_login(callback: CallbackQuery):
     await callback.answer("ورود شما با موفقیت تایید شد! 🎉")
     try:
         await callback.message.edit_text(
-            f"✅ *ورود به وب‌سایت با موفقیت تایید شد!*\n\n"
-            f"حساب کاربری شما متصل گردید. اکنون مرورگر شما به صورت خودکار وارد حساب کاربری خواهد شد.",
+            "✅ *ورود به وب‌سایت با موفقیت تایید شد!*\n\n"
+            "حساب کاربری شما متصل گردید. اکنون مرورگر شما به صورت خودکار وارد حساب کاربری خواهد شد.",
             parse_mode="Markdown",
         )
     except Exception:
@@ -567,4 +589,3 @@ async def handle_cancel_web_login(callback: CallbackQuery):
         await callback.message.edit_text("❌ درخواست ورود به سایت لغو گردید.")
     except Exception:
         pass
-

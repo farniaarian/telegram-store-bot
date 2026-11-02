@@ -8,12 +8,12 @@ def get_main_reply_keyboard(is_admin: bool = False) -> ReplyKeyboardMarkup:
 
     if is_https:
         tma_btn = KeyboardButton(
-            text="📱 فروشگاه آنلاین (Mini App)",
+            text="🍱 سفارش ناهار و منوی هفتگی (Mini App)",
             web_app=WebAppInfo(url=settings.clean_webapp_url),
         )
     else:
         # Fallback text button so Telegram doesn't crash on HTTP/localhost
-        tma_btn = KeyboardButton(text="📱 فروشگاه آنلاین (Mini App)")
+        tma_btn = KeyboardButton(text="🍱 سفارش ناهار و منوی هفتگی (Mini App)")
 
     keyboard = [
         [tma_btn],
