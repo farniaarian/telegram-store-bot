@@ -49,15 +49,28 @@ def get_admin_reply_keyboard() -> ReplyKeyboardMarkup:
             KeyboardButton(text="⏳ فیش‌های در انتظار بررسی"),
             KeyboardButton(text="💾 دانلود فوری بکاپ دیتابیس"),
         ],
-        [
+    ]
+    if settings.STORE_CURRENCY == "IRT":
+        keyboard.append([
             KeyboardButton(text="💵 استعلام نرخ ارز و سود"),
             KeyboardButton(text="⚠️ هشدار کسری موجودی انبار"),
-        ],
-        [
+        ])
+    else:
+        keyboard.append([
+            KeyboardButton(text="⚠️ هشدار کسری موجودی انبار"),
+            KeyboardButton(text="🛍 مشاهده نمای مشتری"),
+        ])
+
+    if settings.STORE_CURRENCY == "IRT":
+        keyboard.append([
             KeyboardButton(text="🛍 مشاهده نمای مشتری"),
             KeyboardButton(text="🆔 شناسه اکانت من (/myid)"),
-        ],
-    ]
+        ])
+    else:
+        keyboard.append([
+            KeyboardButton(text="🆔 شناسه اکانت من (/myid)"),
+        ])
+
     return ReplyKeyboardMarkup(
         keyboard=keyboard, resize_keyboard=True, is_persistent=True
     )

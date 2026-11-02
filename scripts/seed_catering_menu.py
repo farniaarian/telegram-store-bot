@@ -55,7 +55,7 @@ PRODUCTS_DATA = [
         "days": ["saturday", "tuesday", "friday"],
         "price_baisa": 3800,  # 3.800 OMR
         "stock": 50,
-        "image_url": "https://images.unsplash.com/photo-1544025162-d76694265947?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/baghali_polo.jpg",
     },
     {
         "category_idx": 0,
@@ -68,7 +68,7 @@ PRODUCTS_DATA = [
         "days": ["sunday", "wednesday"],
         "price_baisa": 3200,  # 3.200 OMR
         "stock": 60,
-        "image_url": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/kabab_tabei.jpg",
     },
     {
         "category_idx": 0,
@@ -81,7 +81,7 @@ PRODUCTS_DATA = [
         "days": ["saturday", "monday", "thursday"],
         "price_baisa": 3400,  # 3.400 OMR
         "stock": 45,
-        "image_url": "https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/akbar_joojeh.jpg",
     },
     {
         "category_idx": 1,
@@ -94,7 +94,7 @@ PRODUCTS_DATA = [
         "days": ["sunday", "tuesday", "thursday"],
         "price_baisa": 2600,  # 2.600 OMR
         "stock": 50,
-        "image_url": "https://images.unsplash.com/photo-1529042410759-befb1204b468?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/kotlet.jpg",
     },
     {
         "category_idx": 0,
@@ -107,7 +107,7 @@ PRODUCTS_DATA = [
         "days": ["monday", "wednesday", "friday"],
         "price_baisa": 2900,  # 2.900 OMR
         "stock": 70,
-        "image_url": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/zereshk_polo.jpg",
     },
     {
         "category_idx": 0,
@@ -120,7 +120,7 @@ PRODUCTS_DATA = [
         "days": ["saturday", "monday", "wednesday"],
         "price_baisa": 3300,  # 3.300 OMR
         "stock": 60,
-        "image_url": "https://images.unsplash.com/photo-1547496502-affa22d38842?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/ghormeh_sabzi.jpg",
     },
     {
         "category_idx": 0,
@@ -133,7 +133,7 @@ PRODUCTS_DATA = [
         "days": ["sunday", "tuesday"],
         "price_baisa": 2800,  # 2.800 OMR
         "stock": 40,
-        "image_url": "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/loobia_polo.jpg",
     },
     {
         "category_idx": 0,
@@ -146,7 +146,7 @@ PRODUCTS_DATA = [
         "days": ["thursday", "friday"],
         "price_baisa": 3500,  # 3.500 OMR
         "stock": 35,
-        "image_url": "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/tahchin.jpg",
     },
     # Everyday Accompaniments (Salads, Drinks, Desserts)
     {
@@ -160,7 +160,7 @@ PRODUCTS_DATA = [
         "days": ["all"],
         "price_baisa": 800,  # 0.800 OMR
         "stock": 100,
-        "image_url": "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/salad_shirazi.jpg",
     },
     {
         "category_idx": 2,
@@ -173,7 +173,7 @@ PRODUCTS_DATA = [
         "days": ["all"],
         "price_baisa": 900,  # 0.900 OMR
         "stock": 100,
-        "image_url": "https://images.unsplash.com/photo-1505576399279-565b52d4ac71?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/mast_o_khiar.jpg",
     },
     {
         "category_idx": 2,
@@ -186,7 +186,7 @@ PRODUCTS_DATA = [
         "days": ["all"],
         "price_baisa": 1200,  # 1.200 OMR
         "stock": 80,
-        "image_url": "https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/zeytoon_parvardeh.jpg",
     },
     {
         "category_idx": 3,
@@ -199,7 +199,7 @@ PRODUCTS_DATA = [
         "days": ["all"],
         "price_baisa": 900,  # 0.900 OMR
         "stock": 100,
-        "image_url": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/sharbat_zafaran.jpg",
     },
     {
         "category_idx": 3,
@@ -212,7 +212,7 @@ PRODUCTS_DATA = [
         "days": ["all"],
         "price_baisa": 700,  # 0.700 OMR
         "stock": 150,
-        "image_url": "https://images.unsplash.com/photo-1589733955941-5eeaf752f6dd?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/doogh.jpg",
     },
     {
         "category_idx": 4,
@@ -225,7 +225,7 @@ PRODUCTS_DATA = [
         "days": ["all"],
         "price_baisa": 1100,  # 1.100 OMR
         "stock": 60,
-        "image_url": "https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=800&auto=format&fit=crop&q=80",
+        "image_url": "/static/images/catering/sholeh_zard.jpg",
     },
 ]
 

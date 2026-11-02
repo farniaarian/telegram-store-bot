@@ -678,6 +678,14 @@ async def handle_pending_receipts_msg(message: Message):
 async def handle_pricing_info_msg(message: Message):
     if not (await check_is_admin(message.from_user.id)):
         return
+    if settings.STORE_CURRENCY != "IRT":
+        await message.answer(
+            f"ℹ️ <b>سیستم قیمت‌گذاری ارزی غیرفعال است</b>\n\n"
+            f"این فروشگاه با واحد پول محلی <b>{settings.STORE_CURRENCY}</b> فعالیت می‌کند و تمام قیمت‌های منو به‌صورت مستقیم، ثابت و بدون وابستگی به نوسانات دلار/تومان مدیریت می‌شوند.",
+            parse_mode="HTML",
+        )
+        return
+
     async with get_session_context() as session:
         rate, margin, fee = await get_pricing_config(session)
         eur_rate = await get_eur_rate(session)

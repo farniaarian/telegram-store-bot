@@ -29,6 +29,13 @@ async def job_daily_database_backup(bot: Bot):
 
 async def job_daily_currency_update(bot: Bot):
     """Fetches live rate (USD or AED) and recalculates product prices every morning based on settings"""
+    if settings.STORE_CURRENCY != "IRT":
+        logger.info(
+            f"Store currency is {settings.STORE_CURRENCY} (international/fixed pricing). "
+            f"Daily Toman currency update job is bypassed."
+        )
+        return
+
     logger.info("Running scheduled daily currency update...")
     try:
         async with get_session_context() as session:
@@ -87,17 +94,18 @@ async def job_monthly_sales_report(bot: Bot):
 
 def setup_scheduler(bot: Bot) -> AsyncIOScheduler:
     """Configures and starts APScheduler jobs"""
-    # 1. Morning currency update (e.g. 09:30 AM)
-    scheduler.add_job(
-        job_daily_currency_update,
-        trigger=CronTrigger(
-            hour=settings.DAILY_UPDATE_HOUR, minute=settings.DAILY_UPDATE_MINUTE
-        ),
-        args=[bot],
-        id="daily_currency_update",
-        replace_existing=True,
-        misfire_grace_time=3600,
-    )
+    # 1. Morning currency update (only for IRT stores with dynamic Toman exchange rates)
+    if settings.STORE_CURRENCY == "IRT":
+        scheduler.add_job(
+            job_daily_currency_update,
+            trigger=CronTrigger(
+                hour=settings.DAILY_UPDATE_HOUR, minute=settings.DAILY_UPDATE_MINUTE
+            ),
+            args=[bot],
+            id="daily_currency_update",
+            replace_existing=True,
+            misfire_grace_time=3600,
+        )
 
     # 2. Daily sales report at 23:55
     scheduler.add_job(

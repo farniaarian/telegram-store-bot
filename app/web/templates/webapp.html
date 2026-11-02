@@ -23,8 +23,8 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Tajawal', 'Vazirmatn', 'Outfit', 'system-ui', 'sans-serif'],
-            display: ['Alexandria', 'Tajawal', 'sans-serif']
+            sans: ['Vazirmatn', 'Tajawal', 'Outfit', 'system-ui', 'sans-serif'],
+            display: ['Vazirmatn', 'Alexandria', 'Tajawal', 'sans-serif']
           },
           colors: {
             jeesa: {
@@ -56,15 +56,84 @@
     body {
       background-color: #FAF7F2;
       color: #1C1917;
-      font-family: 'Tajawal', 'Vazirmatn', 'Outfit', system-ui, sans-serif;
+      font-family: 'Vazirmatn', 'Tajawal', 'Outfit', system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
       padding-bottom: 96px;
     }
 
-    html[dir="ltr"] body {
-      font-family: 'Outfit', 'Tajawal', system-ui, sans-serif;
+    /* Language-specific font overrides for perfect cursive shaping */
+    html[lang="fa"],
+    html[lang="fa"] body,
+    html[lang="fa"] input,
+    html[lang="fa"] textarea,
+    html[lang="fa"] button,
+    html[lang="fa"] select,
+    html[lang="fa"] .font-display,
+    html[lang="fa"] .font-sans {
+      font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    }
+
+    html[lang="ar"],
+    html[lang="ar"] body,
+    html[lang="ar"] input,
+    html[lang="ar"] textarea,
+    html[lang="ar"] button,
+    html[lang="ar"] select,
+    html[lang="ar"] .font-sans {
+      font-family: 'Tajawal', 'Alexandria', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    }
+    html[lang="ar"] .font-display {
+      font-family: 'Alexandria', 'Tajawal', sans-serif !important;
+    }
+
+    html[lang="en"],
+    html[lang="en"] body,
+    html[lang="en"] input,
+    html[lang="en"] textarea,
+    html[lang="en"] button,
+    html[lang="en"] select,
+    html[lang="en"] .font-display,
+    html[lang="en"] .font-sans {
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    }
+
+    /* CRITICAL FIX FOR PERSIAN & ARABIC CURSIVE SHAPING:
+       Letter-spacing (such as tracking-tight, tracking-wider, etc.) breaks
+       Arabic and Persian cursive ligatures in WebKit/iOS Safari and Chromium,
+       causing characters to split apart into isolated glyphs (جدا شدن حروف).
+       We force letter-spacing to 0 for all RTL / Persian / Arabic contexts. */
+    html[dir="rtl"] *,
+    html[lang="fa"] *,
+    html[lang="ar"] *,
+    html[dir="rtl"] body *,
+    html[lang="fa"] body *,
+    html[lang="ar"] body *,
+    html[dir="rtl"] .tracking-tight,
+    html[dir="rtl"] .tracking-tighter,
+    html[dir="rtl"] .tracking-wide,
+    html[dir="rtl"] .tracking-wider,
+    html[dir="rtl"] .tracking-widest,
+    html[lang="fa"] .tracking-tight,
+    html[lang="fa"] .tracking-wider,
+    html[lang="ar"] .tracking-tight,
+    html[lang="ar"] .tracking-wider {
+      letter-spacing: 0 !important;
+      word-spacing: normal !important;
+    }
+
+    html[lang="en"] .tracking-tight { letter-spacing: -0.025em; }
+    html[lang="en"] .tracking-wider { letter-spacing: 0.05em; }
+
+    html[dir="rtl"] {
+      direction: rtl;
+      text-align: right;
+    }
+
+    html[dir="ltr"] {
+      direction: ltr;
+      text-align: left;
     }
 
     /* Omani Glass Blur Effect */
@@ -120,7 +189,7 @@
       border-radius: 9999px;
       font-size: 13px;
       font-weight: 600;
-      letter-spacing: -0.2px;
+      letter-spacing: 0;
       z-index: 9999;
       transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
       display: flex;
@@ -1237,6 +1306,8 @@
       const omr = (val / 1000).toFixed(3);
       if (currentLang === 'en') {
         return `${omr} OMR`;
+      } else if (currentLang === 'fa') {
+        return `${omr} ریال عمان`;
       } else {
         return `${omr} ر.ع.`;
       }
@@ -1341,9 +1412,11 @@
       localStorage.setItem('jeesa_lang', lang);
 
       const html = document.documentElement;
-      const dict = I18N[lang];
+      const dict = I18N[lang] || I18N.ar;
       html.setAttribute('lang', lang);
       html.setAttribute('dir', dict.dir);
+      document.body.dir = dict.dir;
+      document.body.style.direction = dict.dir;
 
       // Update switcher segmented pills
       ['ar', 'en', 'fa'].forEach(k => {
@@ -1435,11 +1508,17 @@
 
     // App Initialization
     async function init() {
-      // Check first-time language modal
+      // Check first-time language & auto-detect Telegram/browser language
       if (!currentLang) {
-        currentLang = 'ar';
-        const modal = document.getElementById('language-modal');
-        if (modal) modal.classList.remove('hidden');
+        const tgLang = window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code || navigator.language || '';
+        if (tgLang.startsWith('fa')) {
+          currentLang = 'fa';
+        } else if (tgLang.startsWith('en')) {
+          currentLang = 'en';
+        } else {
+          currentLang = 'ar';
+        }
+        localStorage.setItem('jeesa_lang', currentLang);
       }
       setLanguage(currentLang);
       setupWeeklyCalendar();
@@ -1505,6 +1584,27 @@
       return p.description || '';
     }
 
+    function getLocalizedCategoryName(cat) {
+      if (!cat || !cat.name) return '';
+      const name = cat.name.trim();
+      const dict = {
+        'غذاهای اصلی و چلوخورشت': { ar: 'أطباق الأرز الرئيسية', en: 'Main Rice', fa: 'چلو و پلو اصیل' },
+        'خوراک و غذاهای نانی': { ar: 'أطباق خفيفة منزلية', en: 'Homestyle', fa: 'خوراک و غذاهای نانی' },
+        'سالاد و پیش‌غذا': { ar: 'مقبلات وسلطات', en: 'Salads & Sides', fa: 'سالاد و پیش‌غذا' },
+        'نوشیدنی‌ها': { ar: 'مشروبات', en: 'Beverages', fa: 'نوشیدنی‌ها' },
+        'دسر و شیرینی': { ar: 'حلويات', en: 'Desserts', fa: 'دسر و شیرینی' },
+        'أطباق الأرز الرئيسية': { ar: 'أطباق الأرز الرئيسية', en: 'Main Rice', fa: 'چلو و پلو اصیل' },
+        'أطباق خفيفة منزلية': { ar: 'أطباق خفيفة منزلية', en: 'Homestyle', fa: 'خوراک و غذاهای نانی' },
+        'مقبلات وسلطات': { ar: 'مقبلات وسلطات', en: 'Salads & Sides', fa: 'سالاد و پیش‌غذا' },
+        'مشروبات': { ar: 'مشروبات', en: 'Beverages', fa: 'نوشیدنی‌ها' },
+        'حلويات': { ar: 'حلويات', en: 'Desserts', fa: 'دسر و شیرینی' }
+      };
+      if (dict[name] && dict[name][currentLang]) {
+        return dict[name][currentLang];
+      }
+      return name;
+    }
+
     // Render Categories
     function renderCategories() {
       const container = document.getElementById('category-pills');
@@ -1539,7 +1639,7 @@
           <div class="w-[52px] h-[52px] rounded-[16px] ${isActive ? 'bg-gradient-to-tr from-jeesa-terracotta to-jeesa-saffron text-white shadow-md' : 'bg-white text-jeesa-terracotta shadow-xs border border-jeesa-terracotta/10'} flex items-center justify-center text-xl transition-transform active:scale-95">
             <i class="${catIcon}"></i>
           </div>
-          <span class="text-[11px] font-bold truncate max-w-[68px] text-center ${isActive ? 'text-jeesa-terracotta' : 'text-jeesa-charcoal'}">${cat.name}</span>
+          <span class="text-[11px] font-bold truncate max-w-[76px] text-center ${isActive ? 'text-jeesa-terracotta' : 'text-jeesa-charcoal'}">${getLocalizedCategoryName(cat)}</span>
         `;
         container.appendChild(item);
       });
